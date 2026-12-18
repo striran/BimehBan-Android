@@ -4740,7 +4740,7 @@ function fbConnect(cfg, email, password) {
       password = '';
       xstat('ورود امن انجام شد؛ در حال بررسی نسخه اصلی اطلاعات…');
       return hadAuth ? fbSync(true) : fbInitialConnectSync();
-    }).then(function () { toast('اتصال Firebase برقرار شد و ادغام اطلاعات انجام شد ✓'); render(); })
+    }).then(function () { toast('اتصال امن Firebase برقرار شد ✓'); render(); })
     .catch(function (e) { xstat('خطا: ' + (e.message || e), 1); throw e; });
 }
 function fbGetToken(force) {
@@ -5334,7 +5334,7 @@ function xsetHtml() {
     '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">این بخش برای تعیین نسخه مرجع اطلاعات مشترک است. فایل JSON پشتیبان خود را انتخاب کنید تا تمام اطلاعات Firebase با همان فایل جایگزین شود؛ مشتریان نمونه و اطلاعات قبلی ابر در این عملیات کنار گذاشته می‌شوند. پیش از جایگزینی، نسخه فعلی ابر به‌صورت فایل JSON دانلود می‌شود. فقط زمانی اجرا کنید که سایر دستگاه‌ها هم‌زمان در حال تغییر اطلاعات نباشند.</p>' +
     '<div class="xft"><button class="btn btn-p btn-sm" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button class="btn btn-g btn-sm" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' +
     '<input id="fb-master-file" type="file" accept=".json,application/json" hidden>' +
-    '<p class="hint">«جایگزینی کامل ابر»: فایل انتخابی مرجع همه دستگاه‌ها می‌شود. «دریافت نسخه اصلی ابر»: فقط اطلاعات همین دستگاه جایگزین می‌شود و ابر تغییر نمی‌کند. دکمه «حذف همه» در پشتیبان‌گیری فقط اطلاعات محلی همین دستگاه را پاک می‌کند و به‌تنهایی ابر را پاک نمی‌کند.</p></div>' +
+    '<p class="hint">«جایگزینی کامل ابر»: فایل انتخابی مرجع همه دستگاه‌ها می‌شود. «دریافت نسخه اصلی ابر»: فقط اطلاعات همین دستگاه جایگزین می‌شود و ابر تغییر نمی‌کند. فایل‌های JSON حاوی اطلاعات مشتریان هستند؛ آن‌ها را در محل امن نگه دارید. دکمه «حذف همه» در پشتیبان‌گیری فقط اطلاعات محلی همین دستگاه را پاک می‌کند و به‌تنهایی ابر را پاک نمی‌کند.</p></div>' +
     '<div class="xsec"><h4>💾 یادآوری پشتیبان‌گیری</h4><div class="xtb"><label style="font-size:.8rem">یادآوری اگر پشتیبان نگرفتم بعد از:</label><select class="inp sm" id="xbd" style="width:auto">' + opt(3, '۳ روز', B.days) + opt(7, '۷ روز', B.days) + opt(14, '۱۴ روز', B.days) + opt(30, '۳۰ روز', B.days) + opt(0, 'خاموش', B.days) + '</select>' +
     '<button class="btn btn-g btn-sm" data-x="bkdl">' + ic('down', 15) + ' دانلود پشتیبان</button><button class="btn btn-g btn-sm" data-x="mergef">ادغام فایل پشتیبان</button></div></div>' +
     '<div class="xsec"><h4>✍️ امضا و مهر نماینده (برای چاپ و PDF مدارک)</h4>' +
