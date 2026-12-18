@@ -4712,7 +4712,7 @@ function xsync(force, mode) {
 
 /* ---- Firebase Authentication + complete-state cloud sync ---- */
 var FB_EXPECTED_UID = 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2';
-var FB = { token: null, tokenUntil: 0, busy: false, applying: false, settingsSnapshot: null };
+var FB = { token: null, tokenUntil: 0, busy: false, applying: false, settingsSnapshot: null, mapSnapshot: null, orderSnapshot: null };
 function fbConfig() { var q = xl('bb_fb_setup', {}); try { return q.config ? JSON.parse(q.config) : null; } catch (e) { return null; } }
 function fbAuthSaved() { return xl('bb_fb_auth', null); }
 function fbApiError(j, fallback) {
@@ -4790,6 +4790,51 @@ function fbInitSettingsMeta() {
   if (FB.settingsSnapshot == null) FB.settingsSnapshot = JSON.stringify(ST.settings || {});
   return m;
 }
+function fbInitMapMeta() {
+  var m = xl('bb_fb_map_meta', {}), snap = {};
+  ['logos', 'tint'].forEach(function (key) {
+    m[key] = m[key] || {};
+    var current = ST.data[key] || {};
+    Object.keys(current).forEach(function (k) { if (m[key][k] == null) m[key][k] = Date.now(); });
+    snap[key] = clone(current);
+  });
+  xs('bb_fb_map_meta', m);
+  if (FB.mapSnapshot == null) FB.mapSnapshot = JSON.stringify(snap);
+  return m;
+}
+function fbTrackMaps() {
+  if (FB.applying || !ST || !ST.data) return;
+  if (FB.mapSnapshot == null) { fbInitMapMeta(); return; }
+  var old = {}; try { old = JSON.parse(FB.mapSnapshot || '{}'); } catch (e) {}
+  var m = fbInitMapMeta(), now = Date.now();
+  ['logos', 'tint'].forEach(function (key) {
+    var before = old[key] || {}, current = ST.data[key] || {}, all = {};
+    Object.keys(before).forEach(function (k) { all[k] = 1; });
+    Object.keys(current).forEach(function (k) { all[k] = 1; });
+    Object.keys(all).forEach(function (k) {
+      if (JSON.stringify(before[k]) !== JSON.stringify(current[k])) m[key][k] = now;
+    });
+  });
+  xs('bb_fb_map_meta', m);
+  FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
+}
+function fbInitOrderMeta() {
+  var m = xl('bb_fb_order_meta', 0);
+  if (!m && (ST.data.order || []).length) m = Date.now();
+  xs('bb_fb_order_meta', m);
+  if (FB.orderSnapshot == null) FB.orderSnapshot = JSON.stringify(ST.data.order || []);
+  return m;
+}
+function fbTrackOrder() {
+  if (FB.applying || !ST || !ST.data) return;
+  if (FB.orderSnapshot == null) { fbInitOrderMeta(); return; }
+  var old = []; try { old = JSON.parse(FB.orderSnapshot || '[]'); } catch (e) {}
+  var m = fbInitOrderMeta(), current = ST.data.order || [];
+  if (JSON.stringify(old) !== JSON.stringify(current)) {
+    m = Date.now(); xs('bb_fb_order_meta', m);
+  }
+  FB.orderSnapshot = JSON.stringify(current);
+}
 function fbTrackSettings() {
   if (FB.applying || !ST || !ST.settings) return;
   if (FB.settingsSnapshot == null) { fbInitSettingsMeta(); return; }
@@ -4807,27 +4852,46 @@ function fbPayload() {
   fbTrackSettings();
   var d = clone(ST.data);
   d.tomb = d.tomb || {};
-  return { schema: 2, data: d, settings: clone(ST.settings), settingsMeta: xl('bb_fb_settings_meta', {}), updatedAt: Date.now() };
+  return { schema: 2, data: d, settings: clone(ST.settings), settingsMeta: xl('bb_fb_settings_meta', {}), mapMeta: xl('bb_fb_map_meta', {}), orderMeta: xl('bb_fb_order_meta', 0), updatedAt: Date.now() };
 }
 function fbMergePayload(remote) {
   if (!remote || !remote.data || !remote.settings) throw new Error('ساختار اطلاعات ابری معتبر نیست؛ داده محلی دست‌نخورده باقی ماند.');
   var changed = false, push = false, R = remote.data;
   var m = xmerge(R);
   changed = changed || m.ch; push = push || m.push;
-  // Merge ordered lists without dropping entries added on either device.
-  var order = (ST.data.order || []).slice(), seen = {};
-  order.forEach(function (v) { seen[String(v)] = 1; });
-  (R.order || []).forEach(function (v) { if (!seen[String(v)]) { order.push(v); seen[String(v)] = 1; changed = true; } });
-  (ST.data.order || []).forEach(function (v) { if ((R.order || []).map(String).indexOf(String(v)) < 0) push = true; });
-  ST.data.order = order;
-  // Merge keyed visual customizations; keep local values on same-key conflicts.
+  // Ordered customer layout: use the most recently edited device's order.
+  var localOrder = ST.data.order || [], cloudOrder = R.order || [];
+  var localOrderAt = +fbInitOrderMeta() || 0, cloudOrderAt = +remote.orderMeta || 0;
+  if (cloudOrderAt > localOrderAt) {
+    if (JSON.stringify(localOrder) !== JSON.stringify(cloudOrder)) changed = true;
+    ST.data.order = cloudOrder.slice();
+    xs('bb_fb_order_meta', cloudOrderAt);
+  } else if (localOrderAt > cloudOrderAt) push = true;
+  else if (JSON.stringify(localOrder) !== JSON.stringify(cloudOrder)) push = true;
+  FB.orderSnapshot = JSON.stringify(ST.data.order || []);
+  // Keyed visual customizations use per-key timestamps, including deletion markers.
+  var localMapMeta = fbInitMapMeta(), cloudMapMeta = remote.mapMeta || {}, mergedMapMeta = {};
   ['logos', 'tint'].forEach(function (key) {
-    var local = ST.data[key] || {}, cloud = R[key] || {}, merged = Object.assign({}, cloud, local);
+    var local = ST.data[key] || {}, cloud = R[key] || {}, merged = Object.assign({}, local);
+    var all = {};
+    Object.keys(local).forEach(function (k) { all[k] = 1; });
+    Object.keys(cloud).forEach(function (k) { all[k] = 1; });
+    Object.keys(localMapMeta[key] || {}).forEach(function (k) { all[k] = 1; });
+    Object.keys((cloudMapMeta[key] || {})).forEach(function (k) { all[k] = 1; });
+    mergedMapMeta[key] = {};
+    Object.keys(all).forEach(function (k) {
+      var lt = +(localMapMeta[key] || {})[k] || 0, rt = +(cloudMapMeta[key] || {})[k] || 0;
+      mergedMapMeta[key][k] = Math.max(lt, rt);
+      if (rt > lt) {
+        if (Object.prototype.hasOwnProperty.call(cloud, k)) merged[k] = cloud[k]; else delete merged[k];
+      } else if (lt > rt) push = true;
+      else if (JSON.stringify(local[k]) !== JSON.stringify(cloud[k])) push = true;
+    });
     if (JSON.stringify(merged) !== JSON.stringify(local)) changed = true;
-    if (Object.keys(cloud).some(function (k) { return !Object.prototype.hasOwnProperty.call(local, k); }) ||
-        Object.keys(local).some(function (k) { return !Object.prototype.hasOwnProperty.call(cloud, k); })) push = true;
     ST.data[key] = merged;
   });
+  xs('bb_fb_map_meta', mergedMapMeta);
+  FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
   // Per-setting timestamps prevent a fresh device's defaults from overwriting established preferences.
   var lm = fbInitSettingsMeta(), rm = remote.settingsMeta || {}, mergedMeta = Object.assign({}, rm);
   Object.keys(lm).forEach(function (key) { mergedMeta[key] = Math.max(+lm[key] || 0, +rm[key] || 0); });
@@ -4906,7 +4970,7 @@ function fbOpenSetup(F) {
   if (b) b.click();
 }
 var _fbSaveWrapped = save;
-save = function () { fbTrackSettings(); _fbSaveWrapped(); };
+save = function () { fbTrackSettings(); fbTrackMaps(); fbTrackOrder(); _fbSaveWrapped(); };
 xsync = function (force) { return fbSync(!!force); };
 /* ---- images ---- */
 function ximg(file, max, q, png) {
