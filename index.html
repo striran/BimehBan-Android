@@ -1430,7 +1430,7 @@ function load() {
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {}
-  try { if (window.__bbCloudQueueSave) window.__bbCloudQueueSave(); } catch (e) {}
+  try { if (!window.__bbCloudApplying) window.__bbLocalDirty = true; if (window.__bbCloudQueueSave) window.__bbCloudQueueSave(); } catch (e) {}
 }
 window.__bbGetState = function () { return JSON.parse(JSON.stringify(ST)); };
 window.__bbApplyRemote = function (state) {
@@ -1440,6 +1440,7 @@ window.__bbApplyRemote = function (state) {
     ST = { settings: Object.assign(defS(), state.settings || {}), data: Object.assign(emptyD(), state.data) };
     migrate();
     localStorage.setItem(KEY, JSON.stringify(ST));
+    window.__bbLocalDirty = false;
     render();
     return true;
   } catch (e) { return false; }
@@ -4035,6 +4036,7 @@ try {
   'use strict';
   var CFG_KEY='bb_cloud_firebase_config_v1', DB_PATH='bimehban/shared/state';
   var app=null, auth=null, db=null, ref=null, timer=null, applying=false, ready=false, firstValue=true;
+  var baseRevision=0, localDirty=false, writing=false, conflict=false;
   function el(tag, attrs, html) {
     var n=document.createElement(tag);
     Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});
@@ -4059,7 +4061,7 @@ try {
       '<label style="display:block;margin:12px 0 6px">رمز عبور</label><input id="bb-cloud-password" type="password" autocomplete="current-password" placeholder="رمز حساب Firebase" style="width:100%;box-sizing:border-box;background:#07111f;color:white;border:1px solid #475569;border-radius:10px;padding:11px;direction:ltr">'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button id="bb-cloud-connect" style="background:#0d9488;color:white;border:0;border-radius:10px;padding:11px 16px;font-weight:bold">ذخیره تنظیمات و اتصال</button><button id="bb-cloud-signout" style="background:#334155;color:white;border:0;border-radius:10px;padding:11px 16px">خروج از حساب</button></div>'+
       '<p id="bb-cloud-status" style="font-size:13px;line-height:1.9;margin-top:14px">وضعیت: هنوز متصل نشده است.</p>'+
-      '<div style="background:#0b1422;border-radius:10px;padding:12px;font-size:12px;line-height:2;color:#cbd5e1">نکته امنیتی: پایگاه داده باید فقط برای کاربران واردشده قابل خواندن و نوشتن باشد. پیش از ورود اطلاعات واقعی مشتریان، قوانین امنیتی Firebase را تنظیم می‌کنیم. رمز عبور در این مرورگر ذخیره نمی‌شود.</div></div>';
+      '<div style="background:#0b1422;border-radius:10px;padding:12px;font-size:12px;line-height:2;color:#cbd5e1">برای جلوگیری از حذف ناخواسته تغییرات، هر ذخیره با شماره نسخه بررسی می‌شود. اگر دستگاه دیگری زودتر اطلاعات را تغییر داده باشد، این دستگاه اطلاعات محلی را نگه می‌دارد و ذخیره ابری را متوقف می‌کند تا تعارض بررسی شود. رمز عبور در این مرورگر ذخیره نمی‌شود.</div></div>';
     document.body.appendChild(p);
     document.getElementById('bb-cloud-close').onclick=function(){p.remove();};
     document.getElementById('bb-cloud-connect').onclick=connect;
@@ -4085,39 +4087,87 @@ try {
   }
   function startSync(user){
     if(ref){ref.off();ref=null;}
-    ref=db.ref(DB_PATH);ready=false;firstValue=true;
-    status('ورود موفق؛ در حال بررسی اطلاعات فضای ابری...');
+    ref=db.ref(DB_PATH);ready=false;firstValue=true;baseRevision=0;conflict=false;writing=false;
+    localDirty=!!window.__bbLocalDirty;
+    status('ورود موفق؛ در حال بررسی نسخه اطلاعات ابری...');
     ref.on('value',function(snap){
       var cloud=snap.val();
       if(firstValue){
         firstValue=false;
         if(cloud&&cloud.state&&cloud.state.data){
-          if(window.__bbApplyRemote(cloud.state)){ready=true;status('متصل و همگام‌سازی فعال است.');}
-          else status('اطلاعات ابری قابل خواندن نیست؛ داده محلی دست‌نخورده باقی ماند.',true);
+          baseRevision=Number(cloud.revision)||1;
+          if(window.__bbApplyRemote(cloud.state)){
+            localDirty=false;window.__bbLocalDirty=false;ready=true;
+            status('متصل؛ نسخه اطلاعات '+baseRevision+' دریافت شد.');
+          }else status('اطلاعات ابری قابل خواندن نیست؛ داده محلی دست‌نخورده باقی ماند.',true);
         }else{
           var local=window.__bbGetState();
-          if(local&&local.data&&local.data.customers&&local.data.customers.length){
-            if(confirm('فضای ابری هنوز خالی است. اطلاعات فعلی همین دستگاه به‌عنوان اطلاعات اولیه در فضای مشترک بارگذاری شود؟')) {
-              ref.set({state:local,updatedAt:Date.now(),updatedBy:user.uid}).then(function(){ready=true;status('اطلاعات اولیه بارگذاری شد؛ همگام‌سازی فعال است.');}).catch(showError);
-            } else {status('اتصال برقرار شد اما بارگذاری اولیه انجام نشد.',true);}
-          }else{ready=true;status('فضای ابری خالی است؛ همگام‌سازی فعال شد.');}
+          status('فضای ابری خالی است؛ در حال ثبت اولیه به‌صورت ایمن...');
+          writing=true;
+          ref.transaction(function(current){
+            if(current!==null)return;
+            return {state:local,revision:1,updatedAt:Date.now(),updatedBy:user.uid};
+          },function(error,committed,snapshot){
+            writing=false;
+            if(error){showError(error);return;}
+            if(committed){
+              baseRevision=1;ready=true;localDirty=false;window.__bbLocalDirty=false;
+              status('اطلاعات اولیه ثبت شد؛ همگام‌سازی فعال است.');
+            }else{
+              var v=snapshot&&snapshot.val();
+              if(v&&v.state&&v.state.data){
+                baseRevision=Number(v.revision)||1;
+                if(window.__bbApplyRemote(v.state)){ready=true;localDirty=false;window.__bbLocalDirty=false;status('اطلاعات موجود در فضای ابری دریافت شد؛ همگام‌سازی فعال است.');}
+                else status('خواندن اطلاعات ابری ناموفق بود.',true);
+              }else status('ثبت اولیه انجام نشد؛ اطلاعات محلی حفظ شده است.',true);
+            }
+          },false);
         }
-      }else if(ready&&cloud&&cloud.state&&!window.__bbCloudApplying){
-        applying=true;window.__bbApplyRemote(cloud.state);applying=false;status('تغییرات دستگاه دیگر دریافت شد.');
+      }else if(ready&&cloud&&cloud.state&&!writing&&!window.__bbCloudApplying){
+        var incomingRevision=Number(cloud.revision)||1;
+        if(incomingRevision>baseRevision){
+          if(localDirty||window.__bbLocalDirty){
+            conflict=true;ready=false;
+            status('تعارض شناسایی شد: این دستگاه تغییر ذخیره‌نشده دارد و دستگاه دیگری نیز اطلاعات را تغییر داده است. اطلاعات محلی حفظ شد؛ فعلاً ویرایش نکنید.',true);
+          }else{
+            baseRevision=incomingRevision;
+            applying=true;window.__bbApplyRemote(cloud.state);applying=false;
+            localDirty=false;window.__bbLocalDirty=false;
+            status('تغییرات دستگاه دیگر دریافت شد • نسخه '+baseRevision);
+          }
+        }
       }
     },function(e){showError(e);});
   }
   window.__bbCloudQueueSave=function(){
-    if(!ready||applying||window.__bbCloudApplying||!ref)return;
+    if(!ready||conflict||applying||writing||window.__bbCloudApplying||!ref)return;
+    localDirty=true;window.__bbLocalDirty=true;
     clearTimeout(timer);
     timer=setTimeout(function(){
-      var state=window.__bbGetState();
-      ref.set({state:state,updatedAt:Date.now(),updatedBy:auth.currentUser?auth.currentUser.uid:null})
-        .then(function(){status('همگام‌سازی انجام شد • '+new Date().toLocaleTimeString('fa-IR'));})
-        .catch(showError);
+      var state=window.__bbGetState(), expected=baseRevision;
+      writing=true;
+      ref.transaction(function(current){
+        var revision=Number(current&&current.revision)||1;
+        if(!current||!current.state||revision!==expected)return;
+        return {state:state,revision:revision+1,updatedAt:Date.now(),updatedBy:auth.currentUser?auth.currentUser.uid:null};
+      },function(error,committed,snapshot){
+        writing=false;
+        if(error){showError(error);return;}
+        if(!committed){
+          conflict=true;ready=false;
+          status('ذخیره متوقف شد: نسخه ابری تغییر کرده است. اطلاعات این دستگاه حفظ شده و روی فضای ابری نوشته نشد.',true);
+          return;
+        }
+        baseRevision=Number(snapshot.val().revision)||expected+1;
+        localDirty=false;window.__bbLocalDirty=false;
+        status('همگام‌سازی انجام شد • نسخه '+baseRevision+' • '+new Date().toLocaleTimeString('fa-IR'));
+      },false);
     },650);
   };
-  window.addEventListener('online',function(){if(ready&&ref)window.__bbCloudQueueSave();});
+  window.addEventListener('online',function(){
+    if(ready&&ref&&localDirty)window.__bbCloudQueueSave();
+    else if(conflict)status('اتصال برقرار شد؛ اما تعارض قبلی باید قبل از ادامه حل شود.',true);
+  });
   var b=el('button',{id:'bb-cloud-open',type:'button',style:'position:fixed;z-index:9998;left:14px;bottom:18px;border:1px solid #0f766e;background:#0f766e;color:white;border-radius:999px;padding:11px 15px;font:700 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 6px 24px #0005;cursor:pointer'},'☁ همگام‌سازی');
   b.onclick=openPanel;document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(b);});
   if(document.readyState!=='loading')document.body.appendChild(b);
