@@ -4576,7 +4576,7 @@ function onKey(e) {
 var XK = { sync: 'bb_sync', lock: 'bb_lock', bk: 'bb_bk' };
 function xl(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function xs(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-var XCOLS = ['customers', 'policies', 'types', 'rem', 'campaigns', 'claims', 'files'];
+var XCOLS = ['customers', 'policies', 'types', 'rem', 'views', 'campaigns', 'claims', 'files'];
 var XS = { h: {}, dirty: false, busy: false, init: false, act: Date.now() };
 var XST = [['new', 'ثبت شد', '--inT'], ['review', 'در بررسی', '--wnT'], ['expert', 'کارشناسی', '--v4'], ['approved', 'تأیید شد', '--okT'], ['paid', 'پرداخت شد', '--okT'], ['rejected', 'رد شد', '--bdT']];
 var XKIND = ['تصادف', 'سرقت', 'آتش‌سوزی', 'شکستن شیشه', 'خسارت بدنی', 'درمان', 'سایر'];
@@ -4709,6 +4709,199 @@ function xsync(force, mode) {
     .then(function () { XS.busy = false; });
 }
 
+
+/* ---- Firebase Authentication + complete-state cloud sync ---- */
+var FB_EXPECTED_UID = 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2';
+var FB = { token: null, tokenUntil: 0, busy: false, applying: false, settingsSnapshot: null };
+function fbConfig() { var q = xl('bb_fb_setup', {}); try { return q.config ? JSON.parse(q.config) : null; } catch (e) { return null; } }
+function fbAuthSaved() { return xl('bb_fb_auth', null); }
+function fbApiError(j, fallback) {
+  var m = j && j.error && j.error.message ? j.error.message : fallback;
+  if (/EMAIL_NOT_FOUND|INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD/.test(m)) return new Error('ایمیل یا رمز عبور Firebase اشتباه است.');
+  if (/USER_DISABLED/.test(m)) return new Error('حساب Firebase غیرفعال شده است.');
+  if (/TOO_MANY_ATTEMPTS/.test(m)) return new Error('تلاش‌های ورود زیاد بوده؛ کمی بعد دوباره امتحان کنید.');
+  if (/PERMISSION_DENIED/.test(m)) return new Error('دسترسی پایگاه‌داده رد شد؛ قوانین دسترسی و UID حساب Firebase را بررسی کنید.');
+  return new Error(m || fallback || 'خطای نامشخص Firebase');
+}
+function fbPost(url, body) {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw fbApiError(j, 'ورود به Firebase ناموفق بود'); return j; }); });
+}
+function fbConnect(cfg, email, password) {
+  if (!navigator.onLine) return Promise.reject(new Error('برای اتصال اولیه، اینترنت باید وصل باشد.'));
+  if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('مرورگر این دستگاه از امکانات امنیتی لازم پشتیبانی نمی‌کند.'));
+  xstat('در حال ورود امن به Firebase…');
+  return fbPost('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(cfg.apiKey), { email: email, password: password, returnSecureToken: true })
+    .then(function (j) {
+      if (j.localId !== FB_EXPECTED_UID) throw new Error('این ایمیل به حساب مجاز پروژه متصل نیست؛ از همان حساب مشترک Firebase استفاده کنید.');
+      xs('bb_fb_auth', { refreshToken: j.refreshToken, localId: j.localId, email: email });
+      FB.token = j.idToken; FB.tokenUntil = Date.now() + Math.max(60, (+j.expiresIn || 3600) - 60) * 1000;
+      password = '';
+      xstat('ورود امن انجام شد؛ در حال ادغام اطلاعات…');
+      return fbSync(true);
+    }).then(function () { toast('اتصال Firebase برقرار شد و ادغام اطلاعات انجام شد ✓'); render(); })
+    .catch(function (e) { xstat('خطا: ' + (e.message || e), 1); throw e; });
+}
+function fbGetToken(force) {
+  if (!force && FB.token && Date.now() < FB.tokenUntil) return Promise.resolve(FB.token);
+  var a = fbAuthSaved(), c = fbConfig();
+  if (!a || !a.refreshToken || !c || !c.apiKey) return Promise.reject(new Error('ابتدا با حساب Firebase اتصال امن را برقرار کنید.'));
+  return fbPost('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(c.apiKey), { grant_type: 'refresh_token', refresh_token: a.refreshToken })
+    .then(function (j) {
+      var token = j.id_token, refresh = j.refresh_token || a.refreshToken;
+      if (!token) throw new Error('Firebase توکن ورود معتبر برنگرداند.');
+      a.refreshToken = refresh; xs('bb_fb_auth', a);
+      FB.token = token; FB.tokenUntil = Date.now() + Math.max(60, (+j.expires_in || 3600) - 60) * 1000;
+      return token;
+    });
+}
+function fbDbUrl(token) {
+  var c = fbConfig();
+  if (!c || !c.databaseURL) throw new Error('تنظیمات Firebase ذخیره نشده است.');
+  return c.databaseURL.replace(/\\/+$/, '') + '/bimehban/shared/state.json?auth=' + encodeURIComponent(token);
+}
+function fbDbFetch(method, token, body, etag) {
+  var h = { 'Content-Type': 'application/json' };
+  if (method === 'GET') h['X-Firebase-ETag'] = 'true';
+  if (etag) h['if-match'] = etag;
+  return fetch(fbDbUrl(token), { method: method, headers: h, body: body == null ? undefined : JSON.stringify(body), cache: 'no-store' })
+    .then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) {
+          if (r.status === 401) throw new Error('نشست Firebase منقضی شده یا حساب مجاز نیست.');
+          if (r.status === 403) throw new Error('دسترسی پایگاه‌داده رد شد؛ Rules باید فقط UID حساب مشترک را مجاز کند.');
+          if (r.status === 412) return { conflict: true };
+          throw fbApiError(j, 'خطای پایگاه‌داده: HTTP ' + r.status);
+        }
+        return { data: j, etag: r.headers.get('ETag') };
+      });
+    });
+}
+function fbInitSettingsMeta() {
+  var m = xl('bb_fb_settings_meta', {}), d = defS(), k;
+  Object.keys(ST.settings || {}).forEach(function (key) {
+    if (m[key] == null) m[key] = JSON.stringify(ST.settings[key]) === JSON.stringify(d[key]) ? 0 : Date.now();
+  });
+  xs('bb_fb_settings_meta', m);
+  if (FB.settingsSnapshot == null) FB.settingsSnapshot = JSON.stringify(ST.settings || {});
+  return m;
+}
+function fbTrackSettings() {
+  if (FB.applying || !ST || !ST.settings) return;
+  var old = {}; try { old = JSON.parse(FB.settingsSnapshot || '{}'); } catch (e) {}
+  var m = fbInitSettingsMeta(), now = Date.now(), keys = {};
+  Object.keys(old).forEach(function (k) { keys[k] = 1; });
+  Object.keys(ST.settings).forEach(function (k) { keys[k] = 1; });
+  Object.keys(keys).forEach(function (k) {
+    if (JSON.stringify(old[k]) !== JSON.stringify(ST.settings[k])) m[k] = now;
+  });
+  xs('bb_fb_settings_meta', m);
+  FB.settingsSnapshot = JSON.stringify(ST.settings);
+}
+function fbPayload() {
+  fbTrackSettings();
+  var d = clone(ST.data);
+  d.tomb = d.tomb || {};
+  return { schema: 2, data: d, settings: clone(ST.settings), settingsMeta: xl('bb_fb_settings_meta', {}), updatedAt: Date.now() };
+}
+function fbMergePayload(remote) {
+  if (!remote || !remote.data || !remote.settings) throw new Error('ساختار اطلاعات ابری معتبر نیست؛ داده محلی دست‌نخورده باقی ماند.');
+  var changed = false, push = false, R = remote.data;
+  var m = xmerge(R);
+  changed = changed || m.ch; push = push || m.push;
+  // Merge ordered lists without dropping entries added on either device.
+  var order = (ST.data.order || []).slice(), seen = {};
+  order.forEach(function (v) { seen[String(v)] = 1; });
+  (R.order || []).forEach(function (v) { if (!seen[String(v)]) { order.push(v); seen[String(v)] = 1; changed = true; } });
+  (ST.data.order || []).forEach(function (v) { if ((R.order || []).map(String).indexOf(String(v)) < 0) push = true; });
+  ST.data.order = order;
+  // Merge keyed visual customizations; keep local values on same-key conflicts.
+  ['logos', 'tint'].forEach(function (key) {
+    var local = ST.data[key] || {}, cloud = R[key] || {}, merged = Object.assign({}, cloud, local);
+    if (JSON.stringify(merged) !== JSON.stringify(local)) changed = true;
+    if (Object.keys(cloud).some(function (k) { return !Object.prototype.hasOwnProperty.call(local, k); })) push = true;
+    ST.data[key] = merged;
+  });
+  // Per-setting timestamps prevent a fresh device's defaults from overwriting established preferences.
+  var lm = fbInitSettingsMeta(), rm = remote.settingsMeta || {}, mergedMeta = Object.assign({}, rm, lm);
+  FB.applying = true;
+  Object.keys(remote.settings).forEach(function (key) {
+    var lt = +lm[key] || 0, rt = +rm[key] || 0;
+    if (rt > lt) {
+      if (JSON.stringify(ST.settings[key]) !== JSON.stringify(remote.settings[key])) changed = true;
+      ST.settings[key] = remote.settings[key];
+    } else if (lt > rt) push = true;
+    else if (JSON.stringify(ST.settings[key]) !== JSON.stringify(remote.settings[key])) push = true;
+  });
+  Object.keys(lm).forEach(function (key) { if ((+lm[key] || 0) > (+rm[key] || 0)) push = true; });
+  xs('bb_fb_settings_meta', mergedMeta);
+  FB.applying = false;
+  FB.settingsSnapshot = JSON.stringify(ST.settings);
+  return { changed: changed, push: push };
+}
+function fbSync(force) {
+  if (FB.busy || XS.busy) return Promise.resolve();
+  var a = fbAuthSaved();
+  if (!a || !a.refreshToken || !navigator.onLine) return Promise.resolve();
+  FB.busy = true; XS.busy = true; xstat('در حال همگام‌سازی امن…');
+  var attempts = 0;
+  function cycle() {
+    return fbGetToken(false).then(function (token) {
+      return fbDbFetch('GET', token, null, null).then(function (got) {
+        if (got.conflict) throw new Error('پاسخ غیرمنتظره از پایگاه‌داده دریافت شد.');
+        var remote = got.data, etag = got.etag;
+        if (!etag) throw new Error('پایگاه‌داده نسخه‌گذاری امن (ETag) را برنگرداند؛ برای جلوگیری از بازنویسی هم‌زمان متوقف شد.');
+        var merge = { changed: false, push: false };
+        if (remote && remote.payload) merge = fbMergePayload(remote.payload);
+        else if (remote != null) throw new Error('نسخه ابری با قالب فعلی سازگار نیست؛ اطلاعات محلی تغییر نکرد.');
+        else merge.push = true; // Empty cloud: seed it from this device.
+        if (merge.changed) { xrebuild(); _save(); apply(); xrender(); }
+        if (!(merge.push || XS.dirty || force || remote == null)) return;
+        var doc = { v: 2, updatedAt: Date.now(), payload: fbPayload() };
+        var body = JSON.stringify(doc);
+        if (body.length > 12000000) throw new Error('حجم اطلاعات بیش از حد مجاز امن است (۱۲ مگابایت). ابتدا فایل‌های تصویری قدیمی/بزرگ را جداگانه پشتیبان بگیرید.');
+        return fbDbFetch('PUT', token, doc, etag).then(function (put) {
+          if (put.conflict && ++attempts < 5) return cycle();
+          if (put.conflict) throw new Error('داده‌ها هم‌زمان از دستگاه دیگری تغییر کردند؛ دوباره همگام‌سازی را بزنید.');
+          XS.dirty = false;
+        });
+      });
+    }).catch(function (err) {
+      if (/نشست Firebase منقضی/.test(err.message || '') && attempts++ < 1) {
+        FB.token = null; FB.tokenUntil = 0;
+        return fbGetToken(true).then(function (token) {
+          return fbDbFetch('GET', token, null, null).then(function () {
+            return cycle();
+          });
+        });
+      }
+      throw err;
+    });
+  }
+  return cycle().then(function () {
+    xstat('همگام‌سازی شد ✓ ' + fa(new Date().toTimeString().slice(0, 5)));
+  }).catch(function (e) {
+    xstat('خطا: ' + (e.message || e), 1);
+    throw e;
+  }).then(function () {
+    FB.busy = false; XS.busy = false;
+  }, function (e) {
+    FB.busy = false; XS.busy = false; throw e;
+  });
+}
+function fbDisconnect() {
+  FB.token = null; FB.tokenUntil = 0;
+  localStorage.removeItem('bb_fb_auth');
+  FB.busy = false; XS.busy = false;
+}
+function fbOpenSetup(F) {
+  var b = document.querySelector('[data-x="fbsetup"]');
+  if (b) b.click();
+}
+var _fbSaveWrapped = save;
+save = function () { fbTrackSettings(); _fbSaveWrapped(); };
+xsync = function (force) { return fbSync(!!force); };
 /* ---- images ---- */
 function ximg(file, max, q, png) {
   return new Promise(function (res, rej) {
@@ -4962,17 +5155,14 @@ function xsetHtml() {
       '<p class="xok">رمز فعال است.</p><div class="xtb"><label style="font-size:.8rem">قفل خودکار بعد از:</label><select class="inp sm" id="xlm" style="width:auto">' + opt(1, '۱ دقیقه', L.mins) + opt(5, '۵ دقیقه', L.mins) + opt(15, '۱۵ دقیقه', L.mins) + opt(30, '۳۰ دقیقه', L.mins) + opt(0, 'هرگز', L.mins) + '</select>' +
       '<button class="btn btn-g btn-sm" data-x="lockoff">غیرفعال‌سازی</button></div><p>برای تغییر رمز، ابتدا غیرفعال و دوباره فعال کنید.</p>' :
       '<div class="xr"><input class="inp sm" id="xl1" type="password" placeholder="رمز جدید"><input class="inp sm" id="xl2" type="password" placeholder="تکرار رمز"></div><div class="xft"><button class="btn btn-p btn-sm" data-x="lockset">فعال‌سازی رمز</button></div><p>رمز فقط ورود به برنامه را روی همین دستگاه قفل می‌کند.</p>') + '</div>' +
-    '<div class="xsec"><h4>☁️ همگام‌سازی گوشی و کامپیوتر <span id="xsst" class="' + (XS.bad ? 'xbad' : 'xok') + '" style="font-size:.78rem;font-weight:500">' + esc(S.on ? XS.st || '' : 'غیرفعال') + '</span></h4>' +
-    '<div class="xr"><input class="inp sm" id="xsu" dir="ltr" placeholder="آدرس پایگاه‌داده Firebase (https://…firebaseio.com)" value="' + esc(S.url || '') + '"></div>' +
-    '<div class="xr" style="margin-top:8px"><input class="inp sm" id="xsi" dir="ltr" placeholder="کد همگام‌سازی" value="' + esc(sid) + '"><input class="inp sm" id="xsp" type="password" placeholder="رمز همگام‌سازی (در همه دستگاه‌ها یکسان)" value="' + esc(S.pass || '') + '"></div>' +
-    '<div class="xft"><button class="btn btn-p btn-sm" data-x="fbsetup">همگام‌سازی</button><button class="btn btn-g btn-sm" data-x="synccon">اتصال و ادغام</button><button class="btn btn-g btn-sm" data-x="syncrep">دریافت از ابر (جایگزین این دستگاه)</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button>' + (S.on ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '</div>' +
-    '<details><summary style="cursor:pointer;font-size:.82rem;font-weight:700">راهنمای راه‌اندازی (یک‌بار، ۵ دقیقه)</summary><ol>' +
-    '<li>به <b dir="ltr">console.firebase.google.com</b> بروید، با حساب گوگل وارد شوید و «Add project» بزنید (آنالیتیکس را خاموش کنید).</li>' +
-    '<li>در Firebase یک پروژه بسازید و از Build گزینه‌ی «Realtime Database» را باز کنید. آدرس پایگاه‌داده را فقط در صورتی وارد کنید که از تنظیمات امنیتی آن مطمئن هستید.</li>' +
-    '<li>در دستگاه دوم همان آدرس، کد همگام‌سازی و رمز همگام‌سازی را وارد کنید. برای دریافت نسخه‌ی ابری، پیش از جایگزینی مطمئن شوید داده‌های آن نسخه به‌روز است.</li></ol>' +
-    '<p class="xbad"><b>هشدار:</b> ارتباط این نسخه با Firebase هنوز ورود کاربر و Firebase Authentication ندارد. بنابراین قواعد عمومی read/write و حالت test mode برای اطلاعات واقعی مشتریان ناامن است و در این راهنما هیچ قانون دسترسی باز توصیه نمی‌شود. تا زمان افزودن احراز هویت و Rules محدود، از فعال‌کردن این اتصال برای اطلاعات واقعی خودداری کنید.</p>' +
-    '<p>داده‌ها پیش از ارسال با رمز واردشده رمزنگاری می‌شوند؛ این رمزنگاری جایگزین مجوز دسترسی پایگاه‌داده نیست. رمز همگام‌سازی را در اختیار دیگران نگذارید.</p>' +
-    '<p>Google Drive و OneDrive در نسخه فعلی اتصال خودکار ندارند. راه ساده و امن‌تر فعلی: «دانلود پشتیبان» را بزنید، فایل JSON را در Drive/OneDrive خودتان بارگذاری کنید و روی دستگاه دیگر همان فایل را دریافت/بازیابی کنید؛ این روش همگام‌سازی زنده نیست.</p></details></div>' +
+    '<div class="xsec"><h4>☁️ همگام‌سازی امن گوشی و کامپیوتر <span id="xsst" class="' + (XS.bad ? 'xbad' : 'xok') + '" style="font-size:.78rem;font-weight:500">' + esc((xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken) ? (XS.st || 'حساب متصل؛ آماده همگام‌سازی') : 'اتصال برقرار نیست') + '</span></h4>' +
+    '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">با حساب مشترک Firebase وارد شوید. اطلاعات همه بخش‌های برنامه، از مشتریان و بیمه‌نامه‌ها تا تنظیمات و پرونده‌های خسارت، با ادغام تغییرات بین دستگاه‌ها هماهنگ می‌شود.</p>' +
+    '<div class="xft"><button class="btn btn-p btn-sm" data-x="fbsetup">تنظیم حساب و اتصال امن</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button>' + (xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '</div>' +
+    '<details><summary style="cursor:pointer;font-size:.82rem;font-weight:700">وضعیت و راهنمای اتصال</summary>' +
+    '<p>از همان حساب ایمیل و رمز Firebase در هر سه دستگاه استفاده کنید. رمز فقط برای ورود به Firebase به کار می‌رود و در برنامه ذخیره نمی‌شود؛ نشانه ورود امن (Refresh Token) روی همان دستگاه نگهداری می‌شود.</p>' +
+    '<p>پایگاه داده فقط از مسیر <b dir="ltr">bimehban/shared/state</b> و فقط برای حساب مجاز قابل خواندن و نوشتن است. هیچ حالت دسترسی عمومی لازم نیست.</p>' +
+    '<p class="xbad">در اولین اتصال، اگر فضای ابری خالی باشد اطلاعات همین دستگاه به ابر منتقل می‌شود؛ اگر اطلاعات ابری وجود داشته باشد، با اطلاعات محلی ادغام می‌شود و دکمه «دریافت و جایگزینی» وجود ندارد. پیش از شروع، از اطلاعات مهم نسخه پشتیبان داشته باشید.</p>' +
+    '<p>همگام‌سازی خودکار هنگام تغییر اطلاعات و نیز هنگام بازگشت به برنامه انجام می‌شود؛ برای دستگاه‌های دیگر نیز تغییرات معمولاً در فاصله حداکثر حدود ۲۰ ثانیه دریافت می‌شوند.</p></details></div>' +
     '<div class="xsec"><h4>💾 یادآوری پشتیبان‌گیری</h4><div class="xtb"><label style="font-size:.8rem">یادآوری اگر پشتیبان نگرفتم بعد از:</label><select class="inp sm" id="xbd" style="width:auto">' + opt(3, '۳ روز', B.days) + opt(7, '۷ روز', B.days) + opt(14, '۱۴ روز', B.days) + opt(30, '۳۰ روز', B.days) + opt(0, 'خاموش', B.days) + '</select>' +
     '<button class="btn btn-g btn-sm" data-x="bkdl">' + ic('down', 15) + ' دانلود پشتیبان</button><button class="btn btn-g btn-sm" data-x="mergef">ادغام فایل پشتیبان</button></div></div>' +
     '<div class="xsec"><h4>✍️ امضا و مهر نماینده (برای چاپ و PDF مدارک)</h4>' +
@@ -5025,13 +5215,21 @@ document.addEventListener('click', function (e) {
     case 'lockoff':
       var Lk = xl(XK.lock, null), pw = prompt('برای غیرفعال‌سازی، رمز فعلی را وارد کنید'); if (pw == null || !Lk) break;
       xsha(Lk.s + en(pw.trim())).then(function (h) { if (h === Lk.h || h === Lk.r) { localStorage.removeItem(XK.lock); render(); toast('رمز غیرفعال شد'); } else toast('رمز اشتباه است', { type: 'bad' }); }); break;
-    case 'fbsetup': var F = xl('bb_fb_setup', {}); xdlg('<div class="xdh"><b>☁️ راه‌اندازی همگام‌سازی Firebase</b></div><p style="font-size:.84rem;line-height:1.9;margin:8px 0">تنظیمات برنامه Firebase و حساب مشترک را وارد کنید. در این مرحله فقط پیکربندی بررسی و ذخیره می‌شود و هیچ اتصالی برقرار یا داده‌ای ارسال نمی‌شود.</p><label class="lbl">Firebase Config (JSON)</label><textarea class="inp" id="fbjson" rows="7" dir="ltr" style="width:100%;font-family:monospace;font-size:.78rem" placeholder="{&quot;apiKey&quot;:&quot;…&quot;,&quot;authDomain&quot;:&quot;…&quot;,&quot;databaseURL&quot;:&quot;…&quot;,&quot;projectId&quot;:&quot;…&quot;,&quot;appId&quot;:&quot;…&quot;}">' + esc(F.config || '') + '</textarea><label class="lbl" style="display:block;margin-top:10px">ایمیل حساب مشترک</label><input class="inp" id="fbemail" type="email" dir="ltr" style="width:100%" placeholder="ایمیل حساب Firebase" value="' + esc(F.email || '') + '"><label class="lbl" style="display:block;margin-top:10px">رمز عبور حساب</label><input class="inp" id="fbpass" type="password" dir="ltr" style="width:100%" autocomplete="new-password" placeholder="رمز را فقط برای مرحله بعد وارد کنید"><p class="xbad" style="font-size:.78rem;margin-top:8px">رمز عبور در این مرحله ذخیره نمی‌شود. دکمه اتصال را تا تکمیل تنظیمات امنیتی نزنید.</p><div class="xft"><button class="btn btn-p" data-x="fbsave">بررسی و ذخیره تنظیمات</button><button class="btn btn-g" data-x="close">بستن</button></div>', true); break;
-    case 'fbsave': try { var fj = JSON.parse($('#fbjson').value.trim()), fe = $('#fbemail').value.trim(), fp = $('#fbpass').value; if (!fj || !fj.apiKey || !fj.authDomain || !fj.databaseURL || !fj.projectId || !fj.appId) throw new Error('کلیدهای ضروری Firebase Config کامل نیست.'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fe)) throw new Error('ایمیل حساب معتبر نیست.'); if (!fp) throw new Error('رمز حساب را وارد کنید.'); xs('bb_fb_setup', { config: JSON.stringify(fj), email: fe }); xclose(); toast('پیکربندی Firebase ذخیره شد؛ هنوز اتصال برقرار نشده است ✓'); } catch (e) { toast(e.message || 'JSON معتبر نیست', { type: 'bad' }); } break;
-    case 'synccon': var c1 = xcfg(); if (!c1.url || !c1.id || c1.pass.length < 4) { toast('آدرس، کد و رمز (حداقل ۴ حرف) را کامل وارد کنید', { type: 'bad' }); break; } xs(XK.sync, c1); XS.dirty = true; xsync(true); break;
-    case 'syncrep': var c2 = xcfg(); if (!c2.url || !c2.id || c2.pass.length < 4) { toast('آدرس، کد و رمز را کامل وارد کنید', { type: 'bad' }); break; }
-      confirmD({ title: 'دریافت از ابر', msg: 'داده‌های این دستگاه با نسخه‌ی ابر جایگزین می‌شود.', ok: 'جایگزین کن' }).then(function (ok) { if (ok) { xs(XK.sync, c2); xsync(true, 'replace'); } }); break;
-    case 'syncnow': XS.dirty = true; xsync(true); break;
-    case 'syncoff': var c3 = xl(XK.sync, {}); c3.on = false; xs(XK.sync, c3); xstat('غیرفعال'); render(); break;
+    case 'fbsetup': var F = xl('bb_fb_setup', {}); xdlg('<div class="xdh"><b>☁️ راه‌اندازی همگام‌سازی Firebase</b></div><p style="font-size:.84rem;line-height:1.9;margin:8px 0">تنظیمات Firebase و حساب مشترک را وارد کنید. با زدن دکمه، ورود امن انجام می‌شود و سپس اطلاعات این دستگاه با فضای ابری ادغام خواهد شد. رمز عبور ذخیره نمی‌شود.</p><label class="lbl">Firebase Config (JSON)</label><textarea class="inp" id="fbjson" rows="7" dir="ltr" style="width:100%;font-family:monospace;font-size:.78rem" placeholder="{&quot;apiKey&quot;:&quot;…&quot;,&quot;authDomain&quot;:&quot;…&quot;,&quot;databaseURL&quot;:&quot;…&quot;,&quot;projectId&quot;:&quot;…&quot;,&quot;appId&quot;:&quot;…&quot;}">' + esc(F.config || '') + '</textarea><label class="lbl" style="display:block;margin-top:10px">ایمیل حساب مشترک</label><input class="inp" id="fbemail" type="email" dir="ltr" style="width:100%" placeholder="ایمیل حساب Firebase" value="' + esc(F.email || '') + '"><label class="lbl" style="display:block;margin-top:10px">رمز عبور حساب</label><input class="inp" id="fbpass" type="password" dir="ltr" style="width:100%" autocomplete="new-password" placeholder="رمز عبور حساب Firebase"><p class="xbad" style="font-size:.78rem;margin-top:8px">رمز عبور فقط برای ورود استفاده می‌شود و در حافظه دائمی برنامه ذخیره نخواهد شد.</p><div class="xft"><button class="btn btn-p" data-x="fbsave">ذخیره تنظیمات و اتصال امن</button><button class="btn btn-g" data-x="close">بستن</button></div>', true); break;
+    case 'fbsave': try {
+      var fj = JSON.parse($('#fbjson').value.trim()), fe = $('#fbemail').value.trim(), fp = $('#fbpass').value;
+      if (!fj || !fj.apiKey || !fj.authDomain || !fj.databaseURL || !fj.projectId || !fj.appId) throw new Error('کلیدهای ضروری Firebase Config کامل نیست.');
+      if (!/^\\S+@\\S+\\.\\S+$/.test(fe)) throw new Error('ایمیل حساب معتبر نیست.');
+      if (!fp || fp.length < 6) throw new Error('رمز حساب Firebase را کامل وارد کنید.');
+      if (fj.databaseURL.replace(/\\/+$/, '') !== 'https://bimehban-pro-default-rtdb.firebaseio.com') throw new Error('آدرس پایگاه‌داده با پروژه تنظیم‌شده مطابقت ندارد.');
+      xs('bb_fb_setup', { config: JSON.stringify(fj), email: fe });
+      xclose();
+      fbConnect(fj, fe, fp).catch(function (err) { xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'اتصال Firebase ناموفق بود', { type: 'bad' }); });
+    } catch (e) { toast(e.message || 'تنظیمات معتبر نیست', { type: 'bad' }); } break;
+    case 'synccon': var F0 = xl('bb_fb_setup', {}); fbOpenSetup(F0); break;
+    case 'syncrep': toast('دریافت جایگزین غیرفعال است؛ همگام‌سازی فقط با ادغام امن انجام می‌شود.', { type: 'info' }); break;
+    case 'syncnow': fbSync(true).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;
+    case 'syncoff': fbDisconnect(); xstat('اتصال قطع شد'); render(); toast('اتصال این دستگاه قطع شد. اطلاعات محلی پاک نمی‌شود.'); break;
     case 'mergef': $('#xmf').click(); break;
     case 'sigsave': var cv = $('#xpad'); if (!cv || !cv.__d) { toast('ابتدا امضا را در کادر بکشید', { type: 'bad' }); break; } ST.settings.xsig = cv.toDataURL('image/png'); save(); render(); toast('امضا ثبت شد ✓'); break;
     case 'sigclr': var c4 = $('#xpad'); if (c4) { c4.getContext('2d').clearRect(0, 0, 340, 120); c4.__d = 0; } break;
