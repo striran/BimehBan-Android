@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
                 }
             }
             @Override public boolean onCreateWindow(WebView parent, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
-                openPopup((android.webkit.WebView.WebViewTransport) resultMsg.obj);
+                openPopup(resultMsg);
                 return true;
             }
             @Override public void onCloseWindow(WebView window) {
@@ -134,7 +134,8 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    private void openPopup(android.webkit.WebView.WebViewTransport transport) {
+    private void openPopup(android.os.Message resultMsg) {
+        android.webkit.WebView.WebViewTransport transport = (android.webkit.WebView.WebViewTransport) resultMsg.obj;
         closePopup();
         popupWebView = createWebView(true);
         popupDialog = new Dialog(this);
@@ -149,7 +150,7 @@ public class MainActivity extends Activity {
         popupDialog.show();
         popupDialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         transport.setWebView(popupWebView);
-        transport.sendToTarget();
+        resultMsg.sendToTarget();
     }
 
     private void closePopup() {
