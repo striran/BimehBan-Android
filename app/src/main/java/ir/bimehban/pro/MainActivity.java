@@ -15,6 +15,7 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
+import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -148,8 +149,6 @@ public class MainActivity extends Activity {
         popupDialog.show();
         popupDialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         transport.setWebView(popupWebView);
-        transport.getWebView().setWebChromeClient(popupWebView.getWebChromeClient());
-        transport.getWebView().setWebViewClient(popupWebView.getWebViewClient());
         transport.sendToTarget();
     }
 
@@ -169,7 +168,7 @@ public class MainActivity extends Activity {
             request.setTitle("بیمه‌بان پرو");
             request.setDescription("در حال دریافت فایل");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "BimehBan-" + System.currentTimeMillis());
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, disposition, mimeType));
             DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             manager.enqueue(request);
             Toast.makeText(this, "دانلود فایل آغاز شد.", Toast.LENGTH_SHORT).show();
