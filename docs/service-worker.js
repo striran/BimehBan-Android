@@ -1,12 +1,12 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v14-pwa-7';
+const CACHE_NAME = 'bimehban-pro-enterprise-v14-pwa-8';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png'
+  './icons/icon-192.svg',
+  './icons/icon-512.svg',
+  './icons/icon-maskable-512.svg'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
