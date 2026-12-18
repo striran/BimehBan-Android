@@ -1429,7 +1429,7 @@ function load() {
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {}
-  try { if (!window.__bbCloudApplying) window.__bbLocalDirty = true; if (window.__bbCloudQueueSave) window.__bbCloudQueueSave(); } catch (e) {}
+  try { if (!window.__bbCloudApplying) { window.__bbLocalDirty = true; window.__bbLocalChangeSeq = (window.__bbLocalChangeSeq || 0) + 1; } if (window.__bbCloudQueueSave) window.__bbCloudQueueSave(); } catch (e) {}
 }
 window.__bbGetState = function () { return JSON.parse(JSON.stringify(ST)); };
 window.__bbApplyRemote = function (state) {
@@ -4144,7 +4144,7 @@ try {
     localDirty=true;window.__bbLocalDirty=true;
     clearTimeout(timer);
     timer=setTimeout(function(){
-      var state=window.__bbGetState(), expected=baseRevision;
+      var state=window.__bbGetState(), expected=baseRevision, savedSeq=Number(window.__bbLocalChangeSeq)||0;
       writing=true;
       ref.transaction(function(current){
         var revision=Number(current&&current.revision)||1;
@@ -4159,8 +4159,14 @@ try {
           return;
         }
         baseRevision=Number(snapshot.val().revision)||expected+1;
-        localDirty=false;window.__bbLocalDirty=false;
-        status('همگام‌سازی انجام شد • نسخه '+baseRevision+' • '+new Date().toLocaleTimeString('fa-IR'));
+        if((Number(window.__bbLocalChangeSeq)||0)===savedSeq){
+          localDirty=false;window.__bbLocalDirty=false;
+          status('همگام‌سازی انجام شد • نسخه '+baseRevision+' • '+new Date().toLocaleTimeString('fa-IR'));
+        }else{
+          localDirty=true;window.__bbLocalDirty=true;
+          status('یک تغییر جدید هنگام ذخیره ثبت شد؛ در حال ارسال آن...');
+          window.__bbCloudQueueSave();
+        }
       },false);
     },650);
   };
