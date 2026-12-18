@@ -1,0 +1,37 @@
+name: Validate app JavaScript
+
+on:
+  push:
+    paths:
+      - 'docs/index.html'
+      - '.github/workflows/validate-app.yml'
+  pull_request:
+    paths:
+      - 'docs/index.html'
+      - '.github/workflows/validate-app.yml'
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check inline JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('docs/index.html', 'utf8');
+          const re = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi;
+          let match, count = 0;
+          while ((match = re.exec(html))) {
+            if (/\\bsrc\\s*=/.test(match[1])) continue;
+            const code = match[2].trim();
+            if (!code) continue;
+            new Function(code);
+            count++;
+          }
+          if (!count) throw new Error('No inline scripts were checked.');
+          console.log('Syntax OK: ' + count + ' inline script(s).');
+          NODE
