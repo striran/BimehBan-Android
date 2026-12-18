@@ -4832,7 +4832,7 @@ function fbTrackSettings() {
   FB.settingsSnapshot = JSON.stringify(ST.settings);
 }
 function fbPayload() {
-  fbTrackSettings();
+  fbTrackSettings(); fbTrackMaps();
   var d = clone(ST.data);
   d.tomb = d.tomb || {};
   return { schema: 2, data: d, settings: clone(ST.settings), settingsMeta: xl('bb_fb_settings_meta', {}), mapMeta: xl('bb_fb_map_meta', {}), updatedAt: Date.now() };
