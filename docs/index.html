@@ -4678,7 +4678,7 @@ function xdec(c, s) {
   return xkey(c).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, k, u.subarray(12)); })
     .then(function (p) { return JSON.parse(new TextDecoder().decode(p)); });
 }
-function xurl(c) { return c.url.replace(/\/+$/, '') + '/bimehban/' + encodeURIComponent(c.id) + '.json?auth=' + encodeURIComponent(window.__bbAuthToken || ''); }
+function xurl(c) { return c.url.replace(/\/+$/, '') + '/bimehban/shared/state.json?auth=' + encodeURIComponent(window.__bbAuthToken || ''); }
 function xstat(t, bad) {
   XS.st = t; XS.bad = !!bad;
   var e = $('#stx'); if (e) { e.textContent = t; e.style.color = bad ? 'var(--bdT)' : ''; }
