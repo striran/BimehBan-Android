@@ -4746,7 +4746,10 @@ function fbGetToken(force) {
   if (!force && FB.token && Date.now() < FB.tokenUntil) return Promise.resolve(FB.token);
   var a = fbAuthSaved(), c = fbConfig();
   if (!a || !a.refreshToken || !c || !c.apiKey) return Promise.reject(new Error('ابتدا با حساب Firebase اتصال امن را برقرار کنید.'));
-  return fbPost('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(c.apiKey), { grant_type: 'refresh_token', refresh_token: a.refreshToken })
+  return fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(c.apiKey), {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refreshToken)
+  }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw fbApiError(j, 'تمدید نشست Firebase ناموفق بود'); return j; }); })
     .then(function (j) {
       var token = j.id_token, refresh = j.refresh_token || a.refreshToken;
       if (!token) throw new Error('Firebase توکن ورود معتبر برنگرداند.');
@@ -4789,6 +4792,7 @@ function fbInitSettingsMeta() {
 }
 function fbTrackSettings() {
   if (FB.applying || !ST || !ST.settings) return;
+  if (FB.settingsSnapshot == null) { fbInitSettingsMeta(); return; }
   var old = {}; try { old = JSON.parse(FB.settingsSnapshot || '{}'); } catch (e) {}
   var m = fbInitSettingsMeta(), now = Date.now(), keys = {};
   Object.keys(old).forEach(function (k) { keys[k] = 1; });
@@ -4820,11 +4824,13 @@ function fbMergePayload(remote) {
   ['logos', 'tint'].forEach(function (key) {
     var local = ST.data[key] || {}, cloud = R[key] || {}, merged = Object.assign({}, cloud, local);
     if (JSON.stringify(merged) !== JSON.stringify(local)) changed = true;
-    if (Object.keys(cloud).some(function (k) { return !Object.prototype.hasOwnProperty.call(local, k); })) push = true;
+    if (Object.keys(cloud).some(function (k) { return !Object.prototype.hasOwnProperty.call(local, k); }) ||
+        Object.keys(local).some(function (k) { return !Object.prototype.hasOwnProperty.call(cloud, k); })) push = true;
     ST.data[key] = merged;
   });
   // Per-setting timestamps prevent a fresh device's defaults from overwriting established preferences.
-  var lm = fbInitSettingsMeta(), rm = remote.settingsMeta || {}, mergedMeta = Object.assign({}, rm, lm);
+  var lm = fbInitSettingsMeta(), rm = remote.settingsMeta || {}, mergedMeta = Object.assign({}, rm);
+  Object.keys(lm).forEach(function (key) { mergedMeta[key] = Math.max(+lm[key] || 0, +rm[key] || 0); });
   FB.applying = true;
   Object.keys(remote.settings).forEach(function (key) {
     var lt = +lm[key] || 0, rt = +rm[key] || 0;
