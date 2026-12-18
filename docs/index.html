@@ -4728,6 +4728,7 @@ function fbPost(url, body) {
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw fbApiError(j, 'ورود به Firebase ناموفق بود'); return j; }); });
 }
 function fbConnect(cfg, email, password) {
+  var hadAuth = !!fbAuthSaved();
   if (!navigator.onLine) return Promise.reject(new Error('برای اتصال اولیه، اینترنت باید وصل باشد.'));
   if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('مرورگر این دستگاه از امکانات امنیتی لازم پشتیبانی نمی‌کند.'));
   xstat('در حال ورود امن به Firebase…');
@@ -4737,8 +4738,8 @@ function fbConnect(cfg, email, password) {
       xs('bb_fb_auth', { refreshToken: j.refreshToken, localId: j.localId, email: email });
       FB.token = j.idToken; FB.tokenUntil = Date.now() + Math.max(60, (+j.expiresIn || 3600) - 60) * 1000;
       password = '';
-      xstat('ورود امن انجام شد؛ در حال ادغام اطلاعات…');
-      return fbSync(true);
+      xstat('ورود امن انجام شد؛ در حال بررسی نسخه اصلی اطلاعات…');
+      return hadAuth ? fbSync(true) : fbInitialConnectSync();
     }).then(function () { toast('اتصال Firebase برقرار شد و ادغام اطلاعات انجام شد ✓'); render(); })
     .catch(function (e) { xstat('خطا: ' + (e.message || e), 1); throw e; });
 }
@@ -4836,6 +4837,123 @@ function fbPayload() {
   var d = clone(ST.data);
   d.tomb = d.tomb || {};
   return { schema: 2, data: d, settings: clone(ST.settings), settingsMeta: xl('bb_fb_settings_meta', {}), mapMeta: xl('bb_fb_map_meta', {}), updatedAt: Date.now() };
+}
+function fbDownloadJson(data, name) {
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a'), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name || ('bimehban-firebase-' + today() + '.json');
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+}
+function fbApplyPayloadToDevice(payload) {
+  if (!payload || !payload.data || !payload.settings) throw new Error('ساختار نسخه ابری معتبر نیست؛ اطلاعات این دستگاه تغییر نکرد.');
+  var oldData = clone(ST.data), oldSettings = clone(ST.settings);
+  var oldSM = xl('bb_fb_settings_meta', {}), oldMM = xl('bb_fb_map_meta', {});
+  try {
+    FB.applying = true;
+    ST.data = Object.assign(emptyD(), clone(payload.data));
+    ST.data.tomb = ST.data.tomb || {};
+    ST.settings = Object.assign(defS(), clone(payload.settings));
+    migrate();
+    xs('bb_fb_settings_meta', clone(payload.settingsMeta || {}));
+    xs('bb_fb_map_meta', clone(payload.mapMeta || {}));
+    FB.settingsSnapshot = JSON.stringify(ST.settings);
+    FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
+    FB.applying = false;
+    xrebuild(); _save(); apply(); xrender(); XS.dirty = false;
+  } catch (err) {
+    ST.data = oldData; ST.settings = oldSettings;
+    xs('bb_fb_settings_meta', oldSM); xs('bb_fb_map_meta', oldMM);
+    FB.settingsSnapshot = JSON.stringify(ST.settings);
+    FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
+    FB.applying = false; xrebuild(); throw err;
+  }
+}
+function fbAdoptCloud() {
+  if (FB.busy || XS.busy) return;
+  confirmD({ title: 'دریافت کامل اطلاعات از فضای ابری', icon: 'download', msg: 'تمام اطلاعات فعلی همین دستگاه با نسخه مشترک Firebase جایگزین می‌شود. اطلاعاتی که فقط روی این دستگاه وجود داشته باشد از حافظه آن حذف خواهد شد. اگر اطلاعات محلی جداگانه دارید، ابتدا از آن پشتیبان بگیرید.', ok: 'جایگزینی با اطلاعات ابری' })
+    .then(function (ok) {
+      if (!ok) return;
+      FB.busy = true; XS.busy = true; xstat('در حال دریافت نسخه اصلی از ابر…');
+      return fbGetToken(false).then(function (token) {
+        return fbDbFetch('GET', token, null, null).then(function (got) {
+          if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
+          if (!got.data || !got.data.payload) throw new Error('هنوز نسخه معتبری در فضای ابری وجود ندارد.');
+          fbApplyPayloadToDevice(got.data.payload);
+          xstat('اطلاعات این دستگاه با نسخه ابری جایگزین شد ✓');
+          toast('اطلاعات مشترک با موفقیت دریافت شد ✓');
+        });
+      }).catch(function (err) {
+        xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'دریافت اطلاعات ناموفق بود', { type: 'bad' });
+      }).then(function () { FB.busy = false; XS.busy = false; });
+    });
+}
+function fbReplaceCloudFromFile(file) {
+  if (!file) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var backup, data;
+    try {
+      backup = JSON.parse(rd.result); data = backup && (backup.data || backup);
+      if (!data || !Array.isArray(data.customers) || !Array.isArray(data.policies) || !Array.isArray(data.types)) throw new Error('فایل باید پشتیبان معتبر بیمه‌بان با فهرست مشتریان، بیمه‌نامه‌ها و انواع بیمه باشد.');
+      if (backup.app && backup.app !== 'bimehban') throw new Error('این فایل پشتیبان متعلق به برنامه بیمه‌بان نیست.');
+    } catch (err) { toast(err.message || 'فایل JSON معتبر نیست', { type: 'bad' }); return; }
+    confirmD({
+      title: 'جایگزینی کامل اطلاعات Firebase', danger: true,
+      msg: 'فایل انتخاب‌شده شامل ' + fa(data.customers.length) + ' مشتری و ' + fa(data.policies.length) + ' بیمه‌نامه است. با تأیید، تمام اطلاعات فعلی فضای ابری حذف و فقط اطلاعات همین فایل جایگزین می‌شود. نسخه فعلی ابر پیش از جایگزینی به‌صورت فایل JSON دانلود خواهد شد. سایر دستگاه‌ها باید تا پایان عملیات متصل و فعال نباشند.',
+      ok: 'جایگزینی کامل فضای ابری'
+    }).then(function (ok) { if (ok) fbReplaceCloudData(backup, data); });
+  };
+  rd.onerror = function () { toast('خواندن فایل پشتیبان ممکن نشد', { type: 'bad' }); };
+  rd.readAsText(file);
+}
+function fbReplaceCloudData(backup, sourceData) {
+  if (FB.busy || XS.busy) { toast('همگام‌سازی دیگری در حال اجراست؛ کمی بعد دوباره تلاش کنید.', { type: 'warn' }); return; }
+  if (!fbAuthSaved() || !fbAuthSaved().refreshToken) { toast('ابتدا اتصال امن Firebase را برقرار کنید.', { type: 'warn' }); return; }
+  FB.busy = true; XS.busy = true; xstat('در حال جایگزینی کامل اطلاعات ابری…');
+  var now = Date.now(), data = Object.assign(emptyD(), clone(sourceData)); data.tomb = {};
+  XCOLS.forEach(function (c) { if (!Array.isArray(data[c])) data[c] = []; data[c].forEach(function (row) { row._u = now; }); });
+  var settings = Object.assign(defS(), clone(backup.settings || ST.settings)), settingsMeta = {};
+  Object.keys(settings).forEach(function (k) { settingsMeta[k] = now; });
+  var mapMeta = { logos: {}, tint: {} };
+  ['logos', 'tint'].forEach(function (k) { Object.keys(data[k] || {}).forEach(function (key) { mapMeta[k][key] = now; }); });
+  var payload = { schema: 2, data: data, settings: settings, settingsMeta: settingsMeta, mapMeta: mapMeta, updatedAt: now };
+  var doc = { v: 2, updatedAt: now, payload: payload }, body = JSON.stringify(doc);
+  if (body.length > 12000000) {
+    FB.busy = false; XS.busy = false; xstat('خطا: حجم پشتیبان بیش از ۱۲ مگابایت است', 1);
+    toast('حجم فایل برای ذخیره امن در Firebase بیش از ۱۲ مگابایت است.', { type: 'bad' }); return;
+  }
+  fbGetToken(false).then(function (token) {
+    return fbDbFetch('GET', token, null, null).then(function (got) {
+      if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست؛ هیچ اطلاعاتی جایگزین نشد.');
+      if (got.data != null) fbDownloadJson(got.data, 'bimehban-firebase-before-replace-' + today() + '.json');
+      return fbDbFetch('PUT', token, doc, got.etag).then(function (put) {
+        if (put.conflict) throw new Error('اطلاعات ابر هم‌زمان تغییر کرده است؛ برای جلوگیری از بازنویسی، عملیات متوقف شد. دوباره تلاش کنید.');
+        fbApplyPayloadToDevice(payload); XS.dirty = false;
+        xstat('اطلاعات اصلی جایگزین و ذخیره شد ✓'); toast('اطلاعات فایل پشتیبان با موفقیت جایگزین Firebase شد ✓');
+      });
+    });
+  }).catch(function (err) {
+    xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'جایگزینی اطلاعات ابری ناموفق بود', { type: 'bad' });
+  }).then(function () { FB.busy = false; XS.busy = false; });
+}
+function fbInitialConnectSync() {
+  return fbGetToken(false).then(function (token) {
+    return fbDbFetch('GET', token, null, null).then(function (got) {
+      if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
+      if (!got.data) return fbSync(true);
+      if (!got.data.payload) throw new Error('نسخه ابری با قالب فعلی سازگار نیست؛ اطلاعات محلی دست‌نخورده باقی ماند.');
+      return confirmD({
+        title: 'اطلاعات مشترک قبلاً در ابر وجود دارد', icon: 'download',
+        msg: 'برای جلوگیری از برگشت اطلاعات نمونه یا قدیمی، پیشنهاد می‌شود اطلاعات همین دستگاه با نسخه اصلی فضای ابری جایگزین شود. اگر این دستگاه اطلاعات جداگانه و مهمی دارد که هنوز در ابر نیست، ابتدا از آن پشتیبان بگیرید و این مرحله را لغو کنید.',
+        ok: 'دریافت نسخه اصلی از ابر'
+      }).then(function (ok) {
+        if (!ok) { xstat('حساب متصل است؛ تا انتخاب شما همگام‌سازی انجام نشد'); return; }
+        fbApplyPayloadToDevice(got.data.payload); xstat('اطلاعات مشترک دریافت شد ✓');
+        toast('اطلاعات اصلی فضای ابری روی این دستگاه قرار گرفت ✓');
+      });
+    });
+  });
 }
 function fbMergePayload(remote) {
   if (!remote || !remote.data || !remote.settings) throw new Error('ساختار اطلاعات ابری معتبر نیست؛ داده محلی دست‌نخورده باقی ماند.');
@@ -5205,13 +5323,18 @@ function xsetHtml() {
       '<button class="btn btn-g btn-sm" data-x="lockoff">غیرفعال‌سازی</button></div><p>برای تغییر رمز، ابتدا غیرفعال و دوباره فعال کنید.</p>' :
       '<div class="xr"><input class="inp sm" id="xl1" type="password" placeholder="رمز جدید"><input class="inp sm" id="xl2" type="password" placeholder="تکرار رمز"></div><div class="xft"><button class="btn btn-p btn-sm" data-x="lockset">فعال‌سازی رمز</button></div><p>رمز فقط ورود به برنامه را روی همین دستگاه قفل می‌کند.</p>') + '</div>' +
     '<div class="xsec"><h4>☁️ همگام‌سازی امن گوشی و کامپیوتر <span id="xsst" class="' + (XS.bad ? 'xbad' : 'xok') + '" style="font-size:.78rem;font-weight:500">' + esc((xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken) ? (XS.st || 'حساب متصل؛ آماده همگام‌سازی') : 'اتصال برقرار نیست') + '</span></h4>' +
-    '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">با حساب مشترک Firebase وارد شوید. اطلاعات همه بخش‌های برنامه، از مشتریان و بیمه‌نامه‌ها تا تنظیمات و پرونده‌های خسارت، با ادغام تغییرات بین دستگاه‌ها هماهنگ می‌شود.</p>' +
+    '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">با حساب مشترک Firebase وارد شوید. اطلاعات همه بخش‌های برنامه بین دستگاه‌ها هماهنگ می‌شود. هنگام اتصال دستگاه جدید، اگر اطلاعات ابری موجود باشد، ابتدا امکان دریافت نسخه اصلی و جایگزینی اطلاعات محلی نمایش داده می‌شود.</p>' +
     '<div class="xft"><button class="btn btn-p btn-sm" data-x="fbsetup">تنظیم حساب و اتصال امن</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button>' + (xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '</div>' +
     '<details><summary style="cursor:pointer;font-size:.82rem;font-weight:700">وضعیت و راهنمای اتصال</summary>' +
     '<p>از همان حساب ایمیل و رمز Firebase در هر سه دستگاه استفاده کنید. رمز فقط برای ورود به Firebase به کار می‌رود و در برنامه ذخیره نمی‌شود؛ نشانه ورود امن (Refresh Token) روی همان دستگاه نگهداری می‌شود.</p>' +
     '<p>پایگاه داده فقط از مسیر <b dir="ltr">bimehban/shared/state</b> و فقط برای حساب مجاز قابل خواندن و نوشتن است. هیچ حالت دسترسی عمومی لازم نیست.</p>' +
-    '<p class="xbad">در اولین اتصال، اگر فضای ابری خالی باشد اطلاعات همین دستگاه به ابر منتقل می‌شود؛ اگر اطلاعات ابری وجود داشته باشد، با اطلاعات محلی ادغام می‌شود و دکمه «دریافت و جایگزینی» وجود ندارد. پیش از شروع، از اطلاعات مهم نسخه پشتیبان داشته باشید.</p>' +
+    '<p class="xbad">در اتصال نخست، اگر نسخه ابری وجود داشته باشد، می‌توانید آن را جایگزین اطلاعات محلی این دستگاه کنید. اگر اطلاعات جداگانه‌ای روی دستگاه دارید، پیش از اتصال از آن پشتیبان بگیرید. لغو پنجره تأیید، همگام‌سازی را متوقف می‌کند.</p>' +
     '<p>همگام‌سازی خودکار هنگام تغییر اطلاعات و نیز هنگام بازگشت به برنامه انجام می‌شود؛ برای دستگاه‌های دیگر نیز تغییرات معمولاً در فاصله حداکثر حدود ۲۰ ثانیه دریافت می‌شوند.</p></details></div>' +
+    '<div class="xsec"><h4>🛡️ مدیریت نسخه اصلی و بازیابی ابری</h4>' +
+    '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">این بخش برای تعیین نسخه مرجع اطلاعات مشترک است. فایل JSON پشتیبان خود را انتخاب کنید تا تمام اطلاعات Firebase با همان فایل جایگزین شود؛ مشتریان نمونه و اطلاعات قبلی ابر در این عملیات کنار گذاشته می‌شوند. پیش از جایگزینی، نسخه فعلی ابر به‌صورت فایل JSON دانلود می‌شود. فقط زمانی اجرا کنید که سایر دستگاه‌ها هم‌زمان در حال تغییر اطلاعات نباشند.</p>' +
+    '<div class="xft"><button class="btn btn-p btn-sm" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button class="btn btn-g btn-sm" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' +
+    '<input id="fb-master-file" type="file" accept=".json,application/json" hidden>' +
+    '<p class="hint">«جایگزینی کامل ابر»: فایل انتخابی مرجع همه دستگاه‌ها می‌شود. «دریافت نسخه اصلی ابر»: فقط اطلاعات همین دستگاه جایگزین می‌شود و ابر تغییر نمی‌کند. دکمه «حذف همه» در پشتیبان‌گیری فقط اطلاعات محلی همین دستگاه را پاک می‌کند و به‌تنهایی ابر را پاک نمی‌کند.</p></div>' +
     '<div class="xsec"><h4>💾 یادآوری پشتیبان‌گیری</h4><div class="xtb"><label style="font-size:.8rem">یادآوری اگر پشتیبان نگرفتم بعد از:</label><select class="inp sm" id="xbd" style="width:auto">' + opt(3, '۳ روز', B.days) + opt(7, '۷ روز', B.days) + opt(14, '۱۴ روز', B.days) + opt(30, '۳۰ روز', B.days) + opt(0, 'خاموش', B.days) + '</select>' +
     '<button class="btn btn-g btn-sm" data-x="bkdl">' + ic('down', 15) + ' دانلود پشتیبان</button><button class="btn btn-g btn-sm" data-x="mergef">ادغام فایل پشتیبان</button></div></div>' +
     '<div class="xsec"><h4>✍️ امضا و مهر نماینده (برای چاپ و PDF مدارک)</h4>' +
@@ -5278,6 +5401,8 @@ document.addEventListener('click', function (e) {
     case 'synccon': var F0 = xl('bb_fb_setup', {}); fbOpenSetup(F0); break;
     case 'syncrep': toast('دریافت جایگزین غیرفعال است؛ همگام‌سازی فقط با ادغام امن انجام می‌شود.', { type: 'info' }); break;
     case 'syncnow': fbSync(true).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;
+    case 'fbmasterpick': $('#fb-master-file').click(); break;
+    case 'fbadopt': fbAdoptCloud(); break;
     case 'syncoff': fbDisconnect(); xstat('اتصال قطع شد'); render(); toast('اتصال این دستگاه قطع شد. اطلاعات محلی پاک نمی‌شود.'); break;
     case 'mergef': $('#xmf').click(); break;
     case 'sigsave': var cv = $('#xpad'); if (!cv || !cv.__d) { toast('ابتدا امضا را در کادر بکشید', { type: 'bad' }); break; } ST.settings.xsig = cv.toDataURL('image/png'); save(); render(); toast('امضا ثبت شد ✓'); break;
@@ -5289,6 +5414,7 @@ document.addEventListener('click', function (e) {
 }, false);
 document.addEventListener('change', function (e) {
   var t = e.target, k = t.getAttribute && t.getAttribute('data-xs');
+  if(t.id==='fb-master-file'){var mf=t.files&&t.files[0];t.value='';if(mf)fbReplaceCloudFromFile(mf);return;}
   if(t.id==='enc-file'){var ef=t.files&&t.files[0];if(ef){window.__bbEncFile=ef;encPrompt('import');}return;}
   if(t.hasAttribute&&t.hasAttribute('data-customer-file')){var cid=t.getAttribute('data-customer-file'),fl=Array.prototype.slice.call(t.files||[]);fl.forEach(function(f){addCustomerFile(cid,f);});t.value='';return;}
   if (t.id === 'xfi') { var f = t.files; xaddFiles(f, XS.tg || {}); t.value = ''; return; }
