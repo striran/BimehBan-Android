@@ -4758,7 +4758,7 @@ function fbGetToken(force) {
 function fbDbUrl(token) {
   var c = fbConfig();
   if (!c || !c.databaseURL) throw new Error('تنظیمات Firebase ذخیره نشده است.');
-  return c.databaseURL.replace(/\\/+$/, '') + '/bimehban/shared/state.json?auth=' + encodeURIComponent(token);
+  return c.databaseURL.replace(/\/+$/, '') + '/bimehban/shared/state.json?auth=' + encodeURIComponent(token);
 }
 function fbDbFetch(method, token, body, etag) {
   var h = { 'Content-Type': 'application/json' };
@@ -5219,9 +5219,9 @@ document.addEventListener('click', function (e) {
     case 'fbsave': try {
       var fj = JSON.parse($('#fbjson').value.trim()), fe = $('#fbemail').value.trim(), fp = $('#fbpass').value;
       if (!fj || !fj.apiKey || !fj.authDomain || !fj.databaseURL || !fj.projectId || !fj.appId) throw new Error('کلیدهای ضروری Firebase Config کامل نیست.');
-      if (!/^\\S+@\\S+\\.\\S+$/.test(fe)) throw new Error('ایمیل حساب معتبر نیست.');
+      if (!/^\S+@\S+\.\S+$/.test(fe)) throw new Error('ایمیل حساب معتبر نیست.');
       if (!fp || fp.length < 6) throw new Error('رمز حساب Firebase را کامل وارد کنید.');
-      if (fj.databaseURL.replace(/\\/+$/, '') !== 'https://bimehban-pro-default-rtdb.firebaseio.com') throw new Error('آدرس پایگاه‌داده با پروژه تنظیم‌شده مطابقت ندارد.');
+      if (fj.databaseURL.replace(/\/+$/, '') !== 'https://bimehban-pro-default-rtdb.firebaseio.com') throw new Error('آدرس پایگاه‌داده با پروژه تنظیم‌شده مطابقت ندارد.');
       xs('bb_fb_setup', { config: JSON.stringify(fj), email: fe });
       xclose();
       fbConnect(fj, fe, fp).catch(function (err) { xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'اتصال Firebase ناموفق بود', { type: 'bad' }); });
