@@ -1427,7 +1427,23 @@ function load() {
   ST = { settings: defS(), data: seed() };
   save(); return true;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {}
+  try { if (window.__bbCloudQueueSave) window.__bbCloudQueueSave(); } catch (e) {}
+}
+window.__bbGetState = function () { return JSON.parse(JSON.stringify(ST)); };
+window.__bbApplyRemote = function (state) {
+  if (!state || !state.data || !Array.isArray(state.data.customers)) return false;
+  try {
+    window.__bbCloudApplying = true;
+    ST = { settings: Object.assign(defS(), state.settings || {}), data: Object.assign(emptyD(), state.data) };
+    migrate();
+    localStorage.setItem(KEY, JSON.stringify(ST));
+    render();
+    return true;
+  } catch (e) { return false; }
+  finally { window.__bbCloudApplying = false; }
+};
 function commit() { save(); render(); }
 function D() { return ST.data; }
 function cust(id) { return D().customers.filter(function (c) { return c.id === id; })[0]; }
@@ -4007,6 +4023,103 @@ try {
 } catch (err) {
   window.__err(err && err.message ? err.message : err);
 }
+})();
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CFG_KEY='bb_cloud_firebase_config_v1', DB_PATH='bimehban/shared/state';
+  var app=null, auth=null, db=null, ref=null, timer=null, applying=false, ready=false, firstValue=true;
+  function el(tag, attrs, html) {
+    var n=document.createElement(tag);
+    Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});
+    if(html!==undefined)n.innerHTML=html;
+    return n;
+  }
+  function status(s, bad) {
+    var n=document.getElementById('bb-cloud-status');
+    if(n){n.textContent=s;n.style.color=bad?'#fb7185':'#34d399';}
+  }
+  function getCfg(){try{return JSON.parse(localStorage.getItem(CFG_KEY)||'null');}catch(e){return null;}}
+  function saveCfg(c){localStorage.setItem(CFG_KEY,JSON.stringify(c));}
+  function openPanel(){
+    var old=document.getElementById('bb-cloud-panel'); if(old){old.remove();return;}
+    var cfg=getCfg()||{};
+    var p=el('div',{id:'bb-cloud-panel',style:'position:fixed;z-index:99999;inset:0;background:#020617cc;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;'});
+    p.innerHTML='<div style="width:min(560px,100%);max-height:92vh;overflow:auto;background:#101b2b;color:#e5edf7;border:1px solid #334155;border-radius:18px;padding:20px;box-shadow:0 20px 70px #0009">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b style="font-size:18px">همگام‌سازی بین دستگاه‌ها</b><button id="bb-cloud-close" style="background:#263449;color:white;border:0;border-radius:9px;padding:8px 12px">بستن</button></div>'+
+      '<p style="font-size:13px;line-height:2;color:#b8c7d9">برای اتصال گوشی شما، گوشی همسرتان و کامپیوتر، ابتدا پروژه Firebase ساخته می‌شود. سپس همین تنظیمات و یک حساب کاربری مشترک روی هر سه دستگاه وارد می‌شود.</p>'+
+      '<label style="display:block;margin:12px 0 6px">تنظیمات Firebase (JSON)</label><textarea id="bb-cloud-config" dir="ltr" spellcheck="false" placeholder=\'{"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"...","appId":"..."}\' style="width:100%;height:118px;box-sizing:border-box;background:#07111f;color:#dbeafe;border:1px solid #475569;border-radius:10px;padding:10px;font:12px monospace">'+(cfg.config?JSON.stringify(cfg.config,null,2):'')+'</textarea>'+
+      '<label style="display:block;margin:12px 0 6px">ایمیل حساب مشترک</label><input id="bb-cloud-email" type="email" autocomplete="username" value="'+(cfg.email||'')+'" placeholder="name@example.com" style="width:100%;box-sizing:border-box;background:#07111f;color:white;border:1px solid #475569;border-radius:10px;padding:11px;direction:ltr">'+
+      '<label style="display:block;margin:12px 0 6px">رمز عبور</label><input id="bb-cloud-password" type="password" autocomplete="current-password" placeholder="رمز حساب Firebase" style="width:100%;box-sizing:border-box;background:#07111f;color:white;border:1px solid #475569;border-radius:10px;padding:11px;direction:ltr">'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button id="bb-cloud-connect" style="background:#0d9488;color:white;border:0;border-radius:10px;padding:11px 16px;font-weight:bold">ذخیره تنظیمات و اتصال</button><button id="bb-cloud-signout" style="background:#334155;color:white;border:0;border-radius:10px;padding:11px 16px">خروج از حساب</button></div>'+
+      '<p id="bb-cloud-status" style="font-size:13px;line-height:1.9;margin-top:14px">وضعیت: هنوز متصل نشده است.</p>'+
+      '<div style="background:#0b1422;border-radius:10px;padding:12px;font-size:12px;line-height:2;color:#cbd5e1">نکته امنیتی: پایگاه داده باید فقط برای کاربران واردشده قابل خواندن و نوشتن باشد. پیش از ورود اطلاعات واقعی مشتریان، قوانین امنیتی Firebase را تنظیم می‌کنیم. رمز عبور در این مرورگر ذخیره نمی‌شود.</div></div>';
+    document.body.appendChild(p);
+    document.getElementById('bb-cloud-close').onclick=function(){p.remove();};
+    document.getElementById('bb-cloud-connect').onclick=connect;
+    document.getElementById('bb-cloud-signout').onclick=function(){if(auth)auth.signOut().then(function(){ready=false;status('از حساب خارج شدید.');}).catch(showError);};
+    if(auth&&auth.currentUser)status('وارد شده: '+auth.currentUser.email);
+  }
+  function showError(e){status('خطا: '+(e&&e.message?e.message:String(e)),true);}
+  function connect(){
+    var c, email=document.getElementById('bb-cloud-email').value.trim(), pass=document.getElementById('bb-cloud-password').value;
+    try{c=JSON.parse(document.getElementById('bb-cloud-config').value);}catch(e){status('ساختار JSON تنظیمات Firebase معتبر نیست.',true);return;}
+    if(!c||!c.apiKey||!c.databaseURL||!c.projectId||!email||!pass){status('لطفاً تنظیمات کامل Firebase، ایمیل و رمز عبور را وارد کنید.',true);return;}
+    try{
+      saveCfg({config:c,email:email});
+      if(!window.firebase){status('کتابخانه Firebase بارگذاری نشده؛ اتصال اینترنت را بررسی کنید.',true);return;}
+      if(!app){app=firebase.initializeApp(c,'BimehBanShared');auth=app.auth();db=app.database();}
+      else if(!db){auth=app.auth();db=app.database();}
+      status('در حال ورود امن به حساب...');
+      auth.signInWithEmailAndPassword(email,pass).then(startSync).catch(function(e){
+        if(e.code==='auth/user-not-found')status('این ایمیل در Firebase ساخته نشده است. ابتدا حساب ایمیل/رمز را در Firebase Authentication ایجاد کنید.',true);
+        else showError(e);
+      });
+    }catch(e){showError(e);}
+  }
+  function startSync(user){
+    if(ref){ref.off();ref=null;}
+    ref=db.ref(DB_PATH);ready=false;firstValue=true;
+    status('ورود موفق؛ در حال بررسی اطلاعات فضای ابری...');
+    ref.on('value',function(snap){
+      var cloud=snap.val();
+      if(firstValue){
+        firstValue=false;
+        if(cloud&&cloud.state&&cloud.state.data){
+          if(window.__bbApplyRemote(cloud.state)){ready=true;status('متصل و همگام‌سازی فعال است.');}
+          else status('اطلاعات ابری قابل خواندن نیست؛ داده محلی دست‌نخورده باقی ماند.',true);
+        }else{
+          var local=window.__bbGetState();
+          if(local&&local.data&&local.data.customers&&local.data.customers.length){
+            if(confirm('فضای ابری هنوز خالی است. اطلاعات فعلی همین دستگاه به‌عنوان اطلاعات اولیه در فضای مشترک بارگذاری شود؟')) {
+              ref.set({state:local,updatedAt:Date.now(),updatedBy:user.uid}).then(function(){ready=true;status('اطلاعات اولیه بارگذاری شد؛ همگام‌سازی فعال است.');}).catch(showError);
+            } else {status('اتصال برقرار شد اما بارگذاری اولیه انجام نشد.',true);}
+          }else{ready=true;status('فضای ابری خالی است؛ همگام‌سازی فعال شد.');}
+        }
+      }else if(ready&&cloud&&cloud.state&&!window.__bbCloudApplying){
+        applying=true;window.__bbApplyRemote(cloud.state);applying=false;status('تغییرات دستگاه دیگر دریافت شد.');
+      }
+    },function(e){showError(e);});
+  }
+  window.__bbCloudQueueSave=function(){
+    if(!ready||applying||window.__bbCloudApplying||!ref)return;
+    clearTimeout(timer);
+    timer=setTimeout(function(){
+      var state=window.__bbGetState();
+      ref.set({state:state,updatedAt:Date.now(),updatedBy:auth.currentUser?auth.currentUser.uid:null})
+        .then(function(){status('همگام‌سازی انجام شد • '+new Date().toLocaleTimeString('fa-IR'));})
+        .catch(showError);
+    },650);
+  };
+  window.addEventListener('online',function(){if(ready&&ref)window.__bbCloudQueueSave();});
+  var b=el('button',{id:'bb-cloud-open',type:'button',style:'position:fixed;z-index:9998;left:14px;bottom:18px;border:1px solid #0f766e;background:#0f766e;color:white;border-radius:999px;padding:11px 15px;font:700 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 6px 24px #0005;cursor:pointer'},'☁ همگام‌سازی');
+  b.onclick=openPanel;document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(b);});
+  if(document.readyState!=='loading')document.body.appendChild(b);
 })();
 </script>
 </body>
