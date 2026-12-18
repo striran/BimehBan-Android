@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "bimehban": {
+      "shared": {
+        "state": {
+          ".read": "auth != null && auth.uid === 'REPLACE_WITH_YOUR_FIREBASE_AUTH_UID'",
+          ".write": "auth != null && auth.uid === 'REPLACE_WITH_YOUR_FIREBASE_AUTH_UID'"
+        }
+      }
+    }
+  }
+}
