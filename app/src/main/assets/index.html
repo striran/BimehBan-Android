@@ -4174,9 +4174,29 @@ try {
     if(ready&&ref&&localDirty)window.__bbCloudQueueSave();
     else if(conflict)status('اتصال برقرار شد؛ اما تعارض قبلی باید قبل از ادامه حل شود.',true);
   });
-  var b=el('button',{id:'bb-cloud-open',type:'button',style:'position:fixed;z-index:9998;left:14px;bottom:88px;border:1px solid #0f766e;background:#0f766e;color:white;border-radius:999px;padding:11px 15px;font:700 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 6px 24px #0005;cursor:pointer'},'☁ همگام‌سازی');
-  b.onclick=openPanel;document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(b);});
-  if(document.readyState!=='loading')document.body.appendChild(b);
+  function mountCloudSettingsButton(){
+    if(document.getElementById('bb-cloud-open')) return;
+    var buttons=Array.prototype.slice.call(document.querySelectorAll('button'));
+    var anchor=null;
+    for(var i=0;i<buttons.length;i++){
+      var label=(buttons[i].innerText||buttons[i].textContent||'').replace(/\\s+/g,' ').trim();
+      if(label.indexOf('اتصال و ادغام')>=0 || label.indexOf('اتصال و‌ادغام')>=0 ||
+         label.indexOf('دریافت از ابر')>=0 || label.indexOf('همگام‌سازی الان')>=0 ||
+         label.indexOf('همگام سازی الان')>=0){anchor=buttons[i];break;}
+    }
+    if(!anchor) return;
+    var b=el('button',{id:'bb-cloud-open',type:'button',style:'display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:12px 14px;border:1px solid #0f766e;background:#0f766e;color:white;border-radius:10px;font:700 14px Vazirmatn,Tahoma,sans-serif;cursor:pointer'},'☁ تنظیمات اتصال ابری');
+    b.onclick=openPanel;
+    anchor.parentNode.insertBefore(b,anchor);
+  }
+  function startCloudSettingsMount(){
+    mountCloudSettingsButton();
+    var observer=new MutationObserver(function(){mountCloudSettingsButton();});
+    observer.observe(document.body,{childList:true,subtree:true});
+    setTimeout(function(){observer.disconnect();},30000);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',startCloudSettingsMount);
+  else startCloudSettingsMount();
 })();
 </script>
 </body>
