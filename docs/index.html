@@ -1949,7 +1949,18 @@ function printProforma(id) {
   if (!w) { toast('پنجره چاپ مسدود شد؛ اجازه بازشدن پنجره را فعال کنید.', {type:'warn'}); return; }
   var agency = ST.settings.agency || 'نمایندگی بیمه', agent = ST.settings.agent || '';
   w.document.open();
-  w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>پیش‌فاکتور بیمه</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#172033;margin:32px;line-height:2}header{display:flex;justify-content:space-between;border-bottom:3px solid #0d9488;padding-bottom:18px}h1{font-size:22px;margin:0;color:#0f766e}.muted{color:#64748b;font-size:12px}.box{border:1px solid #dbe3ed;border-radius:12px;padding:16px;margin:18px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{padding:8px;border-bottom:1px solid #edf1f5}.item b{display:block;font-size:12px;color:#64748b}.total{font-size:22px;color:#0f766e;font-weight:bold}.foot{margin-top:38px;display:flex;justify-content:space-between}.stamp{border:1px dashed #94a3b8;border-radius:10px;padding:18px;width:180px;text-align:center;color:#64748b}@media print{button{display:none}body{margin:15mm}}</style><body><header><div><h1>پیش‌فاکتور بیمه</h1><div>' + esc(agency) + '</div><div class="muted">' + esc(agent) + '</div></div><div class="muted">تاریخ تهیه: ' + esc(fj(today())) + '<br>شماره: ' + esc(p.number || 'در انتظار صدور') + '</div></header><div class="box"><b>مشخصات مشتری</b><div class="grid"><div class="item"><b>نام</b>' + esc(c.name) + '</div><div class="item"><b>موبایل</b>' + esc(c.phone) + '</div><div class="item"><b>شهر</b>' + esc(c.city || '—') + '</div><div class="item"><b>کد ملی</b>' + esc(c.national || '—') + '</div></div></div><div class="box"><b>مشخصات بیمه پیشنهادی</b><div class="grid"><div class="item"><b>رشته بیمه</b>' + esc(t ? t.name : '—') + '</div><div class="item"><b>شرکت بیمه‌گر</b>' + esc(p.insurer || '—') + '</div><div class="item"><b>شروع پوشش</b>' + esc(fj(p.start)) + '</div><div class="item"><b>پایان پوشش</b>' + esc(fj(p.end)) + '</div></div></div><div class="box"><div class="item"><b>حق بیمه پیشنهادی</b><span class="total">' + esc(money(p.premium)) + ' تومان</span></div><div class="item"><b>نحوه پرداخت</b>' + (p.payType === 'inst' ? 'اقساطی' : 'نقدی') + '</div></div><p class="muted">این سند صرفاً پیش‌فاکتور و برآورد اولیه است و بیمه‌نامه یا گواهی موقت پوشش بیمه‌ای محسوب نمی‌شود. صدور و شروع تعهدات منوط به تأیید شرکت بیمه و صدور بیمه‌نامه معتبر است.</p><div class="foot"><div class="stamp">مهر و امضای نمایندگی</div><div class="stamp">تأیید مشتری</div></div><button onclick="window.print()">چاپ / ذخیره PDF</button></body></html>');
+  w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>پیش‌فاکتور بیمه</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#172033;margin:32px;line-height:2}header{display:flex;justify-content:space-between;border-bottom:3px solid #0d9488;padding-bottom:18px}h1{font-size:22px;margin:0;color:#0f766e}.muted{color:#64748b;font-size:12px}.box{border:1px solid #dbe3ed;border-radius:12px;padding:16px;margin:18px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{padding:8px;border-bottom:1px solid #edf1f5}.item b{display:block;font-size:12px;color:#64748b}.total{font-size:22px;color:#0f766e;font-weight:bold}.foot{margin-top:38px;display:flex;justify-content:space-between}.stamp{border:1px dashed #94a3b8;border-radius:10px;padding:18px;width:180px;text-align:center;color:#64748b}@media print{button{display:none}body{margin:15mm}}</style><body><header><div><h1>پیش‌فاکتور بیمه</h1><div>' + esc(agency) + '</div><div class="muted">' + esc(agent) + '</div></div><div class="muted">تاریخ تهیه: ' + esc(fj(today())) + '<br>شماره: ' + esc(p.number || 'در انتظار صدور') + '</div></header><div class="box"><b>مشخصات مشتری</b><div class="grid"><div class="item"><b>نام</b>' + esc(c.name) + '</div><div class="item"><b>موبایل</b>' + esc(c.phone) + '</div><div class="item"><b>شهر</b>' + esc(c.city || '—') + '</div><div class="item"><b>کد ملی</b>' + esc(c.national || '—') + '</div></div></div><div class="box"><b>مشخصات بیمه پیشنهادی</b><div class="grid"><div class="item"><b>رشته بیمه</b>' + esc(t ? t.name : '—') + '</div><div class="item"><b>شرکت بیمه‌گر</b>' + esc(p.insurer || '—') + '</div><div class="item"><b>شروع پوشش</b>' + esc(fj(p.start)) + '</div><div class="item"><b>پایان پوشش</b>' + esc(fj(p.end)) + '</div></div></div><div class="box"><div class="item"><b>حق بیمه پیشنهادی</b><span class="total">' + esc(money(p.premium)) + ' تومان</span></div><div class="item"><b>نحوه پرداخت</b>' + (p.payType === 'inst' ? 'اقساطی' : 'نقدی') + '</div></div><p class="muted">این سند صرفاً پیش‌فاکتور و برآورد اولیه است و بیمه‌نامه یا گواهی موقت پوشش بیمه‌ای محسوب نمی‌شود. صدور و شروع تعهدات منوط به تأیید شرکت بیمه و صدور بیمه‌نامه معتبر است.</p><div class="foot"><div class="stamp">مهر و امضای نمایندگی</div><div class="stamp">تأیید مشتری</div></div><button onclick="window.print()">چاپ / ذخیره PDF</button>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+(function(){
+  if(!window.firebase) return;
+  var cfg={apiKey:"AIzaSyCjg03jQMn_mLiYbnVaW1NfscRrIBFWeg8",authDomain:"bimehban-pro.firebaseapp.com",databaseURL:"https://bimehban-pro-default-rtdb.firebaseio.com",projectId:"bimehban-pro",storageBucket:"bimehban-pro.firebasestorage.app",messagingSenderId:"36092526430",appId:"1:36092526430:web:727b261a48115bf96059cf"};
+  try { if(!firebase.apps.length) firebase.initializeApp(cfg); firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL); }
+  catch(e){ console.error("Firebase initialization:",e); }
+})();
+</script>
+</body></html>');
   w.document.close();
 }
 function drawDrawer() {
@@ -4667,7 +4678,7 @@ function xdec(c, s) {
   return xkey(c).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, k, u.subarray(12)); })
     .then(function (p) { return JSON.parse(new TextDecoder().decode(p)); });
 }
-function xurl(c) { return c.url.replace(/\/+$/, '') + '/bimehban/' + encodeURIComponent(c.id) + '.json'; }
+function xurl(c) { return c.url.replace(/\/+$/, '') + '/bimehban/' + encodeURIComponent(c.id) + '.json?auth=' + encodeURIComponent(window.__bbAuthToken || ''); }
 function xstat(t, bad) {
   XS.st = t; XS.bad = !!bad;
   var e = $('#stx'); if (e) { e.textContent = t; e.style.color = bad ? 'var(--bdT)' : ''; }
@@ -4704,7 +4715,8 @@ function xsync(force, mode) {
       });
     });
   }
-  return once().then(function () { xstat('همگام‌سازی شد ✓ ' + fa(new Date().toTimeString().slice(0, 5))); })
+  if (!window.firebase || !firebase.auth || !firebase.auth().currentUser) throw new Error('ابتدا از طریق «ورود امن و اتصال به Firebase» وارد شوید');
+  return firebase.auth().currentUser.getIdToken().then(function (token) { window.__bbAuthToken = token; return once(); }).then(function () { xstat('همگام‌سازی شد ✓ ' + fa(new Date().toTimeString().slice(0, 5))); })
     .catch(function (e) { xstat(e && e.name === 'OperationError' ? 'رمز همگام‌سازی با دستگاه دیگر یکی نیست' : 'خطا: ' + ((e && e.message) || e), 1); })
     .then(function () { XS.busy = false; });
 }
@@ -4964,7 +4976,9 @@ function xsetHtml() {
       '<div class="xr"><input class="inp sm" id="xl1" type="password" placeholder="رمز جدید"><input class="inp sm" id="xl2" type="password" placeholder="تکرار رمز"></div><div class="xft"><button class="btn btn-p btn-sm" data-x="lockset">فعال‌سازی رمز</button></div><p>رمز فقط ورود به برنامه را روی همین دستگاه قفل می‌کند.</p>') + '</div>' +
     '<div class="xsec"><h4>☁️ همگام‌سازی گوشی و کامپیوتر <span id="xsst" class="' + (XS.bad ? 'xbad' : 'xok') + '" style="font-size:.78rem;font-weight:500">' + esc(S.on ? XS.st || '' : 'غیرفعال') + '</span></h4>' +
     '<div class="xr"><input class="inp sm" id="xsu" dir="ltr" placeholder="آدرس پایگاه‌داده Firebase (https://…firebaseio.com)" value="' + esc(S.url || '') + '"></div>' +
-    '<div class="xr" style="margin-top:8px"><input class="inp sm" id="xsi" dir="ltr" placeholder="کد همگام‌سازی" value="' + esc(sid) + '"><input class="inp sm" id="xsp" type="password" placeholder="رمز همگام‌سازی (در همه دستگاه‌ها یکسان)" value="' + esc(S.pass || '') + '"></div>' +
+    '<div class="xr" style="margin-top:8px"><input class="inp sm" id="xsi" dir="ltr" placeholder="کد همگام‌سازی" value="' + esc(sid) + '"><input class="inp sm" id="xsp" type="password" placeholder="رمز رمزنگاری همگام‌سازی (در همه دستگاه‌ها یکسان)" value="' + esc(S.pass || '') + '"></div>' +
+    '<div class="xr" style="margin-top:8px"><input class="inp sm" id="xse" type="email" dir="ltr" placeholder="ایمیل حساب Firebase مشترک" value="' + esc(S.firebaseEmail || '') + '"><input class="inp sm" id="xspw" type="password" dir="ltr" autocomplete="current-password" placeholder="رمز عبور حساب Firebase"></div>' +
+    '<div class="xft" style="margin-top:8px"><button class="btn btn-p btn-sm" data-x="secureconnect">ورود امن و اتصال به Firebase</button></div>' +
     '<div class="xft"><button class="btn btn-p btn-sm" data-x="synccon">اتصال و ادغام</button><button class="btn btn-g btn-sm" data-x="syncrep">دریافت از ابر (جایگزین این دستگاه)</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button>' + (S.on ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '</div>' +
     '<details><summary style="cursor:pointer;font-size:.82rem;font-weight:700">راهنمای راه‌اندازی (یک‌بار، ۵ دقیقه)</summary><ol>' +
     '<li>به <b dir="ltr">console.firebase.google.com</b> بروید، با حساب گوگل وارد شوید و «Add project» بزنید (آنالیتیکس را خاموش کنید).</li>' +
@@ -4995,7 +5009,8 @@ function xafter() {
 
 /* ---- delegated events ---- */
 function xcfg() {
-  return { on: true, url: $('#xsu').value.trim(), id: $('#xsi').value.trim().replace(/[^\w-]/g, ''), pass: $('#xsp').value };
+  var old = xl(XK.sync, {});
+  return { on: true, url: $('#xsu').value.trim(), id: $('#xsi').value.trim().replace(/[^\w-]/g, ''), pass: $('#xsp').value, firebaseEmail: $('#xse') ? $('#xse').value.trim() : (old.firebaseEmail || '') };
 }
 document.addEventListener('click', function (e) {
   var t = e.target.closest ? e.target.closest('[data-x]') : null; if (!t) return;
@@ -5025,6 +5040,13 @@ document.addEventListener('click', function (e) {
     case 'lockoff':
       var Lk = xl(XK.lock, null), pw = prompt('برای غیرفعال‌سازی، رمز فعلی را وارد کنید'); if (pw == null || !Lk) break;
       xsha(Lk.s + en(pw.trim())).then(function (h) { if (h === Lk.h || h === Lk.r) { localStorage.removeItem(XK.lock); render(); toast('رمز غیرفعال شد'); } else toast('رمز اشتباه است', { type: 'bad' }); }); break;
+    case 'secureconnect':
+      var scfg = xcfg(), semail = $('#xse').value.trim(), spass = $('#xspw').value;
+      if (!scfg.url || !scfg.id || scfg.pass.length < 4 || !semail || !spass) { toast('آدرس پایگاه‌داده، کد، رمز رمزنگاری، ایمیل و رمز حساب Firebase را کامل کنید', { type: 'bad' }); break; }
+      if (!window.firebase || !firebase.auth) { toast('سرویس ورود امن هنوز بارگذاری نشده است؛ صفحه را یک‌بار تازه کنید', { type: 'bad' }); break; }
+      firebase.auth().signInWithEmailAndPassword(semail, spass).then(function () {
+        scfg.firebaseEmail = semail; xs(XK.sync, scfg); XS.dirty = true; xstat('ورود امن انجام شد؛ همگام‌سازی آغاز می‌شود…'); return xsync(true);
+      }).then(function () { $('#xspw').value = ''; }).catch(function (err) { xstat('خطای ورود Firebase: ' + (err && err.message || err), 1); }); break;
     case 'synccon': var c1 = xcfg(); if (!c1.url || !c1.id || c1.pass.length < 4) { toast('آدرس، کد و رمز (حداقل ۴ حرف) را کامل وارد کنید', { type: 'bad' }); break; } xs(XK.sync, c1); XS.dirty = true; xsync(true); break;
     case 'syncrep': var c2 = xcfg(); if (!c2.url || !c2.id || c2.pass.length < 4) { toast('آدرس، کد و رمز را کامل وارد کنید', { type: 'bad' }); break; }
       confirmD({ title: 'دریافت از ابر', msg: 'داده‌های این دستگاه با نسخه‌ی ابر جایگزین می‌شود.', ok: 'جایگزین کن' }).then(function (ok) { if (ok) { xs(XK.sync, c2); xsync(true, 'replace'); } }); break;
