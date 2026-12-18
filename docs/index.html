@@ -4712,7 +4712,7 @@ function xsync(force, mode) {
 
 /* ---- Firebase Authentication + complete-state cloud sync ---- */
 var FB_EXPECTED_UID = 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2';
-var FB = { token: null, tokenUntil: 0, busy: false, applying: false, settingsSnapshot: null, mapSnapshot: null, orderSnapshot: null };
+var FB = { token: null, tokenUntil: 0, busy: false, applying: false, settingsSnapshot: null, mapSnapshot: null };
 function fbConfig() { var q = xl('bb_fb_setup', {}); try { return q.config ? JSON.parse(q.config) : null; } catch (e) { return null; } }
 function fbAuthSaved() { return xl('bb_fb_auth', null); }
 function fbApiError(j, fallback) {
@@ -4818,23 +4818,6 @@ function fbTrackMaps() {
   xs('bb_fb_map_meta', m);
   FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
 }
-function fbInitOrderMeta() {
-  var m = xl('bb_fb_order_meta', 0);
-  if (!m && (ST.data.order || []).length) m = Date.now();
-  xs('bb_fb_order_meta', m);
-  if (FB.orderSnapshot == null) FB.orderSnapshot = JSON.stringify(ST.data.order || []);
-  return m;
-}
-function fbTrackOrder() {
-  if (FB.applying || !ST || !ST.data) return;
-  if (FB.orderSnapshot == null) { fbInitOrderMeta(); return; }
-  var old = []; try { old = JSON.parse(FB.orderSnapshot || '[]'); } catch (e) {}
-  var m = fbInitOrderMeta(), current = ST.data.order || [];
-  if (JSON.stringify(old) !== JSON.stringify(current)) {
-    m = Date.now(); xs('bb_fb_order_meta', m);
-  }
-  FB.orderSnapshot = JSON.stringify(current);
-}
 function fbTrackSettings() {
   if (FB.applying || !ST || !ST.settings) return;
   if (FB.settingsSnapshot == null) { fbInitSettingsMeta(); return; }
@@ -4852,23 +4835,19 @@ function fbPayload() {
   fbTrackSettings();
   var d = clone(ST.data);
   d.tomb = d.tomb || {};
-  return { schema: 2, data: d, settings: clone(ST.settings), settingsMeta: xl('bb_fb_settings_meta', {}), mapMeta: xl('bb_fb_map_meta', {}), orderMeta: xl('bb_fb_order_meta', 0), updatedAt: Date.now() };
+  return { schema: 2, data: d, settings: clone(ST.settings), settingsMeta: xl('bb_fb_settings_meta', {}), mapMeta: xl('bb_fb_map_meta', {}), updatedAt: Date.now() };
 }
 function fbMergePayload(remote) {
   if (!remote || !remote.data || !remote.settings) throw new Error('ساختار اطلاعات ابری معتبر نیست؛ داده محلی دست‌نخورده باقی ماند.');
   var changed = false, push = false, R = remote.data;
   var m = xmerge(R);
   changed = changed || m.ch; push = push || m.push;
-  // Ordered customer layout: use the most recently edited device's order.
-  var localOrder = ST.data.order || [], cloudOrder = R.order || [];
-  var localOrderAt = +fbInitOrderMeta() || 0, cloudOrderAt = +remote.orderMeta || 0;
-  if (cloudOrderAt > localOrderAt) {
-    if (JSON.stringify(localOrder) !== JSON.stringify(cloudOrder)) changed = true;
-    ST.data.order = cloudOrder.slice();
-    xs('bb_fb_order_meta', cloudOrderAt);
-  } else if (localOrderAt > cloudOrderAt) push = true;
-  else if (JSON.stringify(localOrder) !== JSON.stringify(cloudOrder)) push = true;
-  FB.orderSnapshot = JSON.stringify(ST.data.order || []);
+  // Preserve ordering entries from both devices; never replace a local order list.
+  var order = (ST.data.order || []).slice(), seenOrder = {};
+  order.forEach(function (v) { seenOrder[String(v)] = 1; });
+  (R.order || []).forEach(function (v) { if (!seenOrder[String(v)]) { order.push(v); seenOrder[String(v)] = 1; changed = true; } });
+  (ST.data.order || []).forEach(function (v) { if ((R.order || []).map(String).indexOf(String(v)) < 0) push = true; });
+  ST.data.order = order;
   // Keyed visual customizations use per-key timestamps, including deletion markers.
   var localMapMeta = fbInitMapMeta(), cloudMapMeta = remote.mapMeta || {}, mergedMapMeta = {};
   ['logos', 'tint'].forEach(function (key) {
@@ -4970,7 +4949,7 @@ function fbOpenSetup(F) {
   if (b) b.click();
 }
 var _fbSaveWrapped = save;
-save = function () { fbTrackSettings(); fbTrackMaps(); fbTrackOrder(); _fbSaveWrapped(); };
+save = function () { fbTrackSettings(); fbTrackMaps(); _fbSaveWrapped(); };
 xsync = function (force) { return fbSync(!!force); };
 /* ---- images ---- */
 function ximg(file, max, q, png) {
