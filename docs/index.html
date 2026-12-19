@@ -70,169 +70,7 @@ try {
   }
 } catch (e) {}
 
-/* ---------- افزونه‌های توسعهٔ ایمن ---------- */
-(function(){
-  var oldRender = render;
-  function wordsSmall(n){
-    n=Math.max(0,Math.floor(+n||0));
-    var u=['صفر','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
-    var t=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
-    var h=['','صد','دویست','سیصد','چهارصد','پانصد','ششصد','هفتصد','هشتصد','نهصد'];
-    function under(x){var a=[];if(x>=100){a.push(h[Math.floor(x/100)]);x%=100;}if(x>=20){a.push(t[Math.floor(x/10)]);x%=10;}if(x>0)a.push(u[x]);return a.join(' و ');}
-    if(!n)return 'صفر تومان';var parts=[],units=['','هزار','میلیون','میلیارد','تریلیون'],i=0;
-    while(n>0&&i<units.length){var z=n%1000;if(z)parts.unshift(under(z)+(units[i]?' '+units[i]:''));n=Math.floor(n/1000);i++;}
-    return parts.join(' و ')+' '+currencyUnit();
-  }
-  function decorateMoney(){
-    var root=document.getElementById('app');if(!root)return;
-    root.querySelectorAll('.money .mc .mcv,.total .tv,.hm-kv b.num,.hm-big').forEach(function(el){
-      if(el.querySelector('.bb-words'))return;
-      var txt=(el.textContent||'').replace(/[^0-9۰-۹]/g,'');
-      var n=+(txt.replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);}));
-      if(!n)return;
-      var sub=document.createElement('small');sub.className='bb-words';sub.textContent=wordsSmall(n);
-      el.appendChild(sub);
-    });
-  }
-  render=function(){oldRender();decorateMoney();};
-  var oldCmp=cmpForm;
-  cmpForm=function(id){oldCmp(id);var f=document.getElementById('fcm');if(!f)return;
-    var help={'k-m':'سنجه هدف یعنی شاخصی که می‌خواهید کمپین بر اساس آن اندازه‌گیری شود؛ مثلاً تعداد بیمه‌نامه یا مبلغ حق‌بیمه.','k-g':'عدد هدف را با توجه به سنجه انتخاب‌شده وارد کنید. اگر سنجه تعداد است تعداد بیمه‌نامه و اگر مبلغ است مبلغ به تومان را بنویسید.','k-man':'اگر می‌خواهید پیشرفت را دستی وارد کنید این قسمت را پر کنید؛ در غیر این صورت خالی بگذارید تا برنامه محاسبه کند.','k-v':'ارزش تقریبی جایزه را به تومان وارد کنید تا در محاسبه سود کمپین لحاظ شود.'};
-    Object.keys(help).forEach(function(id){var x=document.getElementById(id);if(x){var p=document.createElement('small');p.className='hint bb-help';p.textContent=help[id];x.parentNode.appendChild(p);}});
-  };
-  var oldTools=pTools;
-  pTools=function(){
-    var h=oldTools();
-    h+='<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز پیشرفته<small>فیلتر و تحلیل اطلاعات ثبت‌شده</small></div>'+
-      '<div class="fg"><label class="field"><span>عبارت جستجو (نام، شهر، پلاک)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی یا اهواز"></label>'+
-      '<label class="field"><span>نوع داده</span><select class="inp" id="bb-rt"><option value="customers">مشتریان</option><option value="policies">بیمه‌نامه‌ها</option></select></label>'+
-      '<label class="field"><span>شهر</span><select class="inp" id="bb-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return (c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></label>'+
-      '<label class="field"><span>شرکت</span><select class="inp" id="bb-brand"><option value="">همه شرکت‌ها</option>'+BRANDS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>';}).join('')+'</select></label></div>'+
-      '<div class="row" style="margin-top:10px"><button class="btn btn-p btn-sm" type="button" data-a="bbreport">ساخت گزارش</button><button class="btn btn-g btn-sm" type="button" data-a="bbcsv">خروجی CSV مشتریان</button></div><div id="bb-report-out" style="margin-top:12px"></div></section>';
-    return h;
-  };
-  var oldOnClick=onClick;
-  onClick=function(e){
-    var t=e.target.closest&&e.target.closest('[data-a]');
-    if(t&&t.getAttribute('data-a')==='bbreport'){
-      e.preventDefault();var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers';
-      var arr=D().customers.filter(function(c){return (!q||norm(c.name+' '+c.phone+' '+c.city+' '+c.plate+' '+c.address).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand);});
-      var out=document.getElementById('bb-report-out');if(out){out.innerHTML='<div class="isum"><span>تعداد مشتری مطابق فیلتر: <b class="num">'+fa(arr.length)+'</b></span><span>تعداد نام «مهدی»: <b class="num">'+fa(arr.filter(function(c){return norm(c.name).split(/\s+/).indexOf('مهدی')>-1;}).length)+'</b></span></div><div class="legend">'+arr.slice(0,80).map(function(c){return '<div class="lg"><b>'+esc(c.name)+'</b><small>'+esc(c.city||'شهر ثبت نشده')+'</small><span class="n">'+esc(c.phone||'')+'</span></div>';}).join('')+'</div>'+(arr.length>80?'<small class="hint">۸۰ مورد اول نمایش داده شده است.</small>':'');}
-      return;
-    }
-    if(t&&t.getAttribute('data-a')==='bbcsv'){
-      e.preventDefault();var rows=[['نام','موبایل','شهر','آدرس','پلاک','تاریخ پیگیری'],...D().customers.map(function(c){return [c.name,c.phone,c.city,c.address,c.plate,c.followDate];})];var csv='\ufeff'+rows.map(function(r){return r.map(function(v){return '"'+String(v||'').replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-customers.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
-    }
-    oldOnClick(e);
-  };
-  var oldRem=pReminders;
-  pReminders=function(){
-    var h=oldRem();if(!ST.settings.reminderGrouped)return h;
-    var all=rems(),active=ui.rt==='pending'?all.filter(function(r){return !r.done;}):all.filter(function(r){return r.done;}),groups={};
-    if(ui.rt==='pending'){if(ui.rf==='needs')active=active.filter(function(r){return r.date<=today();});else if(ui.rf==='week')active=active.filter(function(r){return diff(today(),r.date)<=7;});else if(ui.rf==='month')active=active.filter(function(r){return diff(today(),r.date)<=30;});else if(ui.rf==='inst')active=active.filter(function(r){return r.k==='i';});else if(ui.rf==='instover')active=active.filter(function(r){return r.k==='i'&&r.date<today();});else if(ui.rf==='instm')active=active.filter(function(r){return r.k==='i'&&mKey(r.date)===mKey(today());});}
-    if(ui.calDate)active=active.filter(function(r){return r.date===ui.calDate;});
-    active.forEach(function(r){var key=r.c?r.c.id:'__other';(groups[key]||(groups[key]=[])).push(r);});
-    var list=Object.keys(groups).map(function(k){var a=groups[k],c=a[0].c;return '<details class="card bb-rgroup" '+(ST.settings.reminderOpen?'open':'')+'><summary><b>'+esc(c?c.name:'یادآوری‌های دیگر')+'</b><span>'+fa(a.length)+' مورد</span></summary>'+a.map(function(r,i){return remItem(r,i,false);}).join('')+'</details>';}).join('');
-    return h.slice(0,h.indexOf('<div class="rlist">'))+'<div class="rlist">'+list+'</div>';
-  };
-
-  function syncCustomerFollow(c){
-    if(!c)return;
-    D().rem=D().rem||[];
-    if(c.followReminderId)D().rem=D().rem.filter(function(r){return r.id!==c.followReminderId;});
-    c.followReminderId='';
-    if(c.followDate){
-      var rid='follow-'+c.id;
-      D().rem.push({id:rid,customerId:c.id,title:'تماس برای پیگیری بیمه',date:c.followDate,done:false,doneAt:null,kind:'customer-follow'});
-      c.followReminderId=rid;
-    }
-  }
-  var oldSettings=pSettings;
-  pSettings=function(){
-    var h=oldSettings();
-    return h+'<div class="card sec" id="s10" data-st><div class="st">نمایش فهرست‌ها<small>تنظیم حالت باز یا بسته</small></div>'+
-      '<div class="srow"><div><b>یادآوری‌ها به تفکیک مشتری</b><small>هر مشتری یک کارت قابل باز و بسته شدن داشته باشد</small></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="reminderGrouped">'+(ST.settings.reminderGrouped?'فعال':'غیرفعال')+'</button></div>'+
-      '<div class="srow"><div><b>کارت‌های یادآوری در شروع باز باشند</b></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="reminderOpen">'+(ST.settings.reminderOpen?'باز':'بسته')+'</button></div>'+
-      '<div class="srow"><div><b>فهرست اقساط در شروع باز باشد</b></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="installmentsOpenByDefault">'+(ST.settings.installmentsOpenByDefault?'باز':'بسته')+'</button></div></div>';
-  };
-  var prevClick=onClick;
-  onClick=function(e){
-    var t=e.target.closest&&e.target.closest('[data-a="bbsetting"]');
-    if(t){var k=t.getAttribute('data-k');ST.settings[k]=!ST.settings[k];save();render();return;}
-    prevClick(e);
-  };
-  // Persisted defaults for additive preferences; existing records remain untouched.
-  if(ST&&ST.settings){if(ST.settings.reminderGrouped==null)ST.settings.reminderGrouped=true;if(ST.settings.reminderOpen==null)ST.settings.reminderOpen=false;if(ST.settings.installmentsOpenByDefault==null)ST.settings.installmentsOpenByDefault=false;save();}
-
-  // Progressive enhancements: preserve the existing data model and delegated actions.
-  var baseInstallments=pInstallments;
-  pInstallments=function(){
-    var html=baseInstallments();
-    setTimeout(function(){
-      if(ui.page!=='installments')return;
-      document.querySelectorAll('#app [data-xname]:not([data-bb-details])').forEach(function(card){
-        card.setAttribute('data-bb-details','1');
-        var head=card.querySelector('.st');if(!head)return;
-        var d=document.createElement('details');d.className='card bb-igroup';d.setAttribute('data-xname',card.getAttribute('data-xname')||'');d.open=!!ST.settings.installmentsOpenByDefault;
-        var sum=document.createElement('summary');sum.innerHTML=head.innerHTML;
-        var body=document.createElement('div');body.className='bb-igroup-body';
-        Array.prototype.slice.call(card.childNodes).forEach(function(n){if(n!==head)body.appendChild(n);});
-        d.appendChild(sum);d.appendChild(body);card.parentNode.replaceChild(d,card);
-      });
-    },0);
-    return html;
-  };
-  var baseSettings=pSettings;
-  pSettings=function(){
-    var html=baseSettings();
-    var icons=['shieldc','shield','car','flame','pulse','heart','scale','truck','leaf','zap'];
-    var chosen=ST.settings.appMark||icons[0];
-    html+='<div class="card sec" id="s11" data-st><div class="st">نشان ظاهری برنامه<small>انتخاب یکی از ۱۰ نشان برای میانبر داخل برنامه</small></div><p class="desc">این انتخاب نشان داخل برنامه و سربرگ را تغییر می‌دهد؛ آیکون نصب‌شده اندروید از فایل APK می‌آید و از داخل صفحه وب قابل تعویض نیست.</p><div class="bb-icons">'+icons.map(function(x){return '<button type="button" class="bb-icon '+(x===chosen?'on':'')+'" data-a="bbmark" data-v="'+x+'" title="'+x+'">'+ic(x,25)+'</button>';}).join('')+'</div><div class="hint">نشان فعلی: <b id="bb-mark-preview">'+chosen+'</b></div></div>';
-    var help='<div class="bb-helpall"><b>راهنمای بخش‌ها</b><p>شرکت‌ها و رنگ کارت: رنگ‌بندی مشتریان هر شرکت. ظاهر: تم، رنگ اصلی، اندازه و قالب نمایش. فونت: انتخاب قلم نوشته‌ها. پیامک‌ها: متن‌های آماده و متغیرهای قابل درج. یادآوری: زمان پیش‌فرض پیگیری. پروفایل: مشخصات نمایندگی در خروجی‌ها. پشتیبان: تهیه و بازیابی نسخه اطلاعات.</p></div>';
-    html=html.replace('<div class="snav"',help+'<div class="snav"');
-    return html;
-  };
-
-  var oldReportTools=pTools;
-  pTools=function(){
-    var base=oldReportTools(), cut=base.indexOf('<section class="card sec bb-report"');if(cut>=0)base=base.slice(0,cut);
-    return base+'<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز جامع<small>گزارش مشتریان، بیمه‌نامه‌ها و اقساط با فیلترهای ترکیبی</small></div><div class="fg">'+
-    '<label class="field"><span>نوع گزارش</span><select class="inp" id="bb-rt"><option value="customers">مشتریان</option><option value="policies">بیمه‌نامه‌ها</option><option value="installments">اقساط</option></select></label>'+
-    '<label class="field"><span>عبارت (نام، موبایل، شهر، پلاک، شماره بیمه)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی"></label>'+
-    '<label class="field"><span>شهر</span><select class="inp" id="bb-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return (c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('')+'</select></label>'+
-    '<label class="field"><span>شرکت</span><select class="inp" id="bb-brand"><option value="">همه شرکت‌ها</option>'+BRANDS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>';}).join('')+'</select></label>'+
-    '<label class="field"><span>از تاریخ شروع / سررسید</span><input class="inp" id="bb-from" type="date"></label><label class="field"><span>تا تاریخ شروع / سررسید</span><input class="inp" id="bb-to" type="date"></label></div>'+
-    '<div class="row" style="margin-top:10px"><button class="btn btn-p btn-sm" type="button" data-a="bbreport">ساخت گزارش</button><button class="btn btn-g btn-sm" type="button" data-a="bbcsv">خروجی CSV گزارش</button></div><div id="bb-report-out" style="margin-top:12px"></div></section>';
-  };
-  var clickBeforeMark=onClick;
-  onClick=function(e){
-
-    var act=e.target.closest&&e.target.closest('[data-a]');
-    if(act&&act.getAttribute('data-a')==='bbreport'){
-      e.preventDefault();
-      var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers',from=(document.getElementById('bb-from')||{}).value||'',to=(document.getElementById('bb-to')||{}).value||'';
-      var customers=D().customers, policies=D().policies, rows=[];
-      if(kind==='customers') rows=customers.filter(function(c){return (!q||norm([c.name,c.phone,c.city,c.plate,c.address].join(' ')).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand);}).map(function(c){return {name:c.name,city:c.city||'',phone:c.phone||'',plate:c.plate||'',date:c.createdAt||'',amount:polsOf(c.id).reduce(function(a,p){return a+(+p.premium||0);},0),company:brandOf(c.platform).name};});
-      else if(kind==='policies') rows=policies.filter(function(p){var c=cust(p.customerId),t=typ(p.typeId);return c&&(!q||norm([c.name,c.phone,c.city,p.number,t?t.name:''].join(' ')).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand)&&(!from||p.start>=from)&&(!to||p.start<=to);}).map(function(p){var c=cust(p.customerId),t=typ(p.typeId);return {name:c.name,city:c.city||'',phone:c.phone||'',plate:c.plate||'',date:p.start||'',amount:+p.premium||0,company:brandOf(c.platform).name,policy:t?t.name:'',number:p.number||'',commission:+p.commission||0};});
-      else rows=policies.reduce(function(a,p){var c=cust(p.customerId),t=typ(p.typeId);if(!c||p.payType!=='inst')return a;p.installments.forEach(function(i){if((!q||norm([c.name,c.phone,c.city,p.number].join(' ')).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand)&&(!from||i.due>=from)&&(!to||i.due<=to))a.push({name:c.name,city:c.city||'',phone:c.phone||'',date:i.due||'',amount:+i.amount||0,paid:i.paid?'بله':'خیر',company:brandOf(c.platform).name,policy:t?t.name:'',number:p.number||''});});return a;},[]);
-      var total=rows.reduce(function(a,x){return a+(+x.amount||0);},0),mahdi=rows.filter(function(x){return norm(x.name).split(/\\s+/).indexOf('مهدی')>-1;}).length;
-      var out=document.getElementById('bb-report-out');if(out){out.innerHTML='<div class="isum"><span>تعداد رکورد: <b class="num">'+fa(rows.length)+'</b></span><span>مجموع مبلغ: <b class="num">'+money(total)+'</b> تومان</span><span>نام مهدی: <b class="num">'+fa(mahdi)+'</b></span></div><div class="bb-report-bars">'+BRANDS.map(function(b){var n=rows.filter(function(x){return x.company===b.name;}).length;return '<div><span>'+esc(b.name)+'</span><i><b style="width:'+(rows.length?Math.round(n/rows.length*100):0)+'%"></b></i><small>'+fa(n)+'</small></div>';}).join('')+'</div><div class="legend">'+rows.slice(0,100).map(function(x){return '<div class="lg"><b>'+esc(x.name)+'</b><small>'+esc(x.policy||x.city||'')+'</small><span class="num">'+money(x.amount)+'</span></div>';}).join('')+'</div>'+(rows.length>100?'<small class="hint">۱۰۰ ردیف اول نمایش داده شده؛ خروجی CSV شامل همه موارد است.</small>':'');}
-      window.__bbReportRows=rows;return;
-    }
-    if(act&&act.getAttribute('data-a')==='bbcsv'){
-      e.preventDefault();var rows=window.__bbReportRows||[];if(!rows.length){toast('ابتدا گزارش را بسازید',{type:'warn'});return;}
-      var keys=Object.keys(rows[0]),csv='\\ufeff'+[keys].concat(rows.map(function(x){return keys.map(function(k){return x[k];});})).map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}).join(',');}).join('\\r\\n');
-      var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-report.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
-    }
-    var b=e.target.closest&&e.target.closest('[data-a="bbmark"]');
-    if(b){ST.settings.appMark=b.getAttribute('data-v');save();render();var logo=document.getElementById('lg');if(logo)logo.innerHTML=ic(ST.settings.appMark,23);return;}
-    clickBeforeMark(e);
-  };
-  var prevRenderForInstallments=render;
-  render=function(){prevRenderForInstallments();decorateMoney();if(ui.page==='installments'){document.querySelectorAll('#app [data-xname]:not([data-bb-details])').forEach(function(card){card.setAttribute('data-bb-details','1');var head=card.querySelector('.st');if(!head)return;var d=document.createElement('details');d.className='card bb-igroup';d.open=!!ST.settings.installmentsOpenByDefault;var sum=document.createElement('summary');sum.innerHTML=head.innerHTML;var body=document.createElement('div');body.className='bb-igroup-body';Array.prototype.slice.call(card.childNodes).forEach(function(n){if(n!==head)body.appendChild(n);});d.appendChild(sum);d.appendChild(body);card.parentNode.replaceChild(d,card);});}};
-
-  var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}.bb-igroup{padding:12px;margin-bottom:12px}.bb-igroup summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:6px}.bb-igroup summary::-webkit-details-marker{display:none}.bb-igroup[open] summary{border-bottom:1px solid var(--bd);margin-bottom:10px}.bb-icons{display:flex;gap:9px;flex-wrap:wrap}.bb-icon{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px;background:var(--sf2);font-size:25px}.bb-icon.on{border-color:rgb(var(--g1));box-shadow:0 0 0 2px rgba(var(--g1),.2)}.bb-helpall{padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:14px;background:var(--sf2)}.bb-helpall p{font-size:.8rem;line-height:1.9;color:var(--tx2)}.bb-report-bars{display:grid;gap:7px;margin:12px 0}.bb-report-bars>div{display:grid;grid-template-columns:90px 1fr 30px;gap:8px;align-items:center;font-size:.75rem}.bb-report-bars i{height:8px;border-radius:20px;background:var(--sf3);overflow:hidden}.bb-report-bars i b{display:block;height:100%;background:rgb(var(--g1));border-radius:20px}';document.head.appendChild(css);
-})();
+;
 
 </script>
 <style>
@@ -5676,6 +5514,172 @@ try {
 }
 })();
 </script>
+<script>
+/* ---------- افزونه‌های توسعهٔ ایمن ---------- */
+(function(){
+  var oldRender = render;
+  function wordsSmall(n){
+    n=Math.max(0,Math.floor(+n||0));
+    var u=['صفر','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
+    var t=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
+    var h=['','صد','دویست','سیصد','چهارصد','پانصد','ششصد','هفتصد','هشتصد','نهصد'];
+    function under(x){var a=[];if(x>=100){a.push(h[Math.floor(x/100)]);x%=100;}if(x>=20){a.push(t[Math.floor(x/10)]);x%=10;}if(x>0)a.push(u[x]);return a.join(' و ');}
+    if(!n)return 'صفر تومان';var parts=[],units=['','هزار','میلیون','میلیارد','تریلیون'],i=0;
+    while(n>0&&i<units.length){var z=n%1000;if(z)parts.unshift(under(z)+(units[i]?' '+units[i]:''));n=Math.floor(n/1000);i++;}
+    return parts.join(' و ')+' '+currencyUnit();
+  }
+  function decorateMoney(){
+    var root=document.getElementById('app');if(!root)return;
+    root.querySelectorAll('.money .mc .mcv,.total .tv,.hm-kv b.num,.hm-big').forEach(function(el){
+      if(el.querySelector('.bb-words'))return;
+      var txt=(el.textContent||'').replace(/[^0-9۰-۹]/g,'');
+      var n=+(txt.replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);}));
+      if(!n)return;
+      var sub=document.createElement('small');sub.className='bb-words';sub.textContent=wordsSmall(n);
+      el.appendChild(sub);
+    });
+  }
+  render=function(){oldRender();decorateMoney();};
+  var oldCmp=cmpForm;
+  cmpForm=function(id){oldCmp(id);var f=document.getElementById('fcm');if(!f)return;
+    var help={'k-m':'سنجه هدف یعنی شاخصی که می‌خواهید کمپین بر اساس آن اندازه‌گیری شود؛ مثلاً تعداد بیمه‌نامه یا مبلغ حق‌بیمه.','k-g':'عدد هدف را با توجه به سنجه انتخاب‌شده وارد کنید. اگر سنجه تعداد است تعداد بیمه‌نامه و اگر مبلغ است مبلغ به تومان را بنویسید.','k-man':'اگر می‌خواهید پیشرفت را دستی وارد کنید این قسمت را پر کنید؛ در غیر این صورت خالی بگذارید تا برنامه محاسبه کند.','k-v':'ارزش تقریبی جایزه را به تومان وارد کنید تا در محاسبه سود کمپین لحاظ شود.'};
+    Object.keys(help).forEach(function(id){var x=document.getElementById(id);if(x){var p=document.createElement('small');p.className='hint bb-help';p.textContent=help[id];x.parentNode.appendChild(p);}});
+  };
+  var oldTools=pTools;
+  pTools=function(){
+    var h=oldTools();
+    h+='<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز پیشرفته<small>فیلتر و تحلیل اطلاعات ثبت‌شده</small></div>'+
+      '<div class="fg"><label class="field"><span>عبارت جستجو (نام، شهر، پلاک)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی یا اهواز"></label>'+
+      '<label class="field"><span>نوع داده</span><select class="inp" id="bb-rt"><option value="customers">مشتریان</option><option value="policies">بیمه‌نامه‌ها</option></select></label>'+
+      '<label class="field"><span>شهر</span><select class="inp" id="bb-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return (c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></label>'+
+      '<label class="field"><span>شرکت</span><select class="inp" id="bb-brand"><option value="">همه شرکت‌ها</option>'+BRANDS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>';}).join('')+'</select></label></div>'+
+      '<div class="row" style="margin-top:10px"><button class="btn btn-p btn-sm" type="button" data-a="bbreport">ساخت گزارش</button><button class="btn btn-g btn-sm" type="button" data-a="bbcsv">خروجی CSV مشتریان</button></div><div id="bb-report-out" style="margin-top:12px"></div></section>';
+    return h;
+  };
+  var oldOnClick=onClick;
+  onClick=function(e){
+    var t=e.target.closest&&e.target.closest('[data-a]');
+    if(t&&t.getAttribute('data-a')==='bbreport'){
+      e.preventDefault();var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers';
+      var arr=D().customers.filter(function(c){return (!q||norm(c.name+' '+c.phone+' '+c.city+' '+c.plate+' '+c.address).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand);});
+      var out=document.getElementById('bb-report-out');if(out){out.innerHTML='<div class="isum"><span>تعداد مشتری مطابق فیلتر: <b class="num">'+fa(arr.length)+'</b></span><span>تعداد نام «مهدی»: <b class="num">'+fa(arr.filter(function(c){return norm(c.name).split(/\s+/).indexOf('مهدی')>-1;}).length)+'</b></span></div><div class="legend">'+arr.slice(0,80).map(function(c){return '<div class="lg"><b>'+esc(c.name)+'</b><small>'+esc(c.city||'شهر ثبت نشده')+'</small><span class="n">'+esc(c.phone||'')+'</span></div>';}).join('')+'</div>'+(arr.length>80?'<small class="hint">۸۰ مورد اول نمایش داده شده است.</small>':'');}
+      return;
+    }
+    if(t&&t.getAttribute('data-a')==='bbcsv'){
+      e.preventDefault();var rows=[['نام','موبایل','شهر','آدرس','پلاک','تاریخ پیگیری'],...D().customers.map(function(c){return [c.name,c.phone,c.city,c.address,c.plate,c.followDate];})];var csv='\ufeff'+rows.map(function(r){return r.map(function(v){return '"'+String(v||'').replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-customers.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
+    }
+    oldOnClick(e);
+  };
+  var oldRem=pReminders;
+  pReminders=function(){
+    var h=oldRem();if(!ST.settings.reminderGrouped)return h;
+    var all=rems(),active=ui.rt==='pending'?all.filter(function(r){return !r.done;}):all.filter(function(r){return r.done;}),groups={};
+    if(ui.rt==='pending'){if(ui.rf==='needs')active=active.filter(function(r){return r.date<=today();});else if(ui.rf==='week')active=active.filter(function(r){return diff(today(),r.date)<=7;});else if(ui.rf==='month')active=active.filter(function(r){return diff(today(),r.date)<=30;});else if(ui.rf==='inst')active=active.filter(function(r){return r.k==='i';});else if(ui.rf==='instover')active=active.filter(function(r){return r.k==='i'&&r.date<today();});else if(ui.rf==='instm')active=active.filter(function(r){return r.k==='i'&&mKey(r.date)===mKey(today());});}
+    if(ui.calDate)active=active.filter(function(r){return r.date===ui.calDate;});
+    active.forEach(function(r){var key=r.c?r.c.id:'__other';(groups[key]||(groups[key]=[])).push(r);});
+    var list=Object.keys(groups).map(function(k){var a=groups[k],c=a[0].c;return '<details class="card bb-rgroup" '+(ST.settings.reminderOpen?'open':'')+'><summary><b>'+esc(c?c.name:'یادآوری‌های دیگر')+'</b><span>'+fa(a.length)+' مورد</span></summary>'+a.map(function(r,i){return remItem(r,i,false);}).join('')+'</details>';}).join('');
+    return h.slice(0,h.indexOf('<div class="rlist">'))+'<div class="rlist">'+list+'</div>';
+  };
+
+  function syncCustomerFollow(c){
+    if(!c)return;
+    D().rem=D().rem||[];
+    if(c.followReminderId)D().rem=D().rem.filter(function(r){return r.id!==c.followReminderId;});
+    c.followReminderId='';
+    if(c.followDate){
+      var rid='follow-'+c.id;
+      D().rem.push({id:rid,customerId:c.id,title:'تماس برای پیگیری بیمه',date:c.followDate,done:false,doneAt:null,kind:'customer-follow'});
+      c.followReminderId=rid;
+    }
+  }
+  var oldSettings=pSettings;
+  pSettings=function(){
+    var h=oldSettings();
+    return h+'<div class="card sec" id="s10" data-st><div class="st">نمایش فهرست‌ها<small>تنظیم حالت باز یا بسته</small></div>'+
+      '<div class="srow"><div><b>یادآوری‌ها به تفکیک مشتری</b><small>هر مشتری یک کارت قابل باز و بسته شدن داشته باشد</small></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="reminderGrouped">'+(ST.settings.reminderGrouped?'فعال':'غیرفعال')+'</button></div>'+
+      '<div class="srow"><div><b>کارت‌های یادآوری در شروع باز باشند</b></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="reminderOpen">'+(ST.settings.reminderOpen?'باز':'بسته')+'</button></div>'+
+      '<div class="srow"><div><b>فهرست اقساط در شروع باز باشد</b></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="installmentsOpenByDefault">'+(ST.settings.installmentsOpenByDefault?'باز':'بسته')+'</button></div></div>';
+  };
+  var prevClick=onClick;
+  onClick=function(e){
+    var t=e.target.closest&&e.target.closest('[data-a="bbsetting"]');
+    if(t){var k=t.getAttribute('data-k');ST.settings[k]=!ST.settings[k];save();render();return;}
+    prevClick(e);
+  };
+  // Persisted defaults for additive preferences; existing records remain untouched.
+  if(ST&&ST.settings){if(ST.settings.reminderGrouped==null)ST.settings.reminderGrouped=true;if(ST.settings.reminderOpen==null)ST.settings.reminderOpen=false;if(ST.settings.installmentsOpenByDefault==null)ST.settings.installmentsOpenByDefault=false;save();}
+
+  // Progressive enhancements: preserve the existing data model and delegated actions.
+  var baseInstallments=pInstallments;
+  pInstallments=function(){
+    var html=baseInstallments();
+    setTimeout(function(){
+      if(ui.page!=='installments')return;
+      document.querySelectorAll('#app [data-xname]:not([data-bb-details])').forEach(function(card){
+        card.setAttribute('data-bb-details','1');
+        var head=card.querySelector('.st');if(!head)return;
+        var d=document.createElement('details');d.className='card bb-igroup';d.setAttribute('data-xname',card.getAttribute('data-xname')||'');d.open=!!ST.settings.installmentsOpenByDefault;
+        var sum=document.createElement('summary');sum.innerHTML=head.innerHTML;
+        var body=document.createElement('div');body.className='bb-igroup-body';
+        Array.prototype.slice.call(card.childNodes).forEach(function(n){if(n!==head)body.appendChild(n);});
+        d.appendChild(sum);d.appendChild(body);card.parentNode.replaceChild(d,card);
+      });
+    },0);
+    return html;
+  };
+  var baseSettings=pSettings;
+  pSettings=function(){
+    var html=baseSettings();
+    var icons=['shieldc','shield','car','flame','pulse','heart','scale','truck','leaf','zap'];
+    var chosen=ST.settings.appMark||icons[0];
+    html+='<div class="card sec" id="s11" data-st><div class="st">نشان ظاهری برنامه<small>انتخاب یکی از ۱۰ نشان برای میانبر داخل برنامه</small></div><p class="desc">این انتخاب نشان داخل برنامه و سربرگ را تغییر می‌دهد؛ آیکون نصب‌شده اندروید از فایل APK می‌آید و از داخل صفحه وب قابل تعویض نیست.</p><div class="bb-icons">'+icons.map(function(x){return '<button type="button" class="bb-icon '+(x===chosen?'on':'')+'" data-a="bbmark" data-v="'+x+'" title="'+x+'">'+ic(x,25)+'</button>';}).join('')+'</div><div class="hint">نشان فعلی: <b id="bb-mark-preview">'+chosen+'</b></div></div>';
+    var help='<div class="bb-helpall"><b>راهنمای بخش‌ها</b><p>شرکت‌ها و رنگ کارت: رنگ‌بندی مشتریان هر شرکت. ظاهر: تم، رنگ اصلی، اندازه و قالب نمایش. فونت: انتخاب قلم نوشته‌ها. پیامک‌ها: متن‌های آماده و متغیرهای قابل درج. یادآوری: زمان پیش‌فرض پیگیری. پروفایل: مشخصات نمایندگی در خروجی‌ها. پشتیبان: تهیه و بازیابی نسخه اطلاعات.</p></div>';
+    html=html.replace('<div class="snav"',help+'<div class="snav"');
+    return html;
+  };
+
+  var oldReportTools=pTools;
+  pTools=function(){
+    var base=oldReportTools(), cut=base.indexOf('<section class="card sec bb-report"');if(cut>=0)base=base.slice(0,cut);
+    return base+'<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز جامع<small>گزارش مشتریان، بیمه‌نامه‌ها و اقساط با فیلترهای ترکیبی</small></div><div class="fg">'+
+    '<label class="field"><span>نوع گزارش</span><select class="inp" id="bb-rt"><option value="customers">مشتریان</option><option value="policies">بیمه‌نامه‌ها</option><option value="installments">اقساط</option></select></label>'+
+    '<label class="field"><span>عبارت (نام، موبایل، شهر، پلاک، شماره بیمه)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی"></label>'+
+    '<label class="field"><span>شهر</span><select class="inp" id="bb-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return (c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('')+'</select></label>'+
+    '<label class="field"><span>شرکت</span><select class="inp" id="bb-brand"><option value="">همه شرکت‌ها</option>'+BRANDS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>';}).join('')+'</select></label>'+
+    '<label class="field"><span>از تاریخ شروع / سررسید</span><input class="inp" id="bb-from" type="date"></label><label class="field"><span>تا تاریخ شروع / سررسید</span><input class="inp" id="bb-to" type="date"></label></div>'+
+    '<div class="row" style="margin-top:10px"><button class="btn btn-p btn-sm" type="button" data-a="bbreport">ساخت گزارش</button><button class="btn btn-g btn-sm" type="button" data-a="bbcsv">خروجی CSV گزارش</button></div><div id="bb-report-out" style="margin-top:12px"></div></section>';
+  };
+  var clickBeforeMark=onClick;
+  onClick=function(e){
+
+    var act=e.target.closest&&e.target.closest('[data-a]');
+    if(act&&act.getAttribute('data-a')==='bbreport'){
+      e.preventDefault();
+      var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers',from=(document.getElementById('bb-from')||{}).value||'',to=(document.getElementById('bb-to')||{}).value||'';
+      var customers=D().customers, policies=D().policies, rows=[];
+      if(kind==='customers') rows=customers.filter(function(c){return (!q||norm([c.name,c.phone,c.city,c.plate,c.address].join(' ')).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand);}).map(function(c){return {name:c.name,city:c.city||'',phone:c.phone||'',plate:c.plate||'',date:c.createdAt||'',amount:polsOf(c.id).reduce(function(a,p){return a+(+p.premium||0);},0),company:brandOf(c.platform).name};});
+      else if(kind==='policies') rows=policies.filter(function(p){var c=cust(p.customerId),t=typ(p.typeId);return c&&(!q||norm([c.name,c.phone,c.city,p.number,t?t.name:''].join(' ')).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand)&&(!from||p.start>=from)&&(!to||p.start<=to);}).map(function(p){var c=cust(p.customerId),t=typ(p.typeId);return {name:c.name,city:c.city||'',phone:c.phone||'',plate:c.plate||'',date:p.start||'',amount:+p.premium||0,company:brandOf(c.platform).name,policy:t?t.name:'',number:p.number||'',commission:+p.commission||0};});
+      else rows=policies.reduce(function(a,p){var c=cust(p.customerId),t=typ(p.typeId);if(!c||p.payType!=='inst')return a;p.installments.forEach(function(i){if((!q||norm([c.name,c.phone,c.city,p.number].join(' ')).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand)&&(!from||i.due>=from)&&(!to||i.due<=to))a.push({name:c.name,city:c.city||'',phone:c.phone||'',date:i.due||'',amount:+i.amount||0,paid:i.paid?'بله':'خیر',company:brandOf(c.platform).name,policy:t?t.name:'',number:p.number||''});});return a;},[]);
+      var total=rows.reduce(function(a,x){return a+(+x.amount||0);},0),mahdi=rows.filter(function(x){return norm(x.name).split(/\\s+/).indexOf('مهدی')>-1;}).length;
+      var out=document.getElementById('bb-report-out');if(out){out.innerHTML='<div class="isum"><span>تعداد رکورد: <b class="num">'+fa(rows.length)+'</b></span><span>مجموع مبلغ: <b class="num">'+money(total)+'</b> تومان</span><span>نام مهدی: <b class="num">'+fa(mahdi)+'</b></span></div><div class="bb-report-bars">'+BRANDS.map(function(b){var n=rows.filter(function(x){return x.company===b.name;}).length;return '<div><span>'+esc(b.name)+'</span><i><b style="width:'+(rows.length?Math.round(n/rows.length*100):0)+'%"></b></i><small>'+fa(n)+'</small></div>';}).join('')+'</div><div class="legend">'+rows.slice(0,100).map(function(x){return '<div class="lg"><b>'+esc(x.name)+'</b><small>'+esc(x.policy||x.city||'')+'</small><span class="num">'+money(x.amount)+'</span></div>';}).join('')+'</div>'+(rows.length>100?'<small class="hint">۱۰۰ ردیف اول نمایش داده شده؛ خروجی CSV شامل همه موارد است.</small>':'');}
+      window.__bbReportRows=rows;return;
+    }
+    if(act&&act.getAttribute('data-a')==='bbcsv'){
+      e.preventDefault();var rows=window.__bbReportRows||[];if(!rows.length){toast('ابتدا گزارش را بسازید',{type:'warn'});return;}
+      var keys=Object.keys(rows[0]),csv='\\ufeff'+[keys].concat(rows.map(function(x){return keys.map(function(k){return x[k];});})).map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}).join(',');}).join('\\r\\n');
+      var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-report.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
+    }
+    var b=e.target.closest&&e.target.closest('[data-a="bbmark"]');
+    if(b){ST.settings.appMark=b.getAttribute('data-v');save();render();var logo=document.getElementById('lg');if(logo)logo.innerHTML=ic(ST.settings.appMark,23);return;}
+    clickBeforeMark(e);
+  };
+  var prevRenderForInstallments=render;
+  render=function(){prevRenderForInstallments();decorateMoney();if(ui.page==='installments'){document.querySelectorAll('#app [data-xname]:not([data-bb-details])').forEach(function(card){card.setAttribute('data-bb-details','1');var head=card.querySelector('.st');if(!head)return;var d=document.createElement('details');d.className='card bb-igroup';d.open=!!ST.settings.installmentsOpenByDefault;var sum=document.createElement('summary');sum.innerHTML=head.innerHTML;var body=document.createElement('div');body.className='bb-igroup-body';Array.prototype.slice.call(card.childNodes).forEach(function(n){if(n!==head)body.appendChild(n);});d.appendChild(sum);d.appendChild(body);card.parentNode.replaceChild(d,card);});}};
+
+  var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}.bb-igroup{padding:12px;margin-bottom:12px}.bb-igroup summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:6px}.bb-igroup summary::-webkit-details-marker{display:none}.bb-igroup[open] summary{border-bottom:1px solid var(--bd);margin-bottom:10px}.bb-icons{display:flex;gap:9px;flex-wrap:wrap}.bb-icon{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px;background:var(--sf2);font-size:25px}.bb-icon.on{border-color:rgb(var(--g1));box-shadow:0 0 0 2px rgba(var(--g1),.2)}.bb-helpall{padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:14px;background:var(--sf2)}.bb-helpall p{font-size:.8rem;line-height:1.9;color:var(--tx2)}.bb-report-bars{display:grid;gap:7px;margin:12px 0}.bb-report-bars>div{display:grid;grid-template-columns:90px 1fr 30px;gap:8px;align-items:center;font-size:.75rem}.bb-report-bars i{height:8px;border-radius:20px;background:var(--sf3);overflow:hidden}.bb-report-bars i b{display:block;height:100%;background:rgb(var(--g1));border-radius:20px}';document.head.appendChild(css);
+})()
+</script>
+
 <style id="pwa-install-styles">
 #pwaInstallBtn{position:fixed;z-index:9998;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));display:none;align-items:center;gap:9px;padding:12px 16px;border:1px solid rgba(45,212,191,.45);border-radius:16px;background:linear-gradient(135deg,#0f766e,#0e7490);color:#fff;font:700 13px inherit;box-shadow:0 12px 34px rgba(0,0,0,.32);cursor:pointer}#pwaInstallBtn.show{display:flex}#pwaInstallBtn svg{width:19px;height:19px;flex:none}#pwaInstallBtn:active{transform:scale(.97)}
 @media(min-width:768px){#pwaInstallBtn{left:24px;bottom:24px}}
