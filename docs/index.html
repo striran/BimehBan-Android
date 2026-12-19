@@ -3729,20 +3729,31 @@ var PF = {
 };
 
 /* ---------- render ---------- */
+var NAV_ART = {
+  dashboard:['#38bdf8','#2563eb'], customers:['#2dd4bf','#0f766e'],
+  reminders:['#fbbf24','#d97706'], installments:['#a78bfa','#6d28d9'],
+  claims:['#fb7185','#be123c'], tools:['#60a5fa','#4338ca'],
+  campaigns:['#f472b6','#be185d'], docs:['#34d399','#047857'],
+  types:['#22d3ee','#0369a1'], settings:['#94a3b8','#475569']
+};
+function navMark(p,size){
+  var c=NAV_ART[p.id]||NAV_ART.dashboard;
+  return '<span class="nav-mark nav-mark-'+p.id+'" style="--nav-a:'+c[0]+';--nav-b:'+c[1]+'">'+ic(p.i,size||19)+'</span>';
+}
 function navs() {
   var s = stats(), st = ST.settings;
   $('#snav').innerHTML = PGS.map(function (p) {
     var badge = '';
     if (p.id === 'reminders' && s.need) badge = '<span class="nb num">' + fa(s.need) + '</span>';
     if (p.id === 'campaigns' && s.cmpWon) badge = '<span class="nb win num">' + fa(s.cmpWon) + '</span>';
-    return '<button class="ni' + (ui.page === p.id ? ' on' : '') + '" data-a="nav" data-p="' + p.id + '">' + ic(p.i, 19) + '<span>' + p.l + '</span>' + badge + '</button>';
+    return '<button class="ni' + (ui.page === p.id ? ' on' : '') + '" data-a="nav" data-p="' + p.id + '">' + navMark(p,19) + '<span>' + p.l + '</span>' + badge + '</button>';
   }).join('');
   $('#bn').innerHTML = PGS.map(function (p) {
     var badge = '';
     if (p.id === 'reminders' && s.need) badge = '<span class="bb num">' + fa(s.need) + '</span>';
     if (p.id === 'campaigns' && s.cmpWon) badge = '<span class="bb win num">' + fa(s.cmpWon) + '</span>';
     return '<button class="bi' + (ui.page === p.id ? ' on' : '') + '" data-a="nav" data-p="' + p.id + '">' +
-      '<span class="bic">' + ic(p.i, 19) + badge + '</span><span>' + SHORT[p.id] + '</span></button>';
+      '<span class="bic">' + navMark(p,18) + badge + '</span><span>' + SHORT[p.id] + '</span></button>';
   }).join('');
   $('#uc').innerHTML = '<span class="tile">' + ic('user', 18) + '</span><span style="flex:1;min-width:0"><b>' +
     esc(st.agent || 'نماینده بیمه') + '</b><small>' + esc(st.agency || 'پروفایل نمایندگی') + '</small></span>' + ic('cl', 15);
@@ -5741,9 +5752,10 @@ try {
     if(v){
       e.preventDefault();
       modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۴۸</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۴۸ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۴۹ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۸</b><span class="badge b-ok">نسخه فعلی</span></div><p>• طراحی دوباره نشان‌های برنامه با ۱۰ طرح حرفه‌ای و نمایش انتخاب‌شده.</p><p>• بازطراحی پنجره درباره برنامه و تاریخچه نسخه‌ها برای نمایش بهتر متن‌ها در گوشی و کامپیوتر.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۹</b><span class="badge b-ok">نسخه فعلی</span></div><p>• طراحی ۱۰ نماد رنگی و اختصاصی برای بخش‌های اصلی برنامه؛ با ظاهر هماهنگ در گوشی و کامپیوتر.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۸</b></div><p>• طراحی دوباره نشان‌های برنامه با ۱۰ طرح حرفه‌ای و نمایش انتخاب‌شده.</p><p>• بازطراحی پنجره درباره برنامه و تاریخچه نسخه‌ها برای نمایش بهتر متن‌ها در گوشی و کامپیوتر.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۷</b></div><p>• بازطراحی بخش فونت‌ها و انتخاب شش قلم خوانا و مناسب متن فارسی همراه با پیش‌نمایش.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۶</b></div><p>• اضافه شدن بخش درباره برنامه و تاریخچه نسخه‌ها به تنظیمات.</p></section>'+
         '</div></div><div class="mft bb-about-footer"><button type="button" class="btn btn-p" data-a="mclose">'+ic('check',15)+' بستن پنجره</button></div>',{size:'md'});
@@ -6177,6 +6189,22 @@ try {
  .bb-release p{font-size:.76rem;line-height:1.9}
 }
 @media(max-width:360px){.bb-mark-grid{grid-template-columns:1fr}}
+
+
+/* Colorful premium navigation emblems for all ten primary sections */
+.nav-mark{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:36px;height:36px;border-radius:12px;color:#fff;background:linear-gradient(145deg,var(--nav-a),var(--nav-b));box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 4px 11px color-mix(in srgb,var(--nav-b) 28%,transparent);transition:transform .2s,box-shadow .2s;isolation:isolate}
+.nav-mark:before{content:'';position:absolute;inset:1px;border-radius:11px;background:linear-gradient(145deg,rgba(255,255,255,.20),transparent 58%);z-index:-1}
+.nav-mark svg{width:19px;height:19px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2));stroke-width:2.1}
+.ni{gap:12px}
+.ni:hover .nav-mark{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 6px 15px color-mix(in srgb,var(--nav-b) 35%,transparent)}
+.ni.on .nav-mark{transform:scale(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 3px color-mix(in srgb,var(--nav-a) 20%,transparent),0 6px 16px color-mix(in srgb,var(--nav-b) 32%,transparent)}
+.bi .bic{width:36px;height:34px;border-radius:12px;overflow:visible}
+.bi .nav-mark{width:31px;height:31px;border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 9px color-mix(in srgb,var(--nav-b) 25%,transparent)}
+.bi .nav-mark:before{border-radius:10px}
+.bi .nav-mark svg{width:17px;height:17px}
+.bi.on .bic{background:transparent}
+.bi.on .nav-mark{transform:translateY(-2px) scale(1.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px color-mix(in srgb,var(--nav-a) 24%,transparent),0 5px 12px color-mix(in srgb,var(--nav-b) 32%,transparent)}
+@media(max-width:400px){.bi .bic{width:32px}.bi .nav-mark{width:28px;height:28px;border-radius:10px}.bi .nav-mark svg{width:16px;height:16px}}
 
 </style>
 <button id="pwaInstallBtn" type="button" aria-label="نصب بیمه‌بان پرو">
