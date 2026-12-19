@@ -3314,9 +3314,9 @@ function pDashboard() {
     bc.map(function (x) {
       return '<button class="finr" data-a="bfilter" data-id="' + x.b.id + '" style="background:rgba(' + tintRgb(x.b.id) + ',.12)">' +
         '<span style="display:flex;align-items:center;gap:7px">' + brandLogo(x.b.id, 24) + esc(x.b.name) + ' <span class="hint">(' + fa(x.n) + ')</span></span>' +
-        '<b class="num">' + money(x.v + x.pz) + ' ت</b></button>';
+        '<b class="num">' + money(x.v + x.pz) + ' ت<small class="money-words bb-words">به حروف: ' + amountWords(displayAmount(x.v + x.pz)) + ' ' + currencyUnit() + '</small></b></button>';
     }).join('') +
-    '<div class="finr" style="background:rgba(var(--f5),.16)"><span>سود کل</span><b class="num">' + money(s.totalProfit) + ' ت</b></div></div></div>';
+    '<div class="finr" style="background:rgba(var(--f5),.16)"><span>سود کل</span><b class="num">' + money(s.totalProfit) + ' ت<small class="money-words bb-words">به حروف: ' + amountWords(displayAmount(s.totalProfit)) + ' ' + currencyUnit() + '</small></b></div></div></div>';
   var up = rems().filter(function (r) { return !r.done && r.k !== 'i' && diff(today(), r.date) >= 0 && diff(today(), r.date) <= 30; })
     .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
   var ui2 = rems().filter(function (r) { return !r.done && r.k === 'i'; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
