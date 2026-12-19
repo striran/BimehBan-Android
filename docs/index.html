@@ -163,7 +163,45 @@ try {
   };
   // Persisted defaults for additive preferences; existing records remain untouched.
   if(ST&&ST.settings){if(ST.settings.reminderGrouped==null)ST.settings.reminderGrouped=true;if(ST.settings.reminderOpen==null)ST.settings.reminderOpen=false;if(ST.settings.installmentsOpenByDefault==null)ST.settings.installmentsOpenByDefault=false;save();}
-  var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}';document.head.appendChild(css);
+
+  // Progressive enhancements: preserve the existing data model and delegated actions.
+  var baseInstallments=pInstallments;
+  pInstallments=function(){
+    var html=baseInstallments();
+    setTimeout(function(){
+      if(ui.page!=='installments')return;
+      document.querySelectorAll('#app [data-xname]:not([data-bb-details])').forEach(function(card){
+        card.setAttribute('data-bb-details','1');
+        var head=card.querySelector('.st');if(!head)return;
+        var d=document.createElement('details');d.className='card bb-igroup';d.open=!!ST.settings.installmentsOpenByDefault;
+        var sum=document.createElement('summary');sum.innerHTML=head.innerHTML;
+        var body=document.createElement('div');body.className='bb-igroup-body';
+        Array.prototype.slice.call(card.childNodes).forEach(function(n){if(n!==head)body.appendChild(n);});
+        d.appendChild(sum);d.appendChild(body);card.parentNode.replaceChild(d,card);
+      });
+    },0);
+    return html;
+  };
+  var baseSettings=pSettings;
+  pSettings=function(){
+    var html=baseSettings();
+    var icons=['🛡️','💠','🏛️','🌟','🔷','🧿','💎','🟦','⚜️','✨'];
+    var chosen=ST.settings.appMark||icons[0];
+    html+='<div class="card sec" id="s10" data-st><div class="st">نشان ظاهری برنامه<small>انتخاب یکی از ۱۰ نشان برای میانبر داخل برنامه</small></div><p class="desc">این انتخاب نشان داخل برنامه و سربرگ را تغییر می‌دهد؛ آیکون نصب‌شده اندروید از فایل APK می‌آید و از داخل صفحه وب قابل تعویض نیست.</p><div class="bb-icons">'+icons.map(function(x){return '<button type="button" class="bb-icon '+(x===chosen?'on':'')+'" data-a="bbmark" data-v="'+x+'">'+x+'</button>';}).join('')+'</div><div class="hint">نشان فعلی: <b id="bb-mark-preview">'+chosen+'</b></div></div>';
+    var help='<div class="bb-helpall"><b>راهنمای بخش‌ها</b><p>شرکت‌ها و رنگ کارت: رنگ‌بندی مشتریان هر شرکت. ظاهر: تم، رنگ اصلی، اندازه و قالب نمایش. فونت: انتخاب قلم نوشته‌ها. پیامک‌ها: متن‌های آماده و متغیرهای قابل درج. یادآوری: زمان پیش‌فرض پیگیری. پروفایل: مشخصات نمایندگی در خروجی‌ها. پشتیبان: تهیه و بازیابی نسخه اطلاعات.</p></div>';
+    html=html.replace('<div class="snav"',help+'<div class="snav"');
+    return html;
+  };
+  var clickBeforeMark=onClick;
+  onClick=function(e){
+    var b=e.target.closest&&e.target.closest('[data-a="bbmark"]');
+    if(b){ST.settings.appMark=b.getAttribute('data-v');save();render();return;}
+    clickBeforeMark(e);
+  };
+  var prevRenderForInstallments=render;
+  render=function(){prevRenderForInstallments();decorateMoney();if(ui.page==='installments'){document.querySelectorAll('#app [data-xname]:not([data-bb-details])').forEach(function(card){card.setAttribute('data-bb-details','1');var head=card.querySelector('.st');if(!head)return;var d=document.createElement('details');d.className='card bb-igroup';d.open=!!ST.settings.installmentsOpenByDefault;var sum=document.createElement('summary');sum.innerHTML=head.innerHTML;var body=document.createElement('div');body.className='bb-igroup-body';Array.prototype.slice.call(card.childNodes).forEach(function(n){if(n!==head)body.appendChild(n);});d.appendChild(sum);d.appendChild(body);card.parentNode.replaceChild(d,card);});}};
+
+  var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}.bb-igroup{padding:12px;margin-bottom:12px}.bb-igroup summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:6px}.bb-igroup summary::-webkit-details-marker{display:none}.bb-igroup[open] summary{border-bottom:1px solid var(--bd);margin-bottom:10px}.bb-icons{display:flex;gap:9px;flex-wrap:wrap}.bb-icon{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px;background:var(--sf2);font-size:25px}.bb-icon.on{border-color:rgb(var(--g1));box-shadow:0 0 0 2px rgba(var(--g1),.2)}.bb-helpall{padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:14px;background:var(--sf2)}.bb-helpall p{font-size:.8rem;line-height:1.9;color:var(--tx2)}';document.head.appendChild(css);
 })();
 
 </script>
