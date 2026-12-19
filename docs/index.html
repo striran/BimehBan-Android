@@ -5715,6 +5715,30 @@ try {
     return html;
   };
 
+
+  /* App version card and concise release history */
+  var settingsWithVersion=pSettings;
+  pSettings=function(){
+    var h=settingsWithVersion();
+    return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۴۵</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
+  };
+  var clickWithVersion=onClick;
+  onClick=function(e){
+    var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
+    if(v){
+      e.preventDefault();
+      modal('<div class="st"><span class="tile" style="--tc:var(--v3)">'+ic('info',18)+'</span>درباره برنامه<small>بیمه‌بان پرو • نسخه ۱۴.۰.۴۵</small></div>'+
+        '<div style="display:grid;gap:12px;margin-top:12px">'+
+        '<section class="xsec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>نسخه ۱۴.۰.۴۵</b><span class="badge b-ok">نسخه فعلی</span></div><p>• هماهنگ‌سازی کادرها و نوشته‌های انواع بیمه در بخش مدارک لازم، در نمایش کامپیوتر.</p></section>'+
+        '<section class="xsec"><b>نسخه ۱۴.۰.۴۴</b><p>• خواناتر شدن نام مشتری و شماره موبایل در کارت‌های بخش یادآوری؛ بهبود اندازه، رنگ و چیدمان شماره تماس.</p></section>'+
+        '<section class="xsec"><b>نسخه ۱۴.۰.۴۳</b><p>• بازطراحی کارت‌های اشخاص در بخش اقساط با آواتار رنگی، چیدمان منظم‌تر و دسترسی حفظ‌شده به پرونده مشتری.</p></section>'+
+        '</div><div class="xft" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn btn-p" data-a="mclose">بستن</button></div>',{size:'md'});
+      return;
+    }
+    clickWithVersion(e);
+  };
   var oldReportTools=pTools;
   pTools=function(){
     var base=oldReportTools(), cut=base.indexOf('<section class="card sec bb-report"');if(cut>=0)base=base.slice(0,cut);
