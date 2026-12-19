@@ -5796,6 +5796,16 @@ try {
     '#app .card.cc-commission>.st.dash-section-header{background:linear-gradient(100deg,rgba(14,165,233,.13),rgba(14,165,233,.035));border-color:rgba(14,165,233,.10)}'+
     '@media(max-width:700px){#app .card>.st.dash-section-header{min-height:46px;padding:10px 11px;margin-bottom:12px}}';
   document.head.appendChild(dashboardHeaderCss);
+  dashboardHeaderCss.textContent +=
+    '#app .db-box>h3{display:flex;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;margin:0 0 14px;padding:11px 14px;border-radius:13px;background:linear-gradient(100deg,rgba(20,184,166,.14),rgba(20,184,166,.035));border:1px solid rgba(20,184,166,.10);line-height:1.5}'+
+    '#app .db-box:nth-of-type(3n)>h3{background:linear-gradient(100deg,rgba(59,130,246,.14),rgba(59,130,246,.035));border-color:rgba(59,130,246,.11)}'+
+    '#app .db-box:nth-of-type(3n+1)>h3{background:linear-gradient(100deg,rgba(139,92,246,.13),rgba(139,92,246,.035));border-color:rgba(139,92,246,.10)}'+
+    '#app .db-box:nth-of-type(3n+2)>h3{background:linear-gradient(100deg,rgba(16,185,129,.13),rgba(16,185,129,.035));border-color:rgba(16,185,129,.10)}'+
+    '#app .ai-pro>.crm-head{display:flex;align-items:center;gap:10px;min-height:50px;box-sizing:border-box;margin:0 0 14px;padding:11px 14px;border-radius:13px;background:linear-gradient(100deg,rgba(20,184,166,.14),rgba(59,130,246,.04));border:1px solid rgba(20,184,166,.10)}'+
+    '#app .ai-pro>.crm-head h3{margin:0;line-height:1.5}'+
+    '#app .ai-pro>.crm-head .btn{margin-inline-start:auto}'+
+    '@media(max-width:700px){#app .db-box>h3,#app .ai-pro>.crm-head{min-height:45px;padding:10px 11px;margin-bottom:12px}}';
+
   var originalDashboardPage=PF.dashboard;
   PF.dashboard=function(){
     var html=originalDashboardPage();
