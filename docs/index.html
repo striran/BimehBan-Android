@@ -1774,8 +1774,9 @@ function shownFields(o, max) {
 function portData(mode) {
   var cnt = {}, tot = D().policies.length, arr;
   if (mode === 'city') {
-    D().policies.forEach(function (p) { var c = cust(p.customerId), k = c && String(c.city || '').trim() ? String(c.city).trim() : 'ثبت‌نشده'; cnt[k] = (cnt[k] || 0) + 1; });
-    arr = Object.keys(cnt).map(function (k, i) { return { n: k, v: cnt[k], c: ['#38BDF8','#2DD4BF','#A78BFA','#F59E0B','#FB7185','#84CC16'][i % 6], id: k }; });
+    D().customers.forEach(function (c) { var k = String(c.city || '').trim() || 'ثبت‌نشده'; cnt[k] = (cnt[k] || 0) + 1; });
+    tot = D().customers.length;
+    arr = Object.keys(cnt).map(function (k, i) { return { n: k, v: cnt[k], c: ['#38BDF8','#2DD4BF','#A78BFA','#F59E0B','#FB7185','#84CC16'][i % 6], id: k, city: true }; });
   } else if (mode === 'brand') {
     D().policies.forEach(function (p) { var c = cust(p.customerId), k = c ? c.platform : 'other'; cnt[k] = (cnt[k] || 0) + 1; });
     arr = BRANDS.map(function (b) { return { n: b.name, v: cnt[b.id] || 0, c: tintOf(b.id), id: b.id, brand: true }; });
@@ -3277,9 +3278,9 @@ function pDashboard() {
     (pd.total ? '<div class="dflex"><div class="dbox">' + donut(pd.arr, pd.total, 148, 52, 15) +
       '<div class="dctr"><b class="num">' + fa(pd.total) + '</b><small>بیمه‌نامه</small></div></div><div class="legend">' +
       pd.arr.map(function (x) {
-        return '<button class="lg" data-a="' + (x.brand ? 'bfilter' : 'tfilter') + '" data-id="' + x.id + '">' +
-          '<span class="d" style="background:' + x.c + '"></span>' + esc(x.n) + '<span class="n num">' + fa(x.v) + '</span>' +
-          '<small class="num">' + fa(Math.round(x.v / pd.total * 100)) + '٪</small></button>';
+        return '<span class="lg' + (x.city ? ' lg-city' : '') + '">' +
+          '<span class="d" style="background:' + x.c + '"></span>' + esc(x.n) + '<span class="n num">' + fa(x.v) + (x.city ? ' نفر' : '') + '</span>' +
+          '<small class="num">' + fa(Math.round(x.v / pd.total * 100)) + '٪</small></span>';
       }).join('') + '</div></div>' : '<div class="empty" style="padding:18px"><p>بیمه‌نامه‌ای ثبت نشده</p></div>') + '</div>';
   var bd = commBars(), mx = Math.max.apply(null, [1].concat(bd.map(function (x) { return x.v; })));
   h += '<div class="card cc cc-commission" data-st style="--i:12"><div class="st"><span class="tile" style="--tc:var(--v3)">' + ic('trend', 16) + '</span>کارمزد ۶ ماه اخیر<small>بر اساس ماه صدور</small></div><div class="bars">' +
@@ -3363,11 +3364,11 @@ function pDashMobile() {
       '<span class="hm-bar"><i style="width:' + Math.min(100, x.k.pct) + '%"></i></span></span></button>';
   }).join(''), more('data-a="nav" data-p="campaigns"', 'مدیریت'));
   var pd = portData(ui.dmode);
-  h += sec('ترکیب پرتفوی', '<div class="hm-seg"><button class="' + (ui.dmode === 'type' ? 'on' : '') + '" data-a="dmode" data-m="type">نوع بیمه</button><button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button></div>' +
+  h += sec('ترکیب پرتفوی', '<div class="hm-seg"><button class="' + (ui.dmode === 'type' ? 'on' : '') + '" data-a="dmode" data-m="type">نوع بیمه</button><button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button><button class="' + (ui.dmode === 'city' ? 'on' : '') + '" data-a="dmode" data-m="city">شهر</button></div>' +
     (pd.total ? pd.arr.map(function (x) {
       var pc = Math.round(x.v / pd.total * 100);
-      return '<button class="hm-pf" data-a="' + (x.brand ? 'bfilter' : 'tfilter') + '" data-id="' + x.id + '"><span><b>' + esc(x.n) + '</b><em class="num">' + fa(x.v) + ' (' + fa(pc) + '٪)</em></span>' +
-        '<span class="hm-bar"><i style="width:' + pc + '%;background:' + x.c + '"></i></span></button>';
+      return '<div class="hm-pf' + (x.city ? ' hm-city-row' : '') + '"><span><b>' + esc(x.n) + '</b><em class="num">' + fa(x.v) + (x.city ? ' نفر' : '') + ' (' + fa(pc) + '٪)</em></span>' +
+        '<span class="hm-bar"><i style="width:' + pc + '%;background:' + x.c + '"></i></span></div>';
     }).join('') : '<p class="hint">بیمه‌نامه‌ای ثبت نشده</p>'));
   var bd = commBars(), mx = Math.max.apply(null, [1].concat(bd.map(function (x) { return x.v; })));
   h += sec('کارمزد ۶ ماه اخیر', bd.slice().reverse().map(function (x) {
