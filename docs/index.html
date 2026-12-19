@@ -69,6 +69,80 @@ try {
     if (_t.font) _r.style.setProperty('--font', "'" + _t.font + "'");
   }
 } catch (e) {}
+
+/* ---------- افزونه‌های توسعهٔ ایمن ---------- */
+(function(){
+  var oldRender = render;
+  function wordsSmall(n){
+    n=Math.max(0,Math.floor(+n||0));
+    var u=['صفر','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
+    var t=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
+    var h=['','صد','دویست','سیصد','چهارصد','پانصد','ششصد','هفتصد','هشتصد','نهصد'];
+    function under(x){var a=[];if(x>=100){a.push(h[Math.floor(x/100)]);x%=100;}if(x>=20){a.push(t[Math.floor(x/10)]);x%=10;}if(x>0)a.push(u[x]);return a.join(' و ');}
+    if(!n)return 'صفر تومان';var parts=[],units=['','هزار','میلیون','میلیارد','تریلیون'],i=0;
+    while(n>0&&i<units.length){var z=n%1000;if(z)parts.unshift(under(z)+(units[i]?' '+units[i]:''));n=Math.floor(n/1000);i++;}
+    return parts.join(' و ')+' تومان';
+  }
+  function decorateMoney(){
+    var root=document.getElementById('app');if(!root)return;
+    root.querySelectorAll('.money .mc .mcv,.total .tv').forEach(function(el){
+      if(el.querySelector('.bb-words'))return;
+      var txt=(el.textContent||'').replace(/[^0-9۰-۹]/g,'');
+      var n=+(txt.replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);}));
+      if(!n)return;
+      var sub=document.createElement('small');sub.className='bb-words';sub.textContent=wordsSmall(n);
+      el.appendChild(sub);
+    });
+  }
+  render=function(){oldRender();decorateMoney();};
+  var oldCmp=cmpForm;
+  cmpForm=function(id){oldCmp(id);var f=document.getElementById('fcm');if(!f)return;
+    var help={'k-m':'سنجه هدف یعنی شاخصی که می‌خواهید کمپین بر اساس آن اندازه‌گیری شود؛ مثلاً تعداد بیمه‌نامه یا مبلغ حق‌بیمه.','k-g':'عدد هدف را با توجه به سنجه انتخاب‌شده وارد کنید. اگر سنجه تعداد است تعداد بیمه‌نامه و اگر مبلغ است مبلغ به تومان را بنویسید.','k-man':'اگر می‌خواهید پیشرفت را دستی وارد کنید این قسمت را پر کنید؛ در غیر این صورت خالی بگذارید تا برنامه محاسبه کند.','k-v':'ارزش تقریبی جایزه را به تومان وارد کنید تا در محاسبه سود کمپین لحاظ شود.'};
+    Object.keys(help).forEach(function(id){var x=document.getElementById(id);if(x){var p=document.createElement('small');p.className='hint bb-help';p.textContent=help[id];x.parentNode.appendChild(p);}});
+  };
+  var oldTools=pTools;
+  pTools=function(){
+    var h=oldTools();
+    h+='<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز پیشرفته<small>فیلتر و تحلیل اطلاعات ثبت‌شده</small></div>'+
+      '<div class="fg"><label class="field"><span>عبارت جستجو (نام، شهر، پلاک)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی یا اهواز"></label>'+
+      '<label class="field"><span>نوع داده</span><select class="inp" id="bb-rt"><option value="customers">مشتریان</option><option value="policies">بیمه‌نامه‌ها</option></select></label>'+
+      '<label class="field"><span>شهر</span><select class="inp" id="bb-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return (c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></label>'+
+      '<label class="field"><span>شرکت</span><select class="inp" id="bb-brand"><option value="">همه شرکت‌ها</option>'+BRANDS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>';}).join('')+'</select></label></div>'+
+      '<div class="row" style="margin-top:10px"><button class="btn btn-p btn-sm" type="button" data-a="bbreport">ساخت گزارش</button><button class="btn btn-g btn-sm" type="button" data-a="bbcsv">خروجی CSV مشتریان</button></div><div id="bb-report-out" style="margin-top:12px"></div></section>';
+    return h;
+  };
+  var oldOnClick=onClick;
+  onClick=function(e){
+    var t=e.target.closest&&e.target.closest('[data-a]');
+    if(t&&t.getAttribute('data-a')==='bbreport'){
+      e.preventDefault();var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers';
+      var arr=D().customers.filter(function(c){return (!q||norm(c.name+' '+c.phone+' '+c.city+' '+c.plate+' '+c.address).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand);});
+      var out=document.getElementById('bb-report-out');if(out){out.innerHTML='<div class="isum"><span>تعداد مشتری مطابق فیلتر: <b class="num">'+fa(arr.length)+'</b></span><span>تعداد نام «مهدی»: <b class="num">'+fa(arr.filter(function(c){return norm(c.name).split(/\\s+/).indexOf('مهدی')>-1;}).length)+'</b></span></div><div class="legend">'+arr.slice(0,80).map(function(c){return '<div class="lg"><b>'+esc(c.name)+'</b><small>'+esc(c.city||'شهر ثبت نشده')+'</small><span class="n">'+esc(c.phone||'')+'</span></div>';}).join('')+'</div>'+(arr.length>80?'<small class="hint">۸۰ مورد اول نمایش داده شده است.</small>':'');}
+      return;
+    }
+    if(t&&t.getAttribute('data-a')==='bbcsv'){
+      e.preventDefault();var rows=[['نام','موبایل','شهر','آدرس','پلاک','تاریخ پیگیری'],...D().customers.map(function(c){return [c.name,c.phone,c.city,c.address,c.plate,c.followDate];})];var csv='\\ufeff'+rows.map(function(r){return r.map(function(v){return '"'+String(v||'').replace(/"/g,'""')+'"';}).join(',');}).join('\\r\\n');var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-customers.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
+    }
+    oldOnClick(e);
+  };
+  var oldRem=pReminders;
+  pReminders=function(){
+    var h=oldRem();if(!ST.settings.reminderGrouped)return h;
+    var all=rems(),active=ui.rt==='pending'?all.filter(function(r){return !r.done;}):all.filter(function(r){return r.done;}),groups={};
+    active.forEach(function(r){var key=r.c?r.c.id:'__other';(groups[key]||(groups[key]=[])).push(r);});
+    var list=Object.keys(groups).map(function(k){var a=groups[k],c=a[0].c;return '<details class="card bb-rgroup" '+(ST.settings.reminderOpen?'open':'')+'><summary><b>'+esc(c?c.name:'یادآوری‌های دیگر')+'</b><span>'+fa(a.length)+' مورد</span></summary>'+a.map(function(r,i){return remItem(r,i,false);}).join('')+'</details>';}).join('');
+    return h.slice(0,h.indexOf('<div class="rlist">'))+'<div class="rlist">'+list+'</div>';
+  };
+  var oldInst=pInstallments;
+  pInstallments=function(){
+    var h=oldInst();if(!ST.settings.installmentsOpenByDefault)return h;
+    return h.replace(/<div class="card" data-xname="([^"]*)" data-st style="([^"]*)">/g,'<details class="card bb-igroup" open data-xname="$1" style="$2"><summary><b>$1</b><span>نمایش اقساط</span></summary>').replace(/<\\/div>(?=<div class="card" data-xname=|$)/g,'</details>');
+  };
+  // Persisted defaults for additive preferences; existing records remain untouched.
+  if(ST&&ST.settings){if(ST.settings.reminderGrouped==null)ST.settings.reminderGrouped=true;if(ST.settings.reminderOpen==null)ST.settings.reminderOpen=false;if(ST.settings.installmentsOpenByDefault==null)ST.settings.installmentsOpenByDefault=false;save();}
+  var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}';document.head.appendChild(css);
+})();
+
 </script>
 <style>
 :root{
@@ -1772,7 +1846,10 @@ function shownFields(o, max) {
 }
 function portData(mode) {
   var cnt = {}, tot = D().policies.length, arr;
-  if (mode === 'brand') {
+  if (mode === 'city') {
+    D().policies.forEach(function (p) { var c = cust(p.customerId), k = c && String(c.city || '').trim() ? String(c.city).trim() : 'ثبت‌نشده'; cnt[k] = (cnt[k] || 0) + 1; });
+    arr = Object.keys(cnt).map(function (k, i) { return { n: k, v: cnt[k], c: ['#38BDF8','#2DD4BF','#A78BFA','#F59E0B','#FB7185','#84CC16'][i % 6], id: k }; });
+  } else if (mode === 'brand') {
     D().policies.forEach(function (p) { var c = cust(p.customerId), k = c ? c.platform : 'other'; cnt[k] = (cnt[k] || 0) + 1; });
     arr = BRANDS.map(function (b) { return { n: b.name, v: cnt[b.id] || 0, c: tintOf(b.id), id: b.id, brand: true }; });
   } else {
@@ -2144,6 +2221,9 @@ function custForm(id) {
     }).join('') + '</select>') +
     fld('c-city', 'شهر', '<input class="inp" id="c-city" name="city" list="cty" value="' + esc(c ? c.city : '') + '"><datalist id="cty">' +
       CITY.map(function (x) { return '<option value="' + x + '">'; }).join('') + '</datalist>') +
+    fld('c-address', 'آدرس', '<textarea class="inp" id="c-address" name="address" rows="2" placeholder="خیابان، کوچه، پلاک…">' + esc(c ? c.address : '') + '</textarea>') +
+    fld('c-plate', 'پلاک خودرو', '<input class="inp" id="c-plate" name="plate" value="' + esc(c ? c.plate : '') + '" placeholder="مثلاً ۱۲ ب ۳۴۵ ایران ۶۷">') +
+    fld('c-follow', 'تاریخ یادآوری تماس', '<div class="dw"><input class="inp num" id="c-follow" name="followDate" data-jd data-kd value="' + (c && c.followDate ? fj(c.followDate) : '') + '" placeholder="انتخاب تاریخ" style="text-align:right"><button type="button" class="pb" data-a="pkopen" data-for="c-follow">' + ic('cal', 17) + '</button></div><small class="hint">برای تماس با مشتری جهت پیگیری یا تمدید بیمه</small>') +
     fld('c-nat', 'کد ملی', '<input class="inp num" id="c-nat" name="national" inputmode="numeric" maxlength="10" value="' + esc(c ? c.national : '') + '" style="text-align:right">', 0, 'کد ملی ۱۰ رقم است') +
     '<div class="full">' + fld('c-note', 'یادداشت CRM و نکات تماس بعدی', '<textarea class="inp" id="c-note" name="note" rows="3" placeholder="مثلاً: به تخفیف حساس است؛ ترجیح می‌دهد عصر تماس گرفته شود؛ پیگیر بیمه بدنه است…">' + esc(c ? c.note : '') + '</textarea>') + '<div class="row" style="margin-top:7px"><input type="file" id="c-ocr-file" accept="image/*" hidden><button type="button" class="btn btn-s btn-xs" data-a="ocrpick">' + ic('scan',13) + ' استخراج متن از تصویر (آزمایشی)</button><small class="hint">در مرورگرهای دارای TextDetector</small></div></div></div>' +
     '<div class="sect">' + ic('tag', 15) + ' فیلدهای دلخواه<button type="button" class="btn btn-s btn-xs" data-a="cfadd">' + ic('plus', 13) + ' افزودن فیلد</button></div>' +
@@ -3278,7 +3358,8 @@ function pDashboard() {
   var pd = portData(ui.dmode);
   h += '<div class="charts"><div class="card cc" data-st style="--i:11"><div class="st"><span class="tile">' + ic('grid', 16) + '</span>ترکیب پرتفوی' +
     '<small><div class="seg sm"><button class="' + (ui.dmode === 'type' ? 'on' : '') + '" data-a="dmode" data-m="type">نوع</button>' +
-    '<button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button></div></small></div>' +
+    '<button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button>' +
+    '<button class="' + (ui.dmode === 'city' ? 'on' : '') + '" data-a="dmode" data-m="city">شهر</button></div></small></div>' +
     (pd.total ? '<div class="dflex"><div class="dbox">' + donut(pd.arr, pd.total, 148, 52, 15) +
       '<div class="dctr"><b class="num">' + fa(pd.total) + '</b><small>بیمه‌نامه</small></div></div><div class="legend">' +
       pd.arr.map(function (x) {
@@ -4384,10 +4465,10 @@ function onSubmit(e) {
     var id = f.getAttribute('data-id');
     if (id) {
       var c = cust(id);
-      if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields; }
+      if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.address = f.address.value.trim(); c.plate = f.plate.value.trim(); c.followDate = f.followDate.value.trim() ? pj(f.followDate.value) : ''; c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields; }
       commit(); closeTop(); toast('تغییرات ذخیره شد ✓');
     } else {
-      var nc = { id: uid(), name: nm, phone: ph, national: nt, city: f.city.value.trim(), note: f.note.value.trim(), platform: f.platform.value, createdAt: today(), fields: fields };
+      var nc = { id: uid(), name: nm, phone: ph, national: nt, city: f.city.value.trim(), address: f.address.value.trim(), plate: f.plate.value.trim(), followDate: f.followDate.value.trim() ? pj(f.followDate.value) : '', note: f.note.value.trim(), platform: f.platform.value, createdAt: today(), fields: fields };
       D().customers.push(nc); D().order.unshift(nc.id);
       var ap = f.addp && f.addp.checked;
       commit(); closeTop(); toast('«' + esc(nm) + '» اضافه شد ✓');
