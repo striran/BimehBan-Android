@@ -85,7 +85,7 @@ try {
   }
   function decorateMoney(){
     var root=document.getElementById('app');if(!root)return;
-    root.querySelectorAll('.money .mc .mcv,.total .tv').forEach(function(el){
+    root.querySelectorAll('.money .mc .mcv,.total .tv,.hm-kv b.num,.hm-big').forEach(function(el){
       if(el.querySelector('.bb-words'))return;
       var txt=(el.textContent||'').replace(/[^0-9۰-۹]/g,'');
       var n=+(txt.replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);}));
