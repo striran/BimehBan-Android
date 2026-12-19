@@ -1434,12 +1434,12 @@ var BRANDS = [
 var INS = ['بیمه ایران','بیمه آسیا','بیمه البرز','بیمه پارسیان','بیمه پاسارگاد','بیمه دانا','بیمه سامان','بیمه معلم','بیمه دی','بیمه ملت','صندوق بیمه کشاورزی'];
 var CITY = ['تهران','کرج','اصفهان','مشهد','شیراز','تبریز','قم','اهواز','رشت','ساری','کرمان','یزد'];
 var FONTS = [
-['Vazirmatn','وزیرمتن','400;500;700;800;900'],['IBM Plex Sans Arabic','پلکس','400;500;700'],['Readex Pro','ریدکس','400;500;700'],
-['Noto Sans Arabic','نوتو سانز','400;500;700'],['Noto Kufi Arabic','نوتو کوفی','400;500;700'],['Noto Naskh Arabic','نوتو نسخ','400;500;700'],
-['Cairo','قاهره','400;600;700'],['Tajawal','تجوال','400;500;700'],['Almarai','المرعی','400;700'],['El Messiri','المسیری','400;600;700'],
-['Changa','چانگا','400;600;700'],['Mada','مدی','400;500;700'],['Alexandria','اسکندریه','400;500;700'],['Baloo Bhaijaan 2','بالو','400;600;700'],
-['Lalezar','لاله‌زار','400'],['Markazi Text','مرکزی','400;600;700'],['Amiri','امیری','400;700'],['Reem Kufi','ریم کوفی','400;600;700'],
-['Scheherazade New','شهرزاد','400;700'],['Mirza','میرزا','400;600;700']
+['Vazirmatn','وزیرمتن','400;500;700;800;900'],
+['IBM Plex Sans Arabic','آی‌بی‌ام پلکس','400;500;600;700'],
+['Readex Pro','ریدکس پرو','400;500;600;700'],
+['Noto Sans Arabic','نوتو سنس عربیک','400;500;600;700'],
+['Noto Naskh Arabic','نوتو نسخ عربیک','400;500;600;700'],
+['Cairo','قاهره','400;500;600;700']
 ];
 var TPL0 = '{نام} عزیز\nبیمه‌نامه {نوع بیمه} شما به شماره {شماره بیمه‌نامه} در تاریخ {تاریخ پایان} به پایان می‌رسد.\nبرای تمدید با ما در تماس باشید.\n{نمایندگی}';
 var TPLI = '{نام} عزیز\nقسط {شماره قسط} بیمه‌نامه {نوع بیمه} به شماره {شماره بیمه‌نامه}\nمبلغ: {مبلغ قسط} تومان\nسررسید: {تاریخ قسط}\nلطفاً جهت پرداخت اقدام فرمایید.\n{نمایندگی}';
@@ -3229,8 +3229,8 @@ function pSettings() {
     '<div style="display:flex;justify-content:space-between;font-size:.66rem;color:var(--tx3)"><span>کوچک</span><span>متوسط</span><span>بزرگ</span><span>خیلی بزرگ</span></div></div></div>' +
     '<div class="pbox"><div class="pt">پیش‌نمایش زنده</div><p>مشتری گرامی، بیمه‌نامه شما در تاریخ <span class="num">' + fj(addY(today(), 1)) + '</span> به پایان می‌رسد.</p>' +
     '<small>شماره تماس: <span class="num">۰۹۱۲۳۴۵۶۷۸۹</span> • کد ملی: <span class="num">۰۰۱۲۳۴۵۶۷۸</span></small></div></div>';
-  h += '<div class="card sec" id="s2" data-st style="--i:3"><div class="st"><span class="tile" style="--tc:var(--v4)">' + ic('pen', 16) + '</span>فونت برنامه<small>۲۰ فونت</small></div>' +
-    '<p class="desc">فونت‌ها آنلاین بارگذاری می‌شوند؛ آفلاین، فونت دستگاه جایگزین می‌شود.</p><p class="hint">فونت انتخاب‌شده فعلی: <b>'+esc((FONTS.filter(function(x){return x[0]===s.font;})[0]||FONTS[0])[1])+'</b> ('+esc(s.font)+')</p><div class="fgrid">' +
+  h += '<div class="card sec" id="s2" data-st style="--i:3"><div class="st"><span class="tile" style="--tc:var(--v4)">' + ic('pen', 16) + '</span>فونت برنامه<small>۶ قلم منتخب فارسی</small></div>' +
+    '<p class="desc">شش قلم منتخب با پشتیبانی مناسب از حروف فارسی؛ برای بارگذاری و نمایش دقیق نمونه‌ها اتصال اینترنت لازم است.</p><p class="hint">فونت انتخاب‌شده فعلی: <b>'+esc((FONTS.filter(function(x){return x[0]===s.font;})[0]||FONTS[0])[1])+'</b> ('+esc(s.font)+')</p><div class="fgrid">' +
     FONTS.map(function (f) {
       return '<button class="fc' + (s.font === f[0] ? ' on' : '') + '" data-a="font" data-v="' + esc(f[0]) + '"><span class="fk">' + ic('check', 12) + '</span>' +
         '<div class="fn"><b>' + f[1] + '</b><span dir="ltr">' + esc(f[0]) + '</span></div>' +
@@ -5721,7 +5721,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۴۶</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۴۷</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -5729,9 +5729,10 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="st"><span class="tile" style="--tc:var(--v3)">'+ic('info',18)+'</span>درباره برنامه<small>بیمه‌بان پرو • نسخه ۱۴.۰.۴۶</small></div>'+
+      modal('<div class="st"><span class="tile" style="--tc:var(--v3)">'+ic('info',18)+'</span>درباره برنامه<small>بیمه‌بان پرو • نسخه ۱۴.۰.۴۷</small></div>'+
         '<div style="display:grid;gap:12px;margin-top:12px">'+
-        '<section class="xsec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>نسخه ۱۴.۰.۴۶</b><span class="badge b-ok">نسخه فعلی</span></div><p>• اضافه شدن کارت «درباره برنامه و تاریخچه نسخه‌ها» به تنظیمات، همراه با نمایش تغییرات سه نسخه اخیر.</p></section>'+
+        '<section class="xsec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>نسخه ۱۴.۰.۴۷</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی بخش فونت‌ها و جایگزینی فهرست قبلی با شش قلم منتخب خوانا و مناسب متن فارسی، همراه با پیش‌نمایش نمونه هر قلم.</p></section>'+
+        '<section class="xsec"><b>نسخه ۱۴.۰.۴۶</b><p>• اضافه شدن کارت «درباره برنامه و تاریخچه نسخه‌ها» به تنظیمات، همراه با نمایش تغییرات سه نسخه اخیر.</p></section>'+
         '<section class="xsec"><b>نسخه ۱۴.۰.۴۵</b><p>• هماهنگی کادرها و نوشته‌های انواع بیمه در بخش مدارک لازم، در نمایش کامپیوتر.</p></section>'+
         '<section class="xsec"><b>نسخه ۱۴.۰.۴۴</b><p>• خواناتر شدن نام مشتری و شماره موبایل در کارت‌های بخش یادآوری؛ بهبود اندازه، رنگ و چیدمان شماره تماس.</p></section>'+
         '</div><div class="xft" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn btn-p" data-a="mclose">بستن</button></div>',{size:'md'});
