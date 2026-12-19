@@ -747,6 +747,13 @@ html,body{background:#fff!important}
 .hm-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .hm .hm-seg button{text-align:center;padding:8px;border-radius:12px;border:1px solid var(--ln2);font-size:.78rem;font-weight:700}
 .hm .hm-seg button.on{background:rgba(var(--g1),.18);color:rgb(var(--pt))}
+.hm-chart-unit{font-size:.67rem;color:var(--tx3);text-align:left;margin-top:3px}
+.hm-profit-row{border-radius:11px;padding:8px 7px;gap:9px}
+.hm-profit-row:active{background:rgba(var(--g1),.08)}
+.hm-profit-row .brand{width:32px;height:32px;border-radius:10px}
+.hm-profit-row>strong{font-size:.8rem;white-space:nowrap}
+.hm-profit-row>strong small{display:block;font-size:.62rem;color:var(--tx3);font-weight:500;text-align:left}
+.hm-profit-total{margin-top:7px;padding:10px 7px 2px;border-top:1px solid var(--ln);font-weight:800}
 .hm-pf{display:block;width:100%;padding:7px 0}.hm-pf>span:first-child{display:flex;justify-content:space-between;font-size:.78rem}
 .hm-pf em{font-style:normal;color:var(--tx2)}
 .hm-bar{display:block;width:100%;height:7px;border-radius:99px;background:var(--ln);overflow:hidden;margin-top:4px}
@@ -1523,7 +1530,7 @@ var ST = null;
 var ui = {
   page: 'dashboard', anim: true, q: '', type: 'all', status: 'all', brand: 'all', sort: 'new', layout: 'grid',
   bulk: false, sel: {}, rt: 'pending', rf: 'all', im: null, cf: 'all', drawer: null, focus: false,
-  fonts: false, draft: null, sms: null, skip: false, dmode: 'type', cfld: null, pf: null, cmp: null,
+  fonts: false, draft: null, sms: null, skip: false, dmode: 'type', cmetric: 'commission', pmetric: 'total', cfld: null, pf: null, cmp: null,
   iconQ: '', brandTarget: null,
   docs: { tid: null, cust: '', note: 'لطفاً موارد بالا را به‌صورت واضح (تصویر یا متن) ارسال فرمایید.', noteOn: true, tick: true }, calDate: ''
 };
@@ -1838,8 +1845,9 @@ function commBars() {
   var j = isoJ(today()), out = [];
   for (var i = 5; i >= 0; i--) {
     var t = j.jm - 1 - i, jy = j.jy + Math.floor(t / 12), jm = ((t % 12) + 12) % 12 + 1, k = jy * 100 + jm, v = 0;
-    D().policies.forEach(function (p) { if (mKey(p.start) === k) v += +p.commission || 0; });
-    out.push({ l: JM[jm - 1], v: v, now: i === 0 });
+    var n = 0;
+    D().policies.forEach(function (p) { if (mKey(p.start) === k) { v += +p.commission || 0; n++; } });
+    out.push({ l: JM[jm - 1], v: v, n: n, now: i === 0 });
   }
   return out;
 }
@@ -3479,21 +3487,35 @@ function pDashMobile() {
         return '<span class="lg' + (x.city ? ' lg-city' : '') + '"><span class="d" style="background:' + x.c + '"></span>' + esc(x.n) +
           '<span class="n num">' + fa(x.v) + (x.city ? ' نفر' : '') + '</span><small class="num">' + fa(Math.round(x.v / pd.total * 100)) + '٪</small></span>';
       }).join('') + '</div></div>' : '<p class="hint">بیمه‌نامه‌ای ثبت نشده</p>'));
-  var bd = commBars(), mx = Math.max.apply(null, [1].concat(bd.map(function (x) { return x.v; })));
-  h += sec('کارمزد ۶ ماه اخیر', '<div class="hm-commission-chart" role="img" aria-label="نمودار ستونی کارمزد شش ماه اخیر">' +
-    '<div class="bars">' + bd.map(function (x, i) {
-      return '<div class="bcol' + (x.now ? ' now' : '') + '" title="' + esc(x.l) + ': ' + money(x.v) + ' تومان">' +
-        '<span class="bv num">' + shortM(x.v) + '</span>' +
-        '<div class="bfill in" style="height:' + Math.max(3, x.v / mx * 100) + '%;--d:' + (i * 70) + 'ms"></div>' +
-        '<span class="bm">' + esc(x.l) + '</span></div>';
-    }).join('') + '</div></div>');
+  var bd = commBars();
+  var metricTitles = { commission: 'کارمزد', count: 'تعداد صدور', average: 'میانگین کارمزد' };
+  var metricValues = bd.map(function (x) { return ui.cmetric === 'count' ? x.n : ui.cmetric === 'average' ? (x.n ? Math.round(x.v / x.n) : 0) : x.v; });
+  var mx = Math.max.apply(null, [1].concat(metricValues));
+  var metricUnit = ui.cmetric === 'count' ? 'بیمه‌نامه' : 'تومان';
+  var commissionTabs = '<div class="hm-seg"><button class="' + (ui.cmetric === 'commission' ? 'on' : '') + '" data-a="cmetric" data-m="commission">کارمزد</button><button class="' + (ui.cmetric === 'count' ? 'on' : '') + '" data-a="cmetric" data-m="count">تعداد</button><button class="' + (ui.cmetric === 'average' ? 'on' : '') + '" data-a="cmetric" data-m="average">میانگین</button></div>';
+  var commissionBars = '<div class="hm-commission-chart" role="img" aria-label="نمودار ' + metricTitles[ui.cmetric] + ' شش ماه اخیر"><div class="bars">' + bd.map(function (x, i) {
+    var value = metricValues[i], label = ui.cmetric === 'count' ? fa(value) : shortM(value);
+    return '<div class="bcol' + (x.now ? ' now' : '') + '" title="' + esc(x.l) + ': ' + (ui.cmetric === 'count' ? fa(value) + ' بیمه‌نامه' : money(value) + ' تومان') + '"><span class="bv num">' + label + '</span><div class="bfill in" style="height:' + Math.max(3, value / mx * 100) + '%;--d:' + (i * 70) + 'ms"></div><span class="bm">' + esc(x.l) + '</span></div>';
+  }).join('') + '</div><div class="hm-chart-unit">' + metricUnit + '</div></div>';
+  h += sec('کارمزد ۶ ماه اخیر', commissionTabs + commissionBars);
   var mobileProfitRows = BRANDS.map(function (b) {
     var v = 0, n = 0, pz = 0;
     D().policies.forEach(function (p) { var c = cust(p.customerId); if (c && c.platform === b.id) { v += +p.commission || 0; n++; } });
     (D().campaigns || []).forEach(function (c) { if (c.brand !== b.id) return; var k = cmpCalc(c); if (k.st === 'won' || k.st === 'claimed') pz += +c.rewardValue || 0; });
     return { b: b, v: v, n: n, pz: pz };
-  }).sort(function (a, b) { return (b.v + b.pz) - (a.v + a.pz); });
-  h += sec('سود به تفکیک شرکت', profitByBrandChart(mobileProfitRows, s.totalProfit, true));
+  });
+  var profitKey = ui.pmetric === 'commission' ? 'v' : ui.pmetric === 'prize' ? 'pz' : 'total';
+  mobileProfitRows.forEach(function (x) { x.total = x.v + x.pz; });
+  mobileProfitRows.sort(function (a, b) { return b[profitKey] - a[profitKey]; });
+  var profitTotal = mobileProfitRows.reduce(function (a, x) { return a + x[profitKey]; }, 0);
+  var profitTabs = '<div class="hm-seg"><button class="' + (ui.pmetric === 'total' ? 'on' : '') + '" data-a="pmetric" data-m="total">سود کل</button><button class="' + (ui.pmetric === 'commission' ? 'on' : '') + '" data-a="pmetric" data-m="commission">کارمزد</button><button class="' + (ui.pmetric === 'prize' ? 'on' : '') + '" data-a="pmetric" data-m="prize">جایزه</button></div>';
+  var profitRowsHtml = mobileProfitRows.map(function (x) {
+    var value = x[profitKey];
+    return '<button class="hm-row hm-profit-row" data-a="bfilter" data-id="' + x.b.id + '">' + brandLogo(x.b.id, 32) + '<span class="hm-tx"><b>' + esc(x.b.name) + '</b><small>' + fa(x.n) + ' بیمه‌نامه</small></span><strong class="num">' + money(value) + '<small> تومان</small></strong></button>';
+  }).join('');
+  var profitSummaryLabel = ui.pmetric === 'commission' ? 'مجموع کارمزد' : ui.pmetric === 'prize' ? 'مجموع جایزه' : 'سود کل';
+  var profitSummary = '<div class="hm-kv hm-profit-total"><span>' + profitSummaryLabel + '</span><b class="num">' + money(profitTotal) + ' تومان</b></div>';
+  h += sec('سود به تفکیک شرکت', profitTabs + (mobileProfitRows.length ? profitRowsHtml + profitSummary : '<p class="hint">داده‌ای برای نمایش وجود ندارد</p>'));
   return h + '</div>';
 }
 
@@ -4237,6 +4259,8 @@ function onClick(e) {
     case 'accent': ST.settings.accent = v; apply(); commit(); toast('رنگ برنامه تغییر کرد 🎨'); break;
     case 'font': ST.settings.font = v; apply(); commit(); toast('فونت اعمال شد ✓'); break;
     case 'dmode': ui.dmode = el.getAttribute('data-m'); render(); break;
+    case 'cmetric': ui.cmetric = el.getAttribute('data-m') || 'commission'; render(); break;
+    case 'pmetric': ui.pmetric = el.getAttribute('data-m') || 'total'; render(); break;
     case 'vins': {
       var tin = el.getAttribute('data-t'), ta = $('#' + tin);
       if (ta) {
@@ -5743,7 +5767,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۳</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۴</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -5751,12 +5775,12 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۳</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۳ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۴</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۴ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b><span class="badge b-ok">نسخه فعلی</span></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند؛ حفظ طراحی رنگی و هماهنگی با نوار بالا.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۲</b></div><p>• اصلاح پس‌زمینه شیشه‌ای نوار پایین و کادر پشت نمادها؛ اعمال هماهنگ در حالت نمایش گوشی، حتی هنگام مشاهده از کامپیوتر.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۱</b></div><p>• شیشه‌ای و هماهنگ شدن پس‌زمینه نوار پایین گوشی و برجسته‌تر شدن نماد بخش انتخاب‌شده.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۴</b><span class="badge b-ok">نسخه فعلی</span></div><p>• افزودن سه نمای آماری برای کارمزد شش‌ماهه و سود شرکت‌ها در داشبورد گوشی، با حفظ اطلاعات و طراحی دسکتاپ.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۲</b></div><p>• اصلاح طراحی منوی دسکتاپ و هماهنگی بصری آن با نوار بالایی.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۷</b></div><p>• بازطراحی بخش فونت‌ها و انتخاب شش قلم خوانا و مناسب متن فارسی همراه با پیش‌نمایش.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۶</b></div><p>• اضافه شدن بخش درباره برنامه و تاریخچه نسخه‌ها به تنظیمات.</p></section>'+
         '</div></div><div class="mft bb-about-footer"><button type="button" class="btn btn-p" data-a="mclose">'+ic('check',15)+' بستن پنجره</button></div>',{size:'md'});
