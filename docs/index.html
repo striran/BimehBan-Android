@@ -3430,9 +3430,13 @@ function pDashMobile() {
           '<span class="n num">' + fa(x.v) + (x.city ? ' نفر' : '') + '</span><small class="num">' + fa(Math.round(x.v / pd.total * 100)) + '٪</small></span>';
       }).join('') + '</div></div>' : '<p class="hint">بیمه‌نامه‌ای ثبت نشده</p>'));
   var bd = commBars(), mx = Math.max.apply(null, [1].concat(bd.map(function (x) { return x.v; })));
-  h += sec('کارمزد ۶ ماه اخیر', bd.slice().reverse().map(function (x) {
-    return '<div class="hm-pf"><span><b>' + x.l + '</b><em class="num">' + money(x.v) + '</em></span><span class="hm-bar"><i style="width:' + (x.v / mx * 100) + '%"></i></span></div>';
-  }).join(''));
+  h += sec('کارمزد ۶ ماه اخیر', '<div class="hm-commission-chart" role="img" aria-label="نمودار ستونی کارمزد شش ماه اخیر">' +
+    '<div class="bars">' + bd.map(function (x, i) {
+      return '<div class="bcol' + (x.now ? ' now' : '') + '" title="' + esc(x.l) + ': ' + money(x.v) + ' تومان">' +
+        '<span class="bv num">' + shortM(x.v) + '</span>' +
+        '<div class="bfill in" style="height:' + Math.max(3, x.v / mx * 100) + '%;--d:' + (i * 70) + 'ms"></div>' +
+        '<span class="bm">' + esc(x.l) + '</span></div>';
+    }).join('') + '</div></div>');
   h += sec('سود به تفکیک شرکت', BRANDS.map(function (b) {
     var v = 0, n = 0;
     D().policies.forEach(function (p) { var c = cust(p.customerId); if (c && c.platform === b.id) { v += +p.commission || 0; n++; } });
@@ -5797,6 +5801,17 @@ try {
     '#app .card.cc-commission>.st.dash-section-header{background:linear-gradient(100deg,rgba(14,165,233,.13),rgba(14,165,233,.035));border-color:rgba(14,165,233,.10)}'+
     '@media(max-width:700px){#app .card>.st.dash-section-header{min-height:46px;padding:10px 11px;margin-bottom:12px}}';
   document.head.appendChild(dashboardHeaderCss);
+  dashboardHeaderCss.textContent +=
+    '.hm-commission-chart{width:100%;min-width:0;padding:14px 5px 5px;box-sizing:border-box}'+
+    '.hm-commission-chart .bars{height:190px;gap:clamp(5px,2.2vw,12px);padding:22px 4px 0;align-items:flex-end}'+
+    '.hm-commission-chart .bcol{flex:1 1 0;min-width:0;gap:7px}'+
+    '.hm-commission-chart .bfill{width:min(72%,54px);max-width:54px;border-radius:11px 11px 4px 4px;box-shadow:0 7px 18px rgba(20,184,166,.18)}'+
+    '.hm-commission-chart .bcol:not(.now) .bfill{background:linear-gradient(180deg,#f6bd4b,#e99a32)}'+
+    '.hm-commission-chart .bcol.now .bfill{background:linear-gradient(180deg,#25c5a5,#078f88)}'+
+    '.hm-commission-chart .bv{font-size:clamp(.58rem,2.2vw,.72rem);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}'+
+    '.hm-commission-chart .bm{font-size:clamp(.58rem,2.2vw,.72rem);white-space:nowrap}'+
+    '@media(max-width:380px){.hm-commission-chart .bars{height:170px;gap:4px;padding-inline:0}.hm-commission-chart .bv,.hm-commission-chart .bm{font-size:.56rem}}';
+
   dashboardHeaderCss.textContent +=
     '.hm-port{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;padding:12px 2px 4px}'+
     '.hm-port .dbox{width:136px;height:136px;flex:0 0 136px}'+
