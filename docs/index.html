@@ -1113,7 +1113,7 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
 
 /* ---------- helpers ---------- */
 function $(s) { return document.querySelector(s); }
-function $(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
