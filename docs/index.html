@@ -5743,7 +5743,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۲</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۳</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -5751,12 +5751,12 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۲</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۲ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۳</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۳ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۲</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی منوی سمت راست کامپیوتر با پس‌زمینه هماهنگ، سربرگ اختصاصی، گزینه‌های برجسته و بخش پایانی یکپارچه با نوار بالا.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۱</b></div><p>• اصلاح پس‌زمینه شیشه‌ای نوار پایین و کادر پشت نمادها؛ اعمال هماهنگ در حالت نمایش گوشی، حتی هنگام مشاهده از کامپیوتر.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۰</b></div><p>• شیشه‌ای و هماهنگ شدن پس‌زمینه نوار پایین گوشی و برجسته‌تر شدن نماد بخش انتخاب‌شده.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b><span class="badge b-ok">نسخه فعلی</span></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند؛ حفظ طراحی رنگی و هماهنگی با نوار بالا.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۲</b></div><p>• اصلاح پس‌زمینه شیشه‌ای نوار پایین و کادر پشت نمادها؛ اعمال هماهنگ در حالت نمایش گوشی، حتی هنگام مشاهده از کامپیوتر.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۱</b></div><p>• شیشه‌ای و هماهنگ شدن پس‌زمینه نوار پایین گوشی و برجسته‌تر شدن نماد بخش انتخاب‌شده.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۷</b></div><p>• بازطراحی بخش فونت‌ها و انتخاب شش قلم خوانا و مناسب متن فارسی همراه با پیش‌نمایش.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۶</b></div><p>• اضافه شدن بخش درباره برنامه و تاریخچه نسخه‌ها به تنظیمات.</p></section>'+
         '</div></div><div class="mft bb-about-footer"><button type="button" class="btn btn-p" data-a="mclose">'+ic('check',15)+' بستن پنجره</button></div>',{size:'md'});
@@ -6321,6 +6321,67 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
   html:not(.view-mobile) #top{background:linear-gradient(100deg,var(--bg),color-mix(in srgb,var(--bg) 94%,rgb(var(--g1)) 6%));border-bottom:1px solid var(--ln);box-shadow:0 5px 22px rgba(15,23,42,.035)}
 }
 
+
+
+/* Desktop sidebar compact mode: keep all ten primary sections in view */
+@media(min-width:1024px){
+  html:not(.view-mobile) #sidebar{
+    padding:9px 12px 8px;
+    overflow:hidden;
+  }
+  html:not(.view-mobile) .logo{
+    min-height:58px;
+    margin:0 0 7px;
+    padding:7px 9px;
+    gap:9px;
+    border-radius:15px;
+  }
+  html:not(.view-mobile) .logo .li{
+    width:37px;height:37px;border-radius:12px;
+  }
+  html:not(.view-mobile) .logo h1{font-size:.91rem;line-height:1.3}
+  html:not(.view-mobile) .logo small{font-size:.59rem;line-height:1.35;margin-top:1px}
+  html:not(.view-mobile) #snav{
+    gap:3px;
+    padding:1px 1px 5px;
+    min-height:0;
+    overflow-x:hidden;
+  }
+  html:not(.view-mobile) .ni{
+    min-height:39px;
+    padding:4px 9px;
+    gap:10px;
+    border-radius:12px;
+    font-size:.79rem;
+    line-height:1.35;
+    min-width:0;
+  }
+  html:not(.view-mobile) .ni .nav-mark{
+    width:29px;height:29px;border-radius:10px;
+  }
+  html:not(.view-mobile) .ni .nav-mark svg{width:16px;height:16px}
+  html:not(.view-mobile) .ni.on:before{top:8px;bottom:8px}
+  html:not(.view-mobile) .sfoot{
+    margin-top:5px;
+    padding:7px 0 0;
+    gap:5px;
+  }
+  html:not(.view-mobile) .store{
+    min-height:31px;
+    padding:5px 9px;
+    border-radius:10px;
+    font-size:.72rem;
+  }
+  html:not(.view-mobile) .uc{
+    min-height:45px;
+    padding:6px 9px;
+    border-radius:12px;
+    gap:8px;
+  }
+  html:not(.view-mobile) .uc .tile{
+    width:30px;height:30px;border-radius:9px;
+  }
+}
 
 </style>
 <button id="pwaInstallBtn" type="button" aria-label="نصب بیمه‌بان پرو">
