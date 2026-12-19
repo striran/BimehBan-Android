@@ -5485,6 +5485,21 @@ try {
     var help={'k-m':'سنجه هدف یعنی شاخصی که می‌خواهید کمپین بر اساس آن اندازه‌گیری شود؛ مثلاً تعداد بیمه‌نامه یا مبلغ حق‌بیمه.','k-g':'عدد هدف را با توجه به سنجه انتخاب‌شده وارد کنید. اگر سنجه تعداد است تعداد بیمه‌نامه و اگر مبلغ است مبلغ به تومان را بنویسید.','k-man':'اگر می‌خواهید پیشرفت را دستی وارد کنید این قسمت را پر کنید؛ در غیر این صورت خالی بگذارید تا برنامه محاسبه کند.','k-v':'ارزش تقریبی جایزه را به تومان وارد کنید تا در محاسبه سود کمپین لحاظ شود.'};
     Object.keys(help).forEach(function(id){var x=document.getElementById(id);if(x){var p=document.createElement('small');p.className='hint bb-help';p.textContent=help[id];x.parentNode.appendChild(p);}});
   };
+  var campaignLayout=document.createElement('style');
+  campaignLayout.id='bb-campaign-layout-fix';
+  campaignLayout.textContent=
+    '#fcm .fg{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}'+
+    '#fcm .fg>.full{grid-column:1/-1;width:100%;min-width:0}'+
+    '#fcm .field{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;width:100%;height:auto;overflow:visible}'+
+    '#fcm .field>label{display:block;width:100%;line-height:1.8;margin:0}'+
+    '#fcm .field>.inp,#fcm .field>.dw{display:block;width:100%;min-width:0}'+
+    '#fcm .field>.bb-help,#fcm .field>.bb-words{display:block;position:static;float:none;clear:both;width:100%;max-width:100%;height:auto;min-height:0;margin:3px 0 0;padding:0;line-height:1.9;white-space:normal;overflow-wrap:anywhere;word-break:normal;font-size:.74rem;box-sizing:border-box}'+
+    '#fcm .field>.bb-input-words{color:var(--tx3)}'+
+    '#fcm .isum#kPrev{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:7px;width:100%;min-width:0;line-height:1.9;overflow-wrap:anywhere}'+
+    '#fcm #kPrev>span{display:block;position:static;width:100%;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.9}'+
+    '#fcm .mbd{overflow-x:hidden}'+
+    '@media(min-width:700px){#fcm .fg{grid-template-columns:repeat(2,minmax(0,1fr))}#fcm .fg>.full{grid-column:1/-1}}';
+  document.head.appendChild(campaignLayout);
   var oldTools=pTools;
   pTools=function(){
     var h=oldTools();
