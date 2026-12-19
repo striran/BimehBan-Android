@@ -129,6 +129,8 @@ try {
   pReminders=function(){
     var h=oldRem();if(!ST.settings.reminderGrouped)return h;
     var all=rems(),active=ui.rt==='pending'?all.filter(function(r){return !r.done;}):all.filter(function(r){return r.done;}),groups={};
+    if(ui.rt==='pending'){if(ui.rf==='needs')active=active.filter(function(r){return r.date<=today();});else if(ui.rf==='week')active=active.filter(function(r){return diff(today(),r.date)<=7;});else if(ui.rf==='month')active=active.filter(function(r){return diff(today(),r.date)<=30;});else if(ui.rf==='inst')active=active.filter(function(r){return r.k==='i';});else if(ui.rf==='instover')active=active.filter(function(r){return r.k==='i'&&r.date<today();});else if(ui.rf==='instm')active=active.filter(function(r){return r.k==='i'&&mKey(r.date)===mKey(today());});}
+    if(ui.calDate)active=active.filter(function(r){return r.date===ui.calDate;});
     active.forEach(function(r){var key=r.c?r.c.id:'__other';(groups[key]||(groups[key]=[])).push(r);});
     var list=Object.keys(groups).map(function(k){var a=groups[k],c=a[0].c;return '<details class="card bb-rgroup" '+(ST.settings.reminderOpen?'open':'')+'><summary><b>'+esc(c?c.name:'یادآوری‌های دیگر')+'</b><span>'+fa(a.length)+' مورد</span></summary>'+a.map(function(r,i){return remItem(r,i,false);}).join('')+'</details>';}).join('');
     return h.slice(0,h.indexOf('<div class="rlist">'))+'<div class="rlist">'+list+'</div>';
