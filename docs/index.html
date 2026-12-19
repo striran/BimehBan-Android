@@ -173,7 +173,7 @@ try {
       document.querySelectorAll('#app [data-xname]:not([data-bb-details])').forEach(function(card){
         card.setAttribute('data-bb-details','1');
         var head=card.querySelector('.st');if(!head)return;
-        var d=document.createElement('details');d.className='card bb-igroup';d.open=!!ST.settings.installmentsOpenByDefault;
+        var d=document.createElement('details');d.className='card bb-igroup';d.setAttribute('data-xname',card.getAttribute('data-xname')||'');d.open=!!ST.settings.installmentsOpenByDefault;
         var sum=document.createElement('summary');sum.innerHTML=head.innerHTML;
         var body=document.createElement('div');body.className='bb-igroup-body';
         Array.prototype.slice.call(card.childNodes).forEach(function(n){if(n!==head)body.appendChild(n);});
