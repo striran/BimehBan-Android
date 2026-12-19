@@ -6453,7 +6453,7 @@ try {
   render();
   if (first) setTimeout(function () { toast('خوش آمدید 👋 همه بخش‌ها آماده است', { type: 'info', dur: 6000 }); }, 700);
 } catch (err) {
-  window.__err(err && err.message ? err.message : err);
+  window.__err((err && err.stack) ? err.stack : (err && err.message ? err.message : err));
 }
 })();
 </script>
