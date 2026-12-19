@@ -81,7 +81,7 @@ try {
     function under(x){var a=[];if(x>=100){a.push(h[Math.floor(x/100)]);x%=100;}if(x>=20){a.push(t[Math.floor(x/10)]);x%=10;}if(x>0)a.push(u[x]);return a.join(' و ');}
     if(!n)return 'صفر تومان';var parts=[],units=['','هزار','میلیون','میلیارد','تریلیون'],i=0;
     while(n>0&&i<units.length){var z=n%1000;if(z)parts.unshift(under(z)+(units[i]?' '+units[i]:''));n=Math.floor(n/1000);i++;}
-    return parts.join(' و ')+' تومان';
+    return parts.join(' و ')+' '+currencyUnit();
   }
   function decorateMoney(){
     var root=document.getElementById('app');if(!root)return;
@@ -117,11 +117,11 @@ try {
     if(t&&t.getAttribute('data-a')==='bbreport'){
       e.preventDefault();var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers';
       var arr=D().customers.filter(function(c){return (!q||norm(c.name+' '+c.phone+' '+c.city+' '+c.plate+' '+c.address).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand);});
-      var out=document.getElementById('bb-report-out');if(out){out.innerHTML='<div class="isum"><span>تعداد مشتری مطابق فیلتر: <b class="num">'+fa(arr.length)+'</b></span><span>تعداد نام «مهدی»: <b class="num">'+fa(arr.filter(function(c){return norm(c.name).split(/\\s+/).indexOf('مهدی')>-1;}).length)+'</b></span></div><div class="legend">'+arr.slice(0,80).map(function(c){return '<div class="lg"><b>'+esc(c.name)+'</b><small>'+esc(c.city||'شهر ثبت نشده')+'</small><span class="n">'+esc(c.phone||'')+'</span></div>';}).join('')+'</div>'+(arr.length>80?'<small class="hint">۸۰ مورد اول نمایش داده شده است.</small>':'');}
+      var out=document.getElementById('bb-report-out');if(out){out.innerHTML='<div class="isum"><span>تعداد مشتری مطابق فیلتر: <b class="num">'+fa(arr.length)+'</b></span><span>تعداد نام «مهدی»: <b class="num">'+fa(arr.filter(function(c){return norm(c.name).split(/\s+/).indexOf('مهدی')>-1;}).length)+'</b></span></div><div class="legend">'+arr.slice(0,80).map(function(c){return '<div class="lg"><b>'+esc(c.name)+'</b><small>'+esc(c.city||'شهر ثبت نشده')+'</small><span class="n">'+esc(c.phone||'')+'</span></div>';}).join('')+'</div>'+(arr.length>80?'<small class="hint">۸۰ مورد اول نمایش داده شده است.</small>':'');}
       return;
     }
     if(t&&t.getAttribute('data-a')==='bbcsv'){
-      e.preventDefault();var rows=[['نام','موبایل','شهر','آدرس','پلاک','تاریخ پیگیری'],...D().customers.map(function(c){return [c.name,c.phone,c.city,c.address,c.plate,c.followDate];})];var csv='\\ufeff'+rows.map(function(r){return r.map(function(v){return '"'+String(v||'').replace(/"/g,'""')+'"';}).join(',');}).join('\\r\\n');var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-customers.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
+      e.preventDefault();var rows=[['نام','موبایل','شهر','آدرس','پلاک','تاریخ پیگیری'],...D().customers.map(function(c){return [c.name,c.phone,c.city,c.address,c.plate,c.followDate];})];var csv='\ufeff'+rows.map(function(r){return r.map(function(v){return '"'+String(v||'').replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-customers.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
     }
     oldOnClick(e);
   };
@@ -195,7 +195,8 @@ try {
 
   var oldReportTools=pTools;
   pTools=function(){
-    return oldReportTools()+'<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز جامع<small>گزارش مشتریان، بیمه‌نامه‌ها و اقساط با فیلترهای ترکیبی</small></div><div class="fg">'+
+    var base=oldReportTools(), cut=base.indexOf('<section class="card sec bb-report"');if(cut>=0)base=base.slice(0,cut);
+    return base+'<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز جامع<small>گزارش مشتریان، بیمه‌نامه‌ها و اقساط با فیلترهای ترکیبی</small></div><div class="fg">'+
     '<label class="field"><span>نوع گزارش</span><select class="inp" id="bb-rt"><option value="customers">مشتریان</option><option value="policies">بیمه‌نامه‌ها</option><option value="installments">اقساط</option></select></label>'+
     '<label class="field"><span>عبارت (نام، موبایل، شهر، پلاک، شماره بیمه)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی"></label>'+
     '<label class="field"><span>شهر</span><select class="inp" id="bb-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return (c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('')+'</select></label>'+
