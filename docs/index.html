@@ -133,11 +133,6 @@ try {
     var list=Object.keys(groups).map(function(k){var a=groups[k],c=a[0].c;return '<details class="card bb-rgroup" '+(ST.settings.reminderOpen?'open':'')+'><summary><b>'+esc(c?c.name:'یادآوری‌های دیگر')+'</b><span>'+fa(a.length)+' مورد</span></summary>'+a.map(function(r,i){return remItem(r,i,false);}).join('')+'</details>';}).join('');
     return h.slice(0,h.indexOf('<div class="rlist">'))+'<div class="rlist">'+list+'</div>';
   };
-  var oldInst=pInstallments;
-  pInstallments=function(){
-    var h=oldInst();if(!ST.settings.installmentsOpenByDefault)return h;
-    return h.replace(/<div class="card" data-xname="([^"]*)" data-st style="([^"]*)">/g,'<details class="card bb-igroup" open data-xname="$1" style="$2"><summary><b>$1</b><span>نمایش اقساط</span></summary>').replace(/<\\/div>(?=<div class="card" data-xname=|$)/g,'</details>');
-  };
   // Persisted defaults for additive preferences; existing records remain untouched.
   if(ST&&ST.settings){if(ST.settings.reminderGrouped==null)ST.settings.reminderGrouped=true;if(ST.settings.reminderOpen==null)ST.settings.reminderOpen=false;if(ST.settings.installmentsOpenByDefault==null)ST.settings.installmentsOpenByDefault=false;save();}
   var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}';document.head.appendChild(css);
