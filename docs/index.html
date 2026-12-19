@@ -990,6 +990,61 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
 .ai-pro h3{font-size:.94rem;margin-bottom:8px}.ai-pro ul{padding-right:18px;font-size:.78rem;color:var(--tx2)}.ai-pro li{margin:5px 0}
 .fin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fin-item{background:var(--sf2);border:1px solid var(--ln);padding:12px;border-radius:13px}.fin-item small{display:block;color:var(--tx3)}.fin-item b{font-size:1rem}
 @media(max-width:600px){.crm-panel{padding:12px;margin:12px 0}.fin-grid{grid-template-columns:1fr 1fr}.crm-head{align-items:flex-start;flex-direction:column}}
+
+/* Settings page: grouped navigation and calm, consistent card hierarchy */
+.settings-group{display:flex;align-items:center;gap:12px;margin:20px 2px 10px;padding:12px 15px;border:1px solid var(--ln);border-radius:16px;background:linear-gradient(110deg,rgba(var(--g1),.105),rgba(var(--g2),.035) 58%,var(--sf));}
+.settings-group:first-of-type{margin-top:5px}
+.settings-group-icon{width:37px;height:37px;display:flex;align-items:center;justify-content:center;flex:none;border-radius:12px;background:rgba(var(--g1),.14);color:rgb(var(--pt));}
+.settings-group>div{display:flex;flex-direction:column;min-width:0;gap:1px}
+.settings-group b{font-size:.88rem;font-weight:900;color:var(--tx)}
+.settings-group small{font-size:.7rem;line-height:1.6;color:var(--tx3)}
+.snav{position:sticky;top:calc(var(--top) + 8px);z-index:25;display:flex;gap:7px;flex-wrap:wrap;padding:10px;margin:0 0 12px;border:1px solid var(--ln);border-radius:17px;background:color-mix(in srgb,var(--bg2) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.snav .chip{flex:1 1 auto;justify-content:center;min-width:105px;padding:8px 12px;font-size:.77rem}
+.card.sec{position:relative;overflow:hidden;margin-bottom:12px;padding:clamp(14px,2.2vw,21px);border-radius:19px;border-color:color-mix(in srgb,var(--ln) 78%,rgb(var(--g1)) 22%);box-shadow:0 7px 22px rgba(0,0,0,.07)}
+.card.sec>.st{padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid var(--ln);cursor:pointer;user-select:none}
+.card.sec>.st:after{content:'⌄';margin-inline-start:auto;color:var(--tx3);font-size:1.05rem;transition:transform .2s}
+.card.sec.is-collapsed>.st:after{transform:rotate(90deg)}
+.card.sec>.st small{font-size:.7rem}
+.card.sec .desc{margin-bottom:13px;line-height:1.85}
+.card.sec .srow{gap:14px;padding:13px 0;border-bottom:1px solid var(--ln)}
+.card.sec .srow:last-of-type{border-bottom:0}
+.card.sec .brc{display:grid;grid-template-columns:48px minmax(120px,.8fr) minmax(240px,2fr);align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--ln)}
+.card.sec .brc:last-child{border-bottom:0}
+.card.sec .brc .ba{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.card.sec .brc .ba .hint{font-size:.7rem}
+.card.sec .fgrid{gap:10px}
+.card.sec .fc{border-radius:15px;padding:12px}
+.card.sec .vchips{gap:7px}
+.card.sec .bstats{gap:10px}
+.card.sec .dz{margin-top:18px;border:1px solid rgba(var(--bdF),.28);background:rgba(var(--bdF),.055);box-shadow:none}
+@media(max-width:767px){
+ .snav{top:5px;gap:6px;padding:8px;border-radius:14px}
+ .snav .chip{min-width:calc(50% - 5px);font-size:.72rem;padding:8px 7px}
+ .settings-group{margin:17px 0 9px;padding:10px 12px}
+ .settings-group-icon{width:34px;height:34px}
+ .settings-group b{font-size:.82rem}
+ .settings-group small{font-size:.66rem}
+ .card.sec{padding:14px 13px;border-radius:17px}
+ .card.sec .st{font-size:.91rem;gap:8px}
+ .card.sec .st small{width:100%;margin-inline-start:42px}
+ .card.sec .brc{grid-template-columns:42px minmax(0,1fr);gap:9px;padding:12px 0}
+ .card.sec .brc>.brand{width:42px!important;height:42px!important}
+ .card.sec .brc .ba{grid-column:1/-1;padding-inline-start:0;gap:6px}
+ .card.sec .brc .ba .hint{min-width:55px!important}
+ .card.sec .brc .ba .sw{width:27px;height:27px}
+ .card.sec .srow{align-items:flex-start;flex-direction:column;gap:9px}
+ .card.sec .srow>.seg,.card.sec .srow>.sws{max-width:100%}
+ .card.sec .srow .seg{flex-wrap:wrap}
+ .card.sec .srow>div{width:100%;min-width:0}
+ .card.sec .srow>div[style*="flex:2"]{flex:1!important;min-width:0!important}
+ .card.sec .pbox{margin-top:12px}
+ .card.sec .bb-custom-line{flex-wrap:wrap}
+}
+@media(min-width:768px){
+ .snav{top:calc(var(--top) + 8px)}
+ .settings-group{margin-top:23px}
+}
+
 </style>
 <style id="mobile-profit-donut-only-css">
 .hm .profit-chart-layout{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 0;min-width:0}
@@ -3202,10 +3257,11 @@ function pTypes() {
 }
 function pSettings() {
   var s = ST.settings, kb = Math.ceil(JSON.stringify(ST).length / 1024);
-  var nav = [['s0', 'شرکت‌ها و رنگ کارت'], ['s1', 'ظاهر'], ['s2', 'فونت‌ها'], ['s3', 'پیامک تمدید'], ['s4', 'پیامک قسط'], ['s5', 'یادآوری'], ['s6', 'پروفایل'], ['s7', 'پشتیبان']];
+  var nav = [['s0', 'مدیریت شرکت‌ها'], ['s1', 'ظاهر برنامه'], ['s3', 'پیامک و یادآوری'], ['s6', 'پروفایل'], ['s7x', 'پشتیبان و امنیت']];
   var h = '<div class="snav" data-st style="--i:0">' + nav.map(function (x) {
     return '<button class="chip" data-a="goto" data-t="' + x[0] + '">' + x[1] + '</button>';
   }).join('') + '</div>';
+  h += '<div class="settings-group" data-st><span class="settings-group-icon">' + ic('building', 17) + '</span><div><b>مدیریت شرکت‌ها</b><small>رنگ‌بندی کارت‌ها و هویت بصری شرکت‌های بیمه</small></div></div>';
   h += '<div class="card sec" id="s0" data-st style="--i:1"><div class="st"><span class="tile">' + ic('palette', 16) + '</span>شرکت‌های من و رنگ کارت‌ها' +
     '<small>رنگ هر شرکت، پس‌زمینهٔ کارت مشتری‌هایش می‌شود</small></div>' +
     '<p class="desc">برای هر شرکت یک رنگ انتخاب کن تا کارت‌های مشتریانش در بخش «مشتریان» با همان رنگ ملایم از بقیه جدا شوند.</p>' +
@@ -3230,6 +3286,7 @@ function pSettings() {
         (custom ? '<button class="btn btn-g btn-xs" data-a="logodel" data-id="' + b.id + '">آرم داخلی</button>' : '') +
         '<button class="btn btn-g btn-xs" data-a="bfilter" data-id="' + b.id + '">' + ic('users', 13) + ' مشتریان</button></div></div>';
     }).join('') + '</div>';
+  h += '<div class="settings-group" data-st><span class="settings-group-icon">' + ic('palette', 17) + '</span><div><b>شخصی‌سازی ظاهر برنامه</b><small>تم، رنگ اصلی، نحوه نمایش، اندازه متن و فونت</small></div></div>';
   h += '<div class="card sec" id="s1" data-st style="--i:2"><div class="st"><span class="tile">' + ic('sun', 16) + '</span>ظاهر برنامه</div>' +
     '<div class="srow"><div><b>تم</b><small>تاریک برای شب، روشن برای روز</small></div><div class="seg">' +
     '<button class="' + (s.theme === 'dark' ? 'on' : '') + '" data-a="theme" data-t="dark">' + ic('moon', 14) + ' تاریک</button>' +
@@ -3275,17 +3332,20 @@ function pSettings() {
       '<div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-p btn-sm" data-a="' + sv + '">' + ic('save', 14) + ' ذخیره قالب</button>' +
       '<button class="btn btn-g btn-sm" data-a="' + rs + '">' + ic('rot', 14) + ' پیش‌فرض</button></div></div>';
   }
+  h += '<div class="settings-group" data-st><span class="settings-group-icon">' + ic('message', 17) + '</span><div><b>پیامک و یادآوری‌ها</b><small>قالب پیام‌های آماده و زمان‌بندی یادآوری</small></div></div>';
   h += tplCard('s3', 'msg', 'var(--v2)', 'قالب پیامک تمدید', 'برای یادآوری پایان بیمه‌نامه.', V0, s.tpl, 'tpl', 'tplsave', 'tplreset');
   h += tplCard('s4', 'coins', 'var(--v3)', 'قالب پیامک قسط', 'برای یادآوری سررسید اقساط.', VI, s.tpli, 'tpli', 'tplisave', 'tplireset');
   h += '<div class="card sec" id="s5" data-st><div class="st"><span class="tile" style="--tc:var(--v3)">' + ic('bell', 16) + '</span>یادآوری پیش‌فرض</div>' +
     '<div class="srow" style="border:0"><div><b>چند روز قبل از پایان؟</b><small>برای بیمه‌نامه‌های جدید</small></div>' +
     '<div class="step"><button data-a="defrem" data-d="-1">' + ic('minus', 15) + '</button><span class="v num" id="drv">' + fa(s.remDays) + ' روز</span>' +
     '<button data-a="defrem" data-d="1">' + ic('plus', 15) + '</button></div></div></div>';
+  h += '<div class="settings-group" data-st><span class="settings-group-icon">' + ic('user', 17) + '</span><div><b>اطلاعات نمایندگی</b><small>مشخصات مورد استفاده در پیامک‌ها و اسناد</small></div></div>';
   h += '<div class="card sec" id="s6" data-st><div class="st"><span class="tile" style="--tc:var(--v6)">' + ic('users', 16) + '</span>پروفایل نمایندگی<small>در سربرگ PDF و پیامک‌ها</small></div>' +
     '<form id="fpr"><div class="fg">' +
     fld('pf1', 'نام شما', '<input class="inp" id="pf1" name="agent" value="' + esc(s.agent) + '" placeholder="علی محمدی">') +
     fld('pf2', 'نام نمایندگی', '<input class="inp" id="pf2" name="agency" value="' + esc(s.agency) + '" placeholder="نمایندگی بیمه محمدی">') +
     '</div><div style="margin-top:13px"><button type="submit" class="btn btn-p btn-sm">' + ic('save', 14) + ' ذخیره</button></div></form></div>';
+  h += '<div class="settings-group" data-st><span class="settings-group-icon">' + ic('shield', 17) + '</span><div><b>پشتیبان‌گیری و امنیت اطلاعات</b><small>ساخت نسخه پشتیبان، بازیابی و محافظت از داده‌ها</small></div></div>';
   h += '<div class="card sec" id="s7x" data-st><div class="st">' + ic('shield',16) + ' پشتیبان رمزنگاری‌شده</div><p class="desc">نسخه قابل‌انتقال با رمزنگاری AES‑256‑GCM؛ گذرواژه فقط هنگام عملیات دریافت می‌شود.</p><div class="row"><button class="btn btn-p" data-a="encbackup">ساخت پشتیبان رمزنگاری‌شده</button><button class="btn btn-s" data-a="encrestore">بازیابی فایل رمزنگاری‌شده</button></div><input id="enc-file" type="file" accept=".bbenc,application/octet-stream" hidden></div>';
   h += '<div class="card sec" id="s7" data-st><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('db', 16) + '</span>پشتیبان‌گیری و بازیابی</div>' +
     '<p class="desc">اطلاعات فقط در حافظه همین مرورگر است. آخرین پشتیبان: <b class="num" id="lbk">' + (s.last ? fj(s.last) : '—') + '</b></p>' +
@@ -5785,7 +5845,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۵</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۶</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -5793,10 +5853,10 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۵</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۵ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۶</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۶ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۵</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی نمایش سود شرکت‌ها در داشبورد گوشی با نمودار میله‌ای افقی، رتبه‌بندی و درصد سهم هر شرکت.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۶</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی بخش تنظیمات با دسته‌بندی روشن‌تر، نوار دسترسی پنج‌گانه و کارت‌های منظم‌تر؛ بدون تغییر در داده‌ها و عملکرد گزینه‌ها.</p><p>• بهبود نمودار سود شرکت‌ها در داشبورد گوشی.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۴</b></div><p>• افزودن سه نمای آماری برای کارمزد شش‌ماهه و سود شرکت‌ها در داشبورد گوشی، با حفظ اطلاعات و طراحی دسکتاپ.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۲</b></div><p>• اصلاح طراحی منوی دسکتاپ و هماهنگی بصری آن با نوار بالایی.</p></section>'+
