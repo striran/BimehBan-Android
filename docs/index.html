@@ -26,7 +26,7 @@ window.__err = function (m) {
     ' <button onclick="if(window.__repairDates)window.__repairDates();location.reload()">تعمیر داده‌ها و بارگذاری</button>' +
     ' <button onclick="try{localStorage.removeItem(&quot;bimehban6&quot;)}catch(x){}location.reload()">بازنشانی کامل</button>';
 };
-window.onerror = function (m, src, line, col, error) { window.__err(error && error.stack ? error.stack : (String(m) + '\\n' + String(src || '') + ':' + String(line || '') + ':' + String(col || ''))); return false; };
+window.onerror = function (m) { window.__err(m); };
 /* ---- تعمیر خودکار تاریخ‌های خرابِ ذخیره‌شده، قبل از اجرای برنامه ---- */
 window.__repairDates = function () {
   try {
@@ -3817,7 +3817,7 @@ document.addEventListener('input', function (e) {
   if (el.hasAttribute('data-tq')) { ui.tq = el.value; $('#tl-list').innerHTML = polList(); applyCurrencyLabels($('#tl-list')); }
   if (el.hasAttribute('data-calc')) { if (el.id !== 'cv-n') { var v = parseMoney(el.value); el.value = String(el.value || '').trim() ? money(v) : ''; setMoneyWords(el, v, !!String(el.value || '').trim()); } $('#cv-out').innerHTML = calcOut(); applyCurrencyLabels($('#cv-out')); }
   if (el.hasAttribute('data-goal')) { var g = parseMoney(el.value); el.value = String(el.value || '').trim() ? money(g) : ''; setMoneyWords(el, g, !!String(el.value || '').trim()); }
-  if (el.hasAttribute('data-xq')) $('[data-xname]').forEach(function (c) { c.style.display = norm(c.getAttribute('data-xname')).indexOf(norm(el.value)) > -1 ? '' : 'none'; });
+  if (el.hasAttribute('data-xq')) $$('[data-xname]').forEach(function (c) { c.style.display = norm(c.getAttribute('data-xname')).indexOf(norm(el.value)) > -1 ? '' : 'none'; });
 });
 document.addEventListener('change', function (e) {
   if (e.target.hasAttribute && e.target.hasAttribute('data-goal')) { ST.settings.goal = parseMoney(e.target.value); save(); render(); }
@@ -3857,7 +3857,7 @@ function navs() {
   }).join('');
   $('#uc').innerHTML = '<span class="tile">' + ic('user', 18) + '</span><span style="flex:1;min-width:0"><b>' +
     esc(st.agent || 'نماینده بیمه') + '</b><small>' + esc(st.agency || 'پروفایل نمایندگی') + '</small></span>' + ic('cl', 15);
-  var offlineStatus = document.querySelector('#stx'); if (offlineStatus) offlineStatus.textContent = 'ذخیره آفلاین • ' + fa(Math.ceil(JSON.stringify(ST).length / 1024)) + ' کیلوبایت';
+  var stxSave = document.getElementById('stx'); if (stxSave) stxSave.textContent = 'ذخیره آفلاین • ' + fa(Math.ceil(JSON.stringify(ST).length / 1024)) + ' کیلوبایت';
 }
 function fab() {
   var f = $('#fab');
@@ -3891,7 +3891,7 @@ function render() {
   fab();
   if (ui.drawer) drawDrawer();
   if (an && !RM && !comp && ui.page === 'dashboard') {
-    $('[data-cnt]').forEach(function (el) {
+    $$('[data-cnt]').forEach(function (el) {
       var tg = +el.getAttribute('data-cnt'), t0 = performance.now();
       function step(t) {
         var k = clamp((t - t0) / 800, 0, 1);
@@ -3903,9 +3903,9 @@ function render() {
   }
   requestAnimationFrame(function () {
     requestAnimationFrame(function () {
-      $('.dseg').forEach(function (s) { s.setAttribute('stroke-dasharray', s.getAttribute('data-da')); });
-      $('.bfill').forEach(function (b) { b.className = 'bfill in'; });
-      $('.pfill').forEach(function (b) { b.style.width = (b.getAttribute('data-w') || 0) + '%'; });
+      $$('.dseg').forEach(function (s) { s.setAttribute('stroke-dasharray', s.getAttribute('data-da')); });
+      $$('.bfill').forEach(function (b) { b.className = 'bfill in'; });
+      $$('.pfill').forEach(function (b) { b.style.width = (b.getAttribute('data-w') || 0) + '%'; });
     });
   });
   if (ui.page === 'settings') { loadFonts(); tplPreview(); }
@@ -4194,7 +4194,7 @@ function onClick(e) {
     case 'kkind':
       if (ui.cmp) {
         ui.cmp.kind = el.getAttribute('data-m');
-        $('[data-a="kkind"]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === ui.cmp.kind); });
+        $$('[data-a="kkind"]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === ui.cmp.kind); });
       }
       break;
     case 'gorem':
@@ -4280,14 +4280,14 @@ function onClick(e) {
     case 'ipick':
       if (ui.draft) {
         ui.draft.i = el.getAttribute('data-i'); ui.draft.lock = true;
-        $('#ig .ip').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-i') === ui.draft.i); });
+        $$('#ig .ip').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-i') === ui.draft.i); });
         tpv();
       }
       break;
     case 'cpick':
       if (ui.draft) {
         ui.draft.c = el.getAttribute('data-c'); ui.draft.lock = true;
-        $('#cs .sw').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-c') === ui.draft.c); });
+        $$('#cs .sw').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-c') === ui.draft.c); });
         tpv();
       }
       break;
@@ -4300,14 +4300,14 @@ function onClick(e) {
     case 'pfdel': ui.pf.fields.splice(ix, 1); $('#pfRows').innerHTML = fieldsRows(ui.pf.fields, 'p'); break;
     case 'paytype':
       ui.pf.payType = el.getAttribute('data-m');
-      $('[data-a="paytype"]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === ui.pf.payType); });
+      $$('[data-a="paytype"]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === ui.pf.payType); });
       $('#instBox').style.display = ui.pf.payType === 'inst' ? '' : 'none';
       break;
     case 'commmode': {
       var cm = $('#p-cm'), oldMode = ui.pf.mode, nextMode = el.getAttribute('data-m'), prem = parseMoney(($('#p-pr') || {}).value);
       var oldValue = oldMode === 'pct' ? clamp(num(cm.value), 0, 100) : parseMoney(cm.value);
       ui.pf.mode = nextMode;
-      $('[data-a="commmode"]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === ui.pf.mode); });
+      $$('[data-a="commmode"]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === ui.pf.mode); });
       if (nextMode === 'pct') cm.value = prem ? fa(oldMode === 'pct' ? oldValue : Math.round(oldValue / prem * 100)) : '';
       else cm.value = money(oldMode === 'pct' ? Math.round(prem * clamp(oldValue, 0, 100) / 100) : oldValue);
       setMoneyWords(cm, nextMode === 'pct' ? 0 : parseMoney(cm.value), nextMode !== 'pct' && !!cm.value);
@@ -4902,8 +4902,8 @@ function xdec(c, s) {
 function xurl(c) { return c.url.replace(/\/+$/, '') + '/bimehban/' + encodeURIComponent(c.id) + '.json'; }
 function xstat(t, bad) {
   XS.st = t; XS.bad = !!bad;
-  var e = document.getElementById('stx'); if (e) { e.textContent = t; e.className = bad ? 'sync-status sync-status-error' : 'sync-status'; }
-  var g = document.querySelector('#xsst'); if (g) { g.textContent = t; if (g.classList) { g.classList.remove('xbad', 'xok'); g.classList.add(bad ? 'xbad' : 'xok'); } }
+  var e = $('#stx'); if (e) { e.textContent = t; e.className = bad ? 'sync-status sync-status-error' : 'sync-status'; }
+  var g = $('#xsst'); if (g) { g.textContent = t; g.className = bad ? 'xbad' : 'xok'; }
 }
 function xsync(force, mode) {
   var c = xl(XK.sync, null);
@@ -5854,9 +5854,9 @@ try {
     if(v){
       e.preventDefault();
       modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۶۱</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۶۵ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۶۱ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۵</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی بصری عمیق پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا.</p><p>• اصلاح نمایش قالب‌های پیامک تمدید و اقساط در دسته پیامک و یادآوری.</p><p>• حفظ رویدادها، مقادیر و منطق ذخیره‌سازی قبلی.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی واقعی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها، نمایش مستقل انتخاب‌ها و بهبود چیدمان بخش‌های شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۱</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی بصری عمیق پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا.</p><p>• اصلاح نمایش قالب‌های پیامک تمدید و اقساط در دسته پیامک و یادآوری.</p><p>• حفظ رویدادها، مقادیر و منطق ذخیره‌سازی قبلی.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی واقعی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها، نمایش مستقل انتخاب‌ها و بهبود چیدمان بخش‌های شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۵</b></div><p>• بازطراحی نمودار سود به تفکیک شرکت در داشبورد گوشی با نمایش سهم و تعداد بیمه‌نامه‌ها.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۴</b></div><p>• افزودن سه نمای آماری برای کارمزد شش‌ماهه و سود شرکت‌ها در داشبورد گوشی، با حفظ اطلاعات و طراحی دسکتاپ.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند.</p></section>'+
@@ -6160,7 +6160,7 @@ try {
    var old=bbSettingsBaseRenderer(),c=ui.settingsCategory;
    if(!c)return '<div class="bb-settings-view bb-settings-home" data-category="home"><header class="bb-settings-hero"><div class="bb-settings-welcome"><small>WORKSPACE / PREFERENCES</small><h2>تنظیمات و شخصی‌سازی</h2><p>محیط کار بیمه‌بان را دقیقاً مطابق نیازتان مدیریت کنید.</p><div class="bb-settings-pills"><span>'+bbSI('shield',13)+' فضای امن و اختصاصی</span><span>'+bbSI('palette',13)+' شخصی‌سازی کامل</span><span>'+bbSI('building',13)+' مدیریت یکپارچه</span></div></div><span class="bb-settings-hero-art">'+bbSI('shield',47)+'</span><footer><span>مرکز کنترل برنامه</span><b>۵ فضای مدیریتی</b></footer></header><div class="bb-settings-overview"><div><small>تنظیمات شما</small><b>همه‌چیز در یک نگاه</b></div><span>برای شروع، یکی از فضاهای زیر را انتخاب کنید</span></div><section class="bb-settings-grid">'+bbSettingsGroups.map(bbSCard).join('')+'</section><div class="bb-settings-original">'+old+'</div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره بیمه‌بان پرو</b><small>مشاهده نسخه برنامه و تغییرات اخیر</small></span><b>←</b></button></div>';
    var g=bbSettingsGroups.filter(function(x){return x.id===c;})[0];if(!g){ui.settingsCategory=null;return pSettings();}
-   return '<div class="bb-settings-view" data-category="'+g.id+'"><header class="bb-settings-subhero"><div class="bb-settings-subtop"><button data-a="bbsettingsback">'+ic('arrow-right',16)+' همه تنظیمات</button><small>تنظیمات / '+g.title+'</small></div><div class="bb-settings-subtitle"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,25)+'</i><div><small>SETTINGS WORKSPACE</small><h2>'+g.title+'</h2><p>'+g.desc+'</p></div></div></header><div class="bb-settings-workspace"><aside class="bb-settings-aside"><b>دسته‌های تنظیمات</b>'+bbSNav(g.id)+'<small>تغییرات تنظیمات در برنامه ذخیره می‌شوند.</small></aside><main class="bb-settings-original"><div class="bb-settings-content-title"><div><small>فضای کاری تنظیمات</small><b>مدیریت '+g.title+'</b></div><span>'+g.metric()+'</span></div><div class="bb-settings-live-intro"><span class="bb-settings-live-icon">'+bbSI(g.icon,21)+'</span><div><b>کنترل و مدیریت '+g.title+'</b><small>گزینه‌های این بخش را از پنل‌های زیر تغییر دهید. تغییرات طبق روال قبلی برنامه ذخیره می‌شوند.</small></div></div>'+old+'</main></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره برنامه و تاریخچه نسخه‌ها</b><small>نسخه ۱۴.۰.۶۵ · مشاهده تغییرات اخیر</small></span><b>←</b></button></div>';
+   return '<div class="bb-settings-view" data-category="'+g.id+'"><header class="bb-settings-subhero"><div class="bb-settings-subtop"><button data-a="bbsettingsback">'+ic('arrow-right',16)+' همه تنظیمات</button><small>تنظیمات / '+g.title+'</small></div><div class="bb-settings-subtitle"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,25)+'</i><div><small>SETTINGS WORKSPACE</small><h2>'+g.title+'</h2><p>'+g.desc+'</p></div></div></header><div class="bb-settings-workspace"><aside class="bb-settings-aside"><b>دسته‌های تنظیمات</b>'+bbSNav(g.id)+'<small>تغییرات تنظیمات در برنامه ذخیره می‌شوند.</small></aside><main class="bb-settings-original"><div class="bb-settings-content-title"><div><small>فضای کاری تنظیمات</small><b>مدیریت '+g.title+'</b></div><span>'+g.metric()+'</span></div><div class="bb-settings-live-intro"><span class="bb-settings-live-icon">'+bbSI(g.icon,21)+'</span><div><b>کنترل و مدیریت '+g.title+'</b><small>گزینه‌های این بخش را از پنل‌های زیر تغییر دهید. تغییرات طبق روال قبلی برنامه ذخیره می‌شوند.</small></div></div>'+old+'</main></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره برنامه و تاریخچه نسخه‌ها</b><small>نسخه ۱۴.۰.۶۱ · مشاهده تغییرات اخیر</small></span><b>←</b></button></div>';
   };
   var bbSPrevClick=onClick;
   onClick=function(e){var a=e.target.closest&&e.target.closest('[data-a]');if(a&&a.getAttribute('data-a')==='bbsettingscat'){e.preventDefault();ui.settingsCategory=a.getAttribute('data-cat');window.scrollTo(0,0);render();return;}if(a&&a.getAttribute('data-a')==='bbsettingsback'){e.preventDefault();ui.settingsCategory=null;window.scrollTo(0,0);render();return;}if(a&&a.getAttribute('data-a')==='nav'&&a.getAttribute('data-p')==='settings')ui.settingsCategory=null;bbSPrevClick(e);};
@@ -6453,7 +6453,7 @@ try {
   render();
   if (first) setTimeout(function () { toast('خوش آمدید 👋 همه بخش‌ها آماده است', { type: 'info', dur: 6000 }); }, 700);
 } catch (err) {
-  window.__err((err && err.stack) ? err.stack : (err && err.message ? err.message : err));
+  window.__err(err && err.message ? err.message : err);
 }
 })();
 </script>
@@ -6803,72 +6803,6 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 @media(max-width:767px){#app .bb-settings-view{padding-inline:1px!important}#app .bb-settings-hero{min-height:165px!important;padding:20px 17px 43px!important;border-radius:21px!important;gap:10px!important}#app .bb-settings-hero-art{width:62px!important;height:62px!important;border-radius:19px!important}#app .bb-settings-hero-art svg{width:34px!important;height:34px!important}#app .bb-settings-hero footer{right:17px!important;left:17px!important;bottom:10px!important;font-size:.65rem!important}#app .bb-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}#app .bb-settings-category{min-height:168px!important;padding:13px!important;border-radius:18px!important;gap:9px!important}#app .bb-settings-icon{width:40px!important;height:40px!important;border-radius:13px!important}#app .bb-settings-copy>b{font-size:.82rem!important;line-height:1.65!important}#app .bb-settings-copy>small{font-size:.65rem!important;line-height:1.75!important}#app .bb-settings-copy>em{font-size:.57rem!important}#app .bb-settings-foot{font-size:.59rem!important;padding-top:7px}#app .bb-settings-foot>b{width:23px;height:23px}#app .bb-settings-subhero{padding:13px!important;border-radius:18px!important}#app .bb-settings-subtitle>i{width:43px!important;height:43px!important;border-radius:14px!important}#app .bb-settings-workspace{display:block!important}#app .bb-settings-aside{display:block!important;position:static!important;margin-bottom:13px!important;padding:10px!important;border-radius:16px!important}#app .bb-settings-aside>b{display:none!important}#app .bb-settings-nav{display:flex!important;overflow-x:auto!important;gap:7px!important;padding:1px 1px 5px!important;scrollbar-width:none}#app .bb-settings-nav::-webkit-scrollbar{display:none}#app .bb-settings-nav button{flex:0 0 auto!important;min-height:39px!important;padding:7px 10px!important;font-size:.68rem!important;white-space:nowrap!important}#app .bb-settings-aside>small{display:none!important}#app .bb-settings-content-title{padding-bottom:10px!important}#app .bb-settings-live-intro{padding:11px!important;border-radius:14px!important}#app .bb-settings-original .bb-settings-panel-head{padding:12px!important;border-radius:15px!important;gap:9px!important}#app .bb-settings-original .bb-settings-panel-head .tile{width:38px!important;height:38px!important;border-radius:12px!important}#app .bb-control-tile{padding:5px!important;border-radius:15px!important}#app .bb-control-tile .srow{padding:10px!important}#app .bb-settings-original .bb-brand-tile{border-radius:15px!important}#app .bb-settings-original .bb-settings-panel{margin-bottom:16px!important}}
 @media(prefers-reduced-motion:no-preference){#app .bb-settings-category,#app .bb-settings-original .bb-settings-panel-head,#app .bb-settings-original .bb-control-tile{animation:bb61Enter .38s both}#app .bb-settings-category:nth-child(2){animation-delay:35ms}#app .bb-settings-category:nth-child(3){animation-delay:70ms}#app .bb-settings-category:nth-child(4){animation-delay:105ms}#app .bb-settings-category:nth-child(5){animation-delay:140ms}}
 @keyframes bb61Enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
-</style>
-
-<style id="bb-settings-inner-redesign-62">
-/* 14.0.65 — full inner settings redesign; visual-only overrides */
-#app .bb-settings-original{min-width:0}
-#app .bb-settings-original .bb-settings-panel{
-  display:block!important;position:relative!important;
-  padding:20px!important;margin:0 0 22px!important;
-  border:1px solid color-mix(in srgb,var(--g1) 22%,var(--ln))!important;
-  border-radius:23px!important;
-  background:linear-gradient(155deg,var(--sf),color-mix(in srgb,var(--sf) 96%,rgb(var(--g1)) 4%))!important;
-  box-shadow:0 12px 30px rgba(0,0,0,.065),inset 0 1px rgba(255,255,255,.035)!important;
-  overflow:visible!important
-}
-#app .bb-settings-original .bb-settings-panel:before{content:"";position:absolute;top:0;right:22px;left:22px;height:3px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2)),transparent)}
-#app .bb-settings-original .bb-settings-panel-head{
-  display:flex!important;align-items:center!important;gap:12px!important;
-  min-height:58px!important;padding:12px 15px!important;margin:0 0 16px!important;
-  border:1px solid var(--ln)!important;border-radius:16px!important;
-  background:linear-gradient(100deg,rgba(var(--g1),.13),var(--sf2) 72%)!important;
-  box-shadow:none!important;font-size:1rem!important;font-weight:900!important
-}
-#app .bb-settings-original .bb-settings-panel-head:after{display:none!important}
-#app .bb-settings-original .bb-settings-panel-head .tile{width:42px!important;height:42px!important;display:grid!important;place-items:center!important;border-radius:13px!important;background:rgba(var(--g1),.16)!important;color:rgb(var(--pt))!important}
-#app .bb-settings-original .bb-settings-panel-head small{margin-inline-start:auto!important;padding:5px 9px!important;border-radius:9px!important;background:var(--sf3)!important;color:var(--tx3)!important}
-#app .bb-settings-original .bb-settings-panel>.desc{padding:12px 15px!important;margin:0 0 14px!important;border:1px dashed color-mix(in srgb,var(--g1) 30%,var(--ln))!important;border-radius:14px!important;background:rgba(var(--g1),.045)!important;line-height:2!important}
-#app .bb-settings-original .bb-control-tile{
-  padding:0!important;margin:0 0 10px!important;border:1px solid var(--ln)!important;
-  border-radius:16px!important;background:var(--sf2)!important;
-  box-shadow:0 3px 12px rgba(0,0,0,.035)!important;overflow:hidden!important
-}
-#app .bb-settings-original .bb-control-tile .srow{min-height:66px!important;padding:13px 15px!important;gap:16px!important}
-#app .bb-settings-original .bb-control-tile .srow>div:first-child{flex:1 1 42%!important;min-width:135px!important;padding-right:12px!important}
-#app .bb-settings-original .bb-control-tile .srow>div:first-child:before{width:3px!important}
-#app .bb-settings-original .bb-control-tile .srow>div:last-child{flex:0 1 auto;max-width:62%}
-#app .bb-settings-original .bb-control-tile .seg{display:flex!important;flex-wrap:wrap!important;gap:5px!important;padding:4px!important;border:1px solid var(--ln)!important;border-radius:13px!important;background:var(--sf3)!important}
-#app .bb-settings-original .bb-control-tile .seg button{min-height:34px!important;padding:7px 12px!important;border:1px solid transparent!important;border-radius:9px!important;font-weight:800!important;transition:.18s!important}
-#app .bb-settings-original .bb-control-tile .seg button.on{background:rgb(var(--g1))!important;color:#fff!important;box-shadow:0 4px 12px rgba(var(--g1),.2)!important}
-#app .bb-settings-original .bb-brand-tile{display:grid!important;grid-template-columns:52px minmax(110px,1fr);gap:10px 14px!important;align-items:center!important;padding:14px!important;margin:10px 0!important;border:1px solid var(--ln)!important;border-radius:17px!important;background:var(--sf2)!important}
-#app .bb-settings-original .bb-brand-tile .ba{grid-column:1/-1;display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;padding-top:10px!important;border-top:1px solid var(--ln)!important}
-#app .bb-settings-original .bb-brand-tile .ba .sw{width:27px!important;height:27px!important;border:2px solid var(--sf)!important;box-shadow:0 0 0 1px var(--ln)!important}
-#app .bb-settings-original .bb-font-tile,#app .bb-settings-original .fc{border-radius:16px!important}
-#app .bb-settings-original .fc{padding:14px!important;border:1px solid var(--ln)!important;background:var(--sf2)!important;transition:.2s!important}
-#app .bb-settings-original .fc.on{border-color:rgb(var(--g1))!important;background:rgba(var(--g1),.09)!important;box-shadow:0 0 0 2px rgba(var(--g1),.12)!important}
-#app .bb-settings-original .bb-preview-tile{padding:17px!important;border:1px solid color-mix(in srgb,var(--g1) 28%,var(--ln))!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(var(--g1),.08),var(--sf2))!important}
-#app .bb-settings-original .vchips{display:flex!important;flex-wrap:wrap!important;gap:7px!important;padding:12px!important;border:1px solid var(--ln)!important;border-radius:15px!important;background:var(--sf2)!important}
-#app .bb-settings-original .vc{border:1px solid rgba(var(--g1),.24)!important;border-radius:10px!important;padding:7px 11px!important;background:rgba(var(--g1),.09)!important;color:rgb(var(--pt))!important;font-weight:800!important}
-#app .bb-settings-original textarea.inp,#app .bb-settings-original input.inp{border:1px solid var(--ln)!important;border-radius:13px!important;background:var(--sf2)!important;padding:12px 14px!important}
-#app .bb-settings-original .bbtn .btn,#app .bb-settings-original .row .btn{border-radius:11px!important;min-height:36px!important;font-weight:800!important}
-#app .bb-settings-original .bb-stat-tile{padding:12px!important;border:1px solid var(--ln)!important;border-radius:14px!important;background:var(--sf2)!important}
-@media(max-width:700px){
- #app .bb-settings-original .bb-settings-panel{padding:13px!important;margin-bottom:15px!important;border-radius:18px!important}
- #app .bb-settings-original .bb-settings-panel-head{padding:10px!important;gap:9px!important}
- #app .bb-settings-original .bb-control-tile .srow{align-items:flex-start!important;flex-direction:column!important;gap:9px!important;padding:12px!important}
- #app .bb-settings-original .bb-control-tile .srow>div:first-child,#app .bb-settings-original .bb-control-tile .srow>div:last-child{width:100%!important;max-width:none!important;min-width:0!important}
- #app .bb-settings-original .bb-control-tile .seg{width:100%!important}
- #app .bb-settings-original .bb-control-tile .seg button{flex:1 1 auto!important}
- #app .bb-settings-original .bb-brand-tile{grid-template-columns:42px minmax(0,1fr)!important;padding:11px!important}
- #app .bb-settings-original .bb-brand-tile .ba{gap:7px!important}
-}
-@media(prefers-reduced-motion:no-preference){
- #app .bb-settings-original .bb-settings-panel{animation:bbSettingsPanelIn .38s both}
- #app .bb-settings-original .bb-control-tile{transition:transform .18s,border-color .18s,box-shadow .18s}
- #app .bb-settings-original .bb-control-tile:hover{transform:translateY(-2px);border-color:rgba(var(--g1),.42)!important;box-shadow:0 8px 20px rgba(0,0,0,.07)!important}
-}
-@keyframes bbSettingsPanelIn{from{opacity:.5;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </body>
 </html>
