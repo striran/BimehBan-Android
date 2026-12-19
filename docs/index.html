@@ -748,12 +748,25 @@ html,body{background:#fff!important}
 .hm .hm-seg button{text-align:center;padding:8px;border-radius:12px;border:1px solid var(--ln2);font-size:.78rem;font-weight:700}
 .hm .hm-seg button.on{background:rgba(var(--g1),.18);color:rgb(var(--pt))}
 .hm-chart-unit{font-size:.67rem;color:var(--tx3);text-align:left;margin-top:3px}
-.hm-profit-row{border-radius:11px;padding:8px 7px;gap:9px}
-.hm-profit-row:active{background:rgba(var(--g1),.08)}
-.hm-profit-row .brand{width:32px;height:32px;border-radius:10px}
-.hm-profit-row>strong{font-size:.8rem;white-space:nowrap}
-.hm-profit-row>strong small{display:block;font-size:.62rem;color:var(--tx3);font-weight:500;text-align:left}
-.hm-profit-total{margin-top:7px;padding:10px 7px 2px;border-top:1px solid var(--ln);font-weight:800}
+.hm-profit-total{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 13px;padding:12px 13px;border:1px solid rgba(var(--g1),.22);border-radius:14px;background:linear-gradient(115deg,rgba(var(--g1),.12),rgba(var(--g2),.055));font-size:.78rem;color:var(--tx2)}
+.hm-profit-total>b{font-size:1.02rem;color:rgb(var(--pt));font-weight:900;white-space:nowrap}
+.hm-profit-total>b small{font-size:.62rem;color:var(--tx3);font-weight:600}
+.hm-profit-chart{display:grid;gap:11px}
+.hm-profit-item{display:block;width:100%;padding:9px 10px 10px;border:1px solid var(--ln);border-radius:14px;background:linear-gradient(110deg,color-mix(in srgb,var(--pf-color) 7%,var(--sf2)),var(--sf2) 70%);text-align:right;transition:transform .18s,border-color .2s,background .2s;animation:hmProfitIn .42s both;animation-delay:var(--pf-delay)}
+.hm-profit-item:active{transform:scale(.985);border-color:var(--pf-color)}
+.hm-profit-top{display:flex;align-items:center;gap:9px;min-width:0}
+.hm-profit-item .brand{width:34px;height:34px;border-radius:11px;flex:none}
+.hm-profit-name{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:1;min-width:0}
+.hm-profit-name b{font-size:.8rem;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hm-profit-name small{font-size:.65rem;color:var(--tx3)}
+.hm-profit-value{display:flex;flex-direction:column;align-items:flex-end;gap:0;flex:none}
+.hm-profit-value b{font-size:.79rem;font-weight:900;white-space:nowrap}
+.hm-profit-value small{font-size:.63rem;color:var(--pf-color);font-weight:800}
+.hm-profit-track{display:block;height:8px;margin:9px 1px 0 0;border-radius:99px;background:var(--ln);overflow:hidden}
+.hm-profit-fill{display:block;width:var(--pf-width);height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--pf-color) 72%,white),var(--pf-color));box-shadow:0 0 12px color-mix(in srgb,var(--pf-color) 28%,transparent);transform-origin:right center;animation:hmProfitGrow .75s var(--ez) both;animation-delay:calc(var(--pf-delay) + 80ms)}
+@keyframes hmProfitIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hmProfitGrow{from{width:0}to{width:var(--pf-width)}}
+@media(prefers-reduced-motion:reduce){.hm-profit-item,.hm-profit-fill{animation:none!important}}
 .hm-pf{display:block;width:100%;padding:7px 0}.hm-pf>span:first-child{display:flex;justify-content:space-between;font-size:.78rem}
 .hm-pf em{font-style:normal;color:var(--tx2)}
 .hm-bar{display:block;width:100%;height:7px;border-radius:99px;background:var(--ln);overflow:hidden;margin-top:4px}
@@ -3509,13 +3522,18 @@ function pDashMobile() {
   mobileProfitRows.sort(function (a, b) { return b[profitKey] - a[profitKey]; });
   var profitTotal = mobileProfitRows.reduce(function (a, x) { return a + x[profitKey]; }, 0);
   var profitTabs = '<div class="hm-seg"><button class="' + (ui.pmetric === 'total' ? 'on' : '') + '" data-a="pmetric" data-m="total">سود کل</button><button class="' + (ui.pmetric === 'commission' ? 'on' : '') + '" data-a="pmetric" data-m="commission">کارمزد</button><button class="' + (ui.pmetric === 'prize' ? 'on' : '') + '" data-a="pmetric" data-m="prize">جایزه</button></div>';
-  var profitRowsHtml = mobileProfitRows.map(function (x) {
-    var value = x[profitKey];
-    return '<button class="hm-row hm-profit-row" data-a="bfilter" data-id="' + x.b.id + '">' + brandLogo(x.b.id, 32) + '<span class="hm-tx"><b>' + esc(x.b.name) + '</b><small>' + fa(x.n) + ' بیمه‌نامه</small></span><strong class="num">' + money(value) + '<small> تومان</small></strong></button>';
+  var profitRowsHtml = mobileProfitRows.map(function (x, i) {
+    var value = x[profitKey], share = profitTotal ? Math.round(value / profitTotal * 100) : 0;
+    var width = profitTotal ? Math.max(value > 0 ? 2 : 0, value / profitTotal * 100) : 0;
+    var color = tintRgb(x.b.id);
+    return '<button class="hm-profit-item" data-a="bfilter" data-id="' + x.b.id + '" style="--pf-color:rgb(' + color + ');--pf-width:' + width + '%;--pf-delay:' + (i * 55) + 'ms">' +
+      '<span class="hm-profit-top">' + brandLogo(x.b.id, 34) + '<span class="hm-profit-name"><b>' + esc(x.b.name) + '</b><small>' + fa(x.n) + ' بیمه‌نامه</small></span>' +
+      '<span class="hm-profit-value"><b class="num">' + money(value) + '</b><small>' + fa(share) + '٪ سهم</small></span></span>' +
+      '<span class="hm-profit-track"><i class="hm-profit-fill"></i></span></button>';
   }).join('');
   var profitSummaryLabel = ui.pmetric === 'commission' ? 'مجموع کارمزد' : ui.pmetric === 'prize' ? 'مجموع جایزه' : 'سود کل';
-  var profitSummary = '<div class="hm-kv hm-profit-total"><span>' + profitSummaryLabel + '</span><b class="num">' + money(profitTotal) + ' تومان</b></div>';
-  h += sec('سود به تفکیک شرکت', profitTabs + (mobileProfitRows.length ? profitRowsHtml + profitSummary : '<p class="hint">داده‌ای برای نمایش وجود ندارد</p>'));
+  var profitSummary = '<div class="hm-profit-total"><span>' + profitSummaryLabel + '</span><b class="num">' + money(profitTotal) + ' <small>تومان</small></b></div>';
+  h += sec('سود به تفکیک شرکت', profitTabs + (mobileProfitRows.length ? profitSummary + '<div class="hm-profit-chart">' + profitRowsHtml + '</div>' : '<p class="hint">داده‌ای برای نمایش وجود ندارد</p>'));
   return h + '</div>';
 }
 
@@ -5767,7 +5785,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۴</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۵</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -5775,10 +5793,10 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۴</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۴ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۵</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۵ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۴</b><span class="badge b-ok">نسخه فعلی</span></div><p>• افزودن سه نمای آماری برای کارمزد شش‌ماهه و سود شرکت‌ها در داشبورد گوشی، با حفظ اطلاعات و طراحی دسکتاپ.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۵</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی نمایش سود شرکت‌ها در داشبورد گوشی با نمودار میله‌ای افقی، رتبه‌بندی و درصد سهم هر شرکت.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۲</b></div><p>• اصلاح طراحی منوی دسکتاپ و هماهنگی بصری آن با نوار بالایی.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۷</b></div><p>• بازطراحی بخش فونت‌ها و انتخاب شش قلم خوانا و مناسب متن فارسی همراه با پیش‌نمایش.</p></section>'+
