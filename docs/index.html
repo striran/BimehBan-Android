@@ -224,7 +224,7 @@ try {
       var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-report.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
     }
     var b=e.target.closest&&e.target.closest('[data-a="bbmark"]');
-    if(b){ST.settings.appMark=b.getAttribute('data-v');save();render();return;}
+    if(b){ST.settings.appMark=b.getAttribute('data-v');save();render();var logo=document.getElementById('lg');if(logo)logo.textContent=ST.settings.appMark;var fav=document.querySelector('link[rel~="icon"]');if(fav)fav.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0b1522"/><text x="32" y="45" font-size="38" text-anchor="middle">'+ST.settings.appMark+'</text></svg>');return;}
     clickBeforeMark(e);
   };
   var prevRenderForInstallments=render;
@@ -3239,7 +3239,7 @@ function pDocs() {
   if (!ui.docs.tid || !typ(ui.docs.tid)) ui.docs.tid = D().types[0].id;
   var t = typ(ui.docs.tid), rows = docsOf(ui.docs.tid);
   return '<div class="hero" data-st style="--i:0"><div><h2 style="font-size:1.2rem">📋 مدارک لازم هر رشته</h2>' +
-    '<div class="dt">' + ic('info', 15) + ' فهرست را بساز، جدول را ببین و فایل PDF برای مشتری بفرست</div></div>' +
+    '<div class="dt">' + ic('info', 15) + ' فهرست را بساز، جدول را ببین و فایل PDF برای مشتری بفرست</div><p class="hint" style="margin-top:7px">این فهرست‌ها راهنمای عمومی و قابل ویرایش‌اند؛ مدارک نهایی هر سفارش ممکن است با توجه به شرکت بیمه‌گر، نوع مورد بیمه، سوابق و نتیجه استعلام سامانه تغییر کند. پیش از صدور، فهرست نهایی سامانه شرکت را ملاک قرار دهید.</p></div>' +
     '<div class="ha"><button class="btn btn-p" data-a="dpdf">' + ic('pdf', 16) + ' دانلود PDF</button>' +
     '<button class="btn btn-g" data-a="dprint">' + ic('print', 16) + ' چاپ</button></div></div>' +
     '<div class="vrow" data-st style="--i:1">' + D().types.map(function (x) {
@@ -5627,7 +5627,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
 try {
   var first = load();
   apply();
-  $('#lg').innerHTML = ic('shieldc', 23);
+  $('#lg').innerHTML = ic('shieldc', 23); if(ST.settings.appMark) $('#lg').textContent = ST.settings.appMark;
   $('#tl').innerHTML = ic('shieldc', 19);
   $('#gi').innerHTML = ic('search', 15);
   $('#mini').innerHTML = ic('search', 17);
