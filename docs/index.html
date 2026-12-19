@@ -3380,7 +3380,18 @@ function isCompact() { return phoneLayout() && ui.page === 'dashboard'; }
 function pDashMobile() {
   var s = stats(), nm = ST.settings.agent ? esc(ST.settings.agent) : 'همکار عزیز', d = new Date();
   function sec(title, body, btn) {
-    return '<section class="hm-card"><div class="hm-h"><h3>' + title + '</h3>' + (btn || '') + '</div>' + body + '</section>';
+    var meta = {
+      'وضعیت مالی': ['wallet', 'teal'],
+      'تمدیدها و یادآوری‌ها': ['bell', 'blue'],
+      'اقساط در پیش': ['coins', 'amber'],
+      'ترکیب پرتفوی': ['chart', 'violet'],
+      'کارمزد ۶ ماه اخیر': ['trending', 'green'],
+      'سود به تفکیک شرکت': ['building', 'rose']
+    }[String(title).replace(/<[^>]*>/g, '')];
+    var head = meta
+      ? '<div class="hm-h hm-dash-header hm-dash-' + meta[1] + '"><span class="tile">' + ic(meta[0], 17) + '</span><h3>' + title + '</h3>' + (btn || '') + '</div>'
+      : '<div class="hm-h"><h3>' + title + '</h3>' + (btn || '') + '</div>';
+    return '<section class="hm-card">' + head + body + '</section>';
   }
   function more(attr, label) { return '<button class="hm-more" ' + attr + '>' + label + '</button>'; }
   function kv(l, v) { return '<div class="hm-kv"><span>' + l + '</span><b class="num">' + v + '</b></div>'; }
@@ -5800,6 +5811,19 @@ try {
     '#app .card.cc-commission>.st.dash-section-header{background:linear-gradient(100deg,rgba(14,165,233,.13),rgba(14,165,233,.035));border-color:rgba(14,165,233,.10)}'+
     '@media(max-width:700px){#app .card>.st.dash-section-header{min-height:46px;padding:10px 11px;margin-bottom:12px}}';
   document.head.appendChild(dashboardHeaderCss);
+  dashboardHeaderCss.textContent +=
+    '.hm .hm-card>.hm-dash-header{display:flex;align-items:center;gap:9px;min-height:47px;box-sizing:border-box;margin:-2px -2px 13px;padding:10px 12px;border-radius:13px;border:1px solid transparent}'+
+    '.hm .hm-card>.hm-dash-header h3{font-size:.88rem;font-weight:850;line-height:1.45;min-width:0}'+
+    '.hm .hm-card>.hm-dash-header>.tile{width:32px;height:32px;flex:0 0 32px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.62)}'+
+    '.hm .hm-card>.hm-dash-header .hm-more{margin-inline-start:auto;white-space:nowrap;flex:0 0 auto}'+
+    '.hm .hm-card>.hm-dash-teal{background:linear-gradient(100deg,rgba(20,184,166,.15),rgba(20,184,166,.035));border-color:rgba(20,184,166,.12)}'+
+    '.hm .hm-card>.hm-dash-blue{background:linear-gradient(100deg,rgba(59,130,246,.14),rgba(59,130,246,.035));border-color:rgba(59,130,246,.12)}'+
+    '.hm .hm-card>.hm-dash-amber{background:linear-gradient(100deg,rgba(245,158,11,.15),rgba(245,158,11,.035));border-color:rgba(245,158,11,.13)}'+
+    '.hm .hm-card>.hm-dash-violet{background:linear-gradient(100deg,rgba(139,92,246,.14),rgba(139,92,246,.035));border-color:rgba(139,92,246,.12)}'+
+    '.hm .hm-card>.hm-dash-green{background:linear-gradient(100deg,rgba(16,185,129,.14),rgba(16,185,129,.035));border-color:rgba(16,185,129,.12)}'+
+    '.hm .hm-card>.hm-dash-rose{background:linear-gradient(100deg,rgba(236,72,153,.13),rgba(236,72,153,.035));border-color:rgba(236,72,153,.11)}'+
+    '@media(max-width:380px){.hm .hm-card>.hm-dash-header{padding:9px 10px;min-height:44px;gap:7px}.hm .hm-card>.hm-dash-header h3{font-size:.81rem}.hm .hm-card>.hm-dash-header>.tile{width:29px;height:29px;flex-basis:29px}}';
+
   dashboardHeaderCss.textContent +=
     '.hm-campaign-feature{padding:14px;border-radius:20px;background:var(--sf2);border:1px solid var(--ln);overflow:hidden}'+
     '.hm-campaign-feature>.st{display:flex;align-items:center;gap:9px;min-height:46px;box-sizing:border-box;margin:0 0 13px;padding:10px 12px;border-radius:13px;background:linear-gradient(100deg,rgba(20,184,166,.14),rgba(99,102,241,.055));border:1px solid rgba(20,184,166,.12);font-size:.88rem;font-weight:850}'+
