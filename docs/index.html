@@ -5784,6 +5784,24 @@ try {
     '#s7>.st{background:linear-gradient(100deg,rgba(100,116,139,.14),rgba(100,116,139,.035))}'+
     '@media(max-width:700px){.card.sec[data-settings-card]>.st{padding:11px 12px;min-height:48px}}';
   document.head.appendChild(settingsFoldCss);
+  /* Reuse the soft, differentiated section-header treatment on dashboard cards. */
+  var dashboardHeaderCss=document.createElement('style');
+  dashboardHeaderCss.textContent=
+    '#app .card>.st.dash-section-header{display:flex;align-items:center;gap:10px;min-height:50px;margin:-2px -2px 14px;padding:11px 14px;border-radius:13px;background:linear-gradient(100deg,rgba(20,184,166,.13),rgba(59,130,246,.045));border:1px solid rgba(20,184,166,.10)}'+
+    '#app .card>.st.dash-section-header>.tile{flex:0 0 auto}'+
+    '#app .card>.st.dash-section-header>small{margin-inline-start:auto}'+
+    '#app .card:nth-of-type(3n)>.st.dash-section-header{background:linear-gradient(100deg,rgba(59,130,246,.13),rgba(59,130,246,.035));border-color:rgba(59,130,246,.10)}'+
+    '#app .card:nth-of-type(3n+1)>.st.dash-section-header{background:linear-gradient(100deg,rgba(139,92,246,.12),rgba(139,92,246,.035));border-color:rgba(139,92,246,.09)}'+
+    '#app .card.cc-profit>.st.dash-section-header{background:linear-gradient(100deg,rgba(245,158,11,.14),rgba(245,158,11,.035));border-color:rgba(245,158,11,.10)}'+
+    '#app .card.cc-commission>.st.dash-section-header{background:linear-gradient(100deg,rgba(14,165,233,.13),rgba(14,165,233,.035));border-color:rgba(14,165,233,.10)}'+
+    '@media(max-width:700px){#app .card>.st.dash-section-header{min-height:46px;padding:10px 11px;margin-bottom:12px}}';
+  document.head.appendChild(dashboardHeaderCss);
+  var originalDashboardPage=PF.dashboard;
+  PF.dashboard=function(){
+    var html=originalDashboardPage();
+    return html.replace(/class="st"/g,'class="st dash-section-header"');
+  };
+
   function toggleSettingsSection(header){
     var card=header&&header.parentElement;
     if(!card||!card.hasAttribute('data-settings-card'))return;
