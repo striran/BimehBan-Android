@@ -843,7 +843,7 @@ html.lock,html.lock body{overflow:hidden}
 .xdh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:1.02rem}
 .xf{display:block;margin-bottom:10px}.xf>span{display:block;font-size:.76rem;color:var(--tx3);margin-bottom:4px;font-weight:600}
 .xr{display:flex;gap:10px;flex-wrap:wrap}.xr>*{flex:1;min-width:130px}
-.xft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.xft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}.xft-master{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.xft-master>.btn{width:100%;min-width:0;min-height:58px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:1.65;padding:12px 16px}
 .xhd{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin-bottom:14px}
 .xk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;flex:1;min-width:260px}
 .xkp{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}.xkp small{display:block;color:var(--tx3);font-size:.74rem}.xkp b{font-size:1.15rem}
@@ -5372,7 +5372,7 @@ function xsetHtml() {
     '<p>همگام‌سازی خودکار هنگام تغییر اطلاعات و نیز هنگام بازگشت به برنامه انجام می‌شود؛ برای دستگاه‌های دیگر نیز تغییرات معمولاً در فاصله حداکثر حدود ۲۰ ثانیه دریافت می‌شوند.</p></details></div>' +
     '<div class="xsec"><h4>🛡️ مدیریت نسخه اصلی و بازیابی ابری</h4>' +
     '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">این بخش برای تعیین نسخه مرجع اطلاعات مشترک است. فایل JSON پشتیبان خود را انتخاب کنید تا تمام اطلاعات Firebase با همان فایل جایگزین شود؛ مشتریان نمونه و اطلاعات قبلی ابر در این عملیات کنار گذاشته می‌شوند. پیش از جایگزینی، نسخه فعلی ابر به‌صورت فایل JSON دانلود می‌شود. فقط زمانی اجرا کنید که سایر دستگاه‌ها هم‌زمان در حال تغییر اطلاعات نباشند.</p>' +
-    '<div class="xft"><button class="btn btn-p btn-sm" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button class="btn btn-g btn-sm" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' +
+    '<div class="xft xft-master"><button class="btn btn-p btn-sm" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button class="btn btn-g btn-sm" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' +
     '<input id="fb-master-file" type="file" accept=".json,application/json" hidden>' +
     '<p class="hint">«جایگزینی کامل ابر»: فایل انتخابی مرجع همه دستگاه‌ها می‌شود. «دریافت نسخه اصلی ابر»: فقط اطلاعات همین دستگاه جایگزین می‌شود و ابر تغییر نمی‌کند. فایل‌های JSON حاوی اطلاعات مشتریان هستند؛ آن‌ها را در محل امن نگه دارید. دکمه «حذف همه» در پشتیبان‌گیری فقط اطلاعات محلی همین دستگاه را پاک می‌کند و به‌تنهایی ابر را پاک نمی‌کند.</p></div>' +
     '<div class="xsec"><h4>💾 یادآوری پشتیبان‌گیری</h4><div class="xtb"><label style="font-size:.8rem">یادآوری اگر پشتیبان نگرفتم بعد از:</label><select class="inp sm" id="xbd" style="width:auto">' + opt(3, '۳ روز', B.days) + opt(7, '۷ روز', B.days) + opt(14, '۱۴ روز', B.days) + opt(30, '۳۰ روز', B.days) + opt(0, 'خاموش', B.days) + '</select>' +
