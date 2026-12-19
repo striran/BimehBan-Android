@@ -4902,7 +4902,7 @@ function xdec(c, s) {
 function xurl(c) { return c.url.replace(/\/+$/, '') + '/bimehban/' + encodeURIComponent(c.id) + '.json'; }
 function xstat(t, bad) {
   XS.st = t; XS.bad = !!bad;
-  var e = document.querySelector('#stx'); if (e) { e.textContent = t; if (e.style) e.style.color = bad ? 'var(--bdT)' : ''; }
+  var e = document.getElementById('stx'); if (e) { e.textContent = t; e.className = bad ? 'sync-status sync-status-error' : 'sync-status'; }
   var g = document.querySelector('#xsst'); if (g) { g.textContent = t; if (g.classList) { g.classList.remove('xbad', 'xok'); g.classList.add(bad ? 'xbad' : 'xok'); } }
 }
 function xsync(force, mode) {
