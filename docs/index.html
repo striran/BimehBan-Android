@@ -2358,24 +2358,35 @@ function cmpForm(id) {
 
 /* ---------- sms ---------- */
 function agentName() { return ST.settings.agency || ST.settings.agent || 'بیمه‌بان پرو'; }
+function smsCustomerValues(c) {
+  var values = {
+    'موبایل': c.phone || '—', 'کد ملی': c.national || '—', 'شهر': c.city || '—',
+    'آدرس': c.address || '—', 'پلاک خودرو': c.plate || '—',
+    'تاریخ یادآوری تماس': c.followDate ? fj(c.followDate) : '—'
+  };
+  (c.fields || []).forEach(function(f){var label=String(f.label||'').trim();if(label)values[label]=f.value||'—';});
+  return values;
+}
 function ctxRenew(c, p) {
   var t = p ? typ(p.typeId) : null;
   return { name: c.name, type: t ? t.name : 'بیمه', end: p ? fj(p.end) : '—', num: p ? (p.number || '—') : '—',
-    co: p ? (p.insurer || '—') : '—', ag: agentName(), no: '', amt: '', idate: '', left: '' };
+    co: p ? (p.insurer || '—') : '—', ag: agentName(), no: '', amt: '', idate: '', left: '', extra: smsCustomerValues(c) };
 }
 function ctxInst(c, p, i) {
   var t = typ(p.typeId), left = 0;
   p.installments.forEach(function (x) { if (!x.paid) left += +x.amount || 0; });
   return { name: c.name, type: t ? t.name : 'بیمه', end: fj(p.end), num: p.number || '—', co: p.insurer || '—', ag: agentName(),
-    no: fa(i.no), amt: money(i.amount), idate: fj(i.due), left: money(left) };
+    no: fa(i.no), amt: money(i.amount), idate: fj(i.due), left: money(left), extra: smsCustomerValues(c) };
 }
 function build(tpl, x) {
-  return String(tpl || '')
-    .replace(/تومان|ریال/g, currencyUnit())
-    .replace(/\{نام\}/g, x.name).replace(/\{نوع بیمه\}/g, x.type).replace(/\{تاریخ پایان\}/g, x.end)
-    .replace(/\{شماره بیمه‌نامه\}/g, x.num).replace(/\{شرکت\}/g, x.co).replace(/\{نمایندگی\}/g, x.ag)
-    .replace(/\{شماره قسط\}/g, x.no).replace(/\{مبلغ قسط\}/g, x.amt)
-    .replace(/\{تاریخ قسط\}/g, x.idate).replace(/\{مانده اقساط\}/g, x.left);
+  var values = {
+    'نام':x.name,'نوع بیمه':x.type,'تاریخ پایان':x.end,'شماره بیمه‌نامه':x.num,'شرکت':x.co,'نمایندگی':x.ag,
+    'شماره قسط':x.no,'مبلغ قسط':x.amt,'تاریخ قسط':x.idate,'مانده اقساط':x.left
+  };
+  Object.keys(x.extra || {}).forEach(function(k){values[k]=x.extra[k];});
+  return String(tpl || '').replace(/تومان|ریال/g, currencyUnit()).replace(/\{([^{}]+)\}/g,function(token,key){
+    return Object.prototype.hasOwnProperty.call(values,key) ? String(values[key]) : token;
+  });
 }
 function smsCtx() {
   if (!ui.sms) return null;
@@ -3197,10 +3208,18 @@ function pSettings() {
         '<div class="fs" style="font-family:\'' + esc(f[0]) + '\',Tahoma">بیمه‌نامه شما در ۱۴۰۵/۰۹/۲۵ به پایان می‌رسد</div>' +
         '<div class="fu" style="font-family:\'' + esc(f[0]) + '\',Tahoma">۰۹۱۲۳۴۵۶۷۸۹ • انتخاب روی همه بخش‌ها</div></button>';
     }).join('') + '</div></div>';
+  function templateVars(base) {
+    var out = base.slice(), standard = ['{موبایل}','{کد ملی}','{شهر}','{آدرس}','{پلاک خودرو}','{تاریخ یادآوری تماس}'];
+    standard.forEach(function(v){if(out.indexOf(v)<0)out.push(v);});
+    var labels = [];
+    D().customers.forEach(function(c){(c.fields||[]).forEach(function(f){var label=String(f.label||'').trim();if(label&&labels.indexOf(label)<0)labels.push(label);});});
+    labels.forEach(function(label){var token='{'+label+'}';if(out.indexOf(token)<0)out.push(token);});
+    return out;
+  }
   function tplCard(id, icon, color, title, desc, vars, val, tin, sv, rs) {
     return '<div class="card sec" id="' + id + '" data-st><div class="st"><span class="tile" style="--tc:' + color + '">' + ic(icon, 16) + '</span>' + title + '</div>' +
-      '<p class="desc">' + desc + '</p><p class="hint">متن این کادر کاملاً قابل ویرایش است؛ می‌توانید جمله، توضیح یا متن دلخواه خود را اضافه کنید و از متغیرهای بالا برای درج اطلاعات مشتری استفاده کنید.</p><div class="vchips">' + vars.map(function (v) {
-        return '<button class="vc" data-a="vins" data-v="' + v + '" data-t="' + tin + '">' + v + '</button>';
+      '<p class="desc">' + desc + '</p><p class="hint">برای درج اطلاعات آماده، دکمه‌های سبزرنگ را لمس کنید. متغیرهای شهر، آدرس، پلاک و سایر اطلاعات از پرونده مشتری خوانده می‌شوند. برای ساخت متغیر اختصاصی، در فرم ویرایش مشتری از بخش «فیلدهای دلخواه» نام و مقدار را ثبت کنید؛ نام آن به‌صورت دکمه سبزرنگ در این قسمت ظاهر می‌شود.</p><div class="vchips">' + templateVars(vars).map(function (v) {
+        return '<button type="button" class="vc" data-a="vins" data-v="' + esc(v) + '" data-t="' + tin + '">' + esc(v) + '</button>';
       }).join('') + '</div>' +
       '<textarea class="inp" id="' + tin + '" data-in="' + tin + '" rows="5">' + esc(val) + '</textarea><div class="bb-custom-line"><input class="inp" data-bb-custom-input="' + tin + '" placeholder="متن دلخواه برای افزودن به قالب"><button type="button" class="btn btn-s btn-sm" data-a="bbcustom" data-t="' + tin + '">افزودن متن</button></div><div class="tpv" id="' + tin + 'pv"></div>' +
       '<div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-p btn-sm" data-a="' + sv + '">' + ic('save', 14) + ' ذخیره قالب</button>' +
@@ -4136,6 +4155,15 @@ function onClick(e) {
         ta.focus(); ta.selectionStart = ta.selectionEnd = s0 + v.length;
         tplPreview();
       }
+      break;
+    }
+    case 'bbcustom': {
+      var targetId=el.getAttribute('data-t'), target=$('#'+targetId), customInput=document.querySelector('[data-bb-custom-input="'+targetId+'"]');
+      if(target && customInput && customInput.value.trim()){
+        var addition=customInput.value.trim(), pos=target.selectionStart==null?target.value.length:target.selectionStart, endPos=target.selectionEnd==null?pos:target.selectionEnd;
+        target.value=target.value.slice(0,pos)+addition+target.value.slice(endPos);
+        target.focus();target.selectionStart=target.selectionEnd=pos+addition.length;customInput.value='';tplPreview();
+      } else toast('ابتدا متن دلخواه را وارد کنید',{type:'warn'});
       break;
     }
     case 'tplsave': ST.settings.tpl = $('#tpl').value; save(); toast('قالب تمدید ذخیره شد ✓'); break;
