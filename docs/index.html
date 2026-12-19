@@ -26,7 +26,7 @@ window.__err = function (m) {
     ' <button onclick="if(window.__repairDates)window.__repairDates();location.reload()">تعمیر داده‌ها و بارگذاری</button>' +
     ' <button onclick="try{localStorage.removeItem(&quot;bimehban6&quot;)}catch(x){}location.reload()">بازنشانی کامل</button>';
 };
-window.onerror = function (m) { window.__err(m); };
+window.onerror = function (m, src, line, col, error) { window.__err(error && error.stack ? error.stack : (String(m) + '\\n' + String(src || '') + ':' + String(line || '') + ':' + String(col || ''))); return false; };
 /* ---- تعمیر خودکار تاریخ‌های خرابِ ذخیره‌شده، قبل از اجرای برنامه ---- */
 window.__repairDates = function () {
   try {
