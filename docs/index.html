@@ -24,7 +24,7 @@ window.__err = function (m) {
   e.style.display = 'block';
   e.innerHTML = '<b>خطا:</b> ' + String(m).replace(/</g, '&lt;') +
     ' <button onclick="if(window.__repairDates)window.__repairDates();location.reload()">تعمیر داده‌ها و بارگذاری</button>' +
-    ' <button onclick="try{localStorage.removeItem(\'bimehban6\')}catch(x){}location.reload()">بازنشانی کامل</button>';
+    ' <button onclick="try{localStorage.removeItem(&quot;bimehban6&quot;)}catch(x){}location.reload()">بازنشانی کامل</button>';
 };
 window.onerror = function (m) { window.__err(m); };
 /* ---- تعمیر خودکار تاریخ‌های خرابِ ذخیره‌شده، قبل از اجرای برنامه ---- */
