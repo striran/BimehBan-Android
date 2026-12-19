@@ -3337,7 +3337,7 @@ function pSettings() {
     '<div class="pbox"><div class="pt">پیش‌نمایش زنده</div><p>مشتری گرامی، بیمه‌نامه شما در تاریخ <span class="num">' + fj(addY(today(), 1)) + '</span> به پایان می‌رسد.</p>' +
     '<small>شماره تماس: <span class="num">۰۹۱۲۳۴۵۶۷۸۹</span> • کد ملی: <span class="num">۰۰۱۲۳۴۵۶۷۸</span></small></div></div>';
   h += '<div class="card sec" id="s2" data-st style="--i:3"><div class="st"><span class="tile" style="--tc:var(--v4)">' + ic('pen', 16) + '</span>فونت برنامه<small>۲۰ فونت</small></div>' +
-    '<p class="desc">فونت‌ها آنلاین بارگذاری می‌شوند؛ آفلاین، فونت دستگاه جایگزین می‌شود.</p><div class="fgrid">' +
+    '<p class="desc">فونت‌ها آنلاین بارگذاری می‌شوند؛ آفلاین، فونت دستگاه جایگزین می‌شود.</p><p class="hint">فونت انتخاب‌شده فعلی: <b>'+esc((FONTS.filter(function(x){return x[0]===s.font;})[0]||FONTS[0])[1])+'</b> ('+esc(s.font)+')</p><div class="fgrid">' +
     FONTS.map(function (f) {
       return '<button class="fc' + (s.font === f[0] ? ' on' : '') + '" data-a="font" data-v="' + esc(f[0]) + '"><span class="fk">' + ic('check', 12) + '</span>' +
         '<div class="fn"><b>' + f[1] + '</b><span dir="ltr">' + esc(f[0]) + '</span></div>' +
@@ -3346,7 +3346,7 @@ function pSettings() {
     }).join('') + '</div></div>';
   function tplCard(id, icon, color, title, desc, vars, val, tin, sv, rs) {
     return '<div class="card sec" id="' + id + '" data-st><div class="st"><span class="tile" style="--tc:' + color + '">' + ic(icon, 16) + '</span>' + title + '</div>' +
-      '<p class="desc">' + desc + '</p><div class="vchips">' + vars.map(function (v) {
+      '<p class="desc">' + desc + '</p><p class="hint">متن این کادر کاملاً قابل ویرایش است؛ می‌توانید جمله، توضیح یا متن دلخواه خود را اضافه کنید و از متغیرهای بالا برای درج اطلاعات مشتری استفاده کنید.</p><div class="vchips">' + vars.map(function (v) {
         return '<button class="vc" data-a="vins" data-v="' + v + '" data-t="' + tin + '">' + v + '</button>';
       }).join('') + '</div>' +
       '<textarea class="inp" id="' + tin + '" data-in="' + tin + '" rows="5">' + esc(val) + '</textarea><div class="tpv" id="' + tin + 'pv"></div>' +
