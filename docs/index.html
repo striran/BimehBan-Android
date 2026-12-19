@@ -3857,7 +3857,7 @@ function navs() {
   }).join('');
   $('#uc').innerHTML = '<span class="tile">' + ic('user', 18) + '</span><span style="flex:1;min-width:0"><b>' +
     esc(st.agent || 'نماینده بیمه') + '</b><small>' + esc(st.agency || 'پروفایل نمایندگی') + '</small></span>' + ic('cl', 15);
-  $('#stx').textContent = 'ذخیره آفلاین • ' + fa(Math.ceil(JSON.stringify(ST).length / 1024)) + ' کیلوبایت';
+  var offlineStatus = document.querySelector('#stx'); if (offlineStatus) offlineStatus.textContent = 'ذخیره آفلاین • ' + fa(Math.ceil(JSON.stringify(ST).length / 1024)) + ' کیلوبایت';
 }
 function fab() {
   var f = $('#fab');
@@ -4902,8 +4902,8 @@ function xdec(c, s) {
 function xurl(c) { return c.url.replace(/\/+$/, '') + '/bimehban/' + encodeURIComponent(c.id) + '.json'; }
 function xstat(t, bad) {
   XS.st = t; XS.bad = !!bad;
-  var e = $('#stx'); if (e) { e.textContent = t; e.style.color = bad ? 'var(--bdT)' : ''; }
-  var g = $('#xsst'); if (g) { g.textContent = t; g.className = bad ? 'xbad' : 'xok'; }
+  var e = document.querySelector('#stx'); if (e) { e.textContent = t; if (e.style) e.style.color = bad ? 'var(--bdT)' : ''; }
+  var g = document.querySelector('#xsst'); if (g) { g.textContent = t; if (g.classList) { g.classList.remove('xbad', 'xok'); g.classList.add(bad ? 'xbad' : 'xok'); } }
 }
 function xsync(force, mode) {
   var c = xl(XK.sync, null);
