@@ -686,8 +686,14 @@ html,body{background:#fff!important}
 @media (max-height:690px){.mrem:nth-child(3){display:none}}
 @media (max-height:600px){.mrems{display:none}.mkpis{grid-template-columns:repeat(4,1fr)}.mkpi{flex-direction:column;text-align:center}.mkpi small{display:none}}
 @media(max-width:1180px){.charts{grid-template-columns:1fr 1fr}.cc.fin{grid-column:1/-1}.cmpstrip{grid-template-columns:1fr 1fr}.money{grid-template-columns:1fr 1fr}.money .mc.prize{grid-column:1/-1}.dwrap{grid-template-columns:1fr}.dprev{position:static}}
+/* Desktop shell: full-width top bar with navigation rail below it. */
+@media(min-width:1024px){
+  #top{position:fixed;top:0;right:0;left:0;width:100%;height:var(--top);z-index:70;padding-inline:24px}
+  .main{padding-top:var(--top)}
+  #sidebar{top:var(--top);bottom:auto;height:calc(100vh - var(--top));height:calc(100dvh - var(--top));z-index:60}
+}
 @media(max-width:1023px){
-#sidebar{display:none}.main{margin-right:0}#bnav{display:block}#fab{display:flex}
+#sidebar{display:none}.main{margin-right:0;padding-top:0}#top{position:sticky;top:0;right:auto;left:auto;width:auto}#bnav{display:block}#fab{display:flex}
 #app{padding:18px 16px calc(var(--nav) + 86px)}.foot{padding-bottom:calc(var(--nav) + 22px)}
 #top{padding:0 14px}.tlogo{display:flex}#gw{display:none}#mini{display:inline-flex}.tt small{display:none}#top .btn-p{display:none}
 #tst{bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 12px);left:13px;right:13px;margin:auto}
