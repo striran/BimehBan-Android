@@ -5464,58 +5464,9 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
 try {
   var first = load();
   apply();
-  $('#lg').innerHTML = ic(ST.settings.appMark || 'shieldc', 23);
-  $('#tl').innerHTML = ic('shieldc', 19);
-  $('#gi').innerHTML = ic('search', 15);
-  $('#mini').innerHTML = ic('search', 17);
-  $('#docb').innerHTML = ic('clip', 18);
-  $('#viewb').innerHTML = ic('mobile', 17);
-  $('#tbn').innerHTML = ic('uplus', 16) + ' مشتری جدید';
-  ui.page = hashP();
-  document.addEventListener('click', onClick);
-  document.addEventListener('change', onChange);
-  document.addEventListener('input', onInput);
-  document.addEventListener('submit', onSubmit);
-  document.addEventListener('keydown', onKey);
-  document.addEventListener('pointerdown', function (e) {
-    var t = e.target;
-    if (!t.closest) return;
-    var b = t.closest('.btn,.ni,.chip,.ib,.bi,.qb,.vc,.mq,.mkpi,.ip,.sw,.blg');
-    if (b) {
-      var r = b.getBoundingClientRect(), sp = document.createElement('span'), sz = Math.max(r.width, r.height);
-      sp.className = 'rip';
-      sp.style.width = sp.style.height = sz + 'px';
-      sp.style.left = (e.clientX - r.left - sz / 2) + 'px';
-      sp.style.top = (e.clientY - r.top - sz / 2) + 'px';
-      b.appendChild(sp);
-      sp.addEventListener('animationend', function () { if (sp.parentNode) sp.parentNode.removeChild(sp); });
-    }
-    var g = t.closest('[data-grip]');
-    if (g) { dragStart(g, e); return; }
-    if (!t.closest('#gw')) hideSd();
-  });
-  window.addEventListener('hashchange', function () { go(hashP()); });
-  window.addEventListener('scroll', function () {
-    $('#top').className = window.pageYOffset > 8 ? 'sc' : '';
-    if (PK && window.innerWidth >= 768) closePk();
-  }, { passive: true });
-  window.addEventListener('resize', function () {
-    fab();
-    if (PK) closePk();
-    var c = isCompact(), forceMobile = ST.settings.viewMode === 'mobile' && window.innerWidth >= 768;
-    var classChanged = document.documentElement.classList.contains('view-mobile') !== forceMobile;
-    if ((c !== lastCompact || classChanged) && ui.page === 'dashboard') render();
-  });
-  $('#gs').addEventListener('focus', showSd);
-  render();
-  if (first) setTimeout(function () { toast('خوش آمدید 👋 همه بخش‌ها آماده است', { type: 'info', dur: 6000 }); }, 700);
-} catch (err) {
-  window.__err(err && err.message ? err.message : err);
-}
-})();
-</script>
-<script>
-/* ---------- افزونه‌های توسعهٔ ایمن ---------- */
+
+  // Extensions execute inside the application scope after stored data is loaded.
+  /* ---------- افزونه‌های توسعهٔ ایمن ---------- */
 (function(){
   var oldRender = render;
   function wordsSmall(n){
@@ -5678,7 +5629,58 @@ try {
 
   var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}.bb-igroup{padding:12px;margin-bottom:12px}.bb-igroup summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:6px}.bb-igroup summary::-webkit-details-marker{display:none}.bb-igroup[open] summary{border-bottom:1px solid var(--bd);margin-bottom:10px}.bb-icons{display:flex;gap:9px;flex-wrap:wrap}.bb-icon{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px;background:var(--sf2);font-size:25px}.bb-icon.on{border-color:rgb(var(--g1));box-shadow:0 0 0 2px rgba(var(--g1),.2)}.bb-helpall{padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:14px;background:var(--sf2)}.bb-helpall p{font-size:.8rem;line-height:1.9;color:var(--tx2)}.bb-report-bars{display:grid;gap:7px;margin:12px 0}.bb-report-bars>div{display:grid;grid-template-columns:90px 1fr 30px;gap:8px;align-items:center;font-size:.75rem}.bb-report-bars i{height:8px;border-radius:20px;background:var(--sf3);overflow:hidden}.bb-report-bars i b{display:block;height:100%;background:rgb(var(--g1));border-radius:20px}';document.head.appendChild(css);
 })()
+
+  $('#lg').innerHTML = ic(ST.settings.appMark || 'shieldc', 23);
+  $('#tl').innerHTML = ic('shieldc', 19);
+  $('#gi').innerHTML = ic('search', 15);
+  $('#mini').innerHTML = ic('search', 17);
+  $('#docb').innerHTML = ic('clip', 18);
+  $('#viewb').innerHTML = ic('mobile', 17);
+  $('#tbn').innerHTML = ic('uplus', 16) + ' مشتری جدید';
+  ui.page = hashP();
+  document.addEventListener('click', onClick);
+  document.addEventListener('change', onChange);
+  document.addEventListener('input', onInput);
+  document.addEventListener('submit', onSubmit);
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (!t.closest) return;
+    var b = t.closest('.btn,.ni,.chip,.ib,.bi,.qb,.vc,.mq,.mkpi,.ip,.sw,.blg');
+    if (b) {
+      var r = b.getBoundingClientRect(), sp = document.createElement('span'), sz = Math.max(r.width, r.height);
+      sp.className = 'rip';
+      sp.style.width = sp.style.height = sz + 'px';
+      sp.style.left = (e.clientX - r.left - sz / 2) + 'px';
+      sp.style.top = (e.clientY - r.top - sz / 2) + 'px';
+      b.appendChild(sp);
+      sp.addEventListener('animationend', function () { if (sp.parentNode) sp.parentNode.removeChild(sp); });
+    }
+    var g = t.closest('[data-grip]');
+    if (g) { dragStart(g, e); return; }
+    if (!t.closest('#gw')) hideSd();
+  });
+  window.addEventListener('hashchange', function () { go(hashP()); });
+  window.addEventListener('scroll', function () {
+    $('#top').className = window.pageYOffset > 8 ? 'sc' : '';
+    if (PK && window.innerWidth >= 768) closePk();
+  }, { passive: true });
+  window.addEventListener('resize', function () {
+    fab();
+    if (PK) closePk();
+    var c = isCompact(), forceMobile = ST.settings.viewMode === 'mobile' && window.innerWidth >= 768;
+    var classChanged = document.documentElement.classList.contains('view-mobile') !== forceMobile;
+    if ((c !== lastCompact || classChanged) && ui.page === 'dashboard') render();
+  });
+  $('#gs').addEventListener('focus', showSd);
+  render();
+  if (first) setTimeout(function () { toast('خوش آمدید 👋 همه بخش‌ها آماده است', { type: 'info', dur: 6000 }); }, 700);
+} catch (err) {
+  window.__err(err && err.message ? err.message : err);
+}
+})();
 </script>
+
 
 <style id="pwa-install-styles">
 #pwaInstallBtn{position:fixed;z-index:9998;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));display:none;align-items:center;gap:9px;padding:12px 16px;border:1px solid rgba(45,212,191,.45);border-radius:16px;background:linear-gradient(135deg,#0f766e,#0e7490);color:#fff;font:700 13px inherit;box-shadow:0 12px 34px rgba(0,0,0,.32);cursor:pointer}#pwaInstallBtn.show{display:flex}#pwaInstallBtn svg{width:19px;height:19px;flex:none}#pwaInstallBtn:active{transform:scale(.97)}
