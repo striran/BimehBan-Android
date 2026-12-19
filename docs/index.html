@@ -1009,12 +1009,12 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
  .hm .profit-legend-row>strong{font-size:.61rem}
 }
 
-
+<style id="desktop-profit-chart-layout-fix">
 @media(min-width:768px){
   .charts{
     grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    grid-auto-rows:auto!important;
-    align-items:start!important;
+    grid-auto-rows:minmax(320px,auto)!important;
+    align-items:stretch!important;
   }
   .charts>.cc{
     box-sizing:border-box!important;
@@ -1024,7 +1024,7 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
     height:auto!important;
     min-height:320px!important;
     overflow:hidden!important;
-    align-self:start!important;
+    align-self:stretch!important;
   }
   .charts>.cc-profit{display:flex!important;flex-direction:column!important}
   .charts>.cc-profit>.profit-chart-layout{
@@ -1062,8 +1062,7 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
 @media(min-width:768px) and (max-width:1180px){
   .charts{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(320px,auto)!important}
 }
-</style>
-</head>
+</style></style></head>
 <body>
 <div id="err"></div>
 <div class="bgfx"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
