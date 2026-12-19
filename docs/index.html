@@ -3262,6 +3262,11 @@ function pSettings() {
     var marker='<div class="card sec" id="'+id+'" data-st';
     var replacement='<div class="card sec'+(isClosed?' is-collapsed':'')+'" id="'+id+'" data-settings-card="'+id+'" data-st';
     h=h.replace(marker,replacement);
+    if(isClosed){
+      var pos=h.indexOf('id="'+id+'" data-settings-card="'+id+'"');
+      var hp=h.indexOf('<div class="st" role="button" tabindex="0" aria-expanded="true"',pos);
+      if(hp>=0)h=h.slice(0,hp)+h.slice(hp).replace('aria-expanded="true"','aria-expanded="false"');
+    }
   });
   h=h.replace(/<div class="st"/g,'<div class="st" role="button" tabindex="0" aria-expanded="true"');
   collapsedSections.forEach(function(id){
