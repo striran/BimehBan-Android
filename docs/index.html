@@ -3124,7 +3124,7 @@ function pTypes() {
 }
 function pSettings() {
   var s = ST.settings, kb = Math.ceil(JSON.stringify(ST).length / 1024);
-  var nav = [['s0', 'شرکت‌ها و رنگ کارت'], ['s1', 'ظاهر'], ['s2', 'فونت‌ها'], ['s3', 'پیامک تمدید'], ['s4', 'پیامک قسط'], ['s5', 'یادآوری'], ['s6', 'پروفایل'], ['s7', 'پشتیبان'], ['s8', 'درباره'], ['s9', 'راهنمای استفاده']];
+  var nav = [['s0', 'شرکت‌ها و رنگ کارت'], ['s1', 'ظاهر'], ['s2', 'فونت‌ها'], ['s3', 'پیامک تمدید'], ['s4', 'پیامک قسط'], ['s5', 'یادآوری'], ['s6', 'پروفایل'], ['s7', 'پشتیبان']];
   var h = '<div class="snav" data-st style="--i:0">' + nav.map(function (x) {
     return '<button class="chip" data-a="goto" data-t="' + x[0] + '">' + x[1] + '</button>';
   }).join('') + '</div>';
@@ -3185,7 +3185,7 @@ function pSettings() {
       '<p class="desc">' + desc + '</p><p class="hint">متن این کادر کاملاً قابل ویرایش است؛ می‌توانید جمله، توضیح یا متن دلخواه خود را اضافه کنید و از متغیرهای بالا برای درج اطلاعات مشتری استفاده کنید.</p><div class="vchips">' + vars.map(function (v) {
         return '<button class="vc" data-a="vins" data-v="' + v + '" data-t="' + tin + '">' + v + '</button>';
       }).join('') + '</div>' +
-      '<textarea class="inp" id="' + tin + '" data-in="' + tin + '" rows="5">' + esc(val) + '</textarea><div class="tpv" id="' + tin + 'pv"></div>' +
+      '<textarea class="inp" id="' + tin + '" data-in="' + tin + '" rows="5">' + esc(val) + '</textarea><div class="bb-custom-line"><input class="inp" data-bb-custom-input="' + tin + '" placeholder="متن دلخواه برای افزودن به قالب"><button type="button" class="btn btn-s btn-sm" data-a="bbcustom" data-t="' + tin + '">افزودن متن</button></div><div class="tpv" id="' + tin + 'pv"></div>' +
       '<div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-p btn-sm" data-a="' + sv + '">' + ic('save', 14) + ' ذخیره قالب</button>' +
       '<button class="btn btn-g btn-sm" data-a="' + rs + '">' + ic('rot', 14) + ' پیش‌فرض</button></div></div>';
   }
@@ -3213,19 +3213,6 @@ function pSettings() {
     '<span class="tile" style="--tc:var(--bdT)">' + ic('alert', 19) + '</span>' +
     '<div style="flex:1"><b style="font-size:.88rem">حذف همه اطلاعات</b><div class="hint">تا چند ثانیه قابل بازگردانی</div></div>' +
     '<button class="btn btn-d btn-sm" data-a="wipe">' + ic('trash', 14) + ' حذف همه</button></div></div></div>';
-  h += '<div class="card sec" id="s8" data-st><div class="st"><span class="tile">' + ic('info', 16) + '</span>درباره و میان‌برها</div><div class="kv">' +
-    '<div class="r"><span>نسخه</span><b class="num">۵٫۱</b></div><div class="r"><span>ذخیره‌سازی</span><b>آفلاین • مرورگر</b></div>' +
-    '<div class="r"><span>جست‌وجو</span><kbd>Ctrl + K</kbd></div><div class="r"><span>مشتری جدید</span><kbd>N</kbd></div>' +
-    '<div class="r"><span>بستن پنجره</span><kbd>✕ / Esc</kbd></div></div></div>';
-  h += '<div class="card sec" id="s9" data-st><div class="st"><span class="tile" style="--tc:var(--v2)">' + ic('book',16) + '</span>راهنمای ساده و قابلیت‌های برنامه</div>' +
-    '<div class="kv"><div class="r"><b>مدیریت مشتری و چند بیمه‌نامه</b><span>از تب مشتریان، کارت هر فرد را باز کنید؛ همه بیمه‌نامه‌ها و اقساط در یک صفحه دیده می‌شوند.</span></div>' +
-    '<div class="r"><b>اقساط و یادآوری‌ها</b><span>در فرم بیمه‌نامه حالت اقساطی را انتخاب و اقساط را بسازید؛ وضعیت پرداخت و سررسیدها در بخش اقساط و یادآوری پیگیری می‌شود.</span></div>' +
-    '<div class="r"><b>عدد به حروف و واحد پول</b><span>مبالغ را عددی وارد کنید؛ جداکننده هزارگان و معادل حروفی زیر کادر نمایش داده می‌شود. مبنای ذخیره همیشه تومان است.</span></div>' +
-    '<div class="r"><b>ابزار و گزارش</b><span>هدف فروش، ماشین‌حساب اقساط، خروجی CSV سازگار با Excel و فهرست همه بیمه‌نامه‌ها در این بخش قرار دارد.</span></div>' +
-    '<div class="r"><b>پشتیبان‌گیری</b><span>از تنظیمات یا داشبورد فایل پشتیبان JSON بگیرید و در محل امن نگه دارید؛ برای بازیابی/انتقال، فایل را از بخش پشتیبان وارد کنید.</span></div>' +
-    '<div class="r"><b>همگام‌سازی ابری</b><span>اتصال مستقیم فعلی فقط برای Firebase Realtime Database است؛ Google Drive و OneDrive در این نسخه همگام‌سازی خودکار ندارند. می‌توانید فایل پشتیبان را دستی در فضای ابری خود آپلود و در دستگاه دیگر دریافت کنید.</span></div></div>' +
-    '<div class="banner" style="margin-top:14px"><span class="tile" style="--tc:var(--wnT)">' + ic('shielda',18) + '</span><div><b>نکته امنیتی مهم درباره Firebase</b><p>اتصال فعلی Firebase در این نسخه احراز هویت Firebase ندارد. قواعد عمومیِ خواندن/نوشتن یا حالت آزمایشی برای اطلاعات واقعی مشتریان امن نیست؛ آن را برای داده‌های واقعی فعال نکنید. برای استفاده امن باید احراز هویت و قواعد دسترسی محدود به برنامه اضافه شود.</p></div></div>' +
-    '<p class="desc" style="margin-top:12px">قابلیت‌های موجود دیگر: ثبت پرونده خسارت و تصاویر مدارک، کمپین و هدف‌گذاری، قالب پیامک، مدارک موردنیاز، امضا و مهر در خروجی PDF، ذخیره آفلاین و خروجی گرفتن از داده‌ها.</p></div>';
   return h;
 }
 function kpiHtml(i, f, v, n, l, sub, a, ex, icn) {
@@ -5481,7 +5468,7 @@ try {
   }
   function decorateMoney(){
     var root=document.getElementById('app');if(!root)return;
-    root.querySelectorAll('.money .mc .mcv,.total .tv,.hm-kv b.num,.hm-big').forEach(function(el){
+    root.querySelectorAll('.money .mc .mcv,.total .tv,.hm-kv b.num,.hm-big,.fin-item b.num,.finr b.num').forEach(function(el){
       if(el.querySelector('.bb-words'))return;
       var txt=(el.textContent||'').replace(/[^0-9۰-۹]/g,'');
       var n=+(txt.replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);}));
@@ -5491,8 +5478,9 @@ try {
     });
   }
   render=function(){oldRender();decorateMoney();};
+  function refreshWords(el){if(!el)return;var txt=(el.value||el.textContent||'').replace(/[^0-9۰-۹]/g,'');var n=+(txt.replace(/[۰-۹]/g,function(ch){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(ch);}));var p=el.closest('.field')||el.parentNode;if(!p)return;var w=p.querySelector(':scope > .bb-input-words');if(!w){w=document.createElement('small');w.className='bb-input-words bb-words';p.appendChild(w);}w.textContent=n?wordsSmall(n):'';}
   var oldCmp=cmpForm;
-  cmpForm=function(id){oldCmp(id);var f=document.getElementById('fcm');if(!f)return;
+  cmpForm=function(id){oldCmp(id);var f=document.getElementById('fcm');if(!f)return;var amount=document.getElementById('k-g');if(amount){refreshWords(amount);amount.addEventListener('input',function(){refreshWords(amount);});}
     var help={'k-m':'سنجه هدف یعنی شاخصی که می‌خواهید کمپین بر اساس آن اندازه‌گیری شود؛ مثلاً تعداد بیمه‌نامه یا مبلغ حق‌بیمه.','k-g':'عدد هدف را با توجه به سنجه انتخاب‌شده وارد کنید. اگر سنجه تعداد است تعداد بیمه‌نامه و اگر مبلغ است مبلغ به تومان را بنویسید.','k-man':'اگر می‌خواهید پیشرفت را دستی وارد کنید این قسمت را پر کنید؛ در غیر این صورت خالی بگذارید تا برنامه محاسبه کند.','k-v':'ارزش تقریبی جایزه را به تومان وارد کنید تا در محاسبه سود کمپین لحاظ شود.'};
     Object.keys(help).forEach(function(id){var x=document.getElementById(id);if(x){var p=document.createElement('small');p.className='hint bb-help';p.textContent=help[id];x.parentNode.appendChild(p);}});
   };
@@ -5509,6 +5497,7 @@ try {
   };
   var oldOnClick=onClick;
   onClick=function(e){
+    var custom=e.target.closest&&e.target.closest('[data-a="bbcustom"]');if(custom){var id=custom.getAttribute('data-t'),input=document.querySelector('[data-bb-custom-input="'+id+'"]'),area=document.getElementById(id),value=input&&input.value.trim();if(!value||!area){toast('ابتدا متن دلخواه را وارد کنید',{type:'warn'});return;}var a=area.selectionStart||0,b=area.selectionEnd||a;area.value=area.value.slice(0,a)+value+area.value.slice(b);area.focus();area.selectionStart=area.selectionEnd=a+value.length;area.dispatchEvent(new Event('input',{bubbles:true}));input.value='';return;}
     var t=e.target.closest&&e.target.closest('[data-a]');
     if(t&&t.getAttribute('data-a')==='bbreport'){
       e.preventDefault();var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers';
@@ -5523,7 +5512,7 @@ try {
   };
   var oldRem=pReminders;
   pReminders=function(){
-    var h=oldRem();if(!ST.settings.reminderGrouped)return h;
+    var h=oldRem();
     var all=rems(),active=ui.rt==='pending'?all.filter(function(r){return !r.done;}):all.filter(function(r){return r.done;}),groups={};
     if(ui.rt==='pending'){if(ui.rf==='needs')active=active.filter(function(r){return r.date<=today();});else if(ui.rf==='week')active=active.filter(function(r){return diff(today(),r.date)<=7;});else if(ui.rf==='month')active=active.filter(function(r){return diff(today(),r.date)<=30;});else if(ui.rf==='inst')active=active.filter(function(r){return r.k==='i';});else if(ui.rf==='instover')active=active.filter(function(r){return r.k==='i'&&r.date<today();});else if(ui.rf==='instm')active=active.filter(function(r){return r.k==='i'&&mKey(r.date)===mKey(today());});}
     if(ui.calDate)active=active.filter(function(r){return r.date===ui.calDate;});
@@ -5627,7 +5616,7 @@ try {
   var prevRenderForInstallments=render;
   render=function(){prevRenderForInstallments();decorateMoney();if(ui.page==='installments'){document.querySelectorAll('#app [data-xname]:not([data-bb-details])').forEach(function(card){card.setAttribute('data-bb-details','1');var head=card.querySelector('.st');if(!head)return;var d=document.createElement('details');d.className='card bb-igroup';d.setAttribute('data-xname',card.getAttribute('data-xname')||'');d.open=!!ST.settings.installmentsOpenByDefault;var sum=document.createElement('summary');sum.innerHTML=head.innerHTML;var body=document.createElement('div');body.className='bb-igroup-body';Array.prototype.slice.call(card.childNodes).forEach(function(n){if(n!==head)body.appendChild(n);});d.appendChild(sum);d.appendChild(body);card.parentNode.replaceChild(d,card);});}};
 
-  var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}.bb-igroup{padding:12px;margin-bottom:12px}.bb-igroup summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:6px}.bb-igroup summary::-webkit-details-marker{display:none}.bb-igroup[open] summary{border-bottom:1px solid var(--bd);margin-bottom:10px}.bb-icons{display:flex;gap:9px;flex-wrap:wrap}.bb-icon{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px;background:var(--sf2);font-size:25px}.bb-icon.on{border-color:rgb(var(--g1));box-shadow:0 0 0 2px rgba(var(--g1),.2)}.bb-helpall{padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:14px;background:var(--sf2)}.bb-helpall p{font-size:.8rem;line-height:1.9;color:var(--tx2)}.bb-report-bars{display:grid;gap:7px;margin:12px 0}.bb-report-bars>div{display:grid;grid-template-columns:90px 1fr 30px;gap:8px;align-items:center;font-size:.75rem}.bb-report-bars i{height:8px;border-radius:20px;background:var(--sf3);overflow:hidden}.bb-report-bars i b{display:block;height:100%;background:rgb(var(--g1));border-radius:20px}';document.head.appendChild(css);
+  var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}.bb-igroup{padding:12px;margin-bottom:12px}.bb-igroup summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:6px}.bb-igroup summary::-webkit-details-marker{display:none}.bb-igroup[open] summary{border-bottom:1px solid var(--bd);margin-bottom:10px}.bb-icons{display:flex;gap:9px;flex-wrap:wrap}.bb-icon{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px;background:var(--sf2);font-size:25px}.bb-icon.on{border-color:rgb(var(--g1));box-shadow:0 0 0 2px rgba(var(--g1),.2)}.bb-helpall{padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:14px;background:var(--sf2)}.bb-helpall p{font-size:.8rem;line-height:1.9;color:var(--tx2)}.bb-report-bars{display:grid;gap:7px;margin:12px 0}.bb-report-bars>div{display:grid;grid-template-columns:90px 1fr 30px;gap:8px;align-items:center;font-size:.75rem}.bb-report-bars i{height:8px;border-radius:20px;background:var(--sf3);overflow:hidden}.bb-report-bars i b{display:block;height:100%;background:rgb(var(--g1));border-radius:20px}.bb-words{display:block;max-width:100%;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.55;margin-top:4px;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}.fin-item,.finr{min-width:0;overflow:hidden}.fin-item b.num,.finr b.num{display:block;min-width:0;overflow-wrap:anywhere;white-space:normal;line-height:1.45}.fin-item .bb-words,.finr .bb-words{font-size:.58rem!important}.fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fc{min-width:0;padding:11px}.fc .fs{white-space:normal;overflow-wrap:anywhere;font-size:.82rem;line-height:1.7}.fc .fu{white-space:normal;overflow-wrap:anywhere;font-size:.68rem}.bb-custom-line{display:flex;align-items:center;gap:8px;margin-top:10px}.bb-custom-line .inp{min-width:0;flex:1}.bb-backup-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.bb-backup-actions .btn{flex:1 1 190px;min-width:0}@media(max-width:390px){.fgrid{grid-template-columns:1fr}.bb-backup-actions{gap:10px}.bb-backup-actions .btn{flex-basis:100%}}';document.head.appendChild(css);
 })()
 
   $('#lg').innerHTML = ic(ST.settings.appMark || 'shieldc', 23);
