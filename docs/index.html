@@ -3417,10 +3417,9 @@ function pDashMobile() {
   h += sec('تمدیدها و یادآوری‌ها', list(open.filter(function (r) { return r.k !== 'i'; }).slice(0, 4), 'تمدید نزدیکی نیست'), more('data-a="nav" data-p="reminders"', 'همه'));
   h += sec('اقساط در پیش', list(open.filter(function (r) { return r.k === 'i'; }).slice(0, 4), 'قسطی در پیش نیست'), more('data-a="nav" data-p="installments"', 'همه'));
   var tc = topCampaigns(3);
-  if (tc.length) h += sec('کمپین‌ها', tc.map(function (x) {
-    return '<button class="hm-row" data-a="nav" data-p="campaigns">' + brandLogo(x.c.brand, 36) + '<span class="hm-tx"><b>' + esc(x.c.title) + '</b><small>' + fa(x.k.pct) + '٪ از هدف</small>' +
-      '<span class="hm-bar"><i style="width:' + Math.min(100, x.k.pct) + '%"></i></span></span></button>';
-  }).join(''), more('data-a="nav" data-p="campaigns"', 'مدیریت'));
+  if (tc.length) h += '<section class="hm-card hm-campaign-feature" data-st><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('gift', 16) + '</span>کمپین‌ها و جشنواره‌های شرکت‌ها' +
+    '<small>' + fa(s.cmpActive) + ' در جریان <button class="btn btn-g btn-sm" data-a="nav" data-p="campaigns">مدیریت</button></small></div>' +
+    '<div class="cmpstrip hm-campaign-strip">' + tc.map(function (x, i) { return cmpCard(x.c, i); }).join('') + '</div></section>';
   var pd = portData(ui.dmode);
   h += sec('ترکیب پرتفوی', '<div class="hm-seg"><button class="' + (ui.dmode === 'type' ? 'on' : '') + '" data-a="dmode" data-m="type">نوع بیمه</button><button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button><button class="' + (ui.dmode === 'city' ? 'on' : '') + '" data-a="dmode" data-m="city">شهر</button></div>' +
     (pd.total ? '<div class="hm-port"><div class="dbox">' + donut(pd.arr, pd.total, 136, 47, 14) +
@@ -5801,6 +5800,25 @@ try {
     '#app .card.cc-commission>.st.dash-section-header{background:linear-gradient(100deg,rgba(14,165,233,.13),rgba(14,165,233,.035));border-color:rgba(14,165,233,.10)}'+
     '@media(max-width:700px){#app .card>.st.dash-section-header{min-height:46px;padding:10px 11px;margin-bottom:12px}}';
   document.head.appendChild(dashboardHeaderCss);
+  dashboardHeaderCss.textContent +=
+    '.hm-campaign-feature{padding:14px;border-radius:20px;background:var(--sf2);border:1px solid var(--ln);overflow:hidden}'+
+    '.hm-campaign-feature>.st{display:flex;align-items:center;gap:9px;min-height:46px;box-sizing:border-box;margin:0 0 13px;padding:10px 12px;border-radius:13px;background:linear-gradient(100deg,rgba(20,184,166,.14),rgba(99,102,241,.055));border:1px solid rgba(20,184,166,.12);font-size:.88rem;font-weight:850}'+
+    '.hm-campaign-feature>.st>small{margin-inline-start:auto;display:flex;align-items:center;gap:7px;color:var(--tx2);font-size:.7rem;white-space:nowrap}'+
+    '.hm-campaign-feature .cmpstrip{grid-template-columns:minmax(0,1fr);gap:11px}'+
+    '.hm-campaign-feature .cmp{min-width:0;padding:14px;border-radius:17px;gap:10px}'+
+    '.hm-campaign-feature .cmph{align-items:center}'+
+    '.hm-campaign-feature .cmph b{font-size:.88rem;overflow-wrap:anywhere}'+
+    '.hm-campaign-feature .cmpb{gap:5px}'+
+    '.hm-campaign-feature .cmpb .badge{font-size:.66rem;max-width:100%;white-space:normal}'+
+    '.hm-campaign-feature .pnums{gap:6px;flex-wrap:wrap;font-size:.7rem}'+
+    '.hm-campaign-feature .pnums b{font-size:1rem}'+
+    '.hm-campaign-feature .pbar{height:10px}'+
+    '.hm-campaign-feature .prize{flex-wrap:wrap;font-size:.74rem;min-width:0}'+
+    '.hm-campaign-feature .prize>span:first-of-type{min-width:0;flex:1;overflow-wrap:anywhere}'+
+    '.hm-campaign-feature .prize .pv{margin-inline-start:auto;font-size:.72rem}'+
+    '.hm-campaign-feature .cmpf{gap:8px}'+
+    '@media(max-width:380px){.hm-campaign-feature{padding:11px}.hm-campaign-feature>.st{font-size:.78rem;padding:9px}.hm-campaign-feature>.st>small{font-size:.64rem;gap:4px}.hm-campaign-feature>.st .btn{padding:5px 7px;font-size:.65rem}.hm-campaign-feature .cmp{padding:11px}}';
+
   dashboardHeaderCss.textContent +=
     '.hm-commission-chart{width:100%;min-width:0;padding:14px 5px 5px;box-sizing:border-box}'+
     '.hm-commission-chart .bars{height:190px;gap:clamp(5px,2.2vw,12px);padding:22px 4px 0;align-items:flex-end}'+
