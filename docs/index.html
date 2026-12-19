@@ -5694,15 +5694,15 @@ try {
   pTools=function(){var h=bbfOldTools(),i=h.indexOf('<section class="card sec bb-report"');if(i>=0)h=h.slice(0,i);return h+bbfUI();};
   function bbfVal(id){var e=document.getElementById(id);return e?e.value:'';}
   function bbfConfig(){return {title:bbfVal('bbf-title')||'گزارش سفارشی',dataset:bbfVal('bbf-data')||'customers',group:bbfVal('bbf-group')||'city',metric:bbfVal('bbf-metric')||'count',chart:bbfVal('bbf-chart')||'bar',city:bbfVal('bbf-city'),company:bbfVal('bbf-company'),type:bbfVal('bbf-type'),from:bbfVal('bbf-from'),to:bbfVal('bbf-to'),query:bbfVal('bbf-query')};}
-  function bbfDate(d,c){return (!c.from||!d||d>=c.from)&&(!c.to||!d||d<=c.to);}
+  function bbfDate(d,c){return (!c.from||(!!d&&d>=c.from))&&(!c.to||(!!d&&d<=c.to));}
   function bbfRows(c){
     var a=[];
     function make(cu,p,t,date){return {name:cu.name||'بدون نام',city:cu.city||'ثبت‌نشده',company:brandOf(cu.platform).name,typeName:t?t.name:'نامشخص',date:date||'',status:'',premium:p?(+p.premium||0):0,commission:p?(+p.commission||0):0,down:p?(+p.down||0):0,installment:0,unpaid:0,paid:0};}
     if(c.dataset==='customers')D().customers.forEach(function(cu){
-      var ps=polsOf(cu.id),r=make(cu,null,null,cu.createdAt);
-      ps.forEach(function(p){r.premium+=+p.premium||0;r.commission+=+p.commission||0;r.down+=+p.down||0;(p.installments||[]).forEach(function(i){r.installment+=+i.amount||0;if(i.paid)r.paid+=+i.amount||0;else r.unpaid+=+i.amount||0;});});
-      r.status=cstat(cu);
-      if((!c.city||cu.city===c.city)&&(!c.company||cu.platform===c.company)&&(!c.query||norm([cu.name,cu.phone,cu.city,cu.plate,cu.address].join(' ')).indexOf(norm(c.query))>=0))a.push(r);
+      var ps=polsOf(cu.id),r=make(cu,null,null,cu.createdAt),typeNames=[];
+      ps.forEach(function(p){var t=typ(p.typeId);if(t&&typeNames.indexOf(t.name)<0)typeNames.push(t.name);r.premium+=+p.premium||0;r.commission+=+p.commission||0;r.down+=+p.down||0;(p.installments||[]).forEach(function(i){r.installment+=+i.amount||0;if(i.paid)r.paid+=+i.amount||0;else r.unpaid+=+i.amount||0;});});
+      r.typeName=typeNames.length?typeNames.join('، '):'بدون بیمه‌نامه';r.status=cstat(cu);
+      if((!c.type||ps.some(function(p){return p.typeId===c.type;}))&&(!c.city||cu.city===c.city)&&(!c.company||cu.platform===c.company)&&(!c.query||norm([cu.name,cu.phone,cu.city,cu.plate,cu.address].join(' ')).indexOf(norm(c.query))>=0))a.push(r);
     });
     else if(c.dataset==='policies')D().policies.forEach(function(p){var cu=cust(p.customerId);if(!cu)return;var t=typ(p.typeId);
       if((c.city&&cu.city!==c.city)||(c.company&&cu.platform!==c.company)||(c.type&&p.typeId!==c.type)||!bbfDate(p.start||'',c))return;
