@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v14-pwa-64';
+const CACHE_NAME = 'bimehban-pro-enterprise-v14-pwa-65';
 const APP_SHELL = [
   './',
   './index.html',
