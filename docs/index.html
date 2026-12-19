@@ -185,9 +185,9 @@ try {
   var baseSettings=pSettings;
   pSettings=function(){
     var html=baseSettings();
-    var icons=['🛡️','💠','🏛️','🌟','🔷','🧿','💎','🟦','⚜️','✨'];
+    var icons=['shieldc','shield','car','flame','pulse','heart','scale','truck','leaf','zap'];
     var chosen=ST.settings.appMark||icons[0];
-    html+='<div class="card sec" id="s11" data-st><div class="st">نشان ظاهری برنامه<small>انتخاب یکی از ۱۰ نشان برای میانبر داخل برنامه</small></div><p class="desc">این انتخاب نشان داخل برنامه و سربرگ را تغییر می‌دهد؛ آیکون نصب‌شده اندروید از فایل APK می‌آید و از داخل صفحه وب قابل تعویض نیست.</p><div class="bb-icons">'+icons.map(function(x){return '<button type="button" class="bb-icon '+(x===chosen?'on':'')+'" data-a="bbmark" data-v="'+x+'">'+x+'</button>';}).join('')+'</div><div class="hint">نشان فعلی: <b id="bb-mark-preview">'+chosen+'</b></div></div>';
+    html+='<div class="card sec" id="s11" data-st><div class="st">نشان ظاهری برنامه<small>انتخاب یکی از ۱۰ نشان برای میانبر داخل برنامه</small></div><p class="desc">این انتخاب نشان داخل برنامه و سربرگ را تغییر می‌دهد؛ آیکون نصب‌شده اندروید از فایل APK می‌آید و از داخل صفحه وب قابل تعویض نیست.</p><div class="bb-icons">'+icons.map(function(x){return '<button type="button" class="bb-icon '+(x===chosen?'on':'')+'" data-a="bbmark" data-v="'+x+'" title="'+x+'">'+ic(x,25)+'</button>';}).join('')+'</div><div class="hint">نشان فعلی: <b id="bb-mark-preview">'+chosen+'</b></div></div>';
     var help='<div class="bb-helpall"><b>راهنمای بخش‌ها</b><p>شرکت‌ها و رنگ کارت: رنگ‌بندی مشتریان هر شرکت. ظاهر: تم، رنگ اصلی، اندازه و قالب نمایش. فونت: انتخاب قلم نوشته‌ها. پیامک‌ها: متن‌های آماده و متغیرهای قابل درج. یادآوری: زمان پیش‌فرض پیگیری. پروفایل: مشخصات نمایندگی در خروجی‌ها. پشتیبان: تهیه و بازیابی نسخه اطلاعات.</p></div>';
     html=html.replace('<div class="snav"',help+'<div class="snav"');
     return html;
@@ -225,7 +225,7 @@ try {
       var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-report.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
     }
     var b=e.target.closest&&e.target.closest('[data-a="bbmark"]');
-    if(b){ST.settings.appMark=b.getAttribute('data-v');save();render();var logo=document.getElementById('lg');if(logo)logo.textContent=ST.settings.appMark;var fav=document.querySelector('link[rel~="icon"]');if(fav)fav.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0b1522"/><text x="32" y="45" font-size="38" text-anchor="middle">'+ST.settings.appMark+'</text></svg>');return;}
+    if(b){ST.settings.appMark=b.getAttribute('data-v');save();render();var logo=document.getElementById('lg');if(logo)logo.innerHTML=ic(ST.settings.appMark,23);return;}
     clickBeforeMark(e);
   };
   var prevRenderForInstallments=render;
@@ -5626,7 +5626,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
 try {
   var first = load();
   apply();
-  $('#lg').innerHTML = ic('shieldc', 23); if(ST.settings.appMark) $('#lg').textContent = ST.settings.appMark;
+  $('#lg').innerHTML = ic(ST.settings.appMark || 'shieldc', 23);
   $('#tl').innerHTML = ic('shieldc', 19);
   $('#gi').innerHTML = ic('search', 15);
   $('#mini').innerHTML = ic('search', 17);
