@@ -971,98 +971,7 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
 .fin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fin-item{background:var(--sf2);border:1px solid var(--ln);padding:12px;border-radius:13px}.fin-item small{display:block;color:var(--tx3)}.fin-item b{font-size:1rem}
 @media(max-width:600px){.crm-panel{padding:12px;margin:12px 0}.fin-grid{grid-template-columns:1fr 1fr}.crm-head{align-items:flex-start;flex-direction:column}}
 </style>
-
-<style id="profit-by-brand-chart-css">
-.profit-chart-layout{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 4px;min-width:0}
-.profit-chart-ring{width:150px;height:150px;flex:0 0 150px;position:relative;display:grid;place-items:center}
-.profit-chart-ring>svg{width:100%;height:100%;display:block}
-.profit-chart-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:20px;text-align:center}
-.profit-chart-center b{font-size:clamp(.8rem,1.3vw,1.1rem);max-width:100%;overflow-wrap:anywhere;line-height:1.35}
-.profit-chart-center small{font-size:.68rem;color:var(--tx3);margin-top:3px}
-.profit-chart-legend{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
-.profit-legend-row{display:flex;align-items:center;gap:8px;min-width:0;width:100%;padding:7px 8px;border-radius:11px;text-align:right;background:rgba(var(--g1),.045);border:1px solid var(--ln)}
-.profit-legend-row>i{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
-.profit-legend-brand{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
-.profit-legend-brand b{font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.profit-legend-brand small{font-size:.63rem;color:var(--tx3);white-space:nowrap}
-.profit-legend-row>strong{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:.78rem;white-space:nowrap}
-.profit-legend-row>strong small{font-size:.63rem;color:var(--tx3)}
-.profit-empty{font-size:.72rem;color:var(--tx3)}
-@media(max-width:767px){
- .hm .profit-chart-layout{gap:10px;padding:8px 0;align-items:center}
- .hm .profit-chart-ring{width:116px;height:116px;flex-basis:116px}
- .hm .profit-chart-center{padding:16px}
- .hm .profit-chart-center b{font-size:.75rem}
- .hm .profit-chart-center small{font-size:.62rem}
- .hm .profit-chart-legend{gap:4px}
- .hm .profit-legend-row{padding:6px 5px;gap:5px;border-radius:9px}
- .hm .profit-legend-brand{gap:4px}
- .hm .profit-legend-brand b{font-size:.68rem}
- .hm .profit-legend-brand small{font-size:.56rem}
- .hm .profit-legend-row>strong{font-size:.66rem}
- .hm .profit-legend-row>strong small{font-size:.56rem}
-}
-@media(max-width:370px){
- .hm .profit-chart-layout{gap:6px}
- .hm .profit-chart-ring{width:100px;height:100px;flex-basis:100px}
- .hm .profit-legend-brand small{display:none}
- .hm .profit-legend-row>strong{font-size:.61rem}
-}
-
-<style id="desktop-profit-chart-layout-fix">
-@media(min-width:768px){
-  .charts{
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    grid-auto-rows:minmax(320px,auto)!important;
-    align-items:stretch!important;
-  }
-  .charts>.cc{
-    box-sizing:border-box!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    height:auto!important;
-    min-height:320px!important;
-    overflow:hidden!important;
-    align-self:stretch!important;
-  }
-  .charts>.cc-profit{display:flex!important;flex-direction:column!important}
-  .charts>.cc-profit>.profit-chart-layout{
-    flex:1 1 auto;
-    min-width:0;
-    width:100%;
-    box-sizing:border-box;
-    display:flex;
-    flex-direction:column;
-    justify-content:center;
-    align-items:center;
-    gap:10px;
-    padding:10px 0;
-  }
-  .charts>.cc-profit .profit-chart-ring{width:142px;height:142px;flex:0 0 142px}
-  .charts>.cc-profit .profit-chart-legend{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:5px;
-    width:100%;
-    min-width:0;
-    flex:0 0 auto;
-  }
-  .charts>.cc-profit .profit-legend-row{
-    min-width:0;
-    width:100%;
-    box-sizing:border-box;
-    padding:6px;
-    gap:5px;
-  }
-  .charts>.cc-profit .profit-legend-brand{min-width:0}
-  .charts>.cc-profit .profit-legend-brand b{font-size:.7rem}
-  .charts>.cc-profit .profit-legend-row>strong{font-size:.68rem}
-}
-@media(min-width:768px) and (max-width:1180px){
-  .charts{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(320px,auto)!important}
-}
-</style></style></head>
+</head>
 <body>
 <div id="err"></div>
 <div class="bgfx"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
@@ -3370,23 +3279,6 @@ function kpiHtml(i, f, v, n, l, sub, a, ex, icn) {
     '<span class="tile">' + ic(icn, 21) + '</span><span class="kn num" data-cnt="' + n + '">' + fa(n) + '</span>' +
     '<span class="kl">' + l + '</span><span class="ks">' + sub + '</span></button>';
 }
-function profitByBrandChart(rows, total, mobile) {
-  var items = rows.map(function (x, i) {
-    return { n: x.b.name, v: (+x.v || 0) + (+x.pz || 0), c: DC[i % DC.length], id: x.b.id, count: x.n || 0, brand: x.b };
-  }).filter(function (x) { return x.v > 0; });
-  var sum = items.reduce(function (a, x) { return a + x.v; }, 0);
-  var chart = sum ? donut(items, sum, mobile ? 124 : 150, mobile ? 48 : 58, mobile ? 13 : 15) : '<div class="profit-empty">داده‌ای برای نمایش وجود ندارد</div>';
-  var legend = rows.map(function (x, i) {
-    var value = (+x.v || 0) + (+x.pz || 0), color = DC[i % DC.length];
-    return '<button class="profit-legend-row" data-a="bfilter" data-id="' + x.b.id + '">' +
-      '<i style="background:' + color + '"></i><span class="profit-legend-brand">' + brandLogo(x.b.id, mobile ? 25 : 28) +
-      '<b>' + esc(x.b.name) + '</b><small>' + fa(x.n || 0) + ' بیمه‌نامه</small></span>' +
-      '<strong class="num">' + money(value) + '<small>' + (sum ? fa(Math.round(value / sum * 100)) + '٪' : '۰٪') + '</small></strong></button>';
-  }).join('');
-  return '<div class="profit-chart-layout ' + (mobile ? 'mobile' : 'desktop') + '">' +
-    '<div class="profit-chart-ring">' + chart + '<div class="profit-chart-center"><b class="num">' + money(total || 0) + '</b><small>سود کل</small></div></div>' +
-    '<div class="profit-chart-legend">' + legend + '</div></div>';
-}
 function pDashboard() {
   var s = stats(), nm = ST.settings.agent ? esc(ST.settings.agent) : 'همکار عزیز', d = new Date();
   var h = '<div class="hero" data-st style="--i:0"><div><h2>' + greet() + '، ' + nm + ' 👋</h2>' +
@@ -3460,8 +3352,13 @@ function pDashboard() {
     (D().campaigns || []).forEach(function (c) { if (c.brand !== b.id) return; var k = cmpCalc(c); if (k.st === 'won' || k.st === 'claimed') pz += +c.rewardValue || 0; });
     return { b: b, v: v, n: n, pz: pz };
   }).sort(function (a, b2) { return (b2.v + b2.pz) - (a.v + a.pz); });
-  h += '<div class="card cc cc-profit" data-st style="--i:13"><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('case', 16) + '</span>سود به تفکیک شرکت<small>کارمزد + جایزه</small></div>' +
-    profitByBrandChart(bc, s.totalProfit, false) + '</div>';
+  h += '<div class="card cc cc-profit fin" data-st style="--i:13"><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('case', 16) + '</span>سود به تفکیک شرکت<small>کارمزد + جایزه</small></div>' +
+    bc.map(function (x) {
+      return '<button class="finr" data-a="bfilter" data-id="' + x.b.id + '" style="background:rgba(' + tintRgb(x.b.id) + ',.12)">' +
+        '<span style="display:flex;align-items:center;gap:7px">' + brandLogo(x.b.id, 24) + esc(x.b.name) + ' <span class="hint">(' + fa(x.n) + ')</span></span>' +
+        '<b class="num">' + money(x.v + x.pz) + ' ت<small class="money-words bb-words">به حروف: ' + amountWords(displayAmount(x.v + x.pz)) + ' ' + currencyUnit() + '</small></b></button>';
+    }).join('') +
+    '<div class="finr" style="background:rgba(var(--f5),.16)"><span>سود کل</span><b class="num">' + money(s.totalProfit) + ' ت<small class="money-words bb-words">به حروف: ' + amountWords(displayAmount(s.totalProfit)) + ' ' + currencyUnit() + '</small></b></div></div></div>';
   var up = rems().filter(function (r) { return !r.done && r.k !== 'i' && diff(today(), r.date) >= 0 && diff(today(), r.date) <= 30; })
     .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
   var ui2 = rems().filter(function (r) { return !r.done && r.k === 'i'; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
@@ -3550,13 +3447,12 @@ function pDashMobile() {
         '<div class="bfill in" style="height:' + Math.max(3, x.v / mx * 100) + '%;--d:' + (i * 70) + 'ms"></div>' +
         '<span class="bm">' + esc(x.l) + '</span></div>';
     }).join('') + '</div></div>');
-  var mobileProfitRows = BRANDS.map(function (b) {
-    var v = 0, n = 0, pz = 0;
+  h += sec('سود به تفکیک شرکت', BRANDS.map(function (b) {
+    var v = 0, n = 0;
     D().policies.forEach(function (p) { var c = cust(p.customerId); if (c && c.platform === b.id) { v += +p.commission || 0; n++; } });
-    (D().campaigns || []).forEach(function (c) { if (c.brand !== b.id) return; var k = cmpCalc(c); if (k.st === 'won' || k.st === 'claimed') pz += +c.rewardValue || 0; });
-    return { b: b, v: v, n: n, pz: pz };
-  }).sort(function (a, b) { return (b.v + b.pz) - (a.v + a.pz); });
-  h += sec('سود به تفکیک شرکت', profitByBrandChart(mobileProfitRows, s.totalProfit, true));
+    (D().campaigns || []).forEach(function (c) { if (c.brand !== b.id) return; var k = cmpCalc(c); if (k.st === 'won' || k.st === 'claimed') v += +c.rewardValue || 0; });
+    return '<button class="hm-row" data-a="bfilter" data-id="' + b.id + '">' + brandLogo(b.id, 32) + '<span class="hm-tx"><b>' + esc(b.name) + '</b><small>' + fa(n) + ' بیمه‌نامه</small></span><b class="num">' + money(v) + '</b></button>';
+  }).join(''));
   return h + '</div>';
 }
 
