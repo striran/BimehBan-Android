@@ -5707,9 +5707,20 @@ try {
   var baseSettings=pSettings;
   pSettings=function(){
     var html=baseSettings();
-    var icons=['shieldc','shield','car','flame','pulse','heart','scale','truck','leaf','zap'];
-    var chosen=ST.settings.appMark||icons[0];
-    html+='<div class="card sec" id="s11" data-st><div class="st">نشان ظاهری برنامه<small>انتخاب یکی از ۱۰ نشان برای میانبر داخل برنامه</small></div><p class="desc">این انتخاب نشان داخل برنامه و سربرگ را تغییر می‌دهد؛ آیکون نصب‌شده اندروید از فایل APK می‌آید و از داخل صفحه وب قابل تعویض نیست.</p><div class="bb-icons">'+icons.map(function(x){return '<button type="button" class="bb-icon '+(x===chosen?'on':'')+'" data-a="bbmark" data-v="'+x+'" title="'+x+'">'+ic(x,25)+'</button>';}).join('')+'</div><div class="hint">نشان فعلی: <b id="bb-mark-preview">'+chosen+'</b></div></div>';
+    var icons=[
+      {id:'shieldc',name:'سپر اطمینان',desc:'نماد اعتماد و امنیت',tone:'teal'},
+      {id:'filec',name:'بیمه‌نامه',desc:'ثبت و مدیریت پرونده‌ها',tone:'blue'},
+      {id:'award',name:'نشان برتر',desc:'کیفیت و اعتبار خدمات',tone:'amber'},
+      {id:'case',name:'کسب‌وکار',desc:'مدیریت حرفه‌ای نمایندگی',tone:'violet'},
+      {id:'wallet',name:'امور مالی',desc:'درآمد و پرداخت‌ها',tone:'green'},
+      {id:'chart',name:'رشد و تحلیل',desc:'گزارش و عملکرد',tone:'cyan'},
+      {id:'target',name:'هدف‌گذاری',desc:'برنامه‌ریزی و پیگیری',tone:'rose'},
+      {id:'star',name:'ویژه',desc:'نشان شاخص و متمایز',tone:'indigo'},
+      {id:'heart',name:'همراهی',desc:'خدمت و پشتیبانی مشتری',tone:'pink'},
+      {id:'car',name:'خودرو',desc:'یکی از رشته‌های اصلی بیمه',tone:'slate'}
+    ];
+    var chosen=ST.settings.appMark||'shieldc', chosenItem=icons.filter(function(x){return x.id===chosen;})[0]||icons[0];
+    html+='<div class="card sec" id="s11" data-st><div class="st"><span class="tile" style="--tc:var(--v2)">'+ic('spark',16)+'</span>نشان ظاهری برنامه<small>۱۰ طرح حرفه‌ای و اختصاصی</small></div><p class="desc">نشان دلخواه را انتخاب کنید تا در سربرگ و بخش‌های اصلی برنامه نمایش داده شود. برای آیکون نصب‌شده اندروید، لازم است فایل APK جداگانه به‌روزرسانی شود.</p><div class="bb-mark-grid">'+icons.map(function(x){return '<button type="button" class="bb-mark-option '+(x.id===chosen?'on':'')+'" data-a="bbmark" data-v="'+x.id+'" aria-pressed="'+(x.id===chosen?'true':'false')+'"><span class="bb-mark-art '+x.tone+'">'+ic(x.id,29)+'</span><span class="bb-mark-copy"><b>'+x.name+'</b><small>'+x.desc+'</small></span><span class="bb-mark-check">'+ic('check',13)+'</span></button>';}).join('')+'</div><div class="bb-mark-current"><span class="bb-mark-current-art">'+ic(chosenItem.id,20)+'</span><span>نشان انتخاب‌شده: <b id="bb-mark-preview">'+chosenItem.name+'</b></span></div></div>';
     var help='<div class="bb-helpall"><b>راهنمای بخش‌ها</b><p>شرکت‌ها و رنگ کارت: رنگ‌بندی مشتریان هر شرکت. ظاهر: تم، رنگ اصلی، اندازه و قالب نمایش. فونت: انتخاب قلم نوشته‌ها. پیامک‌ها: متن‌های آماده و متغیرهای قابل درج. یادآوری: زمان پیش‌فرض پیگیری. پروفایل: مشخصات نمایندگی در خروجی‌ها. پشتیبان: تهیه و بازیابی نسخه اطلاعات.</p></div>';
     html=html.replace('<div class="snav"',help+'<div class="snav"');
     return html;
@@ -5721,7 +5732,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۴۷</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۴۸</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -5729,12 +5740,13 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="st"><span class="tile" style="--tc:var(--v3)">'+ic('info',18)+'</span>درباره برنامه<small>بیمه‌بان پرو • نسخه ۱۴.۰.۴۷</small></div>'+
-        '<div style="display:grid;gap:12px;margin-top:12px">'+
-        '<section class="xsec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>نسخه ۱۴.۰.۴۷</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی بخش فونت‌ها و جایگزینی فهرست قبلی با شش قلم منتخب خوانا و مناسب متن فارسی، همراه با پیش‌نمایش نمونه هر قلم.</p></section>'+
-        '<section class="xsec"><b>نسخه ۱۴.۰.۴۶</b><p>• اضافه شدن کارت «درباره برنامه و تاریخچه نسخه‌ها» به تنظیمات، همراه با نمایش تغییرات سه نسخه اخیر.</p></section>'+
-        '<section class="xsec"><b>نسخه ۱۴.۰.۴۵</b><p>• هماهنگی کادرها و نوشته‌های انواع بیمه در بخش مدارک لازم، در نمایش کامپیوتر.</p></section>'+
-'</div><div class="xft" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn btn-p" data-a="mclose">بستن</button></div>',{size:'md'});
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۴۸</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۴۸ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+        '<div class="bb-release-list">'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۸</b><span class="badge b-ok">نسخه فعلی</span></div><p>• طراحی دوباره نشان‌های برنامه با ۱۰ طرح حرفه‌ای و نمایش انتخاب‌شده.</p><p>• بازطراحی پنجره درباره برنامه و تاریخچه نسخه‌ها برای نمایش بهتر متن‌ها در گوشی و کامپیوتر.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۷</b></div><p>• بازطراحی بخش فونت‌ها و انتخاب شش قلم خوانا و مناسب متن فارسی همراه با پیش‌نمایش.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۶</b></div><p>• اضافه شدن بخش درباره برنامه و تاریخچه نسخه‌ها به تنظیمات.</p></section>'+
+        '</div></div><div class="mft bb-about-footer"><button type="button" class="btn btn-p" data-a="mclose">'+ic('check',15)+' بستن پنجره</button></div>',{size:'md'});
       return;
     }
     clickWithVersion(e);
@@ -6112,6 +6124,59 @@ try {
   }
   .vrow>.chip.on .hint{background:rgba(255,255,255,.2);color:inherit}
 }
+
+
+/* Refined app identity marks and readable release-history modal */
+.bb-mark-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:14px}
+.bb-mark-option{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid var(--ln);border-radius:17px;background:var(--sf2);text-align:right;transition:border-color .18s,background .18s,transform .18s;overflow:hidden}
+.bb-mark-option:active{transform:scale(.985)}
+.bb-mark-option.on{border-color:rgb(var(--g1));background:rgba(var(--g1),.09);box-shadow:0 0 0 2px rgba(var(--g1),.12)}
+.bb-mark-art{width:54px;height:54px;display:flex;align-items:center;justify-content:center;flex:none;border-radius:17px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 7px 16px rgba(0,0,0,.14)}
+.bb-mark-art.teal{background:linear-gradient(145deg,#2dd4bf,#0f766e)}
+.bb-mark-art.blue{background:linear-gradient(145deg,#60a5fa,#1d4ed8)}
+.bb-mark-art.amber{background:linear-gradient(145deg,#fbbf24,#d97706)}
+.bb-mark-art.violet{background:linear-gradient(145deg,#a78bfa,#6d28d9)}
+.bb-mark-art.green{background:linear-gradient(145deg,#4ade80,#15803d)}
+.bb-mark-art.cyan{background:linear-gradient(145deg,#22d3ee,#0369a1)}
+.bb-mark-art.rose{background:linear-gradient(145deg,#fb7185,#be123c)}
+.bb-mark-art.indigo{background:linear-gradient(145deg,#818cf8,#4338ca)}
+.bb-mark-art.pink{background:linear-gradient(145deg,#f472b6,#be185d)}
+.bb-mark-art.slate{background:linear-gradient(145deg,#94a3b8,#334155)}
+.bb-mark-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bb-mark-copy b{font-size:.86rem;font-weight:850}
+.bb-mark-copy small{font-size:.68rem;color:var(--tx3);line-height:1.55;white-space:normal}
+.bb-mark-check{position:absolute;left:9px;top:9px;width:22px;height:22px;border-radius:50%;display:none;align-items:center;justify-content:center;background:rgb(var(--g1));color:rgb(var(--ink))}
+.bb-mark-option.on .bb-mark-check{display:flex}
+.bb-mark-current{display:flex;align-items:center;gap:10px;margin-top:13px;padding:10px 13px;border:1px solid rgba(var(--g1),.24);border-radius:13px;background:rgba(var(--g1),.07);font-size:.78rem;color:var(--tx2)}
+.bb-mark-current-art{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--sf3);color:rgb(var(--pt))}
+.bb-about-head{min-height:76px}
+.bb-about-title{flex:1;min-width:0}
+.bb-about-title h3{font-size:1rem;font-weight:900;line-height:1.5}
+.bb-about-title small{display:block;color:var(--tx3);font-size:.7rem;line-height:1.6}
+.bb-about-version{flex:none;padding:6px 10px;border-radius:10px;background:rgba(var(--g1),.12);color:rgb(var(--pt));font-size:.72rem;font-weight:900;white-space:nowrap}
+.bb-about-body{padding:16px 20px 20px}
+.bb-about-intro{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--ln);border-radius:15px;background:var(--sf2);margin-bottom:14px}
+.bb-about-symbol{width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(145deg,rgb(var(--g1)),rgb(var(--g2)));color:rgb(var(--ink));flex:none}
+.bb-about-intro b{display:block;font-size:.9rem;font-weight:900}
+.bb-about-intro small{display:block;color:var(--tx3);font-size:.68rem;line-height:1.7;overflow-wrap:anywhere}
+.bb-release-list{display:grid;gap:10px}
+.bb-release{min-width:0;padding:13px 15px;border:1px solid var(--ln);border-radius:15px;background:var(--sf2);overflow-wrap:anywhere}
+.bb-release.current{border-color:rgba(var(--g1),.38);background:rgba(var(--g1),.055)}
+.bb-release-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.bb-release-top b{font-size:.86rem;font-weight:900}
+.bb-release p{font-size:.79rem;line-height:1.95;color:var(--tx2);margin-top:5px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.bb-about-footer{justify-content:flex-end}
+@media(max-width:600px){
+ .bb-mark-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .bb-mark-option{gap:9px;padding:10px;border-radius:14px}
+ .bb-mark-art{width:45px;height:45px;border-radius:14px}
+ .bb-mark-copy b{font-size:.78rem}
+ .bb-mark-copy small{font-size:.63rem}
+ .bb-about-body{padding:13px}
+ .bb-release{padding:12px}
+ .bb-release p{font-size:.76rem;line-height:1.9}
+}
+@media(max-width:360px){.bb-mark-grid{grid-template-columns:1fr}}
 
 </style>
 <button id="pwaInstallBtn" type="button" aria-label="نصب بیمه‌بان پرو">
