@@ -5743,7 +5743,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۴۸</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۵۱</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -5751,12 +5751,12 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۴۸</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۰ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۵۱</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۵۱ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۰</b><span class="badge b-ok">نسخه فعلی</span></div><p>• شیشه‌ای و هماهنگ شدن پس‌زمینه نوار پایین گوشی و برجسته‌تر شدن نماد بخش انتخاب‌شده.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۱</b><span class="badge b-ok">نسخه فعلی</span></div><p>• اصلاح پس‌زمینه شیشه‌ای نوار پایین و کادر پشت نمادها؛ اعمال هماهنگ در حالت نمایش گوشی، حتی هنگام مشاهده از کامپیوتر.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۰</b></div><p>• شیشه‌ای و هماهنگ شدن پس‌زمینه نوار پایین گوشی و برجسته‌تر شدن نماد بخش انتخاب‌شده.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۹</b></div><p>• طراحی ۱۰ نماد رنگی و اختصاصی برای بخش‌های اصلی برنامه؛ با ظاهر هماهنگ در گوشی و کامپیوتر.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۸</b></div><p>• طراحی دوباره نشان‌های برنامه با ۱۰ طرح حرفه‌ای و نمایش انتخاب‌شده.</p><p>• بازطراحی پنجره درباره برنامه و تاریخچه نسخه‌ها برای نمایش بهتر متن‌ها در گوشی و کامپیوتر.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۷</b></div><p>• بازطراحی بخش فونت‌ها و انتخاب شش قلم خوانا و مناسب متن فارسی همراه با پیش‌نمایش.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۶</b></div><p>• اضافه شدن بخش درباره برنامه و تاریخچه نسخه‌ها به تنظیمات.</p></section>'+
         '</div></div><div class="mft bb-about-footer"><button type="button" class="btn btn-p" data-a="mclose">'+ic('check',15)+' بستن پنجره</button></div>',{size:'md'});
@@ -6254,6 +6254,34 @@ try {
   .bi .nav-mark{width:27px;height:27px}
 }
 @media(prefers-reduced-motion:reduce){.bi,.bi .bic,.bi .nav-mark{transition:none!important}}
+
+/* Mobile layout mode: glass navigation also applies when previewed on desktop */
+html.view-mobile #bnav{
+  background:linear-gradient(135deg,rgba(var(--g1),.12),rgba(var(--g2),.075) 48%,rgba(255,255,255,.07)),color-mix(in srgb,var(--bg2) 78%,transparent)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.7);
+  backdrop-filter:blur(24px) saturate(1.7);
+  border-top:1px solid rgba(255,255,255,.24);
+  box-shadow:0 -12px 34px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.2);
+  isolation:isolate;
+}
+html.view-mobile #bnav:before{
+  content:'';position:absolute;inset:0 0 auto;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);
+  pointer-events:none;
+}
+html.view-mobile #bn{position:relative;z-index:1}
+html.view-mobile .bi .bic{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--nav-a) 17%,transparent),color-mix(in srgb,var(--nav-b) 10%,transparent))!important;
+  border:1px solid color-mix(in srgb,var(--nav-a) 22%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 3px 10px rgba(15,23,42,.07);
+}
+html.view-mobile .bi.on .bic{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--nav-a) 27%,transparent),color-mix(in srgb,var(--nav-b) 17%,transparent))!important;
+  border-color:color-mix(in srgb,var(--nav-a) 43%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 5px 15px color-mix(in srgb,var(--nav-b) 20%,transparent);
+}
+html.view-mobile .bi{color:var(--tx2)}
+html.view-mobile .bi.on{color:rgb(var(--pt))}
 
 </style>
 <button id="pwaInstallBtn" type="button" aria-label="نصب بیمه‌بان پرو">
