@@ -133,6 +133,32 @@ try {
     var list=Object.keys(groups).map(function(k){var a=groups[k],c=a[0].c;return '<details class="card bb-rgroup" '+(ST.settings.reminderOpen?'open':'')+'><summary><b>'+esc(c?c.name:'یادآوری‌های دیگر')+'</b><span>'+fa(a.length)+' مورد</span></summary>'+a.map(function(r,i){return remItem(r,i,false);}).join('')+'</details>';}).join('');
     return h.slice(0,h.indexOf('<div class="rlist">'))+'<div class="rlist">'+list+'</div>';
   };
+
+  function syncCustomerFollow(c){
+    if(!c)return;
+    D().rem=D().rem||[];
+    if(c.followReminderId)D().rem=D().rem.filter(function(r){return r.id!==c.followReminderId;});
+    c.followReminderId='';
+    if(c.followDate){
+      var rid='follow-'+c.id;
+      D().rem.push({id:rid,customerId:c.id,title:'تماس برای پیگیری بیمه',date:c.followDate,done:false,doneAt:null,kind:'customer-follow'});
+      c.followReminderId=rid;
+    }
+  }
+  var oldSettings=pSettings;
+  pSettings=function(){
+    var h=oldSettings();
+    return h+'<div class="card sec" id="s10" data-st><div class="st">نمایش فهرست‌ها<small>تنظیم حالت باز یا بسته</small></div>'+
+      '<div class="srow"><div><b>یادآوری‌ها به تفکیک مشتری</b><small>هر مشتری یک کارت قابل باز و بسته شدن داشته باشد</small></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="reminderGrouped">'+(ST.settings.reminderGrouped?'فعال':'غیرفعال')+'</button></div>'+
+      '<div class="srow"><div><b>کارت‌های یادآوری در شروع باز باشند</b></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="reminderOpen">'+(ST.settings.reminderOpen?'باز':'بسته')+'</button></div>'+
+      '<div class="srow"><div><b>فهرست اقساط در شروع باز باشد</b></div><button class="btn btn-s btn-sm" data-a="bbsetting" data-k="installmentsOpenByDefault">'+(ST.settings.installmentsOpenByDefault?'باز':'بسته')+'</button></div></div>';
+  };
+  var prevClick=onClick;
+  onClick=function(e){
+    var t=e.target.closest&&e.target.closest('[data-a="bbsetting"]');
+    if(t){var k=t.getAttribute('data-k');ST.settings[k]=!ST.settings[k];save();render();return;}
+    prevClick(e);
+  };
   // Persisted defaults for additive preferences; existing records remain untouched.
   if(ST&&ST.settings){if(ST.settings.reminderGrouped==null)ST.settings.reminderGrouped=true;if(ST.settings.reminderOpen==null)ST.settings.reminderOpen=false;if(ST.settings.installmentsOpenByDefault==null)ST.settings.installmentsOpenByDefault=false;save();}
   var css=document.createElement('style');css.textContent='.bb-words{display:block;font-size:.62rem!important;font-weight:500;color:var(--tx3);line-height:1.7;margin-top:3px;white-space:normal}.bb-help{display:block;line-height:1.8;margin-top:5px}.bb-rgroup,.bb-igroup{padding:12px;margin-bottom:10px}.bb-rgroup summary,.bb-igroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:6px}.bb-rgroup summary::-webkit-details-marker,.bb-igroup summary::-webkit-details-marker{display:none}.bb-rgroup[open] summary,.bb-igroup[open] summary{margin-bottom:8px;border-bottom:1px solid var(--bd)}.bb-report .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.bb-report .field{display:flex;flex-direction:column;gap:6px}.bb-report .legend{display:grid;gap:6px}.bb-report .lg{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-report .lg small{color:var(--tx3)}';document.head.appendChild(css);
@@ -4460,11 +4486,11 @@ function onSubmit(e) {
     var id = f.getAttribute('data-id');
     if (id) {
       var c = cust(id);
-      if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.address = f.address.value.trim(); c.plate = f.plate.value.trim(); c.followDate = f.followDate.value.trim() ? pj(f.followDate.value) : ''; c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields; }
+      if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.address = f.address.value.trim(); c.plate = f.plate.value.trim(); c.followDate = f.followDate.value.trim() ? pj(f.followDate.value) : ''; c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields; syncCustomerFollow(c); }
       commit(); closeTop(); toast('تغییرات ذخیره شد ✓');
     } else {
       var nc = { id: uid(), name: nm, phone: ph, national: nt, city: f.city.value.trim(), address: f.address.value.trim(), plate: f.plate.value.trim(), followDate: f.followDate.value.trim() ? pj(f.followDate.value) : '', note: f.note.value.trim(), platform: f.platform.value, createdAt: today(), fields: fields };
-      D().customers.push(nc); D().order.unshift(nc.id);
+      D().customers.push(nc); syncCustomerFollow(nc); D().order.unshift(nc.id);
       var ap = f.addp && f.addp.checked;
       commit(); closeTop(); toast('«' + esc(nm) + '» اضافه شد ✓');
       if (ap) polForm(null, nc.id);
