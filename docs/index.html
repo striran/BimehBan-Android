@@ -2160,6 +2160,102 @@ function printProforma(id) {
 }
 @media(prefers-reduced-motion:reduce){#app .bb-settings-view *,#app .bb-settings-view *:before,#app .bb-settings-view *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+
+<style id="bb-settings-single-renderer-65">
+/* Direct styling of the real settings DOM: .card.sec and .srow emitted by the original settings renderer */
+#app .bb-settings-view .bb-settings-original{display:block!important;min-width:0!important;width:100%!important}
+#app .bb-settings-view .bb-settings-original>.card.sec,
+#app .bb-settings-view .bb-settings-original .card.sec.bb-settings-panel{
+ display:block!important;position:relative!important;padding:20px!important;margin:0 0 19px!important;
+ border:1px solid var(--ln2)!important;border-radius:22px!important;
+ background:linear-gradient(145deg,var(--sf),color-mix(in srgb,var(--sf) 94%,rgb(var(--g1)) 6%))!important;
+ box-shadow:0 13px 32px rgba(0,0,0,.085),inset 0 1px rgba(255,255,255,.055)!important;
+ overflow:visible!important
+}
+#app .bb-settings-view .bb-settings-original>.card.sec:before,
+#app .bb-settings-view .bb-settings-original .card.sec.bb-settings-panel:before{
+ content:"";display:block;height:4px;margin:-20px -20px 17px;border-radius:22px 22px 0 0;
+ background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2)),transparent 90%)
+}
+#app .bb-settings-view .bb-settings-original .card.sec>.st,
+#app .bb-settings-view .bb-settings-original .bb-settings-panel-head{
+ display:flex!important;align-items:center!important;gap:12px!important;padding:7px 4px 16px!important;
+ margin:0 0 14px!important;border:0!important;border-bottom:1px solid var(--ln)!important;
+ border-radius:0!important;background:transparent!important;font-size:1.02rem!important;font-weight:950!important
+}
+#app .bb-settings-view .bb-settings-original .card.sec>.st .tile,
+#app .bb-settings-view .bb-settings-original .bb-settings-panel-head .tile{
+ width:45px!important;height:45px!important;flex:none!important;border-radius:15px!important;
+ box-shadow:0 7px 17px rgba(var(--g1),.18)!important
+}
+#app .bb-settings-view .bb-settings-original .card.sec>.desc,
+#app .bb-settings-view .bb-settings-original .bb-settings-panel>.desc{
+ padding:12px 15px!important;margin:0 0 15px!important;border:1px solid var(--ln)!important;
+ border-radius:14px!important;background:color-mix(in srgb,var(--sf2) 85%,rgb(var(--g1)) 15%)!important;
+ color:var(--tx2)!important;line-height:1.95!important
+}
+#app .bb-settings-view .bb-settings-original .bb-control-tile,
+#app .bb-settings-view .bb-settings-original .card.sec>.srow,
+#app .bb-settings-view .bb-settings-original .card.sec>div>.srow{
+ position:relative!important;margin:0 0 10px!important;padding:5px!important;
+ border:1px solid var(--ln)!important;border-radius:16px!important;
+ background:linear-gradient(110deg,var(--sf2),color-mix(in srgb,var(--sf2) 95%,rgb(var(--g1)) 5%))!important;
+ box-shadow:0 4px 13px rgba(0,0,0,.04)!important;transition:border-color .2s,transform .2s,box-shadow .2s!important
+}
+#app .bb-settings-view .bb-settings-original .bb-control-tile:before,
+#app .bb-settings-view .bb-settings-original .card.sec>.srow:before{
+ content:"";position:absolute;right:0;top:13px;bottom:13px;width:3px;border-radius:4px;
+ background:rgb(var(--g1));opacity:.72
+}
+#app .bb-settings-view .bb-settings-original .bb-control-tile:hover,
+#app .bb-settings-view .bb-settings-original .card.sec>.srow:hover{
+ transform:translateY(-1px);border-color:color-mix(in srgb,rgb(var(--g1)) 40%,var(--ln))!important;
+ box-shadow:0 8px 19px rgba(0,0,0,.07)!important
+}
+#app .bb-settings-view .bb-settings-original .bb-control-tile .srow,
+#app .bb-settings-view .bb-settings-original .card.sec>.srow,
+#app .bb-settings-view .bb-settings-original .card.sec>div>.srow{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;
+ min-height:69px!important;padding:12px 14px!important;border:0!important;background:transparent!important
+}
+#app .bb-settings-view .bb-settings-original .srow>div:first-child{flex:1 1 46%!important;min-width:125px!important}
+#app .bb-settings-view .bb-settings-original .srow>div:first-child b{font-size:.87rem!important;font-weight:900!important}
+#app .bb-settings-view .bb-settings-original .srow>div:first-child small{display:block!important;margin-top:3px!important;font-size:.71rem!important;line-height:1.85!important;color:var(--tx2)!important}
+#app .bb-settings-view .bb-settings-original .srow>div:last-child{max-width:58%!important}
+#app .bb-settings-view .bb-settings-original .seg,
+#app .bb-settings-view .bb-settings-original .bb-segment-control{
+ padding:4px!important;gap:5px!important;border:1px solid var(--ln)!important;border-radius:13px!important;background:var(--sf3)!important
+}
+#app .bb-settings-view .bb-settings-original .seg button{min-height:36px!important;padding:7px 12px!important;border-radius:10px!important;font-weight:850!important}
+#app .bb-settings-view .bb-settings-original .seg button.on{background:linear-gradient(130deg,rgb(var(--g1)),rgb(var(--g2)))!important;color:#fff!important;box-shadow:0 5px 13px rgba(var(--g1),.2)!important}
+#app .bb-settings-view .bb-settings-original .inp{min-height:43px!important;border:1px solid var(--ln2)!important;border-radius:12px!important;background:var(--sf)!important}
+#app .bb-settings-view .bb-settings-original .inp:focus{outline:2px solid rgba(var(--g1),.2)!important;border-color:rgb(var(--g1))!important;box-shadow:0 0 0 4px rgba(var(--g1),.08)!important}
+#app .bb-settings-view .bb-settings-original .brc,
+#app .bb-settings-view .bb-settings-original .bb-brand-tile,
+#app .bb-settings-view .bb-settings-original .fc,
+#app .bb-settings-view .bb-settings-original .pbox,
+#app .bb-settings-view .bb-settings-original .bstats .bs{
+ border:1px solid var(--ln)!important;border-radius:16px!important;background:var(--sf2)!important;box-shadow:0 5px 15px rgba(0,0,0,.045)!important
+}
+#app .bb-settings-view .bb-settings-original .brc,
+#app .bb-settings-view .bb-settings-original .bb-brand-tile{padding:13px!important;margin:0 0 10px!important}
+#app .bb-settings-view .bb-settings-original .btn{min-height:39px!important;border-radius:11px!important;font-weight:850!important}
+#app .bb-settings-view .bb-settings-original :focus-visible{outline:2px solid rgb(var(--g1))!important;outline-offset:3px!important}
+@media(max-width:767px){
+ #app .bb-settings-view .bb-settings-original>.card.sec,
+ #app .bb-settings-view .bb-settings-original .card.sec.bb-settings-panel{padding:13px!important;margin-bottom:12px!important;border-radius:17px!important}
+ #app .bb-settings-view .bb-settings-original>.card.sec:before,
+ #app .bb-settings-view .bb-settings-original .card.sec.bb-settings-panel:before{margin:-13px -13px 13px}
+ #app .bb-settings-view .bb-settings-original .bb-control-tile .srow,
+ #app .bb-settings-view .bb-settings-original .card.sec>.srow,
+ #app .bb-settings-view .bb-settings-original .card.sec>div>.srow{align-items:stretch!important;flex-direction:column!important;gap:9px!important;padding:10px!important}
+ #app .bb-settings-view .bb-settings-original .srow>div:first-child,
+ #app .bb-settings-view .bb-settings-original .srow>div:last-child{width:100%!important;max-width:none!important;min-width:0!important}
+ #app .bb-settings-view .bb-settings-original .seg{display:flex!important;flex-wrap:wrap!important;width:100%!important}
+ #app .bb-settings-view .bb-settings-original .seg button{flex:1 1 auto!important}
+}
+@media(prefers-reduced-motion:reduce){#app .bb-settings-view *,#app .bb-settings-view *:before,#app .bb-settings-view *:after{animation:none!important;transition:none!important}}
+</style>
 </body></html>');
   w.document.close();
 }
@@ -5946,7 +6042,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۶۴</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۶۵</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -5954,10 +6050,10 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۶۴</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۶۴ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۶۵</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۶۵ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۴</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی یکپارچهٔ کارت‌های تنظیمات، کنترل‌ها، فاصله‌گذاری و چیدمان دسکتاپ و موبایل با حفظ عملکردهای قبلی.</p><p>• تقویت پوستهٔ لاجوردی و فیروزه‌ای، سطوح لایه‌ای، فوکوس و حالت‌های تعاملی؛ بدون تغییر در داده‌های مشتریان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۳</b></div><p>• آماده‌سازی پوسته بصری تکمیلی پنل‌های تنظیمات.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی واقعی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها، نمایش مستقل انتخاب‌ها و بهبود چیدمان بخش‌های شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۵</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی یکپارچهٔ کارت‌های تنظیمات، کنترل‌ها، فاصله‌گذاری و چیدمان دسکتاپ و موبایل با حفظ عملکردهای قبلی.</p><p>• تقویت پوستهٔ لاجوردی و فیروزه‌ای، سطوح لایه‌ای، فوکوس و حالت‌های تعاملی؛ بدون تغییر در داده‌های مشتریان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۳</b></div><p>• آماده‌سازی پوسته بصری تکمیلی پنل‌های تنظیمات.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی واقعی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها، نمایش مستقل انتخاب‌ها و بهبود چیدمان بخش‌های شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۵</b></div><p>• بازطراحی نمودار سود به تفکیک شرکت در داشبورد گوشی با نمایش سهم و تعداد بیمه‌نامه‌ها.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۴</b></div><p>• افزودن سه نمای آماری برای کارمزد شش‌ماهه و سود شرکت‌ها در داشبورد گوشی، با حفظ اطلاعات و طراحی دسکتاپ.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند.</p></section>'+
@@ -6476,109 +6572,7 @@ try {
     if ((c !== lastCompact || classChanged) && ui.page === 'dashboard') render();
   });
 
-  /* Deep settings redesign: rebuild the inner controls as independent visual tiles while preserving all original actions and values. */
-  var bbDeepSettingsBase=pSettings;
-  pSettings=function(){
-    var raw=bbDeepSettingsBase(), host=document.createElement('div');
-    host.innerHTML=raw;
-    var panels=host.querySelectorAll('.card.sec');
-    Array.prototype.forEach.call(panels,function(panel,index){
-      panel.classList.add('bb-settings-panel');
-      panel.setAttribute('data-bb-panel-index',String(index+1));
-      var head=panel.querySelector(':scope > .st');
-      if(head)head.classList.add('bb-settings-panel-head');
-      Array.prototype.forEach.call(panel.querySelectorAll(':scope > .srow'),function(row,i){
-        if(row.parentNode.classList.contains('bb-control-tile'))return;
-        var tile=document.createElement('div');
-        tile.className='bb-control-tile';
-        tile.setAttribute('data-control-index',String(i+1));
-        row.parentNode.insertBefore(tile,row);
-        tile.appendChild(row);
-      });
-      Array.prototype.forEach.call(panel.querySelectorAll(':scope > .brc'),function(item){item.classList.add('bb-brand-tile');});
-      Array.prototype.forEach.call(panel.querySelectorAll('.fc'),function(item){item.classList.add('bb-font-tile');});
-      Array.prototype.forEach.call(panel.querySelectorAll('.bb-mark-option'),function(item){item.classList.add('bb-mark-tile');});
-      Array.prototype.forEach.call(panel.querySelectorAll('.seg'),function(item){item.classList.add('bb-segment-control');});
-      Array.prototype.forEach.call(panel.querySelectorAll('.sws'),function(item){item.classList.add('bb-color-control');});
-      Array.prototype.forEach.call(panel.querySelectorAll('.pbox'),function(item){item.classList.add('bb-preview-tile');});
-      Array.prototype.forEach.call(panel.querySelectorAll('.bstats .bs'),function(item){item.classList.add('bb-stat-tile');});
-      Array.prototype.forEach.call(panel.querySelectorAll('.bbtn .btn,.row .btn'),function(item){item.classList.add('bb-action-tile');});
-    });
-    return host.innerHTML;
-  };
-  var bbDeepStyle=document.createElement('style');
-  bbDeepStyle.id='bb-deep-settings-style';
-  bbDeepStyle.textContent=`
-   #app .bb-settings-original .bb-settings-panel{padding:0!important;margin:0 0 20px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
-   #app .bb-settings-original .bb-settings-panel-head{position:relative;display:flex;align-items:center;gap:13px;padding:17px 19px!important;margin:0 0 14px!important;border:1px solid var(--ln)!important;border-radius:19px!important;background:linear-gradient(112deg,rgba(var(--g1),.16),var(--sf) 58%,rgba(var(--g2),.09))!important;box-shadow:0 9px 24px rgba(0,0,0,.065)!important;font-size:1.02rem!important;font-weight:900!important}
-   #app .bb-settings-original .bb-settings-panel-head:after{content:"";position:absolute;right:0;top:15px;bottom:15px;width:4px;border-radius:8px;background:linear-gradient(180deg,rgb(var(--g1)),rgb(var(--g2)))}
-   #app .bb-settings-original .bb-settings-panel-head .tile{width:45px!important;height:45px!important;border-radius:15px!important;box-shadow:0 6px 16px rgba(var(--g1),.16)!important}
-   #app .bb-settings-original .bb-settings-panel-head small{margin-inline-start:auto!important;padding:6px 10px;border-radius:99px;background:var(--sf2);font-size:.65rem!important}
-   #app .bb-settings-original .bb-settings-panel>.desc{padding:13px 16px!important;margin:0 0 14px!important;border:1px solid var(--ln)!important;border-radius:15px!important;background:var(--sf)!important;line-height:2!important}
-   #app .bb-control-tile{position:relative;margin:0 0 11px;padding:5px;border:1px solid var(--ln)!important;border-radius:18px!important;background:linear-gradient(145deg,var(--sf),color-mix(in srgb,var(--sf) 96%,rgb(var(--g1)) 4%))!important;box-shadow:0 5px 16px rgba(0,0,0,.045)!important;transition:transform .22s,border-color .22s,box-shadow .22s}
-   #app .bb-control-tile:focus-within{border-color:rgba(var(--g1),.55)!important;box-shadow:0 0 0 3px rgba(var(--g1),.09),0 9px 22px rgba(0,0,0,.07)!important}
-   #app .bb-control-tile .srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px!important;border:0!important;border-radius:13px!important;background:transparent!important}
-   #app .bb-control-tile .srow>div:first-child{position:relative;min-width:120px;padding-right:12px}
-   #app .bb-control-tile .srow>div:first-child:before{content:"";position:absolute;right:0;top:4px;bottom:4px;width:3px;border-radius:8px;background:linear-gradient(180deg,rgb(var(--g1)),rgb(var(--g2)));opacity:.75}
-   #app .bb-control-tile .srow b{font-size:.84rem!important;font-weight:900!important;line-height:1.7}
-   #app .bb-control-tile .srow small{display:block;margin-top:3px;font-size:.69rem!important;line-height:1.8;color:var(--tx3)!important}
-   #app .bb-control-tile .seg{padding:4px!important;gap:4px!important;border-radius:13px!important;background:var(--sf3)!important;border:1px solid var(--ln)!important}
-   #app .bb-control-tile .seg button{min-height:35px;padding:7px 12px!important;border-radius:10px!important;font-weight:800!important;transition:all .2s!important}
-   #app .bb-control-tile .seg button.on{background:linear-gradient(135deg,rgb(var(--g1)),rgb(var(--g2)))!important;color:#fff!important;box-shadow:0 4px 11px rgba(var(--g1),.24)!important}
-   #app .bb-control-tile .step{padding:4px;border-radius:13px;background:var(--sf3);border:1px solid var(--ln)}
-   #app .bb-control-tile .step button{width:35px;height:35px;border-radius:10px;background:var(--sf);box-shadow:0 2px 6px rgba(0,0,0,.07)}
-   #app .bb-brand-tile{display:grid!important;grid-template-columns:52px minmax(100px,1fr);align-items:center!important;gap:10px!important;margin:0 0 11px!important;padding:13px!important;border:1px solid var(--ln)!important;border-radius:18px!important;background:linear-gradient(120deg,color-mix(in srgb,var(--sf) 88%,rgba(var(--btr),.12) 12%),var(--sf))!important;box-shadow:0 5px 16px rgba(0,0,0,.045)!important}
-   #app .bb-brand-tile .brand{width:49px!important;height:49px!important;border-radius:15px!important;box-shadow:0 5px 12px rgba(0,0,0,.1)}
-   #app .bb-brand-tile .bi{min-width:0!important}
-   #app .bb-brand-tile .bi b{font-size:.84rem!important;font-weight:900!important}
-   #app .bb-brand-tile .ba{grid-column:1/-1;width:100%!important;padding-top:10px;border-top:1px solid var(--ln);gap:8px!important}
-   #app .bb-brand-tile .ba .hint{font-weight:800;color:var(--tx2)}
-   #app .bb-brand-tile .sw{width:29px;height:29px;border:3px solid var(--sf)!important;box-shadow:0 0 0 1px var(--ln2)!important;transition:transform .2s}
-   #app .bb-brand-tile .sw.on{box-shadow:0 0 0 2px rgb(var(--g1)),0 3px 9px rgba(var(--g1),.2)!important;transform:scale(1.12)}
-   #app .bb-brand-tile input[type=color]{width:34px;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--ln)}
-   #app .bb-font-tile{border-radius:18px!important;background:linear-gradient(145deg,var(--sf),var(--sf2))!important;box-shadow:0 5px 16px rgba(0,0,0,.045)}
-   #app .bb-font-tile.on{border-color:rgb(var(--g1))!important;box-shadow:0 0 0 3px rgba(var(--g1),.12),0 9px 22px rgba(0,0,0,.08)!important}
-   #app .bb-font-tile .fs{font-size:.9rem!important;padding:8px 0}
-   #app .bb-preview-tile{border-radius:17px!important;padding:16px!important;background:linear-gradient(145deg,rgba(var(--g1),.11),var(--sf))!important;border:1px solid rgba(var(--g1),.24)!important}
-   #app .bb-settings-original .inp{min-height:43px;border-radius:12px!important;background:var(--sf3)!important;border:1px solid var(--ln2)!important;transition:box-shadow .2s,border-color .2s}
-   #app .bb-settings-original .inp:focus{border-color:rgb(var(--g1))!important;box-shadow:0 0 0 4px rgba(var(--g1),.12)!important}
-   #app .bb-settings-original .btn{border-radius:12px!important;transition:transform .18s,box-shadow .18s,filter .18s!important}
-   #app .bb-settings-original .btn:active,#app .bb-settings-original .seg button:active{transform:scale(.96)}
-   #app .bb-settings-original .bb-stat-tile{padding:13px!important;border-radius:15px!important;background:linear-gradient(145deg,var(--sf2),var(--sf))!important;border:1px solid var(--ln)!important;box-shadow:0 4px 13px rgba(0,0,0,.045)}
-   #app .bb-settings-original .bb-mark-tile{border-radius:17px!important;padding:13px!important;background:linear-gradient(145deg,var(--sf),var(--sf2))!important;transition:all .2s!important}
-   #app .bb-settings-original .bb-mark-tile.on{border-color:rgb(var(--g1))!important;box-shadow:0 0 0 3px rgba(var(--g1),.12)!important}
-   #app .bb-settings-original .bb-settings-panel .card.dz{border-radius:17px!important;border:1px solid rgba(var(--bdF),.3)!important;background:linear-gradient(120deg,rgba(var(--bdF),.09),var(--sf))!important}
-   #app .bb-settings-original .bb-settings-panel .fgrid{gap:12px!important}
-   #app .bb-settings-original .bb-settings-panel .bstats{gap:10px!important}
-   @media(max-width:767px){
-    #app .bb-settings-original .bb-settings-panel{margin-bottom:16px!important}
-    #app .bb-settings-original .bb-settings-panel-head{padding:13px!important;border-radius:16px!important;font-size:.88rem!important;gap:9px}
-    #app .bb-settings-original .bb-settings-panel-head .tile{width:39px!important;height:39px!important}
-    #app .bb-settings-original .bb-settings-panel-head small{font-size:.58rem!important;padding:5px 7px}
-    #app .bb-control-tile{margin-bottom:8px;padding:3px;border-radius:15px!important}
-    #app .bb-control-tile .srow{align-items:flex-start;flex-direction:column;gap:10px;padding:10px!important}
-    #app .bb-control-tile .srow>div:first-child{width:100%;padding-right:10px}
-    #app .bb-control-tile .srow>div:last-child{width:100%;max-width:100%}
-    #app .bb-control-tile .seg{display:flex;flex-wrap:wrap;width:100%}
-    #app .bb-control-tile .seg button{flex:1 1 auto;min-width:0;font-size:.68rem}
-    #app .bb-brand-tile{grid-template-columns:43px minmax(0,1fr);padding:10px!important;border-radius:15px!important;gap:8px!important}
-    #app .bb-brand-tile .brand{width:42px!important;height:42px!important;border-radius:12px!important}
-    #app .bb-brand-tile .bi b{font-size:.76rem!important}
-    #app .bb-brand-tile .bi small{font-size:.61rem!important}
-    #app .bb-brand-tile .ba{gap:7px!important;padding-top:8px}
-    #app .bb-brand-tile .sw{width:26px;height:26px}
-    #app .bb-settings-original .inp{min-height:41px;font-size:.82rem}
-   }
-   @media(prefers-reduced-motion:no-preference){
-    #app .bb-control-tile{animation:bbControlIn .42s both;animation-delay:calc(var(--i,0)*25ms)}
-    #app .bb-brand-tile,#app .bb-font-tile,#app .bb-mark-tile{transition:transform .2s,box-shadow .2s,border-color .2s}
-    #app .bb-brand-tile:hover,#app .bb-font-tile:hover,#app .bb-mark-tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.09)!important}
-   }
-   @keyframes bbControlIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-   #app .bb-settings-original #s3,#app .bb-settings-original #s4{display:block!important}
-  `;
-  document.head.appendChild(bbDeepStyle);
-
+  /* Single settings renderer: the category renderer transforms the original settings markup once. The redundant outer pSettings wrapper was removed to prevent double processing and style collisions. */
   $('#gs').addEventListener('focus', showSd);
   render();
   if (first) setTimeout(function () { toast('خوش آمدید 👋 همه بخش‌ها آماده است', { type: 'info', dur: 6000 }); }, 700);
