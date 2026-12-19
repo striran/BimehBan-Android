@@ -3258,11 +3258,10 @@ function pSettings() {
   var settingSections=['s0','s1','s2','s3','s4','s5','s6','s7x','s7'];
   var collapsedSections=Array.isArray(s.settingsCollapsed)?s.settingsCollapsed:[];
   settingSections.forEach(function(id){
-    var marker='id="'+id+'" data-st';
-    h=h.replace(marker,'id="'+id+'" data-settings-card="'+id+'" data-st');
-    if(collapsedSections.indexOf(id)>=0){
-      h=h.replace('id="'+id+'" data-settings-card="'+id+'" data-st','id="'+id+'" data-settings-card="'+id+'" data-st class="card sec is-collapsed"');
-    }
+    var isClosed=collapsedSections.indexOf(id)>=0;
+    var marker='<div class="card sec" id="'+id+'" data-st';
+    var replacement='<div class="card sec'+(isClosed?' is-collapsed':'')+'" id="'+id+'" data-settings-card="'+id+'" data-st';
+    h=h.replace(marker,replacement);
   });
   h=h.replace(/<div class="st"/g,'<div class="st" role="button" tabindex="0" aria-expanded="true"');
   collapsedSections.forEach(function(id){
