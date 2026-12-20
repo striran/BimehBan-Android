@@ -112,3 +112,16 @@ test('remote update applies without conflict when local record has not diverged 
   assert.equal(merged.conflicts.length,0);
   assert.equal(merged.records.r.value.v,2);
 });
+
+test('device id is securely generated once and remains stable per local store',()=>{
+  const values={}; let randomCalls=0;
+  const storage={getItem:k=>values[k]||null,setItem:(k,v)=>{values[k]=v;}};
+  const cryptoObject={getRandomValues:bytes=>{randomCalls++;for(let i=0;i<bytes.length;i++)bytes[i]=i+1;return bytes;}};
+  const first=core.getDeviceId(storage,cryptoObject);
+  const second=core.getDeviceId(storage,cryptoObject);
+  assert.equal(first,second);assert.match(first,/^[a-f0-9]{32}$/);assert.equal(randomCalls,1);
+});
+test('device identity fails closed when secure randomness is unavailable',()=>{
+  const storage={getItem:()=>null,setItem:()=>{}};
+  assert.throws(()=>core.getDeviceId(storage,null),/Secure random/);
+});
