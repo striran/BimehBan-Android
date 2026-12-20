@@ -1,0 +1,127 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const transportLib = require('../docs/sync-v3-transport.js');
+
+test('Firebase paths encode each key segment', () => {
+  assert.equal(transportLib.encodePath('/records/customer one/a.b/'), 'records/customer%20one/a.b');
+});
+
+test('SSE parser handles event and JSON data', () => {
+  assert.deepEqual(transportLib.parseSseBlock('event: put\ndata: {"path":"/a","data":{"id":"a"}}'), {
+    event:'put', data:{path:'/a',data:{id:'a'}}
+  });
+});
+
+test('SSE parser joins multiline data fields', () => {
+  assert.deepEqual(transportLib.parseSseBlock('event: patch\ndata: {"path":"/","data":\ndata: {"x":1}}'), {
+    event:'patch', data:{path:'/',data:{x:1}}
+  });
+});
+
+test('SSE comments and empty frames are ignored', () => {
+  assert.equal(transportLib.parseSseBlock(': keep-alive\n\n'), null);
+});
+
+test('transport sends ETag reads and conditional writes', async () => {
+  const calls = [];
+  const fakeFetch = async (url, init) => {
+    calls.push({url,init});
+    return {ok:true,status:200,headers:{get:()=> 'etag-1'},text:async()=> '{"ok":true}'};
+  };
+  const tr = transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=> 'token',fetch:fakeFetch});
+  const read = await tr.request('/v3/records/customers', 'GET');
+  assert.equal(read.etag,'etag-1');
+  assert.equal(calls[0].init.headers['X-Firebase-ETag'],'true');
+  await tr.request('/v3/records/customers/c1','PUT',{value:1},'etag-1');
+  assert.equal(calls[1].init.headers['if-match'],'etag-1');
+  assert.equal(calls[1].init.body,'{"value":1}');
+});
+
+test('transport surfaces precondition conflicts without overwriting', async () => {
+  const tr = transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=> 'token',
+    fetch:async()=>({ok:false,status:412,headers:{get:()=> 'new-etag'},text:async()=> 'null'})});
+  const result = await tr.request('/v3/records/customers/c1','PUT',{v:2},'old-etag');
+  assert.equal(result.conflict,true);
+  assert.equal(result.etag,'new-etag');
+});
+
+test('SSE stream consumes initial and incremental events without silent mode', async () => {
+  const calls = [], events = [], traffic = [];
+  const encoder = new TextEncoder();
+  const chunks = [
+    encoder.encode('event: put\ndata: {"path":"/","data":{"c1":{"id":"c1"}}}\n\n'),
+    encoder.encode('event: put\ndata: {"path":"/c2","data":{"id":"c2"}}\n\n')
+  ];
+  const fakeFetch = async (url, init) => {
+    calls.push({url,init});
+    let i = 0;
+    return {ok:true,status:200,body:{getReader:()=>({read:async()=>i<chunks.length?{done:false,value:chunks[i++]}:{done:true}})}};
+  };
+  const tr = transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=> 'token',fetch:fakeFetch,onTraffic:(d,n)=>traffic.push([d,n])});
+  await tr.openStream('/v3/records/customers',{onData:e=>events.push(e)});
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url.includes('print=silent'),false);
+  assert.equal(events.length,2);
+  assert.equal(events[1].data.path,'/c2');
+  assert.equal(traffic.filter(x=>x[0]==='down').length,2);
+});
+
+test('SSE parser survives arbitrary chunk boundaries and flushes the final event at EOF',async()=>{
+  const text='event: put\ndata: {"path":"/final","data":{"name":"مشتری"}}';
+  const bytes=new TextEncoder().encode(text);
+  const cut=Math.floor(bytes.length/2), chunks=[bytes.slice(0,cut),bytes.slice(cut)];
+  let i=0; const events=[];
+  const tr=transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>({ok:true,status:200,body:{getReader:()=>({read:async()=>i<chunks.length?{done:false,value:chunks[i++]}:{done:true}})}})});
+  await tr.openStream('/v3/records/customers',{onData:e=>events.push(e)});
+  assert.equal(events.length,1);
+  assert.equal(events[0].data.data.name,'مشتری');
+});
+test('SSE auth revocation is surfaced to the caller',async()=>{
+  const bytes=new TextEncoder().encode('event: auth_revoked\ndata: {"reason":"permission_denied"}\n\n');
+  let i=0; const errors=[];
+  const tr=transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>({ok:true,status:200,body:{getReader:()=>({read:async()=>i++===0?{done:false,value:bytes}:{done:true}})}})});
+  await tr.openStream('/v3/records/customers',{onError:e=>errors.push(e)});
+  assert.equal(errors.length,1);
+  assert.match(errors[0].message,/auth_revoked/);
+});
+
+test('stream supervisor reconnects with bounded exponential backoff and can stop',async()=>{
+  const timers=[]; let nextId=0,opens=0;
+  const tr=transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>{opens++;return {ok:true,status:200,body:{getReader:()=>({read:async()=>({done:true})})}};}});
+  const manager=tr.superviseStream('/v3/records/customers',{},{
+    baseDelay:100,maxDelay:250,
+    setTimeout:(fn,delay)=>{const item={id:++nextId,fn,delay};timers.push(item);return item.id;},
+    clearTimeout:id=>{const i=timers.findIndex(x=>x.id===id);if(i>=0)timers.splice(i,1);}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,1); assert.equal(timers[0].delay,100);
+  const first=timers.shift(); first.fn();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,2); assert.equal(timers[0].delay,200);
+  manager.stop(); assert.equal(manager.isStopped(),true); assert.equal(timers.length,0);
+});
+test('stream supervisor stops permanently after auth revocation',async()=>{
+  const timers=[]; let i=0;
+  const bytes=new TextEncoder().encode('event: auth_revoked\ndata: {"reason":"permission_denied"}\n\n');
+  const tr=transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>({ok:true,status:200,body:{getReader:()=>({read:async()=>i++===0?{done:false,value:bytes}:{done:true}})}})});
+  const manager=tr.superviseStream('/v3/records/customers',{},{
+    setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;},clearTimeout:()=>{}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(manager.isStopped(),true); assert.equal(timers.length,0);
+});
+
+test('supervised SSE stream appends cursor query parameters',async()=>{
+  let target='';
+  const tr=transportLib.createTransport({databaseURL:'https://example.firebaseio.com/v3',getToken:async()=>'token',
+    fetch:async url=>{target=url;return {ok:false,status:401};}});
+  const stream=tr.superviseStream('changes/device',{onError:()=>{}},{query:'orderBy=%22$key%22&startAt=%220000000000000001%22',setTimeout:()=>1,clearTimeout:()=>{}});
+  await new Promise(resolve=>setImmediate(resolve));stream.stop();
+  assert.ok(target.includes('orderBy=%22$key%22'));
+  assert.ok(target.includes('startAt=%220000000000000001%22'));
+});

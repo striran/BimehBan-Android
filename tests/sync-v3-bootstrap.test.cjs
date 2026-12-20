@@ -1,0 +1,66 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const core=require('../docs/sync-v3-core.js');
+const migration=require('../docs/sync-v3-migration.js');
+const engine=require('../docs/sync-v3-engine.js');
+const bootstrapLib=require('../docs/sync-v3-bootstrap.js');
+function sample(){return {schema:2,data:{customers:[{id:'c1',name:'A'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark'},settingsMeta:{theme:1},mapMeta:{logos:{},tint:{}}};}
+function setup(local,existing){
+  const legacy=sample(),v3=existing||null,reads={state:0,v3:0,writes:0};
+  const shared={request:async(path,method,body,etag)=>{
+    if(path==='state'){reads.state++;return {data:{v:2,payload:legacy},etag:'state-etag'};}
+    if(path==='v3'&&method==='GET'){reads.v3++;return {data:v3,etag:v3?'v3-etag':'null_etag'};}
+    if(path==='v3'&&method==='PUT'){reads.writes++;return {ok:true};}
+    throw new Error('unexpected path');
+  }};
+  const readiness=[];let commonHash=null;const rollout={status:async()=>({canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash,readyIds:['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc']}),registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
+  const values={};const storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
+  let meta=null,started=false,applied=null;
+  const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
+    cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},
+    getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},applyRemoteState:state=>{applied=state;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
+  return {bootstrap,reads,readiness,getMeta:()=>meta,getApplied:()=>applied,isStarted:()=>started};
+}
+test('bootstrap migrates only after rollout gate and starts v3 session after exact local verification',async()=>{
+  const x=setup(sample());await x.bootstrap.registerReady('3.0');
+  const result=await x.bootstrap.activate();
+  assert.equal(result.status,'active');assert.equal(x.reads.state,1);assert.equal(x.reads.writes,1);
+  assert.equal(x.isStarted(),true);assert.ok(x.getMeta().records.customers.c1);
+  assert.ok(Array.isArray(x.getApplied().data.customers));assert.equal(x.getApplied().data.data,undefined);assert.equal(x.getApplied().settings.theme,'dark');
+});
+test('existing v3 marker avoids downloading legacy state again',async()=>{
+  const existing=migration.toV3(sample());existing.meta.migration='legacy-v2';
+  const x=setup(sample(),existing);await x.bootstrap.registerReady('3.0');existing.meta.rolloutStateHash=x.readiness[0].hash;existing.meta.rolloutDevices=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];
+  const result=await x.bootstrap.activate();
+  assert.equal(result.status,'active');assert.equal(x.reads.state,0);assert.equal(x.reads.writes,0);
+});
+test('bootstrap refuses activation if a device local state differs from migrated v3',async()=>{
+  const local=sample();local.data.customers[0].name='Different local data';
+  const x=setup(local);await x.bootstrap.registerReady('3.0');
+  const result=await x.bootstrap.activate();
+  assert.equal(result.status,'data-mismatch');assert.equal(x.isStarted(),false);assert.equal(x.reads.writes,0);
+});
+test('bootstrap pause gate waits until three ready devices share one state fingerprint',async()=>{
+  let paused=false;
+  const rollout={status:async()=>({expected:3,readyCount:3,stateHashCount:1,canMigrate:false}),setPaused:async()=>{paused=true;return true;}};
+  const values={},storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
+  const b=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:{request:async()=>({})},storage,
+    cryptoObject:{getRandomValues:b=>{b.fill(1);return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},getLocalState:sample,setMeta:()=>{},applyRemoteState:()=>{},createSession:()=>({start(){}})});
+  const result=await b.pauseDevice();
+  assert.equal(result.status,'waiting-for-pause');assert.equal(paused,true);
+});
+
+test('bootstrap publishes only a compact SHA-256 fingerprint, not customer data',async()=>{
+  const x=setup(sample());await x.bootstrap.registerReady('3.0');
+  assert.equal(x.readiness.length,1);
+  assert.match(x.readiness[0].hash,/^[a-f0-9]{64}$/);
+  assert.equal(x.readiness[0].hash.includes('Customer'),false);
+});
+
+test('repeated activation reuses the existing live session',async()=>{
+  const x=setup(sample());await x.bootstrap.registerReady('3.0');
+  const first=await x.bootstrap.activate(),second=await x.bootstrap.activate();
+  assert.equal(first.status,'active');assert.equal(second.status,'active');
+  assert.equal(first.session,second.session);
+});

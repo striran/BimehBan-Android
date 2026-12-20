@@ -1,13 +1,19 @@
-name: Validate app JavaScript
+name: Validate app JavaScript and low-bandwidth sync
 
 on:
   push:
     paths:
       - 'docs/index.html'
+      - 'docs/service-worker.js'
+      - 'docs/sync-v3-*.js'
+      - 'tests/**'
       - '.github/workflows/validate-app.yml'
   pull_request:
     paths:
       - 'docs/index.html'
+      - 'docs/service-worker.js'
+      - 'docs/sync-v3-*.js'
+      - 'tests/**'
       - '.github/workflows/validate-app.yml'
 
 jobs:
@@ -22,6 +28,7 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
+          const vm = require('vm');
           const html = fs.readFileSync('docs/index.html', 'utf8');
           const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
           let match, count = 0;
@@ -29,9 +36,29 @@ jobs:
             if (/\bsrc\s*=/.test(match[1])) continue;
             const code = match[2].trim();
             if (!code) continue;
-            new Function(code);
             count++;
+            try { new vm.Script(code, { filename: 'inline-' + count + '.js' }); }
+            catch (err) { console.error('Inline script failed:', count, 'at HTML offset', match.index, match[1]); console.error(err.stack); throw err; }
           }
           if (!count) throw new Error('No inline scripts were checked.');
           console.log('Syntax OK: ' + count + ' inline script(s).');
           NODE
+      - name: Check standalone sync and service worker scripts
+        run: |
+          for f in docs/sync-v3-*.js docs/service-worker.js; do node --check "$f"; done
+      - name: Test incremental sync core
+        run: node --test tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-three-device.test.cjs
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test integrated app in Chromium
+        run: node tests/sync-v3-browser-smoke.cjs

@@ -1,0 +1,137 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const migration=require('../docs/sync-v3-migration.js');
+const core=require('../docs/sync-v3-core.js');
+const engine=require('../docs/sync-v3-engine.js');
+function sample(){
+  return {schema:2,data:{customers:[{id:'c1',name:'A',_u:10}],policies:[{id:'p1',customerId:'c1'}],
+    types:[{id:'t1',name:'Type'}],rem:[],views:[],campaigns:[],claims:[],files:[{id:'f1',img:'data:image/png;base64,AAAA'}],
+    order:['c1'],logos:{logoA:'data:image/png;base64,BBBB'},tint:{logoA:'#abc'},tomb:{}},
+    settings:{theme:'dark',currency:'toman'},settingsMeta:{theme:10,currency:10},mapMeta:{logos:{logoA:10},tint:{logoA:10}}};
+}
+function seeded(){
+  const v3=migration.toV3(sample());
+  return {v3,meta:engine.seedMeta(v3),state:sample()};
+}
+test('seeded v3 state produces no false local changes',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.equal(result.operations.length,0);
+});
+test('editing one customer queues only that record and does not include unrelated files',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Changed';
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.deepEqual(result.operations.map(o=>o.path),['records/customers/c1']);
+  assert.ok(result.meta.records.customers.c1.baseVersion);
+});
+test('deleting a record creates a tombstone operation',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers=[];
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.equal(result.operations.some(o=>o.path==='records/customers/c1'),true);
+  assert.equal(result.meta.records.customers.c1.deleted,true);
+});
+test('editing an existing file image is detected as a record change',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.files[0].img='data:image/png;base64,CCCC';
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.deepEqual(result.operations.map(o=>o.path),['records/files/f1']);
+});
+test('settings, map deletion and custom order are tracked independently',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.settings.theme='light';delete x.state.data.logos.logoA;x.state.data.order=['c9'];
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const paths=result.operations.map(o=>o.path).sort();
+  assert.deepEqual(paths,['maps/logos/logoA','order/customerOrder','settings/theme']);
+});
+test('materialization restores collections, maps, settings and explicit order',()=>{
+  const x=seeded(),out=engine.materializeData(x.meta,core);
+  assert.deepEqual(out.data.customers,x.state.data.customers);
+  assert.deepEqual(out.data.order,x.state.data.order);
+  assert.deepEqual(out.settings,x.state.settings);
+  assert.deepEqual(out.data.logos,x.state.data.logos);
+});
+test('local tracking rejects duplicate ids rather than losing records',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers.push({id:'c1',name:'duplicate'});
+  assert.throws(()=>engine.trackData(x.state.data,x.meta,clock,x.state.settings),/Duplicate record id/);
+});
+
+test('remote stream update applies to clean local data and refreshes the local hash',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  const remote=core.stamp({id:'c1',name:'Remote',_u:10},101,'pc');
+  const event={event:'put',data:{path:'/c1',data:remote}};
+  const applied=engine.applyRemoteCollectionEvent(x.meta,'customers',event,core,require('../docs/sync-v3-events.js'));
+  assert.equal(applied.conflicts.length,0);
+  assert.equal(applied.remoteApplied,true);
+  const state=engine.materializeData(applied.meta,core);
+  assert.equal(state.data.customers[0].name,'Remote');
+  const tracked=engine.trackData(state.data,applied.meta,clock,state.settings);
+  assert.equal(tracked.operations.length,0);
+});
+test('offline conflict is retained and choosing remote clears its queued local revision',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Offline';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const storage={v:null,getItem(){return this.v;},setItem(k,v){this.v=v;}};
+  const outbox=require('../docs/sync-v3-outbox.js').createOutbox(storage);
+  tracked.operations.forEach(o=>outbox.enqueue(o.path,o.version));
+  const remote=core.stamp({id:'c1',name:'Online',_u:10},102,'pc');
+  const applied=engine.applyRemoteCollectionEvent(tracked.meta,'customers',{event:'put',data:{path:'/c1',data:remote}},core,require('../docs/sync-v3-events.js'),outbox);
+  assert.equal(applied.conflicts.length,1);
+  assert.equal(applied.meta.conflicts.length,1);
+  assert.equal(outbox.list().length,1);
+  const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'remote','phone',core,outbox);
+  assert.equal(resolved.envelope.value.name,'Online');
+  assert.equal(outbox.list().length,0);
+});
+test('choosing local conflict content creates a new revision based on remote and queues it',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Offline';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const remote=core.stamp({id:'c1',name:'Online',_u:10},102,'pc');
+  const applied=engine.applyRemoteCollectionEvent(tracked.meta,'customers',{event:'put',data:{path:'/c1',data:remote}},core,require('../docs/sync-v3-events.js'));
+  const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'local','phone',core);
+  assert.equal(resolved.envelope.value.name,'Offline');
+  assert.equal(resolved.envelope.version.clock,103);
+  assert.deepEqual(resolved.envelope.baseVersion,remote.version);
+  assert.equal(resolved.operation.path,'records/customers/c1');
+});
+
+test('successful upload acknowledgement advances the base revision for future clean remote updates',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Local';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const op=tracked.operations[0], envelope=engine.resolveOperation(tracked.meta,op);
+  const ack=engine.acknowledge(tracked.meta,op,envelope);
+  const saved=engine.resolveOperation(ack,op);
+  assert.deepEqual(saved.baseVersion,saved.version);
+  const remote=core.stamp({id:'c1',name:'Later remote'},saved.version.clock+1,'pc');
+  const merged=core.mergeMaps({c1:saved},{c1:remote});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(merged.records.c1.value.name,'Later remote');
+});
+
+test('remote settings and order events update metadata without rewriting record arrays',()=>{
+  const x=seeded();
+  const remoteSetting=core.stamp('light',101,'pc');
+  const settings=engine.applyRemoteKeyedEvent(x.meta,'settings',{event:'put',data:{path:'/theme',data:remoteSetting}},core,require('../docs/sync-v3-keyed-events.js'));
+  const remoteOrder=core.stamp(['c1'],102,'pc');
+  const order=engine.applyRemoteKeyedEvent(settings.meta,'order',{event:'put',data:{path:'/customerOrder',data:remoteOrder}},core,require('../docs/sync-v3-keyed-events.js'));
+  const state=engine.materializeData(order.meta,core);
+  assert.equal(state.settings.theme,'light');
+  assert.deepEqual(state.data.order,['c1']);
+});
+test('offline settings conflict is retained and can be resolved explicitly',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.settings.theme='offline';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const remote=core.stamp('online',102,'pc');
+  const applied=engine.applyRemoteKeyedEvent(tracked.meta,'settings',{event:'put',data:{path:'/theme',data:remote}},core,require('../docs/sync-v3-keyed-events.js'));
+  assert.equal(applied.conflicts.length,1);
+  const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'local','phone',core);
+  assert.equal(resolved.envelope.value,'offline');
+  assert.equal(resolved.envelope.baseVersion.clock,102);
+});

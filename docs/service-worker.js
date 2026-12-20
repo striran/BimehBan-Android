@@ -1,12 +1,25 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v14-pwa-75';
+const CACHE_NAME = 'bimehban-pro-enterprise-v15-sync-v3-77-appadapter';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.svg',
   './icons/icon-512.svg',
-  './icons/icon-maskable-512.svg'
+  './icons/icon-maskable-512.svg',
+  './sync-v3-core.js',
+  './sync-v3-transport.js',
+  './sync-v3-migration.js',
+  './sync-v3-outbox.js',
+  './sync-v3-events.js',
+  './sync-v3-engine.js',
+  './sync-v3-sender.js',
+  './sync-v3-keyed-events.js',
+  './sync-v3-session.js',
+  './sync-v3-rollout.js',
+  './sync-v3-bootstrap.js',
+  './sync-v3-app-adapter.js',
+  './sync-v3-app.js'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));

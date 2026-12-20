@@ -1,0 +1,105 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const m=require('../docs/sync-v3-migration.js');
+function sample(){
+  return {schema:2,updatedAt:123,data:{
+    customers:[{id:'c1',name:'A',_u:10},{id:'c2',name:'B',_u:20}],
+    policies:[{id:'p1',customerId:'c1',installments:[{id:'i1',paid:true}],_u:30}],
+    types:[{id:'t1',docs:['a']}],rem:[{id:'r1'}],views:[{id:'v1'}],
+    campaigns:[{id:'ca1'}],claims:[{id:'cl1'}],files:[{id:'f1',img:'data:image/png;base64,AAAA'}],
+    order:['c2','c1'],logos:{insurerA:'data:image/png;base64,BBBB'},tint:{insurerA:'#abc'},
+    tomb:{'customers:c9':99}
+  },settings:{theme:'dark',tpl:{renew:'hello'},last:null},settingsMeta:{theme:100,tpl:101},mapMeta:{logos:{insurerA:102,removed:104},tint:{insurerA:103}}};
+}
+test('migration covers every live collection and preserves nested fields and images',()=>{
+  const v=m.toV3(sample());
+  assert.deepEqual(Object.keys(v.records).sort(),m.COLLECTIONS.slice().sort());
+  assert.equal(v.records.files.f1.value.img,'data:image/png;base64,AAAA');
+  assert.equal(v.records.customers.c9.deleted,true);
+  assert.equal(v.maps.logos.removed.deleted,true);
+  assert.deepEqual(v.records.policies.p1.value.installments,[{id:'i1',paid:true}]);
+});
+test('legacy to v3 and back round-trips the application data exactly',()=>{
+  const source=sample(), v=m.toV3(source), back=m.fromV3(v,source);
+  assert.deepEqual(back.data,source.data);
+  assert.deepEqual(back.settings,source.settings);
+  assert.deepEqual(back.mapMeta,source.mapMeta);
+});
+test('explicit customer order survives independently from record map order',()=>{
+  const v=m.toV3(sample());
+  assert.deepEqual(v.order.customerOrder.value,['c2','c1']);
+  assert.deepEqual(m.fromV3(v,sample()).data.order,['c2','c1']);
+});
+test('migration rejects duplicate ids instead of dropping a record',()=>{
+  const s=sample(); s.data.customers.push({id:'c1',name:'duplicate'});
+  assert.throws(()=>m.toV3(s),/Duplicate record id/);
+});
+test('migration rejects malformed collection and tombstone keys',()=>{
+  const s=sample(); s.data.files={bad:true}; assert.throws(()=>m.toV3(s),/must be an array/);
+  const t=sample(); t.data.tomb={'unknown:x':1}; assert.throws(()=>m.toV3(t),/Unrecognized tombstone/);
+});
+test('deleted records stay absent when v3 is materialized',()=>{
+  const v=m.toV3(sample()); v.records.customers.c1={version:{clock:999,device:'test'},deleted:true};
+  const back=m.fromV3(v,sample());
+  assert.deepEqual(back.data.customers.map(x=>x.id),['c2']);
+});
+
+test('materialization rejects malformed remote envelopes instead of silently omitting data',()=>{
+  const v=m.toV3(sample()); v.records.customers.c1={version:{clock:0,device:''},deleted:false,value:{id:'c1'}};
+  assert.throws(()=>m.fromV3(v,sample()),/Invalid v3 envelope/);
+});
+
+test('one-time migration seeds v3 only when the node is empty and ETag is present',async()=>{
+  let saved=null, writes=0;
+  const result=await m.seedIfEmpty(sample(),async()=>({data:null,etag:'null_etag'}),async(value,etag)=>{
+    writes++; saved=value; assert.equal(etag,'null_etag'); return {ok:true};
+  });
+  assert.equal(result.status,'seeded');
+  assert.equal(writes,1);
+  assert.equal(m.isCompleteV3(saved),true);
+});
+test('migration never overwrites a non-empty unmarked v3 path',async()=>{
+  let writes=0;
+  await assert.rejects(()=>m.seedIfEmpty(sample(),async()=>({data:{partial:true},etag:'e1'}),async()=>{writes++;return {ok:true};}),/refusing to overwrite/);
+  assert.equal(writes,0);
+});
+test('concurrent migration winner is adopted after conditional write conflict',async()=>{
+  const winner=m.toV3(sample()); winner.meta.migration='legacy-v2';
+  let reads=0,writes=0;
+  const result=await m.seedIfEmpty(sample(),async()=>({data:++reads===1?null:winner,etag:'etag-'+reads}),async()=>{
+    writes++; return {conflict:true};
+  });
+  assert.equal(result.status,'seeded-by-another-device');
+  assert.equal(reads,2); assert.equal(writes,1);
+});
+test('migration refuses to write without an ETag',async()=>{
+  let writes=0;
+  await assert.rejects(()=>m.seedIfEmpty(sample(),async()=>({data:null,etag:null}),async()=>{writes++;return {ok:true};}),/ETag/);
+  assert.equal(writes,0);
+});
+
+test('legacy deleted customer is removed from explicit customer display order',()=>{
+  const s=sample();s.data.order.push('c9');
+  const v=m.toV3(s);
+  assert.deepEqual(v.order.customerOrder.value,['c2','c1']);
+});
+
+test('already-seeded v3 avoids downloading the legacy full-state snapshot',async()=>{
+  const existing=m.toV3(sample());existing.meta.migration='legacy-v2';
+  let legacyReads=0;
+  const result=await m.ensureSeeded(async()=>{legacyReads++;return sample();},async()=>({data:existing,etag:'e1'}),async()=>({ok:true}));
+  assert.equal(result.status,'already-seeded');assert.equal(legacyReads,0);
+});
+test('empty v3 reads the legacy snapshot exactly once before conditional seed',async()=>{
+  let legacyReads=0,writes=0;
+  const result=await m.ensureSeeded(async()=>{legacyReads++;return sample();},async()=>({data:null,etag:'null_etag'}),async(value,etag)=>{writes++;assert.equal(etag,'null_etag');assert.equal(m.isCompleteV3(value),true);return {ok:true};});
+  assert.equal(result.status,'seeded');assert.equal(legacyReads,1);assert.equal(writes,1);
+});
+
+test('oversized migration snapshot is rejected before any Firebase write',async()=>{
+  const large=sample();large.data.files.push({id:'huge',img:'A'.repeat(12000100)});
+  let writes=0;
+  await assert.rejects(()=>m.ensureSeeded(async()=>large,async()=>({data:null,etag:'null_etag'}),async()=>{writes++;return {ok:true};}),/12 MB safety limit/);
+  assert.equal(writes,0);
+});

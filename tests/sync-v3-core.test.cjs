@@ -1,0 +1,151 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const core = require('../docs/sync-v3-core.js');
+
+test('only changed records are scheduled for upload or download', () => {
+  const l = { a: core.stamp({id:'a',n:2}, 2, 'phone'), b: core.stamp({id:'b'}, 1, 'phone') };
+  const r = { a: core.stamp({id:'a',n:1}, 1, 'pc'), c: core.stamp({id:'c'}, 1, 'pc') };
+  const m = core.mergeMaps(l, r);
+  assert.deepEqual(Object.keys(m.toRemote), ['a','b']);
+  assert.deepEqual(Object.keys(m.toLocal), ['c']);
+  assert.equal(m.records.a.value.n, 2);
+});
+
+test('a tombstone prevents an older record from reappearing', () => {
+  const del = core.tombstone(9, 'phone');
+  const old = core.stamp({id:'x',name:'old'}, 8, 'pc');
+  const m = core.mergeMaps({x:del}, {x:old});
+  assert.equal(m.records.x.deleted, true);
+  assert.deepEqual(Object.keys(m.toRemote), ['x']);
+  assert.equal(Object.keys(m.toLocal).length,0);
+});
+
+test('an edit newer than a tombstone restores a record intentionally', () => {
+  const del = core.tombstone(9, 'phone');
+  const edit = core.stamp({id:'x',name:'restored'}, 10, 'pc');
+  const m = core.mergeMaps({x:del}, {x:edit});
+  assert.equal(m.records.x.deleted, false);
+  assert.equal(m.records.x.value.name, 'restored');
+});
+
+test('concurrent equal-clock changes resolve deterministically by device id', () => {
+  const a = core.stamp({id:'x',v:'a'}, 12, 'alpha');
+  const b = core.stamp({id:'x',v:'b'}, 12, 'beta');
+  assert.equal(core.compare(a,b), -1);
+  assert.equal(core.mergeMaps({x:a},{x:b}).records.x.value.v, 'b');
+});
+
+test('applying the same event twice is idempotent', () => {
+  const e = core.stamp({id:'x',v:3}, 7, 'phone');
+  const once = core.applyEvent({}, 'x', e);
+  const twice = core.applyEvent(once, 'x', e);
+  assert.deepEqual(twice, once);
+});
+
+test('materialization preserves explicit order and excludes tombstones', () => {
+  const m = { a:core.stamp({id:'a'},1,'p'), b:core.tombstone(2,'p'), c:core.stamp({id:'c'},3,'p') };
+  assert.deepEqual(core.materialize(m, ['c','a','b']).map(x=>x.id), ['c','a']);
+});
+
+test('invalid envelopes are rejected rather than silently merged', () => {
+  assert.throws(() => core.mergeMaps({x:{value:{id:'x'}}}, {}), /Invalid local sync envelope/);
+});
+
+test('logical clock advances beyond observed remote revisions',()=>{
+  const clock=core.createClock('device-a',4);
+  clock.observe(core.stamp({id:'r'},12,'device-b'));
+  assert.equal(clock.current(),12);
+  const edit=clock.next({id:'r',name:'new'});
+  assert.equal(edit.version.clock,13);
+  assert.equal(edit.version.device,'device-a');
+  const del=clock.remove();
+  assert.equal(del.version.clock,14);
+  assert.equal(del.deleted,true);
+});
+test('logical clock refuses unsafe overflow',()=>{
+  const clock=core.createClock('device-a',Number.MAX_SAFE_INTEGER);
+  assert.throws(()=>clock.next({id:'x'}),/exhausted/);
+});
+
+test('offline edit based on an older revision is surfaced as a conflict',()=>{
+  const base=core.stamp({id:'r',name:'base'},10,'legacy');
+  const local=core.stamp({id:'r',name:'offline edit'},11,'phone',base.version);
+  const remote=core.stamp({id:'r',name:'online edit'},12,'pc');
+  const merged=core.mergeMaps({r:local},{r:remote});
+  assert.equal(merged.conflicts.length,1);
+  assert.equal(merged.conflicts[0].id,'r');
+  assert.equal(merged.records.r.value.name,'offline edit');
+  assert.equal(Object.keys(merged.toRemote).length,0);
+  assert.equal(Object.keys(merged.toLocal).length,0);
+});
+test('a local edit uploads normally when the remote still matches its base revision',()=>{
+  const base=core.stamp({id:'r',name:'base'},10,'legacy');
+  const local=core.stamp({id:'r',name:'offline edit'},11,'phone',base.version);
+  const merged=core.mergeMaps({r:local},{r:base});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(merged.toRemote.r.value.name,'offline edit');
+});
+
+test('explicitly keeping local conflict content creates a revision based on remote',()=>{
+  const base=core.stamp({id:'r',v:0},1,'legacy');
+  const local=core.stamp({id:'r',v:1},2,'phone',base.version);
+  const remote=core.stamp({id:'r',v:2},3,'pc');
+  const conflict=core.mergeMaps({r:local},{r:remote}).conflicts[0];
+  const resolved=core.resolveConflict(conflict,'local','phone');
+  assert.equal(resolved.value.v,1);
+  assert.equal(resolved.version.clock,4);
+  assert.deepEqual(resolved.baseVersion,remote.version);
+});
+test('choosing remote conflict content preserves the exact remote envelope',()=>{
+  const local=core.stamp({id:'r',v:1},2,'phone',{clock:1,device:'legacy'});
+  const remote=core.stamp({id:'r',v:2},3,'pc');
+  const conflict=core.mergeMaps({r:local},{r:remote}).conflicts[0];
+  assert.deepEqual(core.resolveConflict(conflict,'remote','phone'),remote);
+});
+
+test('remote update applies without conflict when local record has not diverged from its base',()=>{
+  const base=core.stamp({id:'r',v:0},10,'legacy');
+  const local=core.stamp({id:'r',v:0},10,'legacy',base.version);
+  const remote=core.stamp({id:'r',v:2},12,'pc');
+  const merged=core.mergeMaps({r:local},{r:remote});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(merged.records.r.value.v,2);
+});
+
+test('device id is securely generated once and remains stable per local store',()=>{
+  const values={}; let randomCalls=0;
+  const storage={getItem:k=>values[k]||null,setItem:(k,v)=>{values[k]=v;}};
+  const cryptoObject={getRandomValues:bytes=>{randomCalls++;for(let i=0;i<bytes.length;i++)bytes[i]=i+1;return bytes;}};
+  const first=core.getDeviceId(storage,cryptoObject);
+  const second=core.getDeviceId(storage,cryptoObject);
+  assert.equal(first,second);assert.match(first,/^[a-f0-9]{32}$/);assert.equal(randomCalls,1);
+});
+test('device identity fails closed when secure randomness is unavailable',()=>{
+  const storage={getItem:()=>null,setItem:()=>{}};
+  assert.throws(()=>core.getDeviceId(storage,null),/Secure random/);
+});
+
+test('persistent logical clock survives reload and observes remote base revisions',()=>{
+  const values={}; const storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
+  let clock=core.createPersistentClock(storage,'phone');
+  const envelope=clock.next({id:'a'});
+  assert.equal(envelope.version.clock,1);
+  clock=core.createPersistentClock(storage,'phone');
+  clock.observe({version:{clock:8,device:'pc'},baseVersion:{clock:11,device:'legacy'}});
+  const next=clock.next({id:'a'});
+  assert.equal(next.version.clock,12);
+});
+test('persistent clock refuses malformed saved counters',()=>{
+  const storage={getItem:()=>'-2',setItem:()=>{}};
+  assert.throws(()=>core.createPersistentClock(storage,'phone'),/Stored logical clock is invalid/);
+});
+
+test('same device revision with different content is never silently tie-broken',()=>{
+  const local=core.stamp({id:'r',value:'local'},5,'phone');
+  const remote=core.stamp({id:'r',value:'remote'},5,'phone');
+  const merged=core.mergeMaps({r:local},{r:remote});
+  assert.equal(merged.conflicts.length,1);
+  assert.equal(Object.keys(merged.toRemote).length,0);
+  assert.equal(Object.keys(merged.toLocal).length,0);
+});
