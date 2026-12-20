@@ -71,7 +71,6 @@
         if(applied.conflicts.length&&options.onConflict)options.onConflict(applied.meta.conflicts);
         if(applied.operations.length)flush();
       }
-      persistCursor(source,clock);
     }
     async function processStreamEvent(source,event){
       if(!event||!event.data||typeof event.data.path!=='string'||!['put','patch'].includes(event.event))throw new Error('Invalid change stream event.');
@@ -84,7 +83,18 @@
         var key;try{key=decodeURIComponent(parts[0]);}catch(_){throw new Error('Invalid journal event key.');}
         if(data!==null)entries.push([key,data]);
       }
-      for(var i=0;i<entries.length;i++)await processEntry(source,entries[i][0],entries[i][1]);
+      var current=Number(cursors[source]||0),maxClock=current,latest=Object.create(null);
+      entries.forEach(function(entry){
+        var key=entry[0],item=entry[1],clock=Number(item&&item.version&&item.version.clock);
+        if(!item||typeof item.path!=='string'||!item.version||item.version.device!==source||!Number.isSafeInteger(clock)||clock<1||key!==eventKey(clock))
+          throw new Error('Invalid change journal entry or mismatched clock key.');
+        if(clock<=current)return;
+        maxClock=Math.max(maxClock,clock);
+        if(source!==deviceId&&(!latest[item.path]||clock>latest[item.path].clock))latest[item.path]={key:key,item:item,clock:clock};
+      });
+      var paths=Object.keys(latest).sort(function(a,b){return latest[a].clock-latest[b].clock;});
+      for(var i=0;i<paths.length;i++){var selected=latest[paths[i]];await processEntry(source,selected.key,selected.item);}
+      if(maxClock>current)persistCursor(source,maxClock);
     }
     function enqueue(source,event){
       if(blocked[source])return;
