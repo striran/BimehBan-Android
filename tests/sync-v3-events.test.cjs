@@ -22,7 +22,7 @@ test('single-record put uses version-aware idempotent application',()=>{
 test('empty root snapshots preserve local records and malformed stream data never clears them',()=>{
   const old=core.stamp({id:'a'},1,'pc');
   const empty=events.applyCollectionEvent({a:old},{event:'put',data:{path:'/',data:null}},core);
-  assert.equal(empty.records.a.value.id,'a');
+  assert.equal(empty.records.a.value.id,'a');\n  assert.equal(empty.toRemote.a.version.clock,1);
   assert.throws(()=>events.applyCollectionEvent({a:old},{event:'put',data:{path:'/a',data:null}},core),/tombstones/);
   assert.equal(old.value.id,'a');
 });
@@ -37,4 +37,14 @@ test('stream events surface offline conflicts without replacing local values',()
   const result=events.applyCollectionEvent({a:local},{event:'put',data:{path:'/a',data:remote}},core);
   assert.equal(result.conflicts.length,1);
   assert.equal(result.records.a.value.name,'offline');
+});
+
+test('initial snapshot queues local-only records but root patches do not',()=>{
+  const local=core.stamp({id:'local',name:'Local'},5,'phone');
+  const remote=core.stamp({id:'remote',name:'Remote'},6,'pc');
+  const initial=events.applyCollectionEvent({local},{event:'put',data:{path:'/',data:{remote}}},core);
+  assert.equal(initial.toRemote.local.version.clock,5);
+  assert.equal(initial.records.local.value.name,'Local');
+  const patch=events.applyCollectionEvent({local},{event:'patch',data:{path:'/',data:{remote}}},core);
+  assert.equal(Object.keys(patch.toRemote).length,0);
 });
