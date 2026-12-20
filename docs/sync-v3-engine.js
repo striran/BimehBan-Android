@@ -115,8 +115,8 @@
     if(index<0)throw new Error('Conflict not found.');
     var conflict=meta.conflicts[index], envelope=core.resolveConflict(conflict,choice,device);
     envelope.localHash=envelope.deleted?null:hash(envelope.value);
-    meta.records[conflict.collection]=meta.records[conflict.collection]||{};
-    meta.records[conflict.collection][conflict.id]=envelope;
+    meta.records[conflict.collection]=meta.records[conflict.collection]||Object.create(null);
+    put(meta.records[conflict.collection],conflict.id,envelope);
     var path='records/'+conflict.collection+'/'+conflict.id, operation=null;
     if(choice==='local'){operation={path:path,version:clone(envelope.version)};if(outbox)outbox.enqueue(path,envelope.version);}
     else if(outbox)outbox.remove(path,conflict.local.version);
