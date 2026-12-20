@@ -92,7 +92,8 @@
       if(blocked[source])return;
       chains[source]=(chains[source]||Promise.resolve()).then(function(){if(!blocked[source])return processStreamEvent(source,event);}).catch(function(error){
         blocked[source]=true;report('error',error);if(options.onError)options.onError(error);
-        var stream=streams[source],fatal=/Invalid|Unexpected|Unknown|Nested|missing or invalid|do not match/i.test(error&&error.message||'');\n        if(stream&&fatal){stream.stop();}else if(stream&&typeof stream.reconnectNow==='function'){stream.reconnectNow();blocked[source]=false;}
+        var stream=streams[source],fatal=/Invalid|Unexpected|Unknown|Nested|missing or invalid|do not match/i.test(error&&error.message||'');
+        if(stream&&fatal){stream.stop();}else if(stream&&typeof stream.reconnectNow==='function'){stream.reconnectNow();blocked[source]=false;}
       });
     }
     function start(){
