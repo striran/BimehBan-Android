@@ -39,6 +39,7 @@
         V3.applying=true;FB.applying=true;
         try{V3.appAdapter.applyRemoteState(state);}
         finally{FB.applying=false;V3.applying=false;}
+        if(FB.v3Active){try{trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}
       },
       createSession:function(ctx){
         if(!Array.isArray(ctx.meta.rolloutDevices)||ctx.meta.rolloutDevices.length!==3)throw new Error('فهرست سه دستگاه مجاز در نسخه ابری کامل نیست.');
@@ -54,6 +55,7 @@
             V3.applying=true;FB.applying=true;
             try{V3.appAdapter.applyRemoteState(state);}
             finally{FB.applying=false;V3.applying=false;}
+            if(FB.v3Active){try{trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}
           },
           onStatus:function(s){status('همگام‌سازی کم‌مصرف: '+s);},
           onError:function(e){status('خطای همگام‌سازی: '+errorMessage(e));},
