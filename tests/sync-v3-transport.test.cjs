@@ -118,9 +118,9 @@ test('stream supervisor stops permanently after auth revocation',async()=>{
 
 test('supervised SSE stream appends cursor query parameters',async()=>{
   let target='';
-  const t=t.createTransport({databaseURL:'https://example.firebaseio.com/v3',getToken:async()=>'token',
+  const tr=t.createTransport({databaseURL:'https://example.firebaseio.com/v3',getToken:async()=>'token',
     fetch:async url=>{target=url;return {ok:false,status:401};}});
-  const stream=t.superviseStream('changes/device',{onError:()=>{}},{query:'orderBy=%22$key%22&startAt=%220000000000000001%22',setTimeout:()=>1,clearTimeout:()=>{}});
+  const stream=tr.superviseStream('changes/device',{onError:()=>{}},{query:'orderBy=%22$key%22&startAt=%220000000000000001%22',setTimeout:()=>1,clearTimeout:()=>{}});
   await new Promise(resolve=>setImmediate(resolve));stream.stop();
   assert.ok(target.includes('orderBy=%22$key%22'));
   assert.ok(target.includes('startAt=%220000000000000001%22'));
