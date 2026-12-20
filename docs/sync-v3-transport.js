@@ -51,10 +51,10 @@
         });
       });
     }
-    function openStream(path, handlers, signal) {
+    function openStream(path, handlers, signal, extra) {
       handlers = handlers || {};
       return Promise.resolve(getToken()).then(function (token) {
-        var target = url(path, token);
+        var target = url(path, token, extra);
         traffic('up', byteLength(target));
         return fetcher(target, { method: 'GET', headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal: signal }).then(function (response) {
           if (!response.ok || !response.body || !response.body.getReader) throw new Error('Firebase stream unavailable (HTTP ' + response.status + ').');
