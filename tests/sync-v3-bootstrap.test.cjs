@@ -51,6 +51,32 @@ test('bootstrap pause gate waits until three ready devices share one state finge
   assert.equal(result.status,'waiting-for-pause');assert.equal(paused,true);
 });
 
+
+test('presentation-only settings do not create a false rollout mismatch',async()=>{
+  const a=sample(),b=sample();
+  b.settings=Object.assign({},a.settings,{
+    theme:'light',accent:'blue',font:'OtherFont',fsize:3,tint:2,currency:'rial',
+    viewMode:'mobile',dash:'modern',settingsCollapsed:['s1','s2'],
+    reminderGrouped:false,reminderOpen:true,installmentsOpenByDefault:true,
+    appMark:'car',last:'1405/09/29'
+  });
+  const x=setup(a),y=setup(b);
+  await x.bootstrap.registerReady('3.0');await y.bootstrap.registerReady('3.0');
+  assert.equal(x.readiness[0].hash,y.readiness[0].hash);
+});
+test('business settings remain part of rollout fingerprint',async()=>{
+  const a=sample(),b=sample();a.settings.agency='Agency A';b.settings.agency='Agency B';
+  const x=setup(a),y=setup(b);
+  await x.bootstrap.registerReady('3.0');await y.bootstrap.registerReady('3.0');
+  assert.notEqual(x.readiness[0].hash,y.readiness[0].hash);
+});
+test('customer and policy data differences remain part of rollout fingerprint',async()=>{
+  const a=sample(),b=sample();b.data.customers[0].name='Changed customer';
+  const x=setup(a),y=setup(b);
+  await x.bootstrap.registerReady('3.0');await y.bootstrap.registerReady('3.0');
+  assert.notEqual(x.readiness[0].hash,y.readiness[0].hash);
+});
+
 test('bootstrap publishes only a compact SHA-256 fingerprint, not customer data',async()=>{
   const x=setup(sample());await x.bootstrap.registerReady('3.0');
   assert.equal(x.readiness.length,1);
