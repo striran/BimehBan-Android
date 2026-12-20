@@ -50,6 +50,10 @@
     function startSession(meta,status){
       options.setMeta(meta);
       clock=core.createPersistentClock(storage,id());
+      function observe(map){Object.keys(map||{}).forEach(function(k){if(map[k])clock.observe(map[k]);});}
+      engine.COLLECTIONS.forEach(function(name){observe(meta.records[name]);});
+      observe(meta.settings);observe(meta.order);
+      Object.keys(meta.maps||{}).forEach(function(name){observe(meta.maps[name]);});
       session=options.createSession({meta:meta,clock:clock,deviceId:id()});
       session.start();
       storage.setItem('bb_sync_v3_active','true');
