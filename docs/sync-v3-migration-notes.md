@@ -4,7 +4,7 @@
 This branch contains an isolated record-version/merge core, Firebase REST/SSE transport prototype, and a lossless legacy-to-v3 migration converter with conditional seeding. It is not wired into the live application and must not be deployed as a sync replacement yet. The current `/bimehban/shared/state` protocol remains authoritative until the migration and three-device rollout are tested.
 
 ## Target layout
-The proposed v3 tree is a sibling of the legacy state node:
+The proposed v3 tree is a sibling of the legacy state node. A separate `/bimehban/shared/v3Ready/devices/{deviceId}` registry is used only for the staged rollout gate:
 - `/bimehban/shared/v3/meta` — schema and migration marker
 - `/bimehban/shared/v3/records/{collection}/{recordId}` — one versioned record per node
 - `/bimehban/shared/v3/order/{collection}` — stable array order, updated only when order changes
@@ -19,14 +19,18 @@ Each record envelope is either `{version:{clock,device},deleted:false,value:{...
 2. Seed v3 with a conditional, idempotent migration marker. If v3 already exists, never seed over it.
 3. Keep the legacy state untouched during dry-run and initial migration.
 4. New clients must not silently overwrite v3 from a stale legacy snapshot.
-5. Existing clients only understand the legacy root. They cannot see v3-only writes. Therefore all three devices must be upgraded and confirmed on the new protocol before v3 becomes authoritative, or a separately tested compatibility bridge must be provided.
+5. Existing clients only understand the legacy root. They cannot see v3-only writes. The rollout gate requires exactly three registered v3-capable devices and all three must pause legacy writes before migration; the v3 marker is seeded only after that gate passes.
 6. On any malformed record, permission failure, network loss, or migration conflict, preserve local data and stop; never auto-adopt or clear either store.
 7. Settings, custom ordering, maps, file/image records, and deletions require explicit handling; no collection may be silently omitted.
 
 ## Required Firebase Rules addition
-Do not apply until the v3 client and migration tests are complete. Preserve the existing legacy rule and add only this sibling path, using the same single authorized UID:
+Do not apply until the v3 client and migration tests are complete. Preserve the existing legacy rule and add these two sibling paths, using the same single authorized UID:
 
 ```json
+"v3Ready": {
+  ".read": "auth != null && auth.uid === 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2'",
+  ".write": "auth != null && auth.uid === 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2'"
+},
 "v3": {
   ".read": "auth != null && auth.uid === 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2'",
   ".write": "auth != null && auth.uid === 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2'"
@@ -44,6 +48,7 @@ This fragment belongs inside `bimehban.shared` alongside `state`; it is not a co
 - A durable outbox coalesces repeated edits by record path, stores only path/version metadata (not duplicate image payloads), drains sequentially, and retains pending operations on conflict or unavailable local data.
 - Stream event application supports collection snapshots, root patches, atomic per-record puts, settings, maps, and order. It refuses null child deletes and malformed/nested patches, preserves local records on empty snapshots, queues local-only records after initial snapshots, and reports offline edit conflicts instead of silently replacing local values.
 - A session coordinator subscribes to record and keyed metadata nodes, applies remote changes through a callback, drains the durable outbox, and stops duplicate subscriptions. A per-record sender uses ETag conditional writes, detects remote divergence, and treats already-committed retries as idempotent.
+- A three-device rollout gate registers each v3-capable device and requires all three to pause legacy writes before migration. It blocks migration if fewer or more than three devices are registered.
 - Per-device IDs and logical clocks are persisted separately on each device. Pure local tracking, outbox-to-record resolution, acknowledgement handling, and session orchestration are implemented and tested in isolation. They are still not wired into `docs/index.html`; no live Firebase migration or production sync switch has occurred.
 
 ## Required test gates before release
