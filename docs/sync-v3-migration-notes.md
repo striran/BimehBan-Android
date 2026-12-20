@@ -1,7 +1,7 @@
 # Incremental Firebase sync v3 — engineering notes
 
 ## Status
-This branch contains an isolated record-version/merge core, Firebase REST/SSE transport prototype, and a lossless legacy-to-v3 migration converter with conditional seeding. It is not wired into the live application and must not be deployed as a sync replacement yet. The current `/bimehban/shared/state` protocol remains authoritative until the migration and three-device rollout are tested.
+This feature branch now includes the app adapter and a staged integration with the existing SPA, but activation remains gated by Firebase Rules and the explicit three-device rollout. The main branch and live Firebase database have not been switched. The current `/bimehban/shared/state` protocol remains authoritative until browser/device validation and the three-device migration are completed.
 
 ## Target layout
 The proposed v3 tree is a sibling of the legacy state node. A separate `/bimehban/shared/v3Ready/devices/{deviceId}` registry is used only for the staged rollout gate:
@@ -49,13 +49,13 @@ This fragment belongs inside `bimehban.shared` alongside `state`; it is not a co
 - Stream event application supports collection snapshots, root patches, atomic per-record puts, settings, maps, and order. It refuses null child deletes and malformed/nested patches, preserves local records on empty snapshots, queues local-only records after initial snapshots, and reports offline edit conflicts instead of silently replacing local values.
 - A session coordinator subscribes to per-device change journals using Firebase key-range cursors (three small streams for the three registered devices). Journal entries contain only a record path and logical version; the client fetches only the changed record. Reconnects resume after each device's persisted cursor rather than downloading the full v3 tree. The sender writes the record first and then an idempotent journal marker, so a failed journal write is retried from the durable outbox. A per-record sender uses ETag conditional writes, detects remote divergence, and treats already-committed retries as idempotent.
 - A three-device rollout gate registers each v3-capable device and requires all three to pause legacy writes before migration. It blocks migration if fewer or more than three devices are registered, if app versions differ, or if SHA-256 fingerprints of the local data differ. Only the compact hash is stored in the readiness registry; customer data is not.
-- Per-device IDs and logical clocks are persisted separately on each device. Pure local tracking, outbox-to-record resolution, acknowledgement handling, cursor-based journal delivery, and session orchestration are implemented and tested in isolation. They are still not wired into `docs/index.html`; no live Firebase migration or production sync switch has occurred.
+- Per-device IDs and logical clocks are persisted separately on each device. The app integration loads the v3 modules and guarded app adapter from `docs/index.html`; the adapter validates complete app state, applies it transactionally, and rolls back on application errors. The service worker pre-caches the adapter with the rest of the sync modules. When v3 is active, legacy Firebase sync and the older encrypted sync loop are suppressed. The latest GitHub Actions run passed 110 tests, including state round-trip, bootstrap shape, app adapter rollback, and PWA shell checks. No live Firebase migration or production sync switch has occurred.
 
 ## Required test gates before release
 - Unit tests for deterministic merge, delete tombstones, restore-after-delete, idempotency, ordering, malformed data, and stale clients.
 - Transport tests for REST ETags/412 conflicts, SSE initial snapshots, patch events, auth revocation, disconnect/reconnect, and byte accounting.
 - Migration tests using representative synthetic state, including images and all eight current collections.
 - Race tests with two simulated devices editing/deleting the same record.
-- Browser tests for offline queueing, token refresh, app background/resume, service-worker update, and no duplicate writes.
+- Real browser/device tests remain: offline queueing, token refresh, app background/resume, service-worker update, and no duplicate writes across the three actual devices.\n- Measured byte benchmarks remain to be collected for no-op, one-record edit, one-record delete, and image edit against the live full-state protocol.\n- Add acknowledgement-based journal retention only after the offline-device and reconnect behavior is proven; until then, retain events rather than risk deleting changes needed by an offline device.
 - Compare measured bytes against current full-state protocol for no-op, one-record edit, one-record delete, and image edit.
 - Do not switch production or ask the user to change Firebase Rules until these gates pass.
