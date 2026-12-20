@@ -109,8 +109,8 @@
       controller=typeof AbortController==='function' ? new AbortController() : null;
       var current=controller;
       openStream(path,{
-        onData:function(event){attempt=0;if(handlers.onData)handlers.onData(event);},
-        onClose:function(){if(controller===current)controller=null;plan();},
+        onData:function(event){if(stopped || gen!==generation)return;attempt=0;if(handlers.onData)handlers.onData(event);},
+        onClose:function(){if(stopped || gen!==generation)return;if(controller===current)controller=null;plan();},
         onError:function(err){
           if (handlers.onError) handlers.onError(err);
           if (/auth_revoked|cancel/i.test(err && err.message || '')) { stop(); return; }
