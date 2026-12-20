@@ -29,3 +29,13 @@ test('unrelated record edit does not require serializing embedded file images',(
   const image=bytes(v3.records.files.photo1);
   assert.ok(one<image/20,'editing a customer must not retransmit unrelated file image');
 });
+
+test('record plus compact journal marker stays small in both directions',()=>{
+  const legacy=synthetic(),v3=m.toV3(legacy),record=v3.records.customers.c250;
+  const journal={path:'records/customers/c250',version:{clock:1700000000001,device:'a'.repeat(32)}};
+  const full=bytes({v:2,updatedAt:legacy.updatedAt,payload:legacy});
+  const upload=bytes(record)+bytes(journal),download=bytes(journal)+bytes(record);
+  console.log('Journal benchmark bytes: upload record+marker='+upload+', download marker+record='+download+', full snapshot='+full);
+  assert.ok(upload<full*0.02);
+  assert.ok(download<full*0.02);
+});
