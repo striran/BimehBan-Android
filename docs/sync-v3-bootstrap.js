@@ -38,6 +38,27 @@
       return hex;
     }
     function localHash(){return hashState(options.getLocalState());}
+    async function diagnose(){
+      var state=options.getLocalState()||{},data=state.data||{},settings=sharedSettings(state.settings||{}),sections={},settingHashes={};
+      async function digest(value){
+        var bytes=new TextEncoder().encode(canonical(value));
+        var result=await (options.cryptoObject||(typeof crypto!=='undefined'?crypto:null)).subtle.digest('SHA-256',bytes);
+        var arr=new Uint8Array(result),hex='';for(var i=0;i<arr.length;i++)hex+=arr[i].toString(16).padStart(2,'0');
+        return hex.slice(0,12);
+      }
+      for(var i=0;i<engine.COLLECTIONS.length;i++){
+        var name=engine.COLLECTIONS[i],rows=Array.isArray(data[name])?data[name]:[];
+        sections[name]={count:rows.length,hash:await digest(rows)};
+      }
+      ['order','logos','tint','tomb'].forEach(function(name){});
+      for(var j=0;j<4;j++){
+        var key=['order','logos','tint','tomb'][j],value=data[key]||(key==='order'?[]:{});
+        sections[key]={count:Array.isArray(value)?value.length:Object.keys(value).length,hash:await digest(value)};
+      }
+      var keys=Object.keys(settings).sort();
+      for(var k=0;k<keys.length;k++)settingHashes[keys[k]]=await digest(settings[keys[k]]);
+      return {appVersion:'sync-v3-2026.12.21-r3',device:id().slice(-6),sections:sections,settings:settingHashes};
+    }
     async function registerReady(appVersion){
       var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);
       var s=await rollout.status();if(options.onStatus)options.onStatus('ready',s);return s;
@@ -114,7 +135,7 @@
       return startSession(meta,seeded.status);
     }
     function stop(){if(session){session.stop();session=null;}}
-    return {getDeviceId:id,registerReady:registerReady,pauseDevice:pauseDevice,resumeDevice:resumeDevice,activate:activate,stop:stop,status:rollout.status};
+    return {getDeviceId:id,registerReady:registerReady,diagnose:diagnose,pauseDevice:pauseDevice,resumeDevice:resumeDevice,activate:activate,stop:stop,status:rollout.status};
   }
   return {createBootstrap:createBootstrap,canonical:canonical,view:view};
 });
