@@ -80,6 +80,17 @@
     if (baseVersion) out.baseVersion = clone(baseVersion);
     return out;
   }
+  function resolveConflict(conflict, choice, device) {
+    if (!conflict || !conflict.local || !conflict.remote) throw new Error('A complete conflict is required.');
+    if (choice === 'remote') return clone(conflict.remote);
+    if (choice !== 'local') throw new Error('Conflict choice must be local or remote.');
+    if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
+    var clock = Math.max(Number(conflict.local.version.clock)||0, Number(conflict.remote.version.clock)||0);
+    if (clock >= Number.MAX_SAFE_INTEGER) throw new Error('Logical clock exhausted.');
+    clock += 1;
+    return conflict.local.deleted ? tombstone(clock, device, conflict.remote.version) :
+      stamp(conflict.local.value, clock, device, conflict.remote.version);
+  }
   function applyEvent(map, id, envelope) {
     if (!id || !validEnvelope(envelope)) throw new Error('Invalid sync event.');
     var out = clone(map || {}), old = out[id];
@@ -99,5 +110,5 @@
     return out;
   }
   return { compare: compare, mergeMaps: mergeMaps, stamp: stamp, tombstone: tombstone, createClock: createClock,
-    applyEvent: applyEvent, materialize: materialize, validEnvelope: validEnvelope };
+    applyEvent: applyEvent, materialize: materialize, validEnvelope: validEnvelope, resolveConflict: resolveConflict };
 });
