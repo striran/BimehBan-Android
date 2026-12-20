@@ -29,10 +29,10 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('docs/index.html', 'utf8');
-          const re = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi;
+          const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
           let match, count = 0;
           while ((match = re.exec(html))) {
-            if (/\\bsrc\\s*=/.test(match[1])) continue;
+            if (/\bsrc\s*=/.test(match[1])) continue;
             const code = match[2].trim();
             if (!code) continue;
             new Function(code);
