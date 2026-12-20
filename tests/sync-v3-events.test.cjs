@@ -1,0 +1,30 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const core=require('../docs/sync-v3-core.js');
+const events=require('../docs/sync-v3-events.js');
+test('initial Firebase put snapshot materializes keyed record envelopes',()=>{
+  const a=core.stamp({id:'a',name:'A'},1,'pc'), b=core.stamp({id:'b',name:'B'},2,'pc');
+  const map=events.applyCollectionEvent({}, {event:'put',data:{path:'/',data:{a,b}}},core);
+  assert.deepEqual(Object.keys(map).sort(),['a','b']);
+  assert.equal(map.a.value.name,'A');
+});
+test('incremental root patch updates only the changed record',()=>{
+  const old=core.stamp({id:'a',name:'old'},1,'pc'), next=core.stamp({id:'a',name:'new'},2,'phone');
+  const map=events.applyCollectionEvent({a:old},{event:'patch',data:{path:'/',data:{a:next}}},core);
+  assert.equal(map.a.value.name,'new');
+});
+test('single-record put uses version-aware idempotent application',()=>{
+  const old=core.stamp({id:'a',name:'old'},1,'pc'), next=core.stamp({id:'a',name:'new'},2,'phone');
+  const map=events.applyCollectionEvent({a:old},{event:'put',data:{path:'/a',data:next}},core);
+  assert.equal(map.a.value.name,'new');
+});
+test('null or malformed stream data never clears local records',()=>{
+  const old=core.stamp({id:'a'},1,'pc');
+  assert.throws(()=>events.applyCollectionEvent({a:old},{event:'put',data:{path:'/',data:null}},core),/refusing destructive clear/);
+  assert.throws(()=>events.applyCollectionEvent({a:old},{event:'put',data:{path:'/a',data:null}},core),/tombstones/);
+  assert.equal(old.value.id,'a');
+});
+test('nested patches are rejected to protect atomic record envelopes',()=>{
+  assert.throws(()=>events.applyCollectionEvent({}, {event:'patch',data:{path:'/a/name',data:'B'}},core),/Nested record patches/);
+});
