@@ -42,7 +42,8 @@ test('session applies remote customer changes to state without local re-upload',
   stream.handlers.onData({event:'put',data:{path:'/',data:{[sessionLib.eventKey(19)]:{path:'records/customers/c1',version:earlier.version},[key]:{path:'records/customers/c1',version:remote.version}}}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getState().data.customers[0].name,'Remote');
-  assert.equal(x.session.getCursors()['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'],20);\n  assert.equal(x.getFetchCount(),1);
+  assert.equal(x.session.getCursors()['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'],20);
+  assert.equal(x.getFetchCount(),1);
   assert.equal(x.sent.length,0);
   x.session.stop();
 });
