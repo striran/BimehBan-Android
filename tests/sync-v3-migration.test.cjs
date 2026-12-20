@@ -84,3 +84,15 @@ test('legacy deleted customer is removed from explicit customer display order',(
   const v=m.toV3(s);
   assert.deepEqual(v.order.customerOrder.value,['c2','c1']);
 });
+
+test('already-seeded v3 avoids downloading the legacy full-state snapshot',async()=>{
+  const existing=m.toV3(sample());existing.meta.migration='legacy-v2';
+  let legacyReads=0;
+  const result=await m.ensureSeeded(async()=>{legacyReads++;return sample();},async()=>({data:existing,etag:'e1'}),async()=>({ok:true}));
+  assert.equal(result.status,'already-seeded');assert.equal(legacyReads,0);
+});
+test('empty v3 reads the legacy snapshot exactly once before conditional seed',async()=>{
+  let legacyReads=0,writes=0;
+  const result=await m.ensureSeeded(async()=>{legacyReads++;return sample();},async()=>({data:null,etag:'null_etag'}),async(value,etag)=>{writes++;assert.equal(etag,'null_etag');assert.equal(m.isCompleteV3(value),true);return {ok:true};});
+  assert.equal(result.status,'seeded');assert.equal(legacyReads,1);assert.equal(writes,1);
+});
