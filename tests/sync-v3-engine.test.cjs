@@ -69,7 +69,6 @@ test('remote stream update applies to clean local data and refreshes the local h
   const state=engine.materializeData(applied.meta,core);
   assert.equal(state.customers[0].name,'Remote');
   const tracked=engine.trackData(state,applied.meta,clock,state.settings);
-  console.log('REMOTE_TRACK_OPS',tracked.operations.map(o=>o.path));
   assert.equal(tracked.operations.length,0);
 });
 test('offline conflict is retained and choosing remote clears its queued local revision',()=>{
