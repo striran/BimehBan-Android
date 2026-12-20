@@ -8,6 +8,7 @@
   var MAPS = ['logos','tint'];
   function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
   function own(o,k) { return Object.prototype.hasOwnProperty.call(o,k); }
+  function put(o,k,v) { Object.defineProperty(o,k,{value:v,enumerable:true,writable:true,configurable:true}); }
   function envelope(value, clock) {
     return { version:{clock:clock,device:'legacy'}, deleted:false, value:clone(value) };
   }
@@ -64,7 +65,7 @@
   function fromV3(v3, template) {
     if (!v3 || !v3.meta || v3.meta.schema!==3) throw new Error('Unsupported v3 migration envelope.');
     var base=template ? clone(template) : {schema:2,data:{},settings:{},settingsMeta:{},mapMeta:{},updatedAt:Date.now()};
-    base.data=base.data||{}; base.settings=Object.create(null); base.settingsMeta=Object.create(null); base.mapMeta=Object.create(null);
+    base.data=base.data||{}; base.settings={}; base.settingsMeta={}; base.mapMeta={};
     COLLECTIONS.forEach(function (name) {
       var map=v3.records && v3.records[name] || {}, orderEnvelope=v3.order && v3.order[name];
       assertObject(map,'Records '+name);
@@ -86,19 +87,19 @@
     if(customerOrder){assertEnvelope(customerOrder,'order/customerOrder');base.data.order=customerOrder.deleted?[]:clone(customerOrder.value||[]);}else base.data.order=[];
     MAPS.forEach(function (name) {
       var map=v3.maps && v3.maps[name] || {}, out={};
-      Object.keys(map).sort().forEach(function (key) { var e=map[key]; assertEnvelope(e,name+'/'+key); if (e.deleted===false) out[key]=clone(e.value); });
+      Object.keys(map).sort().forEach(function (key) { var e=map[key]; assertEnvelope(e,name+'/'+key); if (e.deleted===false) put(out,key,clone(e.value)); });
       base.data[name]=out;
     });
     Object.keys(v3.settings||{}).forEach(function (key) {
-      var e=v3.settings[key]; assertEnvelope(e,'settings/'+key); if (e.deleted===false) { base.settings[key]=clone(e.value); base.settingsMeta[key]=Number(e.version&&e.version.clock)||0; }
+      var e=v3.settings[key]; assertEnvelope(e,'settings/'+key); if (e.deleted===false) { put(base.settings,key,clone(e.value)); put(base.settingsMeta,key,Number(e.version&&e.version.clock)||0); }
     });
     base.data.tomb={};
     Object.keys(v3.tombstones||{}).forEach(function (key) {
       var e=v3.tombstones[key]; assertEnvelope(e,'tombstones/'+key); if (e.deleted!==true) throw new Error('A tombstone entry must be deleted: '+key+'.'); base.data.tomb[key]=Number(e.version.clock)||0;
     });
-    base.mapMeta={logos:Object.create(null),tint:Object.create(null)};
+    base.mapMeta={logos:{},tint:{}};
     MAPS.forEach(function (name) {
-      Object.keys(v3.maps && v3.maps[name] || {}).forEach(function (key) { base.mapMeta[name][key]=Number(v3.maps[name][key].version&&v3.maps[name][key].version.clock)||0; });
+      Object.keys(v3.maps && v3.maps[name] || {}).forEach(function (key) { put(base.mapMeta[name],key,Number(v3.maps[name][key].version&&v3.maps[name][key].version.clock)||0); });
     });
     return base;
   }
