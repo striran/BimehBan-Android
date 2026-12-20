@@ -11,7 +11,7 @@
        typeof event.data.path!=='string'||!Object.prototype.hasOwnProperty.call(event.data,'data'))throw new Error('Invalid Firebase collection event.');
     var path=event.data.path, data=event.data.data;
     if(path==='/'||path===''){
-      if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('A collection snapshot must be an object; refusing destructive clear.');
+      if(data===null)return clone(current||{});\n      if(typeof data!=='object'||Array.isArray(data))throw new Error('A collection snapshot must be an object.');
       var out=clone(current||{});
       Object.keys(data).forEach(function(id){
         if(!data[id]||!core.validEnvelope(data[id]))throw new Error('Invalid record envelope at '+id+'.');
