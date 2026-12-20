@@ -12,23 +12,33 @@ const sessionLib=require('../docs/sync-v3-session.js');
 function sample(){return {schema:2,data:{customers:[{id:'c1',name:'Old'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark'},settingsMeta:{theme:1},mapMeta:{logos:{},tint:{}}};}
 function setup(){
   const v3=migration.toV3(sample()),meta=engine.seedMeta(v3),streams=[];
-  const storage={v:null,getItem(){return this.v;},setItem(k,v){this.v=v;}};
-  const outbox=outboxLib.createOutbox(storage);\n  const sources=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];meta.rolloutDevices=sources;\n  let remoteEnvelope=null;\n  const transport={request:async(path)=>({data:remoteEnvelope,etag:'record-etag'}),superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,stop(){this.stopped=true;},reconnectNow(){}};streams.push(s);return s;}};
+  const values={},storage={getItem(k){return values[k]??null;},setItem(k,v){values[k]=v;}};
+  const outbox=outboxLib.createOutbox(storage);
+  const sources=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];meta.rolloutDevices=sources;
+  let remoteEnvelope=null;
+  const transport={request:async(path)=>({data:remoteEnvelope,etag:'record-etag'}),superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,stop(){this.stopped=true;},reconnectNow(){}};streams.push(s);return s;}};
   const sent=[];
   const sender={send:async(path,e)=>{sent.push(path);return {ok:true};}};
   let current=meta,appliedState=null;
-  const session=sessionLib.createSession({transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,\n    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}});
+  const session=sessionLib.createSession({transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,
+    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}});
   return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState,setRemote:e=>{remoteEnvelope=e;}};
 }
 test('session subscribes to record and keyed nodes and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
-  assert.equal(x.streams.length,3);\n  assert.ok(x.streams.some(s=>s.path==='changes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));\n  assert.ok(x.streams.every(s=>s.opts.query.includes('orderBy=%22$key%22')));
+  assert.equal(x.streams.length,3);
+  assert.ok(x.streams.some(s=>s.path==='changes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
+  assert.ok(x.streams.every(s=>s.opts.query.includes('orderBy=%22$key%22')));
   x.session.stop();
   assert.equal(x.streams.every(s=>s.stopped),true);
 });
 test('session applies remote customer changes to state without local re-upload',async()=>{
   const x=setup();x.session.start();
-  const remote=core.stamp({id:'c1',name:'Remote'},20,'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');\n  x.setRemote(remote);\n  const stream=x.streams.find(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');\n  const key=sessionLib.eventKey(20);\n  stream.handlers.onData({event:'put',data:{path:'/',data:{[key]:{path:'records/customers/c1',version:remote.version}}}});
+  const remote=core.stamp({id:'c1',name:'Remote'},20,'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
+  x.setRemote(remote);
+  const stream=x.streams.find(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
+  const key=sessionLib.eventKey(20);
+  stream.handlers.onData({event:'put',data:{path:'/',data:{[key]:{path:'records/customers/c1',version:remote.version}}}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getState().data.customers[0].name,'Remote');
   assert.equal(x.sent.length,0);
@@ -41,13 +51,12 @@ test('session flushes queued changes and acknowledges their base version',async(
   const tracked=engine.trackData(state,meta,clock,state.settings);
   const q=x.session;
   const result=tracked.operations[0];
-  const storage={v:null,getItem(){return this.v;},setItem(k,v){this.v=v;}};
+  const values={},storage={getItem(k){return values[k]??null;},setItem(k,v){values[k]=v;}};
   const queue=outboxLib.createOutbox(storage);queue.enqueue(result.path,result.version);
   // A second session uses the populated queue to exercise the drain path.
   const sent=[];
-  const fakeTransport={superviseStream:()=>({stop(){}})};
-  const second=sessionLib.createSession({transport:fakeTransport,core,engine,events,keyedEvents:keyed,outbox:queue,
-    sender:{send:async(path)=>{sent.push(path);return {ok:true};}},
+  const fakeTransport={request:async()=>({data:null,etag:'e'}),superviseStream:()=>({stop(){},reconnectNow(){}})};
+  const second=sessionLib.createSession({transport:fakeTransport,core,engine,events,keyedEvents:keyed,outbox:queue,deviceId:tracked.meta.rolloutDevices[0],sources:tracked.meta.rolloutDevices,cursorStore:storage,\n    sender:{send:async(path)=>{sent.push(path);return {ok:true};}},
     getMeta:()=>tracked.meta,setMeta:m=>{tracked.meta=m;},applyRemoteState:()=>{}});
   second.start();
   await new Promise(resolve=>setImmediate(resolve));
