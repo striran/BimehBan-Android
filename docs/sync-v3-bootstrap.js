@@ -92,7 +92,7 @@
           if(firstRead){firstRead=false;return current;}
           return shared.request('v3','GET');
         },function(snapshot,etag){return shared.request('v3','PUT',snapshot,etag);},
-        ready.commonStateHash,async function(payload){return await hashState(payload)===currentHash;});
+        ready.commonStateHash,async function(payload){return await hashState(payload)===currentHash;},ready.readyIds);
         if(seeded.status==='legacy-mismatch'){
           if(options.onStatus)options.onStatus('data-mismatch');
           return {status:'data-mismatch',reason:'legacy-cloud-differs'};
