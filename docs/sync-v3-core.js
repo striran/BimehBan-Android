@@ -25,7 +25,7 @@
   }
   function mergeMaps(local, remote) {
     local = local || {}; remote = remote || {};
-    var merged = {}, toRemote = {}, toLocal = {}, ids = Object.create(null);
+    var merged = {}, toRemote = {}, toLocal = {}, conflicts = [], ids = Object.create(null);
     Object.keys(local).forEach(function (id) { ids[id] = 1; });
     Object.keys(remote).forEach(function (id) { ids[id] = 1; });
     Object.keys(ids).sort().forEach(function (id) {
@@ -39,7 +39,7 @@
       else if (c < 0) { merged[id] = clone(r); toLocal[id] = clone(r); }
       else merged[id] = clone(l);
     });
-    return { records: merged, toRemote: toRemote, toLocal: toLocal };
+    return { records: merged, toRemote: toRemote, toLocal: toLocal, conflicts: conflicts };
   }
   function createClock(device, initial) {
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
@@ -48,27 +48,27 @@
       if (envelope && envelope.version) clock = Math.max(clock, Math.floor(Number(envelope.version.clock) || 0));
       return clock;
     }
-    function next(value) {
+    function next(value, baseVersion) {
       if (clock >= Number.MAX_SAFE_INTEGER) throw new Error('Logical clock exhausted.');
       clock += 1;
-      return stamp(value, clock, device);
+      return stamp(value, clock, device, baseVersion);
     }
-    function remove() {
+    function remove(baseVersion) {
       if (clock >= Number.MAX_SAFE_INTEGER) throw new Error('Logical clock exhausted.');
       clock += 1;
-      return tombstone(clock, device);
+      return tombstone(clock, device, baseVersion);
     }
     return { observe: observe, next: next, remove: remove, current: function () { return clock; } };
   }
-  function stamp(value, clock, device) {
+  function stamp(value, clock, device, baseVersion) {
     if (!Number.isSafeInteger(clock) || clock < 1) throw new Error('A positive logical clock is required.');
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
-    return { version: { clock: clock, device: device }, deleted: false, value: clone(value) };
+    var out = { version: { clock: clock, device: device }, deleted: false, value: clone(value) };\n    if (baseVersion) out.baseVersion = clone(baseVersion);\n    return out;
   }
-  function tombstone(clock, device) {
+  function tombstone(clock, device, baseVersion) {
     if (!Number.isSafeInteger(clock) || clock < 1) throw new Error('A positive logical clock is required.');
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
-    return { version: { clock: clock, device: device }, deleted: true };
+    var out = { version: { clock: clock, device: device }, deleted: true };\n    if (baseVersion) out.baseVersion = clone(baseVersion);\n    return out;
   }
   function applyEvent(map, id, envelope) {
     if (!id || !validEnvelope(envelope)) throw new Error('Invalid sync event.');
