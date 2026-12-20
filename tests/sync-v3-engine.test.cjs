@@ -58,3 +58,44 @@ test('local tracking rejects duplicate ids rather than losing records',()=>{
   x.state.data.customers.push({id:'c1',name:'duplicate'});
   assert.throws(()=>engine.trackData(x.state.data,x.meta,clock,x.state.settings),/Duplicate record id/);
 });
+
+test('remote stream update applies to clean local data and refreshes the local hash',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  const remote=core.stamp({id:'c1',name:'Remote',_u:10},101,'pc');
+  const event={event:'put',data:{path:'/c1',data:remote}};
+  const applied=engine.applyRemoteCollectionEvent(x.meta,'customers',event,core,require('../docs/sync-v3-events.js'));
+  assert.equal(applied.conflicts.length,0);
+  assert.equal(applied.remoteApplied,true);
+  const state=engine.materializeData(applied.meta,core);
+  assert.equal(state.customers[0].name,'Remote');
+  const tracked=engine.trackData(state,x.meta,clock,x.state.settings);
+  assert.equal(tracked.operations.length,0);
+});
+test('offline conflict is retained and choosing remote clears its queued local revision',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Offline';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const storage={v:null,getItem(){return this.v;},setItem(k,v){this.v=v;}};
+  const outbox=require('../docs/sync-v3-outbox.js').createOutbox(storage);
+  tracked.operations.forEach(o=>outbox.enqueue(o.path,o.version));
+  const remote=core.stamp({id:'c1',name:'Online',_u:10},102,'pc');
+  const applied=engine.applyRemoteCollectionEvent(tracked.meta,'customers',{event:'put',data:{path:'/c1',data:remote}},core,require('../docs/sync-v3-events.js'),outbox);
+  assert.equal(applied.conflicts.length,1);
+  assert.equal(applied.meta.conflicts.length,1);
+  assert.equal(outbox.list().length,1);
+  const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'remote','phone',core,outbox);
+  assert.equal(resolved.envelope.value.name,'Online');
+  assert.equal(outbox.list().length,0);
+});
+test('choosing local conflict content creates a new revision based on remote and queues it',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Offline';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const remote=core.stamp({id:'c1',name:'Online',_u:10},102,'pc');
+  const applied=engine.applyRemoteCollectionEvent(tracked.meta,'customers',{event:'put',data:{path:'/c1',data:remote}},core,require('../docs/sync-v3-events.js'));
+  const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'local','phone',core);
+  assert.equal(resolved.envelope.value.name,'Offline');
+  assert.equal(resolved.envelope.version.clock,103);
+  assert.deepEqual(resolved.envelope.baseVersion,remote.version);
+  assert.equal(resolved.operation.path,'records/customers/c1');
+});
