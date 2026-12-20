@@ -40,3 +40,12 @@ test('outbox preserves pending operation when local value is not available',asyn
   const result=await a.drain(async()=>null,async()=>({ok:true}));
   assert.equal(result.status,'missing-local');assert.equal(a.list().length,1);
 });
+
+test('outbox acknowledgement hook runs before the operation is removed',async()=>{
+  const a=outbox.createOutbox(memoryStorage());a.enqueue('customers/c1',v(1));
+  let acknowledged=false;
+  const result=await a.drain(async op=>({version:op.version}),async()=>({ok:true}),async(op,envelope)=>{
+    acknowledged=true;assert.equal(op.path,'customers/c1');assert.equal(envelope.version.clock,1);
+  });
+  assert.equal(result.status,'drained');assert.equal(acknowledged,true);assert.equal(a.list().length,0);
+});
