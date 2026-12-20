@@ -7,6 +7,7 @@
   var COLLECTIONS=['customers','policies','types','rem','views','campaigns','claims','files'];
   var MAPS=['logos','tint'];
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
+  function put(o,k,v){Object.defineProperty(o,k,{value:v,enumerable:true,writable:true,configurable:true});}
   function hash(value){
     var s=JSON.stringify(value,function(k,v){return k==='_u'?undefined:v;});
     var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;
@@ -93,9 +94,9 @@
     var out={};
     COLLECTIONS.forEach(function(name){out[name]=core.materialize(meta.records&&meta.records[name]||{},meta.order&&meta.order[name]&&meta.order[name].value||[]);});
     MAPS.forEach(function(name){
-      out[name]={};Object.keys(meta.maps&&meta.maps[name]||{}).forEach(function(key){var e=meta.maps[name][key];if(e&&!e.deleted)out[name][key]=clone(e.value);});
+      out[name]={};Object.keys(meta.maps&&meta.maps[name]||{}).forEach(function(key){var e=meta.maps[name][key];if(e&&!e.deleted)put(out[name],key,clone(e.value));});
     });
-    out.settings={};Object.keys(meta.settings||{}).forEach(function(key){var e=meta.settings[key];if(e&&!e.deleted)out.settings[key]=clone(e.value);});
+    out.settings={};Object.keys(meta.settings||{}).forEach(function(key){var e=meta.settings[key];if(e&&!e.deleted)put(out.settings,key,clone(e.value));});
     var custom=meta.order&&meta.order.customerOrder;
     out.order=custom&&!custom.deleted?clone(custom.value):[];
     return out;
