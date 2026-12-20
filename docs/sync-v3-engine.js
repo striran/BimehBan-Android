@@ -123,6 +123,26 @@
     meta.conflicts.splice(index,1);
     return {meta:meta,envelope:envelope,operation:operation};
   }
+  function resolveOperation(metadata,operation){
+    var meta=metadata||{},parts=String(operation&&operation.path||'').split('/');
+    if(parts[0]==='records'&&parts.length===3)return clone(meta.records&&meta.records[parts[1]]&&meta.records[parts[1]][parts[2]]||null);
+    if(parts[0]==='settings'&&parts.length===2)return clone(meta.settings&&meta.settings[parts[1]]||null);
+    if(parts[0]==='maps'&&parts.length===3)return clone(meta.maps&&meta.maps[parts[1]]&&meta.maps[parts[1]][parts[2]]||null);
+    if(parts[0]==='order'&&parts.length===2)return clone(meta.order&&meta.order[parts[1]]||null);
+    throw new Error('Unknown outbox operation path.');
+  }
+  function acknowledge(metadata,operation,envelope){
+    var meta=ensureMeta(metadata), current=resolveOperation(meta,operation);
+    if(!current||!current.version||!envelope||!envelope.version||
+       Number(current.version.clock)!==Number(envelope.version.clock)||String(current.version.device)!==String(envelope.version.device))return meta;
+    current.baseVersion=clone(current.version);
+    var parts=operation.path.split('/');
+    if(parts[0]==='records')put(meta.records[parts[1]],parts[2],current);
+    else if(parts[0]==='settings')put(meta.settings,parts[1],current);
+    else if(parts[0]==='maps')put(meta.maps[parts[1]],parts[2],current);
+    else if(parts[0]==='order')put(meta.order,parts[1],current);
+    return meta;
+  }
   function materializeData(meta,core){
     if(!core||typeof core.materialize!=='function')throw new Error('Sync core is required.');
     var out={};
@@ -135,5 +155,5 @@
     out.order=custom&&!custom.deleted?clone(custom.value):[];
     return out;
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict};
+  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge};
 });
