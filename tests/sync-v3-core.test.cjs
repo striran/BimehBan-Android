@@ -140,3 +140,12 @@ test('persistent clock refuses malformed saved counters',()=>{
   const storage={getItem:()=>'-2',setItem:()=>{}};
   assert.throws(()=>core.createPersistentClock(storage,'phone'),/Stored logical clock is invalid/);
 });
+
+test('same device revision with different content is never silently tie-broken',()=>{
+  const local=core.stamp({id:'r',value:'local'},5,'phone');
+  const remote=core.stamp({id:'r',value:'remote'},5,'phone');
+  const merged=core.mergeMaps({r:local},{r:remote});
+  assert.equal(merged.conflicts.length,1);
+  assert.equal(Object.keys(merged.toRemote).length,0);
+  assert.equal(Object.keys(merged.toLocal).length,0);
+});
