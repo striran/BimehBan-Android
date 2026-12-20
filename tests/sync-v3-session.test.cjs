@@ -66,3 +66,29 @@ test('session flushes queued changes and acknowledges their base version',async(
   assert.deepEqual(engine.resolveOperation(tracked.meta,result).baseVersion,engine.resolveOperation(tracked.meta,result).version);
   second.stop();q.stop();
 });
+
+test('session schedules a second flush when a new operation arrives during an active drain',async()=>{
+  const base=setup(),meta=base.getMeta(),source=meta.rolloutDevices[0];
+  const a=core.stamp({id:'c1',name:'A'},30,source),b=core.stamp({id:'c2',name:'B'},31,source);
+  meta.records.customers.c1=a;meta.records.customers.c2=b;
+  const queue=[{path:'records/customers/c1',version:a.version},{path:'records/customers/c2',version:b.version}];
+  let releaseFirst,signalStarted;const started=new Promise(resolve=>{signalStarted=resolve;}),sent=[];
+  const outbox={drain:async(resolve,send,ack)=>{
+    const op=queue.shift();if(!op)return {status:'drained'};
+    const envelope=resolve(op),result=await send(op.path,envelope);
+    if(result.ok)ack(op,envelope);
+    return {status:'drained'};
+  }};
+  const session=sessionLib.createSession({
+    transport:{request:async()=>({data:null,etag:'e'}),superviseStream:()=>({stop(){},reconnectNow(){}})},
+    core,engine,events,keyedEvents:keyed,outbox,deviceId:source,sources:meta.rolloutDevices,cursorStore:{getItem:()=>null,setItem:()=>{}},
+    sender:{send:async path=>{sent.push(path);if(sent.length===1){signalStarted();return new Promise(resolve=>{releaseFirst=()=>resolve({ok:true});});}return {ok:true};}},
+    getMeta:()=>meta,setMeta:()=>{},applyRemoteState:()=>{}
+  });
+  session.start();await started;
+  const busy=await session.flush();assert.equal(busy.status,'busy');
+  releaseFirst();
+  await new Promise(resolve=>setTimeout(resolve,20));
+  assert.deepEqual(sent,['records/customers/c1','records/customers/c2']);
+  session.stop();base.session.stop();
+});
