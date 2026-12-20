@@ -135,3 +135,36 @@ test('offline settings conflict is retained and can be resolved explicitly',()=>
   assert.equal(resolved.envelope.value,'offline');
   assert.equal(resolved.envelope.baseVersion.clock,102);
 });
+
+test('multiple offline edits preserve the original server base version',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='First offline edit';
+  const first=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const originalBase=x.meta.records.customers.c1.version;
+  x.state.data.customers[0].name='Second offline edit';
+  const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
+  const latest=second.meta.records.customers.c1;
+  assert.equal(latest.version.clock,102);
+  assert.deepEqual(latest.baseVersion,originalBase);
+});
+
+test('deleting a record after an offline edit keeps the original server base version',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Edited before delete';
+  const first=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const originalBase=x.meta.records.customers.c1.version;
+  x.state.data.customers=[];
+  const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
+  assert.equal(second.meta.records.customers.c1.deleted,true);
+  assert.deepEqual(second.meta.records.customers.c1.baseVersion,originalBase);
+});
+
+test('multiple offline setting edits preserve the original server base version',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.settings.theme='first';
+  const first=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const originalBase=x.meta.settings.theme.version;
+  x.state.settings.theme='second';
+  const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
+  assert.deepEqual(second.meta.settings.theme.baseVersion,originalBase);
+});
