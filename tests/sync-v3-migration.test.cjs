@@ -15,13 +15,15 @@ function sample(){
 test('migration covers every live collection and preserves nested fields and images',()=>{
   const v=m.toV3(sample());
   assert.deepEqual(Object.keys(v.records).sort(),m.COLLECTIONS.slice().sort());
-  assert.equal(v.records.files.f1.value.img,'data:image/png;base64,AAAA');\n  assert.equal(v.maps.logos.removed.deleted,true);
+  assert.equal(v.records.files.f1.value.img,'data:image/png;base64,AAAA');
+  assert.equal(v.maps.logos.removed.deleted,true);
   assert.deepEqual(v.records.policies.p1.value.installments,[{id:'i1',paid:true}]);
 });
 test('legacy to v3 and back round-trips the application data exactly',()=>{
   const source=sample(), v=m.toV3(source), back=m.fromV3(v,source);
   assert.deepEqual(back.data,source.data);
-  assert.deepEqual(back.settings,source.settings);\n  assert.deepEqual(back.mapMeta,source.mapMeta);
+  assert.deepEqual(back.settings,source.settings);
+  assert.deepEqual(back.mapMeta,source.mapMeta);
 });
 test('explicit customer order survives independently from record map order',()=>{
   const v=m.toV3(sample());
