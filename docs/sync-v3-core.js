@@ -41,6 +41,25 @@
     });
     return { records: merged, toRemote: toRemote, toLocal: toLocal };
   }
+  function createClock(device, initial) {
+    if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
+    var clock = Math.max(0, Math.floor(Number(initial) || 0));
+    function observe(envelope) {
+      if (envelope && envelope.version) clock = Math.max(clock, Math.floor(Number(envelope.version.clock) || 0));
+      return clock;
+    }
+    function next(value) {
+      if (clock >= Number.MAX_SAFE_INTEGER) throw new Error('Logical clock exhausted.');
+      clock += 1;
+      return stamp(value, clock, device);
+    }
+    function remove() {
+      if (clock >= Number.MAX_SAFE_INTEGER) throw new Error('Logical clock exhausted.');
+      clock += 1;
+      return tombstone(clock, device);
+    }
+    return { observe: observe, next: next, remove: remove, current: function () { return clock; } };
+  }
   function stamp(value, clock, device) {
     if (!Number.isSafeInteger(clock) || clock < 1) throw new Error('A positive logical clock is required.');
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
@@ -69,6 +88,6 @@
     });
     return out;
   }
-  return { compare: compare, mergeMaps: mergeMaps, stamp: stamp, tombstone: tombstone,
+  return { compare: compare, mergeMaps: mergeMaps, stamp: stamp, tombstone: tombstone, createClock: createClock,
     applyEvent: applyEvent, materialize: materialize, validEnvelope: validEnvelope };
 });
