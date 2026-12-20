@@ -7,7 +7,8 @@ function fakeTransport(){
   return {nodes,calls,request:async(path,method,body,etag)=>{
     calls.push({path,method,body,etag});
     const old=nodes[path]??null;
-    if(method==='GET'&&path==='v3Ready/devices'){const all={};Object.keys(nodes).forEach(k=>{if(k.startsWith(path+'/'))all[k.slice(path.length+1)]=nodes[k];});return {data:Object.keys(all).length?all:null,etag:'etag-'+path};}\n    if(method==='GET')return {data:old,etag:old?'etag-'+path:'null_etag'};
+    if(method==='GET'&&path==='v3Ready/devices'){const all={};Object.keys(nodes).forEach(k=>{if(k.startsWith(path+'/'))all[k.slice(path.length+1)]=nodes[k];});return {data:Object.keys(all).length?all:null,etag:'etag-'+path};}
+    if(method==='GET')return {data:old,etag:old?'etag-'+path:'null_etag'};
     if(etag!==(old?'etag-'+path:'null_etag'))return {conflict:true};
     nodes[path]=body;return {ok:true};
   }};
