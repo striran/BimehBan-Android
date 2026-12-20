@@ -18,10 +18,10 @@
         if(!core.validEnvelope(remote))throw new Error('Remote record envelope is invalid; write stopped safely.');
         if(sameVersion(envelope.version,remote.version)){
           if(core.compare(envelope,remote)===0)return {ok:true,alreadyPresent:true};
-          return {conflict:true,reason:'same-version-different-content'};
+          return {conflict:true,reason:'same-version-different-content',remote:clone(remote)};
         }
         if(!envelope.baseVersion||!sameVersion(envelope.baseVersion,remote.version)){
-          return {conflict:true,reason:'remote-diverged'};
+          return {conflict:true,reason:'remote-diverged',remote:clone(remote)};
         }
       }else if(envelope.baseVersion&&String(envelope.baseVersion.device)!==String(envelope.version.device)){
         return {conflict:true,reason:'remote-record-missing'};
