@@ -51,3 +51,19 @@ test('duplicate record ids are rejected without changing local state',()=>{
   assert.throws(()=>h.adapter.validateIncoming(bad),/missing or duplicated/);
   assert.deepEqual(h.calls,[]);
 });
+
+test('legacy-to-v3-to-app materialization preserves the complete production state shape',()=>{
+  const migration=require('../docs/sync-v3-migration.js');
+  const engine=require('../docs/sync-v3-engine.js');
+  const core=require('../docs/sync-v3-core.js');
+  const legacy=fixture();
+  const payload={schema:2,data:legacy.data,settings:legacy.settings,settingsMeta:{},mapMeta:{logos:{},tint:{}}};
+  const v3=migration.toV3(payload);
+  const meta=engine.seedMeta(v3);
+  const materialized=engine.materializeData(meta,core);
+  const expected={data:legacy.data,settings:legacy.settings};
+  assert.deepEqual(materialized,expected);
+  const restored=migration.fromV3(v3);
+  assert.deepEqual(restored.data,legacy.data);
+  assert.deepEqual(restored.settings,legacy.settings);
+});
