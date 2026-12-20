@@ -13,7 +13,7 @@
       throw new Error('All sync session components are required.');
     if(typeof options.getMeta!=='function'||typeof options.setMeta!=='function'||typeof options.applyRemoteState!=='function')
       throw new Error('Sync session state callbacks are required.');
-    var streams=[],stopped=false,flushing=false;
+    var streams=[],stopped=false,started=false,flushing=false;
     var recordCollections=engine.COLLECTIONS;
     var keyedScopes=['settings','order','maps/logos','maps/tint'];
     function report(status,detail){if(options.onStatus)options.onStatus(status,detail);}
@@ -76,7 +76,8 @@
       }catch(error){report('error',error);if(options.onError)options.onError(error);}
     }
     function start(){
-      if(stopped)return;
+      if(stopped||started)return;
+      started=true;
       report('connecting');
       recordCollections.forEach(function(name){
         streams.push(transport.superviseStream(join(options.basePath,'records/'+name),{
