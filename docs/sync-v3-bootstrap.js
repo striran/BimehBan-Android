@@ -47,40 +47,59 @@
       await rollout.setPaused(id(),false,await localHash());
       var s=await rollout.status();if(options.onStatus)options.onStatus('resumed',s);return s;
     }
+    function startSession(meta,status){
+      options.setMeta(meta);
+      clock=core.createPersistentClock(storage,id());
+      session=options.createSession({meta:meta,clock:clock,deviceId:id()});
+      session.start();
+      storage.setItem('bb_sync_v3_active','true');
+      if(options.onStatus)options.onStatus('active',status);
+      return {status:'active',migration:status,meta:meta,clock:clock,session:session};
+    }
     async function activate(){
-      var ready=await rollout.status();
-      if(!ready.canMigrate)return {status:'waiting-for-devices',readiness:ready};
-      var currentHash=await localHash();
-      if(!ready.commonStateHash||currentHash!==ready.commonStateHash){
-        if(options.onStatus)options.onStatus('data-mismatch');
-        return {status:'data-mismatch',reason:'local-state-fingerprint'};
+      if(storage.getItem('bb_sync_v3_active')==='true'){
+        var saved=typeof options.getMeta==='function'?options.getMeta():null;
+        if(!saved){try{saved=JSON.parse(storage.getItem('bb_sync_v3_meta')||'null');}catch(_){saved=null;}}
+        if(!saved||!saved.records||!saved.settings||!saved.maps||!saved.order)throw new Error('Saved incremental-sync metadata is incomplete; activation stopped safely.');
+        return startSession(saved,'already-active');
       }
-      var seeded=await migration.ensureSeeded(async function(){
-        var got=await shared.request('state','GET');
-        if(!got||!got.data||!got.data.payload)throw new Error('Legacy Firebase state is missing or invalid; migration stopped without changing local data.');
-        return got.data.payload;
-      },function(){return shared.request('v3','GET');},function(snapshot,etag){return shared.request('v3','PUT',snapshot,etag);},
-      ready.commonStateHash,async function(payload){return await hashState(payload)===currentHash;});
-      if(seeded.status==='legacy-mismatch'){
-        if(options.onStatus)options.onStatus('data-mismatch');
-        return {status:'data-mismatch',reason:'legacy-cloud-differs'};
+      var currentHash=await localHash(),current=await shared.request('v3','GET'),seeded;
+      if(current&&current.data!==null&&current.data!==undefined){
+        if(!migration.isCompleteV3(current.data))throw new Error('The v3 path is non-empty but has no valid migration marker; refusing to overwrite it.');
+        if(current.data.meta.rolloutStateHash!==currentHash){
+          if(options.onStatus)options.onStatus('data-mismatch');
+          return {status:'data-mismatch',reason:'local-state-fingerprint'};
+        }
+        seeded={status:'already-seeded',snapshot:current.data};
+      }else{
+        var ready=await rollout.status();
+        if(!ready.canMigrate)return {status:'waiting-for-devices',readiness:ready};
+        if(!ready.commonStateHash||currentHash!==ready.commonStateHash){
+          if(options.onStatus)options.onStatus('data-mismatch');
+          return {status:'data-mismatch',reason:'local-state-fingerprint'};
+        }
+        var firstRead=true;
+        seeded=await migration.ensureSeeded(async function(){
+          var got=await shared.request('state','GET');
+          if(!got||!got.data||!got.data.payload)throw new Error('Legacy Firebase state is missing or invalid; migration stopped without changing local data.');
+          return got.data.payload;
+        },async function(){
+          if(firstRead){firstRead=false;return current;}
+          return shared.request('v3','GET');
+        },function(snapshot,etag){return shared.request('v3','PUT',snapshot,etag);},
+        ready.commonStateHash,async function(payload){return await hashState(payload)===currentHash;});
+        if(seeded.status==='legacy-mismatch'){
+          if(options.onStatus)options.onStatus('data-mismatch');
+          return {status:'data-mismatch',reason:'legacy-cloud-differs'};
+        }
       }
-      if(!seeded.snapshot||!seeded.snapshot.meta||seeded.snapshot.meta.rolloutStateHash!==ready.commonStateHash){
+      if(!seeded.snapshot||!seeded.snapshot.meta||seeded.snapshot.meta.rolloutStateHash!==currentHash){
         if(options.onStatus)options.onStatus('data-mismatch');
         return {status:'data-mismatch',reason:'migration-fingerprint'};
       }
       var meta=engine.seedMeta(seeded.snapshot),expected=engine.materializeData(meta,core);
-      options.setMeta(meta);
       await options.applyRemoteState({data:expected,settings:expected.settings},meta);
-      clock=core.createPersistentClock(storage,id());
-      function observe(map){Object.keys(map||{}).forEach(function(k){if(map[k])clock.observe(map[k]);});}
-      engine.COLLECTIONS.forEach(function(name){observe(meta.records[name]);});
-      observe(meta.settings);observe(meta.order);
-      Object.keys(meta.maps||{}).forEach(function(name){observe(meta.maps[name]);});
-      session=options.createSession({meta:meta,clock:clock,deviceId:id()});
-      session.start();
-      if(options.onStatus)options.onStatus('active',seeded.status);
-      return {status:'active',migration:seeded.status,meta:meta,clock:clock,session:session};
+      return startSession(meta,seeded.status);
     }
     function stop(){if(session)session.stop();}
     return {getDeviceId:id,registerReady:registerReady,pauseDevice:pauseDevice,resumeDevice:resumeDevice,activate:activate,stop:stop,status:rollout.status};
