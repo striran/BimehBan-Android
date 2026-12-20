@@ -37,9 +37,9 @@
         out.order[name].push(row.id);
       });
     });
-    // Preserve the application's explicit customer order, while keeping per-collection
-    // order arrays so every collection can be reconstructed without re-sorting.
-    if (Array.isArray(data.order)) out.order.customerOrder=clone(data.order);
+    // Store ordering as versioned nodes, separately from record content.
+    COLLECTIONS.forEach(function (name) { out.order[name]=envelope(out.order[name],1); });
+    if (Array.isArray(data.order)) out.order.customerOrder=envelope(data.order,1);
     else if (data.order != null) throw new Error('Customer order must be an array.');
     MAPS.forEach(function (name) {
       var map=data[name] == null ? {} : data[name];
@@ -66,8 +66,11 @@
     var base=template ? clone(template) : {schema:2,data:{},settings:{},settingsMeta:{},mapMeta:{},updatedAt:Date.now()};
     base.data=base.data||{}; base.settings={}; base.settingsMeta={}; base.mapMeta={};
     COLLECTIONS.forEach(function (name) {
-      var map=v3.records && v3.records[name] || {}, order=v3.order && v3.order[name] || [];
+      var map=v3.records && v3.records[name] || {}, orderEnvelope=v3.order && v3.order[name];
       assertObject(map,'Records '+name);
+      assertEnvelope(orderEnvelope,'order/'+name);
+      var order=orderEnvelope.deleted?[]:orderEnvelope.value;
+      if(!Array.isArray(order))throw new Error('Invalid order array: '+name+'.');
       var rows=[], seen={};
       order.forEach(function (id) {
         if (!own(map,id) || seen[id]) return;
@@ -79,7 +82,8 @@
       });
       base.data[name]=rows;
     });
-    base.data.order=clone(v3.order && Array.isArray(v3.order.customerOrder) ? v3.order.customerOrder : []);
+    var customerOrder=v3.order && v3.order.customerOrder;
+    if(customerOrder){assertEnvelope(customerOrder,'order/customerOrder');base.data.order=customerOrder.deleted?[]:clone(customerOrder.value||[]);}else base.data.order=[];
     MAPS.forEach(function (name) {
       var map=v3.maps && v3.maps[name] || {}, out={};
       Object.keys(map).sort().forEach(function (key) { var e=map[key]; assertEnvelope(e,name+'/'+key); if (e.deleted===false) out[key]=clone(e.value); });
