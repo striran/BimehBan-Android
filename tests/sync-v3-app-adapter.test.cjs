@@ -61,9 +61,7 @@ test('legacy-to-v3-to-app materialization preserves the complete production stat
   const v3=migration.toV3(payload);
   const meta=engine.seedMeta(v3);
   const materialized=engine.materializeData(meta,core);
-  const materializedData=JSON.parse(JSON.stringify(materialized));
-  delete materializedData.settings;
-  assert.deepEqual(materializedData,legacy.data);
+  assert.deepEqual(materialized.data,legacy.data);
   assert.deepEqual(materialized.settings,legacy.settings);
   const restored=migration.fromV3(v3);
   assert.deepEqual(restored.data,legacy.data);
