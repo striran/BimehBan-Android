@@ -190,3 +190,17 @@ test('a received remote setting revision becomes the base for the next local edi
   const tracked=engine.trackData(state.data,applied.meta,core.createClock('phone',101),state.settings);
   assert.deepEqual(tracked.meta.settings.theme.baseVersion,remote.version);
 });
+
+test('choosing the remote side of a conflict marks that revision as the new base',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Offline local';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const remote=core.stamp({id:'c1',name:'Online remote'},102,'pc',x.meta.records.customers.c1.version);
+  const applied=engine.applyRemoteCollectionEvent(tracked.meta,'customers',{event:'put',data:{path:'/c1',data:remote}},core,require('../docs/sync-v3-events.js'));
+  const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'remote','phone',core);
+  assert.deepEqual(resolved.envelope.baseVersion,resolved.envelope.version);
+  const state=engine.materializeData(resolved.meta,core);
+  state.data.customers[0].name='Later local edit';
+  const next=engine.trackData(state.data,resolved.meta,core.createClock('phone',102),state.settings);
+  assert.deepEqual(next.meta.records.customers.c1.baseVersion,remote.version);
+});
