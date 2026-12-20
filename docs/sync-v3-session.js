@@ -18,7 +18,7 @@
     var sources=Array.isArray(options.sources)?Array.from(new Set(options.sources)).sort():[];
     if(!sources.length||sources.some(function(id){return !/^[a-f0-9]{32}$/.test(id);}))throw new Error('A valid source device roster is required.');
     var streams=Object.create(null),chains=Object.create(null),blocked=Object.create(null);
-    var stopped=false,started=false,flushing=false,cursorKey=options.cursorKey||'bb_sync_v3_cursors',cursors={};
+    var stopped=false,started=false,flushing=false,flushAgain=false,cursorKey=options.cursorKey||'bb_sync_v3_cursors',cursors={};
     try{var saved=cursorStore.getItem(cursorKey);if(saved)cursors=JSON.parse(saved)||{};}catch(e){throw new Error('Cannot safely read incremental sync cursors: '+e.message);}
     var max=engine.maxClocks(options.getMeta());
     sources.forEach(function(source){if(!Number.isSafeInteger(Number(cursors[source]))||Number(cursors[source])<0)cursors[source]=Number(max[source])||0;});
@@ -43,8 +43,8 @@
     }
     async function flush(){
       if(stopped)return {status:'stopped'};
-      if(flushing)return {status:'busy'};
-      flushing=true;report('syncing');
+      if(flushing){flushAgain=true;return {status:'busy'};}
+      flushing=true;report('syncing');var finalStatus='';
       try{
         var result=await outbox.drain(
           function(op){return engine.resolveOperation(options.getMeta(),op);},
@@ -52,10 +52,10 @@
           function(op,envelope){options.setMeta(engine.acknowledge(options.getMeta(),op,envelope));},
           function(op,envelope,detail){return reconcileSenderConflict(op,detail);}
         );
-        report(result.status,result);
+        finalStatus=result.status;report(result.status,result);
         return result;
       }catch(error){report('error',error);if(options.onError)options.onError(error);return {status:'error',error:error};}
-      finally{flushing=false;}
+      finally{flushing=false;if(flushAgain&&!stopped&&finalStatus!=='conflict'&&finalStatus!=='error'){flushAgain=false;Promise.resolve().then(flush);}else if(finalStatus==='conflict'||finalStatus==='error')flushAgain=false;}
     }
     async function processEntry(source,key,item){
       if(!item||typeof item.path!=='string'||!item.version||item.version.device!==source)throw new Error('Invalid change journal entry.');
