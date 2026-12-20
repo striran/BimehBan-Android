@@ -47,6 +47,19 @@
     });
     return { records: merged, toRemote: toRemote, toLocal: toLocal, conflicts: conflicts };
   }
+  function getDeviceId(storage, cryptoObject, key) {
+    key = key || 'bb_sync_v3_device';
+    if (!storage || typeof storage.getItem!=='function' || typeof storage.setItem!=='function') throw new Error('Persistent device storage is required.');
+    var existing=storage.getItem(key);
+    if (existing && /^[a-f0-9]{32}$/.test(existing)) return existing;
+    if (!cryptoObject || typeof cryptoObject.getRandomValues!=='function') throw new Error('Secure random generator is unavailable.');
+    var bytes=new Uint8Array(16), hex='';
+    cryptoObject.getRandomValues(bytes);
+    for (var i=0;i<bytes.length;i++) hex+=bytes[i].toString(16).padStart(2,'0');
+    storage.setItem(key,hex);
+    if (storage.getItem(key)!==hex) throw new Error('Could not persist a unique device id.');
+    return hex;
+  }
   function createClock(device, initial) {
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
     var clock = Math.max(0, Math.floor(Number(initial) || 0));
