@@ -19,7 +19,7 @@ function setup(local,existing){
   let meta=null,started=false;
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
     cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},
-    getLocalState:()=>local,setMeta:m=>{meta=m;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
+    getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
   return {bootstrap,reads,readiness,getMeta:()=>meta,isStarted:()=>started};
 }
 test('bootstrap migrates only after rollout gate and starts v3 session after exact local verification',async()=>{
@@ -55,4 +55,11 @@ test('bootstrap publishes only a compact SHA-256 fingerprint, not customer data'
   assert.equal(x.readiness.length,1);
   assert.match(x.readiness[0].hash,/^[a-f0-9]{64}$/);
   assert.equal(x.readiness[0].hash.includes('Customer'),false);
+});
+
+test('repeated activation reuses the existing live session',async()=>{
+  const x=setup(sample());await x.bootstrap.registerReady('3.0');
+  const first=await x.bootstrap.activate(),second=await x.bootstrap.activate();
+  assert.equal(first.status,'active');assert.equal(second.status,'active');
+  assert.equal(first.session,second.session);
 });
