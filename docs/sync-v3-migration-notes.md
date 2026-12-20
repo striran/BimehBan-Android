@@ -10,7 +10,7 @@ The proposed v3 tree is a sibling of the legacy state node:
 - `/bimehban/shared/v3/order/{collection}` — stable array order, updated only when order changes
 - `/bimehban/shared/v3/settings/{settingKey}` — one setting per node
 - `/bimehban/shared/v3/maps/{mapName}/{key}` — individual logo/tint entries
-- `/bimehban/shared/v3/tombstones/{collection}/{recordId}` — versioned deletions
+- Deletions are retained as `deleted:true` envelopes at the original `/records/{collection}/{recordId}` path; imported legacy tombstones are also mirrored into those record nodes.
 
 Each record envelope is either `{version:{clock,device},deleted:false,value:{...}}` or `{version:{clock,device},deleted:true}`. Logical clocks advance beyond every observed version. Device ID is a stable random identifier stored locally. Equal-clock concurrent writes resolve deterministically by device ID; a deletion wins an otherwise exact tie. Tombstones must not be time-pruned without a confirmed snapshot/acknowledgement protocol.
 
@@ -38,12 +38,13 @@ This fragment belongs inside `bimehban.shared` alongside `state`; it is not a co
 ## Implemented isolated safeguards
 - The migration converter covers all eight record collections, per-collection order, explicit customer display order, settings, logos/tints, metadata, tombstones, nested policy/installment data, and file image payloads.
 - Round-trip tests verify that legacy state is reconstructed without reordering customer storage or dropping custom order.
-- Migration seeding is conditional on an empty v3 node and an ETag. A non-empty unmarked node is rejected. If another device wins the conditional write, the loser re-reads and adopts only a complete marked migration.
+- Migration seeding is conditional on an empty v3 node and an ETag. A non-empty unmarked node is rejected. If another device wins the conditional write, the loser re-reads and adopts only a complete marked migration. Once the marker exists, startup checks v3 first and avoids downloading the legacy full-state document again.
 - Record envelopes may carry `baseVersion`. If an offline local edit and a remote edit both diverged from that base, the merge reports a conflict and does not upload either side automatically. Explicit local/remote resolution creates a new revision based on the remote version.
 - The transport parser handles split chunks, EOF flush, and auth-revocation events. Bounded exponential reconnect/backoff and permanent stop on Firebase auth-revocation/cancel are implemented and covered by tests.
 - A durable outbox coalesces repeated edits by record path, stores only path/version metadata (not duplicate image payloads), drains sequentially, and retains pending operations on conflict or unavailable local data.
-- Stream event application supports collection snapshots, root patches, and atomic per-record puts. It refuses null child deletes and malformed/nested patches, preserves local records on empty snapshots, and reports offline edit conflicts instead of silently replacing local values.
-- Per-device IDs are generated with secure randomness and persisted separately on each device. App-level wiring, outbox-to-record resolution, and live Firebase testing remain unimplemented.
+- Stream event application supports collection snapshots, root patches, atomic per-record puts, settings, maps, and order. It refuses null child deletes and malformed/nested patches, preserves local records on empty snapshots, queues local-only records after initial snapshots, and reports offline edit conflicts instead of silently replacing local values.
+- A session coordinator subscribes to record and keyed metadata nodes, applies remote changes through a callback, drains the durable outbox, and stops duplicate subscriptions. A per-record sender uses ETag conditional writes, detects remote divergence, and treats already-committed retries as idempotent.
+- Per-device IDs and logical clocks are persisted separately on each device. Pure local tracking, outbox-to-record resolution, acknowledgement handling, and session orchestration are implemented and tested in isolation. They are still not wired into `docs/index.html`; no live Firebase migration or production sync switch has occurred.
 
 ## Required test gates before release
 - Unit tests for deterministic merge, delete tombstones, restore-after-delete, idempotency, ordering, malformed data, and stale clients.
