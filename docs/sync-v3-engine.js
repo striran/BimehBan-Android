@@ -127,7 +127,7 @@
     });
     (result.conflicts||[]).forEach(function(conflict){
       var scope='records/'+collection, item={scope:scope,collection:collection,id:conflict.id,local:conflict.local,remote:conflict.remote,baseVersion:conflict.baseVersion};
-      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.remote.version.clock;
+      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.local.version.device+':'+conflict.remote.version.clock+':'+conflict.remote.version.device;
       if(!meta.conflicts.some(function(x){return x.key===key;})){item.key=key;meta.conflicts.push(item);}
     });
     return {meta:meta,operations:operations,conflicts:result.conflicts||[],remoteApplied:Object.keys(result.toLocal||{}).length>0};
@@ -152,7 +152,7 @@
     });
     (result.conflicts||[]).forEach(function(conflict){
       var item={scope:scope,id:conflict.id,local:conflict.local,remote:conflict.remote,baseVersion:conflict.baseVersion};
-      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.remote.version.clock;
+      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.local.version.device+':'+conflict.remote.version.clock+':'+conflict.remote.version.device;
       if(!meta.conflicts.some(function(x){return x.key===key;})){item.key=key;meta.conflicts.push(item);}
     });
     return {meta:meta,operations:operations,conflicts:result.conflicts||[],remoteApplied:Object.keys(result.toLocal||{}).length>0};
