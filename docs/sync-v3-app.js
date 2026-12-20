@@ -136,6 +136,8 @@
       Object.keys(report.sections).forEach(function(k){var x=report.sections[k];lines.push(k+' | تعداد: '+x.count+' | اثرانگشت: '+x.hash);});
       lines.push('','تنظیمات کاری (فقط نام و اثرانگشت؛ بدون مقدار):');
       Object.keys(report.settings).forEach(function(k){lines.push(k+' | '+report.settings[k]);});
+      lines.push('','','وضعیت ثبت دستگاه‌ها:','تعداد مورد انتظار: '+report.readiness.expected,'دستگاه‌های ثبت‌شده: '+report.readiness.readyCount,'تعداد اثرانگشت‌های متفاوت: '+report.readiness.stateHashCount);
+      (report.readiness.devices||[]).forEach(function(d){lines.push('دستگاه ...'+d.device+' | نسخه: '+d.appVersion+' | اثرانگشت: '+d.hash+' | توقف: '+(d.paused?'بله':'خیر'));});
       var output=lines.join('\n');
       status('گزارش تشخیصی آماده شد؛ متن گزارش را از پنجره بازشده کپی کنید.');
       if(typeof window.prompt==='function')window.prompt('این گزارش اطلاعات شخصی مشتریان را ندارد. متن را کپی کنید و برای بررسی بفرستید:',output);
