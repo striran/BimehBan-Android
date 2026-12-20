@@ -21,6 +21,16 @@
       var value=item.local&&item.local.value||item.remote&&item.remote.value||{},name=value&&typeof value==='object'&&(value.name||value.fullName||value.title);
       var title=document.createElement('div');title.textContent=String(name||item.id||item.scope||'تغییر')+' · '+String(item.scope||'');title.style.cssText='font-size:.78rem;font-weight:800;margin-bottom:5px';card.appendChild(title);
       var detail=document.createElement('div');detail.textContent='نسخه این دستگاه: '+String(item.local&&item.local.version&&item.local.version.clock||'—')+' | نسخه دیگر: '+String(item.remote&&item.remote.version&&item.remote.version.clock||'—');detail.style.cssText='font-size:.7rem;color:var(--tx3);margin-bottom:8px';card.appendChild(detail);
+      function preview(envelope){
+        if(!envelope)return 'داده‌ای موجود نیست';if(envelope.deleted)return 'این نسخه رکورد را حذف کرده است';
+        var value=envelope.value;if(!value||typeof value!=='object')return String(value).slice(0,160);
+        return Object.keys(value).filter(function(key){return !/(^img$|image|photo|signature|base64)/i.test(key);}).slice(0,4).map(function(key){
+          var part=value[key];if(part&&typeof part==='object')part=JSON.stringify(part);return key+': '+String(part).slice(0,42);
+        }).join(' · ').slice(0,180)||'محتوای رکورد';
+      }
+      [['نسخه این دستگاه',item.local],['نسخه دستگاه دیگر',item.remote]].forEach(function(entry){
+        var line=document.createElement('div');line.textContent=entry[0]+': '+preview(entry[1]);line.style.cssText='font-size:.7rem;line-height:1.7;color:var(--tx2);margin:3px 0';card.appendChild(line);
+      });
       var actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
       [['local','نگه‌داشتن نسخه این دستگاه'],['remote','پذیرفتن نسخه دیگر دستگاه']].forEach(function(choice){
         var button=document.createElement('button');button.type='button';button.className='btn btn-g btn-sm';button.textContent=choice[1];
