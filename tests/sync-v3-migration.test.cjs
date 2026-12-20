@@ -77,3 +77,9 @@ test('migration refuses to write without an ETag',async()=>{
   await assert.rejects(()=>m.seedIfEmpty(sample(),async()=>({data:null,etag:null}),async()=>{writes++;return {ok:true};}),/ETag/);
   assert.equal(writes,0);
 });
+
+test('legacy deleted customer is removed from explicit customer display order',()=>{
+  const s=sample();s.data.order.push('c9');
+  const v=m.toV3(s);
+  assert.deepEqual(v.order.customerOrder.value,['c2','c1']);
+});
