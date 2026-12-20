@@ -161,6 +161,7 @@
     var meta=ensureMeta(metadata), index=meta.conflicts.findIndex(function(x){return x.key===conflictKey;});
     if(index<0)throw new Error('Conflict not found.');
     var conflict=meta.conflicts[index], envelope=core.resolveConflict(conflict,choice,device);
+    if(choice==='remote')envelope.baseVersion=clone(envelope.version);
     envelope.localHash=envelope.deleted?null:hash(envelope.value);
     var bucket, operation=null, path=conflict.scope+'/'+conflict.id;
     if(conflict.scope.indexOf('records/')===0){
