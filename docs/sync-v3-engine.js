@@ -232,6 +232,14 @@
     }else throw new Error('Unknown v3 stream path.');
     return {meta:meta,operations:operations,conflicts:conflicts,remoteApplied:remoteApplied};
   }
+  function maxClocks(metadata){
+    var meta=metadata||{},out=Object.create(null);
+    function scan(map){Object.keys(map||{}).forEach(function(k){var e=map[k],v=e&&e.version;if(v&&typeof v.device==='string')out[v.device]=Math.max(Number(out[v.device])||0,Number(v.clock)||0);});}
+    COLLECTIONS.forEach(function(name){scan(meta.records&&meta.records[name]);});
+    scan(meta.settings);scan(meta.order);
+    Object.keys(meta.maps||{}).forEach(function(name){scan(meta.maps[name]);});
+    return out;
+  }
   function materializeData(meta,core){
     if(!core||typeof core.materialize!=='function')throw new Error('Sync core is required.');
     var out={};
@@ -248,5 +256,5 @@
     });});
     return out;
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent,applyRemoteV3Event:applyRemoteV3Event};
+  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent,applyRemoteV3Event:applyRemoteV3Event,maxClocks:maxClocks};
 });
