@@ -54,9 +54,9 @@
       engine.COLLECTIONS.forEach(function(name){observe(meta.records[name]);});
       observe(meta.settings);observe(meta.order);
       Object.keys(meta.maps||{}).forEach(function(name){observe(meta.maps[name]);});
+      storage.setItem('bb_sync_v3_active','true');
       session=options.createSession({meta:meta,clock:clock,deviceId:id()});
       session.start();
-      storage.setItem('bb_sync_v3_active','true');
       if(options.onStatus)options.onStatus('active',status);
       return {status:'active',migration:status,meta:meta,clock:clock,session:session};
     }
