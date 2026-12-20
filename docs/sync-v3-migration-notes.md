@@ -40,7 +40,7 @@ This fragment belongs inside `bimehban.shared` alongside `state`; it is not a co
 - Round-trip tests verify that legacy state is reconstructed without reordering customer storage or dropping custom order.
 - Migration seeding is conditional on an empty v3 node and an ETag. A non-empty unmarked node is rejected. If another device wins the conditional write, the loser re-reads and adopts only a complete marked migration.
 - Record envelopes may carry `baseVersion`. If an offline local edit and a remote edit both diverged from that base, the merge reports a conflict and does not upload either side automatically. Explicit local/remote resolution creates a new revision based on the remote version.
-- The transport parser handles split chunks, EOF flush, and auth-revocation events. Reconnection/backoff and app-level application of events remain unimplemented.
+- The transport parser handles split chunks, EOF flush, and auth-revocation events. Bounded exponential reconnect/backoff and permanent stop on Firebase auth-revocation/cancel are implemented and covered by tests. App-level application of stream events and durable offline queue remain unimplemented.
 
 ## Required test gates before release
 - Unit tests for deterministic merge, delete tombstones, restore-after-delete, idempotency, ordering, malformed data, and stale clients.
