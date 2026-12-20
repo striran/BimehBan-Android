@@ -61,7 +61,19 @@
           var reader = response.body.getReader(), decoder = new TextDecoder(), buffer = '';
           function pump() {
             return reader.read().then(function (part) {
-              if (part.done) { if (handlers.onClose) handlers.onClose(); return; }
+              if (part.done) {
+                buffer += decoder.decode();
+                if (buffer.trim()) {
+                  var finalItem = parseSseBlock(buffer);
+                  if (finalItem && (finalItem.event === 'put' || finalItem.event === 'patch')) {
+                    if (handlers.onData) handlers.onData(finalItem);
+                  } else if (finalItem && (finalItem.event === 'cancel' || finalItem.event === 'auth_revoked')) {
+                    if (handlers.onError) handlers.onError(new Error('Firebase stream ' + finalItem.event + '.'));
+                  }
+                }
+                if (handlers.onClose) handlers.onClose();
+                return;
+              }
               traffic('down', part.value && part.value.byteLength || 0);
               buffer += decoder.decode(part.value, { stream: true });
               var blocks = buffer.split(/\r?\n\r?\n/); buffer = blocks.pop();
