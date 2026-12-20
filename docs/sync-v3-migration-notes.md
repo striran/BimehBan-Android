@@ -1,7 +1,7 @@
 # Incremental Firebase sync v3 — engineering notes
 
 ## Status
-This branch contains an isolated record-version/merge core and a Firebase REST/SSE transport prototype. It is not wired into the live application and must not be deployed as a sync replacement yet. The current `/bimehban/shared/state` protocol remains authoritative until the migration and three-device rollout are tested.
+This branch contains an isolated record-version/merge core, Firebase REST/SSE transport prototype, and a lossless legacy-to-v3 migration converter with conditional seeding. It is not wired into the live application and must not be deployed as a sync replacement yet. The current `/bimehban/shared/state` protocol remains authoritative until the migration and three-device rollout are tested.
 
 ## Target layout
 The proposed v3 tree is a sibling of the legacy state node:
@@ -34,6 +34,13 @@ Do not apply until the v3 client and migration tests are complete. Preserve the 
 ```
 
 This fragment belongs inside `bimehban.shared` alongside `state`; it is not a complete replacement for the existing rules document. Never set read/write to true.
+
+## Implemented isolated safeguards
+- The migration converter covers all eight record collections, per-collection order, explicit customer display order, settings, logos/tints, metadata, tombstones, nested policy/installment data, and file image payloads.
+- Round-trip tests verify that legacy state is reconstructed without reordering customer storage or dropping custom order.
+- Migration seeding is conditional on an empty v3 node and an ETag. A non-empty unmarked node is rejected. If another device wins the conditional write, the loser re-reads and adopts only a complete marked migration.
+- Record envelopes may carry `baseVersion`. If an offline local edit and a remote edit both diverged from that base, the merge reports a conflict and does not upload either side automatically. Explicit local/remote resolution creates a new revision based on the remote version.
+- The transport parser handles split chunks, EOF flush, and auth-revocation events. Reconnection/backoff and app-level application of events remain unimplemented.
 
 ## Required test gates before release
 - Unit tests for deterministic merge, delete tombstones, restore-after-delete, idempotency, ordering, malformed data, and stale clients.
