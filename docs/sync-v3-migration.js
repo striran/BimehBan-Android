@@ -24,11 +24,11 @@
   }
   function toV3(payload) {
     if (!payload || !payload.data || !payload.settings) throw new Error('Legacy payload is incomplete.');
-    var data=clone(payload.data), out={meta:{schema:3,sourceSchema:payload.schema||2},records:{},order:{},settings:{},maps:{},tombstones:{}};
+    var data=clone(payload.data), out={meta:{schema:3,sourceSchema:payload.schema||2},records:Object.create(null),order:Object.create(null),settings:Object.create(null),maps:Object.create(null),tombstones:Object.create(null)};
     COLLECTIONS.forEach(function (name) {
       var rows=data[name] == null ? [] : data[name];
       if (!Array.isArray(rows)) throw new Error('Collection '+name+' must be an array.');
-      out.records[name]={}; out.order[name]=[];
+      out.records[name]=Object.create(null); out.order[name]=[];
       rows.forEach(function (row) {
         if (!row || typeof row.id!=='string' || !row.id) throw new Error('Record without a stable id in '+name+'.');
         if (own(out.records[name],row.id)) throw new Error('Duplicate record id '+row.id+' in '+name+'.');
@@ -43,7 +43,7 @@
     else if (data.order != null) throw new Error('Customer order must be an array.');
     MAPS.forEach(function (name) {
       var map=data[name] == null ? {} : data[name];
-      assertObject(map,'Map '+name); out.maps[name]={};
+      assertObject(map,'Map '+name); out.maps[name]=Object.create(null);
       var mapMeta=(payload.mapMeta||{})[name]||{};
       Object.keys(map).forEach(function (key) { out.maps[name][key]=envelope(map[key],Math.max(1,Math.floor(Number(mapMeta[key])||0))); });
       // Keep deletion clocks for keys that existed in metadata but are absent from the map.
@@ -64,14 +64,14 @@
   function fromV3(v3, template) {
     if (!v3 || !v3.meta || v3.meta.schema!==3) throw new Error('Unsupported v3 migration envelope.');
     var base=template ? clone(template) : {schema:2,data:{},settings:{},settingsMeta:{},mapMeta:{},updatedAt:Date.now()};
-    base.data=base.data||{}; base.settings={}; base.settingsMeta={}; base.mapMeta={};
+    base.data=base.data||{}; base.settings=Object.create(null); base.settingsMeta=Object.create(null); base.mapMeta=Object.create(null);
     COLLECTIONS.forEach(function (name) {
       var map=v3.records && v3.records[name] || {}, orderEnvelope=v3.order && v3.order[name];
       assertObject(map,'Records '+name);
       assertEnvelope(orderEnvelope,'order/'+name);
       var order=orderEnvelope.deleted?[]:orderEnvelope.value;
       if(!Array.isArray(order))throw new Error('Invalid order array: '+name+'.');
-      var rows=[], seen={};
+      var rows=[], seen=Object.create(null);
       order.forEach(function (id) {
         if (!own(map,id) || seen[id]) return;
         var e=map[id]; if (!e || e.deleted!==false || !e.value) return;
@@ -96,7 +96,7 @@
     Object.keys(v3.tombstones||{}).forEach(function (key) {
       var e=v3.tombstones[key]; assertEnvelope(e,'tombstones/'+key); if (e.deleted!==true) throw new Error('A tombstone entry must be deleted: '+key+'.'); base.data.tomb[key]=Number(e.version.clock)||0;
     });
-    base.mapMeta={logos:{},tint:{}};
+    base.mapMeta={logos:Object.create(null),tint:Object.create(null)};
     MAPS.forEach(function (name) {
       Object.keys(v3.maps && v3.maps[name] || {}).forEach(function (key) { base.mapMeta[name][key]=Number(v3.maps[name][key].version&&v3.maps[name][key].version.clock)||0; });
     });
