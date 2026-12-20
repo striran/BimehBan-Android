@@ -49,3 +49,13 @@ test('outbox acknowledgement hook runs before the operation is removed',async()=
   });
   assert.equal(result.status,'drained');assert.equal(acknowledged,true);assert.equal(a.list().length,0);
 });
+
+test('outbox sends journal entries in logical-clock order, not path order',async()=>{
+  const storage=memoryStorage(),a=outbox.createOutbox(storage),sent=[];
+  a.enqueue('z-record',v(1));a.enqueue('a-record',v(2));a.enqueue('m-record',v(3));
+  assert.deepEqual(a.list().map(x=>x.version.clock),[1,2,3]);
+  const reloaded=outbox.createOutbox(storage);
+  const result=await reloaded.drain(async op=>({version:op.version}),async(path,e)=>{sent.push([path,e.version.clock]);return {ok:true};});
+  assert.equal(result.status,'drained');
+  assert.deepEqual(sent,[['z-record',1],['a-record',2],['m-record',3]]);
+});
