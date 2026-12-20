@@ -23,14 +23,15 @@
       throw new Error('Bootstrap dependencies are incomplete.');
     var deviceId=null,session=null,clock=null;
     function id(){if(!deviceId)deviceId=core.getDeviceId(storage,options.cryptoObject||(typeof crypto!=='undefined'?crypto:null));return deviceId;}
-    async function localHash(){
+    async function hashState(state){
       var cryptoObject=options.cryptoObject||(typeof crypto!=='undefined'?crypto:null);
       if(!cryptoObject||!cryptoObject.subtle||typeof cryptoObject.subtle.digest!=='function')throw new Error('Secure SHA-256 is unavailable; rollout readiness was not registered.');
-      var bytes=new TextEncoder().encode(canonical(view(options.getLocalState(),engine.COLLECTIONS)));
+      var bytes=new TextEncoder().encode(canonical(view(state,engine.COLLECTIONS)));
       var digest=await cryptoObject.subtle.digest('SHA-256',bytes),arr=new Uint8Array(digest),hex='';
       for(var i=0;i<arr.length;i++)hex+=arr[i].toString(16).padStart(2,'0');
       return hex;
     }
+    function localHash(){return hashState(options.getLocalState());}
     async function registerReady(appVersion){
       var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);
       var s=await rollout.status();if(options.onStatus)options.onStatus('ready',s);return s;
@@ -49,22 +50,33 @@
     async function activate(){
       var ready=await rollout.status();
       if(!ready.canMigrate)return {status:'waiting-for-devices',readiness:ready};
+      var currentHash=await localHash();
+      if(!ready.commonStateHash||currentHash!==ready.commonStateHash){
+        if(options.onStatus)options.onStatus('data-mismatch');
+        return {status:'data-mismatch',reason:'local-state-fingerprint'};
+      }
       var seeded=await migration.ensureSeeded(async function(){
         var got=await shared.request('state','GET');
         if(!got||!got.data||!got.data.payload)throw new Error('Legacy Firebase state is missing or invalid; migration stopped without changing local data.');
         return got.data.payload;
-      },function(){return shared.request('v3','GET');},function(snapshot,etag){return shared.request('v3','PUT',snapshot,etag);});
-      var meta=engine.seedMeta(seeded.snapshot),expected=engine.materializeData(meta,core);
-      if(canonical(view(options.getLocalState(),engine.COLLECTIONS))!==canonical(view({data:expected,settings:expected.settings},engine.COLLECTIONS))){
-        if(options.onStatus)options.onStatus('data-mismatch',seeded.status);
-        return {status:'data-mismatch',migration:seeded.status};
+      },function(){return shared.request('v3','GET');},function(snapshot,etag){return shared.request('v3','PUT',snapshot,etag);},
+      ready.commonStateHash,async function(payload){return await hashState(payload)===currentHash;});
+      if(seeded.status==='legacy-mismatch'){
+        if(options.onStatus)options.onStatus('data-mismatch');
+        return {status:'data-mismatch',reason:'legacy-cloud-differs'};
       }
+      if(!seeded.snapshot||!seeded.snapshot.meta||seeded.snapshot.meta.rolloutStateHash!==ready.commonStateHash){
+        if(options.onStatus)options.onStatus('data-mismatch');
+        return {status:'data-mismatch',reason:'migration-fingerprint'};
+      }
+      var meta=engine.seedMeta(seeded.snapshot),expected=engine.materializeData(meta,core);
+      options.setMeta(meta);
+      await options.applyRemoteState({data:expected,settings:expected.settings},meta);
       clock=core.createPersistentClock(storage,id());
       function observe(map){Object.keys(map||{}).forEach(function(k){if(map[k])clock.observe(map[k]);});}
       engine.COLLECTIONS.forEach(function(name){observe(meta.records[name]);});
       observe(meta.settings);observe(meta.order);
       Object.keys(meta.maps||{}).forEach(function(name){observe(meta.maps[name]);});
-      options.setMeta(meta);
       session=options.createSession({meta:meta,clock:clock,deviceId:id()});
       session.start();
       if(options.onStatus)options.onStatus('active',seeded.status);
