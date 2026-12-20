@@ -115,7 +115,12 @@
         onError:function(err){
           if(stopped || gen!==generation)return;
           if (handlers.onError) handlers.onError(err);
-          if (/auth_revoked|cancel/i.test(err && err.message || '')) { stop(); return; }
+          if (/cancel/i.test(err && err.message || '')) { stop(); return; }
+          if (/auth_revoked/i.test(err && err.message || '')) {
+            generation++;
+            if (controller===current) { controller=null; try { current.abort(); } catch (_) {} }
+            plan(); return;
+          }
           if (controller===current) controller=null;
           plan();
         }
