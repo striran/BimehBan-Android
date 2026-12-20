@@ -15,6 +15,13 @@
   function assertObject(v, label) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(label+' must be an object.');
   }
+  function assertEnvelope(e, label) {
+    if (!e || typeof e!=='object' || !e.version || !Number.isSafeInteger(Number(e.version.clock)) ||
+        Number(e.version.clock)<1 || typeof e.version.device!=='string' || !e.version.device ||
+        (e.deleted!==true && (e.deleted!==false || !e.value || typeof e.value!=='object'))) {
+      throw new Error('Invalid v3 envelope: '+label+'.');
+    }
+  }
   function toV3(payload) {
     if (!payload || !payload.data || !payload.settings) throw new Error('Legacy payload is incomplete.');
     var data=clone(payload.data), out={meta:{schema:3,sourceSchema:payload.schema||2},records:{},order:{},settings:{},maps:{},tombstones:{}};
