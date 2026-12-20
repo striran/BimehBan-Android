@@ -16,8 +16,9 @@ test('new record is conditionally created only after an ETag read',async()=>{
   const local=core.stamp({id:'c1',name:'A'},1,'phone');local.localHash='h';
   const result=await s.send('records/customers/c1',local);
   assert.deepEqual(result,{ok:true});
-  assert.equal(tr.calls.length,2);
+  assert.equal(tr.calls.length,3);
   assert.equal(tr.calls[1].etag,'etag-1');
+  assert.equal(tr.calls[2].path,'changes/phone/0000000000000001');
   assert.equal(Object.hasOwn(tr.calls[1].body,'localHash'),false);
 });
 test('local edit writes when remote still matches its base version',async()=>{
@@ -26,7 +27,7 @@ test('local edit writes when remote still matches its base version',async()=>{
   const local=core.stamp({id:'c1',name:'B'},2,'phone',base.version);
   const tr=transportWith(remote),s=sender.createSender(tr,core);
   const result=await s.send('records/customers/c1',local);
-  assert.equal(result.ok,true);assert.equal(tr.calls[1].method,'PUT');
+  assert.equal(result.ok,true);assert.equal(tr.calls[1].method,'PUT');assert.equal(tr.calls[2].path,'changes/phone/0000000000000002');assert.equal(tr.calls[2].path,'changes/phone/0000000000000002');
 });
 test('remote divergence blocks upload and preserves the local outbox item',async()=>{
   const base=core.stamp({id:'c1',name:'A'},1,'legacy');
@@ -40,7 +41,7 @@ test('retry after lost acknowledgement recognizes an already-present revision',a
   const local=core.stamp({id:'c1',name:'A'},2,'phone');
   const tr=transportWith(local),s=sender.createSender(tr,core);
   const result=await s.send('records/customers/c1',local);
-  assert.deepEqual(result,{ok:true,alreadyPresent:true});assert.equal(tr.calls.length,1);
+  assert.deepEqual(result,{ok:true,alreadyPresent:true});assert.equal(tr.calls.length,2);assert.equal(tr.calls[1].path,'changes/phone/0000000000000002');
 });
 test('ETag race is returned as conflict rather than overwritten',async()=>{
   const base=core.stamp({id:'c1',name:'A'},1,'legacy');
