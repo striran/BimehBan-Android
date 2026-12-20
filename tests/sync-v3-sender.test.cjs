@@ -53,3 +53,11 @@ test('missing ETag stops the write safely',async()=>{
   const tr={request:async()=>({data:null,etag:null})},s=sender.createSender(tr,core);
   await assert.rejects(()=>s.send('records/customers/c1',core.stamp({id:'c1'},1,'phone')),/ETag/);
 });
+
+test('local-only edit chain can be uploaded after create-then-edit while offline',async()=>{
+  const created=core.stamp({id:'c1',name:'A'},1,'phone');
+  const edited=core.stamp({id:'c1',name:'B'},2,'phone',created.version);
+  const tr=transportWith(null),s=sender.createSender(tr,core);
+  const result=await s.send('records/customers/c1',edited);
+  assert.equal(result.ok,true);assert.equal(tr.calls[1].method,'PUT');
+});
