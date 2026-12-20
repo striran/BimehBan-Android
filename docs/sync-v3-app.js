@@ -9,7 +9,41 @@
   if(!FB||!ST||typeof fbSync!=='function'||typeof save!=='function')throw new Error('The main SPA sync bridge is unavailable.');
   var V3={bootstrap:null,session:null,clock:null,meta:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false,appAdapter:null};
   root.BB_SYNC_V3=V3;
-  function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;}
+  function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;renderConflicts();}
+  function renderConflicts(){
+    var host=document.getElementById('bbv3conflicts');if(!host)return;
+    var meta=xl('bb_sync_v3_meta',null)||V3.meta||{},items=Array.isArray(meta.conflicts)?meta.conflicts:[];
+    host.textContent='';host.hidden=!items.length;if(!items.length)return;
+    var heading=document.createElement('div');heading.textContent='تعارض‌هایی که نیاز به انتخاب شما دارند ('+items.length+')';
+    heading.style.cssText='font-size:.8rem;font-weight:800;margin:10px 0 7px;color:var(--wnT)';host.appendChild(heading);
+    items.forEach(function(item){
+      var card=document.createElement('div');card.style.cssText='border:1px solid var(--line);border-radius:10px;padding:9px;margin:7px 0;background:var(--sf2)';
+      var value=item.local&&item.local.value||item.remote&&item.remote.value||{},name=value&&typeof value==='object'&&(value.name||value.fullName||value.title);
+      var title=document.createElement('div');title.textContent=String(name||item.id||item.scope||'تغییر')+' · '+String(item.scope||'');title.style.cssText='font-size:.78rem;font-weight:800;margin-bottom:5px';card.appendChild(title);
+      var detail=document.createElement('div');detail.textContent='نسخه این دستگاه: '+String(item.local&&item.local.version&&item.local.version.clock||'—')+' | نسخه دیگر: '+String(item.remote&&item.remote.version&&item.remote.version.clock||'—');detail.style.cssText='font-size:.7rem;color:var(--tx3);margin-bottom:8px';card.appendChild(detail);
+      var actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
+      [['local','نگه‌داشتن نسخه این دستگاه'],['remote','پذیرفتن نسخه دیگر دستگاه']].forEach(function(choice){
+        var button=document.createElement('button');button.type='button';button.className='btn btn-g btn-sm';button.textContent=choice[1];
+        button.setAttribute('data-bbv3-resolve',String(item.key||''));button.setAttribute('data-bbv3-choice',choice[0]);actions.appendChild(button);
+      });
+      card.appendChild(actions);host.appendChild(card);
+    });
+  }
+  async function resolveConflict(key,choice){
+    if(!FB.v3Active||!V3.session||!V3.clock||!V3.bootstrap)return fail(new Error('برای حل تعارض، ابتدا همگام‌سازی افزایشی باید فعال باشد.'));
+    try{
+      var meta=xl('bb_sync_v3_meta',null);if(!meta)throw new Error('فراداده همگام‌سازی پیدا نشد؛ هیچ نسخه‌ای تغییر نکرد.');
+      var resolved=BBSyncV3Engine.resolveConflict(meta,key,choice,V3.bootstrap.getDeviceId(),BBSyncV3Core,V3.outbox);
+      V3.clock.observe(resolved.envelope);V3.meta=resolved.meta;xs('bb_sync_v3_meta',resolved.meta);
+      var state=BBSyncV3Engine.materializeData(resolved.meta,BBSyncV3Core);
+      V3.applying=true;FB.applying=true;
+      try{V3.appAdapter.applyRemoteState(state);}finally{FB.applying=false;V3.applying=false;}
+      renderConflicts();await V3.session.flush();
+      status('تعارض انتخاب‌شده حل شد؛ تغییرات در صف همگام‌سازی قرار گرفت.');
+      if(typeof toast==='function')toast('انتخاب شما ثبت شد و نسخه دیگر حذف نشد؛ همگام‌سازی ادامه می‌یابد.',{type:'success'});
+      return {status:'resolved'};
+    }catch(error){return fail(error);}
+  }
   function errorMessage(error){return error&&error.message?error.message:String(error||'خطای نامشخص');}
   function invalidateExpiredToken(error){
     if(/HTTP 401|نشست Firebase منقضی/i.test(errorMessage(error))){FB.token=null;FB.tokenUntil=0;}
@@ -127,6 +161,13 @@
     }catch(e){return fail(e);}
   }
   root.bbV3Register=register;root.bbV3Pause=pause;root.bbV3Activate=activate;root.bbV3Resume=resume;
+  root.bbV3ResolveConflict=resolveConflict;
+  document.addEventListener('click',function(event){
+    var button=event.target&&event.target.closest?event.target.closest('[data-bbv3-resolve]'):null;
+    if(!button)return;
+    event.preventDefault();resolveConflict(button.getAttribute('data-bbv3-resolve'),button.getAttribute('data-bbv3-choice'));
+  });
+  root.addEventListener('hashchange',renderConflicts);
   var oldSync=fbSync;
   fbSync=function(force){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldSync.apply(this,arguments);};root.fbSync=fbSync;
   var oldInitial=fbInitialConnectSync;
