@@ -58,7 +58,13 @@
     Object.keys(tomb).forEach(function (key) {
       var split=key.indexOf(':');
       if (split<1 || !COLLECTIONS.includes(key.slice(0,split)) || !key.slice(split+1)) throw new Error('Unrecognized tombstone key: '+key);
-      out.tombstones[key]=deleted(Math.max(1,Math.floor(Number(tomb[key])||0)));
+      var clock=Math.max(1,Math.floor(Number(tomb[key])||0)), collection=key.slice(0,split), recordId=key.slice(split+1);
+      out.tombstones[key]=deleted(clock);
+      var existing=out.records[collection][recordId];
+      if (!existing || existing.deleted || clock>=Number(existing.version.clock)) {
+        out.records[collection][recordId]=deleted(clock);
+        if (out.order[collection].indexOf(recordId)>=0) out.order[collection]=out.order[collection].filter(function(id){return id!==recordId;});
+      }
     });
     return out;
   }
@@ -96,6 +102,12 @@
     base.data.tomb={};
     Object.keys(v3.tombstones||{}).forEach(function (key) {
       var e=v3.tombstones[key]; assertEnvelope(e,'tombstones/'+key); if (e.deleted!==true) throw new Error('A tombstone entry must be deleted: '+key+'.'); base.data.tomb[key]=Number(e.version.clock)||0;
+    });
+    COLLECTIONS.forEach(function(name){
+      Object.keys(v3.records&&v3.records[name]||{}).forEach(function(id){
+        var e=v3.records[name][id];
+        if(e&&e.deleted===true)base.data.tomb[name+':'+id]=Number(e.version.clock)||0;
+      });
     });
     base.mapMeta={logos:{},tint:{}};
     MAPS.forEach(function (name) {
