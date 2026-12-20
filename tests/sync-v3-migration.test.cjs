@@ -10,7 +10,7 @@ function sample(){
     campaigns:[{id:'ca1'}],claims:[{id:'cl1'}],files:[{id:'f1',img:'data:image/png;base64,AAAA'}],
     order:['c2','c1'],logos:{insurerA:'data:image/png;base64,BBBB'},tint:{insurerA:'#abc'},
     tomb:{'customers:c9':99}
-  },settings:{theme:'dark',tpl:{renew:'hello'}},settingsMeta:{theme:100,tpl:101},mapMeta:{logos:{insurerA:102,removed:104},tint:{insurerA:103}}};
+  },settings:{theme:'dark',tpl:{renew:'hello'},last:null},settingsMeta:{theme:100,tpl:101},mapMeta:{logos:{insurerA:102,removed:104},tint:{insurerA:103}}};
 }
 test('migration covers every live collection and preserves nested fields and images',()=>{
   const v=m.toV3(sample());
