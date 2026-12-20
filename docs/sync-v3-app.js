@@ -37,12 +37,8 @@
       setMeta:function(meta){V3.meta=meta;xs('bb_sync_v3_meta',meta);},
       applyRemoteState:async function(state){
         V3.applying=true;FB.applying=true;
-        try{
-          ST.data=Object.assign({},ST.data||{},state.data||{});
-          ST.settings=Object.assign({},state.settings||{});
-          save();
-          if(typeof render==='function')render();
-        }finally{FB.applying=false;V3.applying=false;}
+        try{V3.appAdapter.applyRemoteState(state);}
+        finally{FB.applying=false;V3.applying=false;}
       },
       createSession:function(ctx){
         if(!Array.isArray(ctx.meta.rolloutDevices)||ctx.meta.rolloutDevices.length!==3)throw new Error('فهرست سه دستگاه مجاز در نسخه ابری کامل نیست.');
