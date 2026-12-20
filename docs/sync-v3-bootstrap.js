@@ -102,8 +102,9 @@
         if(options.onStatus)options.onStatus('data-mismatch');
         return {status:'data-mismatch',reason:'migration-fingerprint'};
       }
-      var meta=engine.seedMeta(seeded.snapshot),expected=engine.materializeData(meta,core);
-      await options.applyRemoteState({data:expected,settings:expected.settings},meta);
+      var meta=engine.seedMeta(seeded.snapshot),expected=engine.materializeData(meta,core),expectedSettings=expected.settings;
+      delete expected.settings;
+      await options.applyRemoteState({data:expected,settings:expectedSettings},meta);
       return startSession(meta,seeded.status);
     }
     function stop(){if(session){session.stop();session=null;}}
