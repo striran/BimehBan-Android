@@ -15,14 +15,14 @@ function setup(){
   const values={},storage={getItem(k){return values[k]??null;},setItem(k,v){values[k]=v;}};
   const outbox=outboxLib.createOutbox(storage);
   const sources=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];meta.rolloutDevices=sources;
-  let remoteEnvelope=null;
-  const transport={request:async(path)=>({data:remoteEnvelope,etag:'record-etag'}),superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,stop(){this.stopped=true;},reconnectNow(){}};streams.push(s);return s;}};
+  let remoteEnvelope=null,fetchCount=0;
+  const transport={request:async(path)=>{fetchCount++;return {data:remoteEnvelope,etag:'record-etag'};},superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,stop(){this.stopped=true;},reconnectNow(){}};streams.push(s);return s;}};
   const sent=[];
   const sender={send:async(path,e)=>{sent.push(path);return {ok:true};}};
   let current=meta,appliedState=null;
   const session=sessionLib.createSession({transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,
     getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}});
-  return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState,setRemote:e=>{remoteEnvelope=e;}};
+  return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
 }
 test('session subscribes to three cursor journals and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
@@ -38,10 +38,10 @@ test('session applies remote customer changes to state without local re-upload',
   x.setRemote(remote);
   const stream=x.streams.find(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
   const key=sessionLib.eventKey(20);
-  stream.handlers.onData({event:'put',data:{path:'/',data:{[key]:{path:'records/customers/c1',version:remote.version}}}});
+  const earlier=core.stamp({id:'c1',name:'Earlier'},19,'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');\n  stream.handlers.onData({event:'put',data:{path:'/',data:{[sessionLib.eventKey(19)]:{path:'records/customers/c1',version:earlier.version},[key]:{path:'records/customers/c1',version:remote.version}}}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getState().data.customers[0].name,'Remote');
-  assert.equal(x.session.getCursors()['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'],20);
+  assert.equal(x.session.getCursors()['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'],20);\n  assert.equal(x.getFetchCount(),1);
   assert.equal(x.sent.length,0);
   x.session.stop();
 });
