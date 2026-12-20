@@ -125,3 +125,18 @@ test('device identity fails closed when secure randomness is unavailable',()=>{
   const storage={getItem:()=>null,setItem:()=>{}};
   assert.throws(()=>core.getDeviceId(storage,null),/Secure random/);
 });
+
+test('persistent logical clock survives reload and observes remote base revisions',()=>{
+  const values={}; const storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
+  let clock=core.createPersistentClock(storage,'phone');
+  const envelope=clock.next({id:'a'});
+  assert.equal(envelope.version.clock,1);
+  clock=core.createPersistentClock(storage,'phone');
+  clock.observe({version:{clock:8,device:'pc'},baseVersion:{clock:11,device:'legacy'}});
+  const next=clock.next({id:'a'});
+  assert.equal(next.version.clock,12);
+});
+test('persistent clock refuses malformed saved counters',()=>{
+  const storage={getItem:()=>'-2',setItem:()=>{}};
+  assert.throws(()=>core.createPersistentClock(storage,'phone'),/Stored logical clock is invalid/);
+});
