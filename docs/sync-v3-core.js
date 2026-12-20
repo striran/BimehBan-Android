@@ -64,7 +64,7 @@
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
     var clock = Math.max(0, Math.floor(Number(initial) || 0));
     function observe(envelope) {
-      if (envelope && envelope.version) clock = Math.max(clock, Math.floor(Number(envelope.version.clock) || 0));
+      if (envelope && envelope.version) clock = Math.max(clock, Math.floor(Number(envelope.version.clock) || 0));\n      if (envelope && envelope.baseVersion) clock = Math.max(clock, Math.floor(Number(envelope.baseVersion.clock) || 0));
       return clock;
     }
     function next(value, baseVersion) {
@@ -78,6 +78,20 @@
       return tombstone(clock, device, baseVersion);
     }
     return { observe: observe, next: next, remove: remove, current: function () { return clock; } };
+  }
+  function createPersistentClock(storage, device, key) {
+    if (!storage || typeof storage.getItem!=='function' || typeof storage.setItem!=='function') throw new Error('Persistent clock storage is required.');
+    key=key||'bb_sync_v3_clock';
+    var raw=storage.getItem(key), initial=raw==null?0:Number(raw);
+    if (!Number.isSafeInteger(initial) || initial<0) throw new Error('Stored logical clock is invalid; refusing to reset it.');
+    var clock=createClock(device,initial);
+    function save(){storage.setItem(key,String(clock.current()));}
+    return {
+      observe:function(envelope){var before=clock.current(), after=clock.observe(envelope);if(after!==before)save();return after;},
+      next:function(value,baseVersion){var result=clock.next(value,baseVersion);save();return result;},
+      remove:function(baseVersion){var result=clock.remove(baseVersion);save();return result;},
+      current:clock.current
+    };
   }
   function stamp(value, clock, device, baseVersion) {
     if (!Number.isSafeInteger(clock) || clock < 1) throw new Error('A positive logical clock is required.');
