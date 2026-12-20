@@ -8,7 +8,7 @@ test('outbox coalesces repeated edits to the newest version and survives reload'
   const storage=memoryStorage(), a=outbox.createOutbox(storage);
   a.enqueue('customers/c1',v(1));a.enqueue('customers/c1',v(2));a.enqueue('policies/p1',v(1,'pc'));
   assert.equal(a.list().length,2);
-  assert.deepEqual(a.list()[0].version,v(2));
+  assert.deepEqual(a.list().find(x=>x.path==='customers/c1').version,v(2));
   const b=outbox.createOutbox(storage);
   assert.equal(b.list().length,2);
 });
