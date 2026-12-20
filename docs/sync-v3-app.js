@@ -56,7 +56,7 @@
   }
   function errorMessage(error){return error&&error.message?error.message:String(error||'خطای نامشخص');}
   function invalidateExpiredToken(error){
-    if(/HTTP 401|نشست Firebase منقضی/i.test(errorMessage(error))){FB.token=null;FB.tokenUntil=0;}
+    if(/HTTP 401|auth_revoked|نشست Firebase منقضی/i.test(errorMessage(error))){FB.token=null;FB.tokenUntil=0;}
   }
   function fail(error){invalidateExpiredToken(error);var message=errorMessage(error);status('خطا: '+message);if(typeof toast==='function')toast(message,{type:'bad'});return {status:'error',error:error};}
   function setPaused(value){
