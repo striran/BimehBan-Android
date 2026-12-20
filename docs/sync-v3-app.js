@@ -1,0 +1,160 @@
+(function(root){
+  'use strict';
+  var V3={bootstrap:null,session:null,clock:null,meta:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false};
+  root.BB_SYNC_V3=V3;
+  function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;}
+  function errorMessage(error){return error&&error.message?error.message:String(error||'خطای نامشخص');}
+  function fail(error){var message=errorMessage(error);status('خطا: '+message);if(typeof toast==='function')toast(message,{type:'bad'});return {status:'error',error:error};}
+  function setPaused(value){
+    FB.v3Paused=!!value;
+    if(value)localStorage.setItem('bb_sync_v3_paused','true');else localStorage.removeItem('bb_sync_v3_paused');
+  }
+  function ensureRuntime(){
+    if(V3.bootstrap)return V3.bootstrap;
+    var cfg=fbConfig();
+    if(!cfg||!cfg.databaseURL)throw new Error('ابتدا تنظیمات Firebase را کامل کنید.');
+    var base=String(cfg.databaseURL).replace(/\/+$/,'')+'/bimehban/shared';
+    function token(){return fbGetToken(false);}
+    function traffic(direction,bytes){if(typeof bbTrafficAdd==='function')bbTrafficAdd(direction,bytes);}
+    V3.shared=BBSyncV3Transport.createTransport({databaseURL:base,getToken:token,onTraffic:traffic});
+    V3.transport=BBSyncV3Transport.createTransport({databaseURL:base+'/v3',getToken:token,onTraffic:traffic});
+    V3.outbox=BBSyncV3Outbox.createOutbox(localStorage);
+    V3.sender=BBSyncV3Sender.createSender(V3.transport,BBSyncV3Core);
+    V3.rollout=BBSyncV3Rollout.createRollout(V3.shared,3);
+    V3.bootstrap=BBSyncV3Bootstrap.createBootstrap({
+      core:BBSyncV3Core,migration:BBSyncV3Migration,engine:BBSyncV3Engine,rollout:V3.rollout,
+      sharedTransport:V3.shared,storage:localStorage,cryptoObject:window.crypto,
+      getLocalState:function(){return {data:ST.data,settings:ST.settings};},
+      getMeta:function(){return xl('bb_sync_v3_meta',null);},
+      setMeta:function(meta){V3.meta=meta;xs('bb_sync_v3_meta',meta);},
+      applyRemoteState:async function(state){
+        V3.applying=true;FB.applying=true;
+        try{
+          ST.data=Object.assign({},ST.data||{},state.data||{});
+          ST.settings=Object.assign({},ST.settings||{},state.settings||{});
+          save();
+          if(typeof render==='function')render();
+        }finally{FB.applying=false;V3.applying=false;}
+      },
+      createSession:function(ctx){
+        if(!Array.isArray(ctx.meta.rolloutDevices)||ctx.meta.rolloutDevices.length!==3)throw new Error('فهرست سه دستگاه مجاز در نسخه ابری کامل نیست.');
+        V3.meta=ctx.meta;V3.clock=ctx.clock;
+        V3.session=BBSyncV3Session.createSession({
+          transport:V3.transport,core:BBSyncV3Core,engine:BBSyncV3Engine,
+          events:BBSyncV3Events,keyedEvents:BBSyncV3KeyedEvents,
+          outbox:V3.outbox,sender:V3.sender,deviceId:ctx.deviceId,
+          sources:ctx.meta.rolloutDevices,cursorStore:localStorage,
+          getMeta:function(){return xl('bb_sync_v3_meta',null);},
+          setMeta:function(meta){V3.meta=meta;xs('bb_sync_v3_meta',meta);},
+          applyRemoteState:async function(state){
+            V3.applying=true;FB.applying=true;
+            try{
+              ST.data=Object.assign({},ST.data||{},state.data||{});
+              ST.settings=Object.assign({},ST.settings||{},state.settings||{});
+              save();
+              if(typeof render==='function')render();
+            }finally{FB.applying=false;V3.applying=false;}
+          },
+          onStatus:function(s){status('همگام‌سازی کم‌مصرف: '+s);},
+          onError:function(e){status('خطای همگام‌سازی: '+errorMessage(e));},
+          onConflict:function(list){if(typeof toast==='function')toast('تعارض اطلاعات شناسایی شد؛ هیچ‌کدام از نسخه‌ها خودکار حذف نشدند. بررسی لازم است.',{type:'warn'});}
+        });
+        return V3.session;
+      },
+      onStatus:function(s){status('وضعیت نسخه کم‌مصرف: '+s);}
+    });
+    return V3.bootstrap;
+  }
+  function trackLocal(){
+    if(!FB.v3Active||FB.applying||!V3.clock||!V3.outbox)return;
+    var meta=xl('bb_sync_v3_meta',null);
+    if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
+    var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings);
+    result.operations.forEach(function(op){V3.outbox.enqueue(op.path,op.version);});
+    V3.meta=result.meta;xs('bb_sync_v3_meta',result.meta);
+    if(result.operations.length&&V3.session)V3.session.flush();
+  }
+  async function register(){
+    try{
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3');
+      status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
+      return s;
+    }catch(e){return fail(e);}
+  }
+  async function pause(){
+    try{
+      var b=ensureRuntime(),r=await b.pauseDevice();
+      if(r.status==='waiting-for-pause'||r.status==='all-paused')setPaused(true);
+      status(r.status==='all-paused'?'هر سه دستگاه آماده مهاجرت هستند. اکنون می‌توانید فعال‌سازی را اجرا کنید.':
+        r.status==='waiting-for-pause'?'این دستگاه متوقف شد؛ منتظر توقف دو دستگاه دیگر هستیم.':'هنوز هر سه دستگاه آماده و دارای اطلاعات یکسان نیستند.');
+      return r;
+    }catch(e){return fail(e);}
+  }
+  async function activate(){
+    try{
+      var b=ensureRuntime(),r=await b.activate();
+      if(r.status==='active'){
+        FB.v3Active=true;setPaused(false);
+        try{trackLocal();}catch(e){status('نسخه فعال شد؛ صف تغییرات برای تلاش مجدد نگه داشته شد: '+errorMessage(e));}
+        status('همگام‌سازی افزایشی فعال است؛ فقط تغییرات ثبت‌شده منتقل می‌شوند.');
+      }else if(r.status==='waiting-for-devices')status('برای فعال‌سازی، هر سه دستگاه باید آماده و همگام‌سازی قدیمی آن‌ها متوقف باشد.');
+      else if(r.status==='data-mismatch')status('اطلاعات دستگاه‌ها یکسان نیست؛ مهاجرت انجام نشد و اطلاعات قبلی حفظ شد.');
+      return r;
+    }catch(e){return fail(e);}
+  }
+  async function resume(){
+    try{
+      var b=ensureRuntime(),s=await b.resumeDevice();setPaused(false);
+      status('توقف لغو شد؛ همگام‌سازی قبلی دوباره قابل استفاده است.');
+      if(typeof fbSync==='function')fbSync(true);
+      return s;
+    }catch(e){return fail(e);}
+  }
+  root.bbV3Register=register;root.bbV3Pause=pause;root.bbV3Activate=activate;root.bbV3Resume=resume;
+  var oldSync=fbSync;
+  fbSync=function(force){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldSync.apply(this,arguments);};
+  var oldInitial=fbInitialConnectSync;
+  fbInitialConnectSync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldInitial.apply(this,arguments);};
+  var oldConnect=fbConnect;
+  fbConnect=function(){
+    var args=arguments;
+    return oldConnect.apply(this,args).then(function(result){
+      if(FB.v3Active||FB.v3Paused)return activate().then(function(){return result;});
+      return result;
+    });
+  };
+  var oldDisconnect=fbDisconnect;
+  fbDisconnect=function(){
+    if(V3.bootstrap)V3.bootstrap.stop();
+    V3.session=null;
+    return oldDisconnect.apply(this,arguments);
+  };
+  if(typeof fbApplyPayloadToDevice==='function'){
+    var oldApply=fbApplyPayloadToDevice;
+    fbApplyPayloadToDevice=function(payload){
+      if(FB.v3Active||FB.v3Paused)throw new Error('پس از شروع مهاجرت، دریافت کامل نسخه قدیمی مجاز نیست.');
+      return oldApply.apply(this,arguments);
+    };
+  }
+  if(typeof fbReplaceCloudFromFile==='function'){
+    var oldReplace=fbReplaceCloudFromFile;
+    fbReplaceCloudFromFile=function(file){
+      if(FB.v3Active||FB.v3Paused){fail(new Error('جایگزینی کامل فضای ابری در حالت همگام‌سازی افزایشی غیرفعال است.'));return;}
+      return oldReplace.apply(this,arguments);
+    };
+  }
+  var oldSave=save;
+  save=function(){
+    var result=oldSave.apply(this,arguments);
+    if(FB.v3Active&&!FB.applying){try{trackLocal();}catch(e){status('اطلاعات روی دستگاه ذخیره شد؛ ارسال تغییرات در انتظار تلاش مجدد است. '+errorMessage(e));}}
+    return result;
+  };
+  FB.v3Active=localStorage.getItem('bb_sync_v3_active')==='true';
+  FB.v3Paused=localStorage.getItem('bb_sync_v3_paused')==='true';
+  if(FB.v3Active&&fbAuthSaved()){
+    Promise.resolve().then(function(){return activate();}).catch(fail);
+  }
+  if(FB.v3Active)status('همگام‌سازی افزایشی فعال است.');
+  else if(FB.v3Paused)status('همگام‌سازی قدیمی موقتاً متوقف است؛ برای ادامه مهاجرت یا بازگشت اقدام کنید.');
+  else status('برای آماده‌سازی نسخه کم‌مصرف، ابتدا قوانین جدید Firebase باید اضافه شوند.');
+})(typeof window!=='undefined'?window:this);
