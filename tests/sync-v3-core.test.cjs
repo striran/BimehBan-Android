@@ -86,3 +86,20 @@ test('a local edit uploads normally when the remote still matches its base revis
   assert.equal(merged.conflicts.length,0);
   assert.equal(merged.toRemote.r.value.name,'offline edit');
 });
+
+test('explicitly keeping local conflict content creates a revision based on remote',()=>{
+  const base=core.stamp({id:'r',v:0},1,'legacy');
+  const local=core.stamp({id:'r',v:1},2,'phone',base.version);
+  const remote=core.stamp({id:'r',v:2},3,'pc');
+  const conflict=core.mergeMaps({r:local},{r:remote}).conflicts[0];
+  const resolved=core.resolveConflict(conflict,'local','phone');
+  assert.equal(resolved.value.v,1);
+  assert.equal(resolved.version.clock,4);
+  assert.deepEqual(resolved.baseVersion,remote.version);
+});
+test('choosing remote conflict content preserves the exact remote envelope',()=>{
+  const local=core.stamp({id:'r',v:1},2,'phone',{clock:1,device:'legacy'});
+  const remote=core.stamp({id:'r',v:2},3,'pc');
+  const conflict=core.mergeMaps({r:local},{r:remote}).conflicts[0];
+  assert.deepEqual(core.resolveConflict(conflict,'remote','phone'),remote);
+});
