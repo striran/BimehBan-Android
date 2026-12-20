@@ -28,7 +28,7 @@ test('remote app rendering does not track local state before new metadata is com
 });
 
 test('conflicts are rendered with safe text nodes and require an explicit local-or-remote choice',()=>{
-  assert.match(source,/id/); // source must remain a valid text-only integration module
+  assert.match(source,/function renderConflicts\(/);
   assert.match(source,/host\.textContent=''/);
   assert.match(source,/button\.textContent=choice\[1\]/);
   assert.match(source,/data-bbv3-resolve/);
