@@ -45,7 +45,7 @@ test('bootstrap pause gate waits until three ready devices share one state finge
   const rollout={status:async()=>({expected:3,readyCount:3,stateHashCount:1,canMigrate:false}),setPaused:async()=>{paused=true;return true;}};
   const values={},storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
   const b=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:{request:async()=>({})},storage,
-    cryptoObject:{getRandomValues:b=>{b.fill(1);return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},getLocalState:sample,setMeta:()=>{},createSession:()=>({start(){}})});
+    cryptoObject:{getRandomValues:b=>{b.fill(1);return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},getLocalState:sample,setMeta:()=>{},applyRemoteState:()=>{},createSession:()=>({start(){}})});
   const result=await b.pauseDevice();
   assert.equal(result.status,'waiting-for-pause');assert.equal(paused,true);
 });
