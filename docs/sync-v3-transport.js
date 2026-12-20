@@ -95,7 +95,7 @@
     }
     function superviseStream(path, handlers, opts) {
     handlers = handlers || {}; opts = opts || {};
-    var stopped=false, timer=null, controller=null, attempt=0;
+    var stopped=false, timer=null, controller=null, attempt=0, generation=0;
     var schedule=opts.setTimeout || setTimeout, unschedule=opts.clearTimeout || clearTimeout;
     var base=Math.max(100,Number(opts.baseDelay)||1000), max=Math.max(base,Number(opts.maxDelay)||30000);
     function plan() {
