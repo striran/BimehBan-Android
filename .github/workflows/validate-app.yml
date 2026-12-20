@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'docs/index.html'
+      - 'docs/sync-v3-core.js'
+      - 'tests/**'
       - '.github/workflows/validate-app.yml'
   pull_request:
     paths:
@@ -35,3 +37,5 @@ jobs:
           if (!count) throw new Error('No inline scripts were checked.');
           console.log('Syntax OK: ' + count + ' inline script(s).');
           NODE
+      - name: Test incremental sync core
+        run: node --test tests/sync-v3-core.test.cjs
