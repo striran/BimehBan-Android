@@ -20,7 +20,7 @@
   }
   function addOp(ops,path,envelope){ops.push({path:path,version:clone(envelope.version)});}
   function trackCollection(data,meta,name,clock,ops){
-    var old=meta.records[name]||{}, next={}, rows=data[name]||[];
+    var old=meta.records[name]||{}, next=Object.create(null), rows=data[name]||[];
     if(!Array.isArray(rows))throw new Error('Invalid collection '+name+'.');
     rows.forEach(function(row){
       if(!row||typeof row.id!=='string'||!row.id)throw new Error('Record id is missing in '+name+'.');
@@ -45,7 +45,7 @@
   }
   function trackKeyed(current,previous,path,clock,ops,hashValues){
     current=current||{};previous=previous||{};
-    var next={}, keys={};
+    var next=Object.create(null), keys=Object.create(null);
     Object.keys(current).forEach(k=>keys[k]=1);
     Object.keys(previous).forEach(k=>keys[k]=1);
     Object.keys(keys).sort().forEach(function(key){
