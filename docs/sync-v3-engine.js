@@ -172,6 +172,66 @@
     else if(parts[0]==='order')put(meta.order,parts[1],current);
     return meta;
   }
+  function applyRemoteV3Event(metadata,event,core,eventApplier,keyedEvents,outbox){
+    if(!event||!event.data||typeof event.data.path!=='string')throw new Error('Invalid v3 stream event.');
+    var meta=ensureMeta(metadata),path=event.data.path,parts=path.split('/').filter(Boolean),data=event.data.data;
+    var operations=[],conflicts=[],remoteApplied=false;
+    function collect(result){meta=result.meta;operations=operations.concat(result.operations||[]);conflicts=conflicts.concat(result.conflicts||[]);remoteApplied=remoteApplied||!!result.remoteApplied;}
+    function collection(name,inner){
+      if(COLLECTIONS.indexOf(name)<0)throw new Error('Unknown collection in v3 event.');
+      collect(applyRemoteCollectionEvent(meta,name,inner,core,eventApplier,outbox));
+    }
+    function keyed(scope,inner){collect(applyRemoteKeyedEvent(meta,scope,inner,core,keyedEvents,outbox));}
+    function allCollections(obj,mode){
+      obj=obj&&typeof obj==='object'?obj:{};
+      COLLECTIONS.forEach(function(name){
+        if(mode==='put'||Object.prototype.hasOwnProperty.call(obj,name))
+          collection(name,{event:event.event,data:{path:'/',data:Object.prototype.hasOwnProperty.call(obj,name)?obj[name]:null}});
+      });
+    }
+    function allMaps(obj,mode){
+      obj=obj&&typeof obj==='object'?obj:{};
+      ['logos','tint'].forEach(function(name){
+        if(mode==='put'||Object.prototype.hasOwnProperty.call(obj,name))
+          keyed('maps/'+name,{event:event.event,data:{path:'/',data:Object.prototype.hasOwnProperty.call(obj,name)?obj[name]:null}});
+      });
+    }
+    if(!parts.length){
+      if(data===null){
+        if(event.event==='put'){
+          allCollections({},'put');keyed('settings',{event:'put',data:{path:'/',data:null}});
+          allMaps({},'put');keyed('order',{event:'put',data:{path:'/',data:null}});
+        }
+      }else{
+        if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('V3 root event must contain an object or null.');
+        allCollections(data.records,event.event==='put'?'put':'patch');
+        if(event.event==='put'||Object.prototype.hasOwnProperty.call(data,'settings'))keyed('settings',{event:event.event,data:{path:'/',data:data.settings||null}});
+        allMaps(data.maps,event.event==='put'?'put':'patch');
+        if(event.event==='put'||Object.prototype.hasOwnProperty.call(data,'order'))keyed('order',{event:event.event,data:{path:'/',data:data.order||null}});
+      }
+    }else if(parts[0]==='records'){
+      if(parts.length===1)allCollections(data,event.event==='put'?'put':'patch');
+      else if(parts.length===2)collection(parts[1],{event:event.event,data:{path:'/',data:data}});
+      else if(parts.length===3)collection(parts[1],{event:event.event,data:{path:'/'+parts[2],data:data}});
+      else throw new Error('Nested record field patches are not supported.');
+    }else if(parts[0]==='settings'){
+      if(parts.length===1)keyed('settings',{event:event.event,data:{path:'/',data:data}});
+      else if(parts.length===2)keyed('settings',{event:event.event,data:{path:'/'+parts[1],data:data}});
+      else throw new Error('Nested settings patches are not supported.');
+    }else if(parts[0]==='maps'){
+      if(parts.length===1)allMaps(data,event.event==='put'?'put':'patch');
+      else if(parts.length===2)keyed('maps/'+parts[1],{event:event.event,data:{path:'/',data:data}});
+      else if(parts.length===3)keyed('maps/'+parts[1],{event:event.event,data:{path:'/'+parts[2],data:data}});
+      else throw new Error('Nested map patches are not supported.');
+    }else if(parts[0]==='order'){
+      if(parts.length===1)keyed('order',{event:event.event,data:{path:'/',data:data}});
+      else if(parts.length===2)keyed('order',{event:event.event,data:{path:'/'+parts[1],data:data}});
+      else throw new Error('Nested order patches are not supported.');
+    }else if(parts[0]==='meta'){
+      return {meta:meta,operations:[],conflicts:[],remoteApplied:false};
+    }else throw new Error('Unknown v3 stream path.');
+    return {meta:meta,operations:operations,conflicts:conflicts,remoteApplied:remoteApplied};
+  }
   function materializeData(meta,core){
     if(!core||typeof core.materialize!=='function')throw new Error('Sync core is required.');
     var out={};
@@ -188,5 +248,5 @@
     });});
     return out;
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent};
+  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent,applyRemoteV3Event:applyRemoteV3Event};
 });
