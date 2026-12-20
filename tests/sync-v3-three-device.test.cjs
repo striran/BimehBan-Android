@@ -85,14 +85,14 @@ function makeDevice(seed,cloud){
       return session;
     }
   });
-  return {deviceId,storage,bootstrap,outbox,get local(){return local;},get meta(){return meta;},get session(){return session;}};
+  return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},get local(){return local;},get meta(){return meta;},get session(){return session;}};
 }
 async function wait(){await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));}
 async function change(device,mutate){
   const state=clone(device.local);mutate(state.data,state.settings);
   const clock=core.createPersistentClock(device.storage,device.deviceId);
   const tracked=engine.trackData(state.data,device.meta,clock,state.settings);
-  device.meta=tracked.meta;device.storage.setItem('bb_sync_v3_meta',JSON.stringify(tracked.meta));
+  device.setMeta(tracked.meta);
   tracked.operations.forEach(op=>device.outbox.enqueue(op.path,op.version));
   await device.session.flush();
 }
