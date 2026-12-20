@@ -99,3 +99,17 @@ test('choosing local conflict content creates a new revision based on remote and
   assert.deepEqual(resolved.envelope.baseVersion,remote.version);
   assert.equal(resolved.operation.path,'records/customers/c1');
 });
+
+test('successful upload acknowledgement advances the base revision for future clean remote updates',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Local';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const op=tracked.operations[0], envelope=engine.resolveOperation(tracked.meta,op);
+  const ack=engine.acknowledge(tracked.meta,op,envelope);
+  const saved=engine.resolveOperation(ack,op);
+  assert.deepEqual(saved.baseVersion,saved.version);
+  const remote=core.stamp({id:'c1',name:'Later remote'},saved.version.clock+1,'pc');
+  const merged=core.mergeMaps({c1:saved},{c1:remote});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(merged.records.c1.value.name,'Later remote');
+});
