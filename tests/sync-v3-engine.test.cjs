@@ -122,7 +122,7 @@ test('remote settings and order events update metadata without rewriting record 
   const order=engine.applyRemoteKeyedEvent(settings.meta,'order',{event:'put',data:{path:'/customerOrder',data:remoteOrder}},core,require('../docs/sync-v3-keyed-events.js'));
   const state=engine.materializeData(order.meta,core);
   assert.equal(state.settings.theme,'light');
-  assert.deepEqual(state.order,['c1']);
+  assert.deepEqual(state.data.order,['c1']);
 });
 test('offline settings conflict is retained and can be resolved explicitly',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
