@@ -36,7 +36,7 @@
       if (!r) { merged[id] = clone(l); toRemote[id] = clone(l); return; }
       var c = compare(l, r);
       var base = l.baseVersion;
-      if (base && (Number(base.clock)!==Number(r.version.clock) || String(base.device)!==String(r.version.device)) && c!==0) {
+      if (base && (Number(l.version.clock)!==Number(base.clock) || String(l.version.device)!==String(base.device)) && (Number(base.clock)!==Number(r.version.clock) || String(base.device)!==String(r.version.device)) && c!==0) {
         merged[id] = clone(l);
         conflicts.push({id:id,local:clone(l),remote:clone(r),baseVersion:clone(base)});
         return;
