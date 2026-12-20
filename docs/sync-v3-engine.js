@@ -182,6 +182,10 @@
     out.settings={};Object.keys(meta.settings||{}).forEach(function(key){var e=meta.settings[key];if(e&&!e.deleted)put(out.settings,key,clone(e.value));});
     var custom=meta.order&&meta.order.customerOrder;
     out.order=custom&&!custom.deleted?clone(custom.value):[];
+    out.tomb={};
+    COLLECTIONS.forEach(function(name){Object.keys(meta.records&&meta.records[name]||{}).forEach(function(id){
+      var e=meta.records[name][id];if(e&&e.deleted)put(out.tomb,name+':'+id,Number(e.version.clock)||0);
+    });});
     return out;
   }
   return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent};
