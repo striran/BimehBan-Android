@@ -48,3 +48,32 @@ test('materialization rejects malformed remote envelopes instead of silently omi
   const v=m.toV3(sample()); v.records.customers.c1={version:{clock:0,device:''},deleted:false,value:{id:'c1'}};
   assert.throws(()=>m.fromV3(v,sample()),/Invalid v3 envelope/);
 });
+
+test('one-time migration seeds v3 only when the node is empty and ETag is present',async()=>{
+  let saved=null, writes=0;
+  const result=await m.seedIfEmpty(sample(),async()=>({data:null,etag:'null_etag'}),async(value,etag)=>{
+    writes++; saved=value; assert.equal(etag,'null_etag'); return {ok:true};
+  });
+  assert.equal(result.status,'seeded');
+  assert.equal(writes,1);
+  assert.equal(m.isCompleteV3(saved),true);
+});
+test('migration never overwrites a non-empty unmarked v3 path',async()=>{
+  let writes=0;
+  await assert.rejects(()=>m.seedIfEmpty(sample(),async()=>({data:{partial:true},etag:'e1'}),async()=>{writes++;return {ok:true};}),/refusing to overwrite/);
+  assert.equal(writes,0);
+});
+test('concurrent migration winner is adopted after conditional write conflict',async()=>{
+  const winner=m.toV3(sample()); winner.meta.migration='legacy-v2';
+  let reads=0,writes=0;
+  const result=await m.seedIfEmpty(sample(),async()=>({data:++reads===1?null:winner,etag:'etag-'+reads}),async()=>{
+    writes++; return {conflict:true};
+  });
+  assert.equal(result.status,'seeded-by-another-device');
+  assert.equal(reads,2); assert.equal(writes,1);
+});
+test('migration refuses to write without an ETag',async()=>{
+  let writes=0;
+  await assert.rejects(()=>m.seedIfEmpty(sample(),async()=>({data:null,etag:null}),async()=>{writes++;return {ok:true};}),/ETag/);
+  assert.equal(writes,0);
+});
