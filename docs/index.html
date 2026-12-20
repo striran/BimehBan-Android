@@ -6557,6 +6557,26 @@ try {
 } catch (err) {
   window.__err(err && err.message ? err.message : err);
 }
+// Explicit bridge for the separately loaded incremental-sync controller.
+// The main SPA is intentionally enclosed in an IIFE; expose only the required
+// live references and setters so the controller can coordinate without copying state.
+Object.defineProperties(window,{
+  ST:{configurable:true,get:function(){return ST;},set:function(v){ST=v;}},
+  FB:{configurable:true,get:function(){return FB;},set:function(v){FB=v;}},
+  XS:{configurable:true,get:function(){return XS;},set:function(v){XS=v;}},
+  save:{configurable:true,get:function(){return save;},set:function(v){save=v;}},
+  xsync:{configurable:true,get:function(){return xsync;},set:function(v){xsync=v;}},
+  fbSync:{configurable:true,get:function(){return fbSync;},set:function(v){fbSync=v;}},
+  fbInitialConnectSync:{configurable:true,get:function(){return fbInitialConnectSync;},set:function(v){fbInitialConnectSync=v;}},
+  fbConnect:{configurable:true,get:function(){return fbConnect;},set:function(v){fbConnect=v;}},
+  fbDisconnect:{configurable:true,get:function(){return fbDisconnect;},set:function(v){fbDisconnect=v;}},
+  fbApplyPayloadToDevice:{configurable:true,get:function(){return fbApplyPayloadToDevice;},set:function(v){fbApplyPayloadToDevice=v;}},
+  fbReplaceCloudFromFile:{configurable:true,get:function(){return fbReplaceCloudFromFile;},set:function(v){fbReplaceCloudFromFile=v;}}
+});
+window.xstat=xstat;window.toast=toast;window.fbConfig=fbConfig;window.fbAuthSaved=fbAuthSaved;
+window.fbGetToken=fbGetToken;window.bbTrafficAdd=bbTrafficAdd;window.emptyD=emptyD;window.defS=defS;
+window.migrate=migrate;window.xrebuild=xrebuild;window._save=_save;window.apply=apply;
+window.xrender=xrender;window.render=render;
 })();
 </script>
 
@@ -6917,7 +6937,6 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 <script src="./sync-v3-session.js"></script>
 <script src="./sync-v3-rollout.js"></script>
 <script src="./sync-v3-bootstrap.js"></script>
-<script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-app.js"></script>
 </body>
