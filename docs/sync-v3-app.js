@@ -1,5 +1,12 @@
 (function(root){
   'use strict';
+  var FB=root.FB,XS=root.XS,ST=root.ST;
+  var fbConfig=root.fbConfig,fbGetToken=root.fbGetToken,fbAuthSaved=root.fbAuthSaved;
+  var xl=root.xl,xs=root.xs,xstat=root.xstat,toast=root.toast,bbTrafficAdd=root.bbTrafficAdd;
+  var emptyD=root.emptyD,defS=root.defS,migrate=root.migrate,xrebuild=root.xrebuild,_save=root._save,apply=root.apply,xrender=root.xrender,render=root.render;
+  var fbSync=root.fbSync,fbInitialConnectSync=root.fbInitialConnectSync,fbConnect=root.fbConnect,fbDisconnect=root.fbDisconnect;
+  var fbApplyPayloadToDevice=root.fbApplyPayloadToDevice,fbReplaceCloudFromFile=root.fbReplaceCloudFromFile,save=root.save,xsync=root.xsync;
+  if(!FB||!ST||typeof fbSync!=='function'||typeof save!=='function')throw new Error('The main SPA sync bridge is unavailable.');
   var V3={bootstrap:null,session:null,clock:null,meta:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false,appAdapter:null};
   root.BB_SYNC_V3=V3;
   function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;}
@@ -121,9 +128,9 @@
   }
   root.bbV3Register=register;root.bbV3Pause=pause;root.bbV3Activate=activate;root.bbV3Resume=resume;
   var oldSync=fbSync;
-  fbSync=function(force){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldSync.apply(this,arguments);};
+  fbSync=function(force){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldSync.apply(this,arguments);};root.fbSync=fbSync;
   var oldInitial=fbInitialConnectSync;
-  fbInitialConnectSync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldInitial.apply(this,arguments);};
+  fbInitialConnectSync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldInitial.apply(this,arguments);};root.fbInitialConnectSync=fbInitialConnectSync;
   var oldConnect=fbConnect;
   fbConnect=function(){
     var args=arguments;
@@ -131,29 +138,29 @@
       if(FB.v3Active||FB.v3Paused)return activate().then(function(){return result;});
       return result;
     });
-  };
+  };root.fbConnect=fbConnect;
   var oldDisconnect=fbDisconnect;
   fbDisconnect=function(){
     if(V3.bootstrap)V3.bootstrap.stop();
     V3.session=null;
     return oldDisconnect.apply(this,arguments);
-  };
+  };root.fbDisconnect=fbDisconnect;
   if(typeof fbApplyPayloadToDevice==='function'){
     var oldApply=fbApplyPayloadToDevice;
     fbApplyPayloadToDevice=function(payload){
       if(FB.v3Active||FB.v3Paused)throw new Error('پس از شروع مهاجرت، دریافت کامل نسخه قدیمی مجاز نیست.');
       return oldApply.apply(this,arguments);
-    };
+    };root.fbApplyPayloadToDevice=fbApplyPayloadToDevice;
   }
   if(typeof fbReplaceCloudFromFile==='function'){
     var oldReplace=fbReplaceCloudFromFile;
     fbReplaceCloudFromFile=function(file){
       if(FB.v3Active||FB.v3Paused){fail(new Error('جایگزینی کامل فضای ابری در حالت همگام‌سازی افزایشی غیرفعال است.'));return;}
       return oldReplace.apply(this,arguments);
-    };
+    };root.fbReplaceCloudFromFile=fbReplaceCloudFromFile;
   }
   var oldSave=save,oldXsync=xsync;
-  xsync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldXsync.apply(this,arguments);};
+  xsync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldXsync.apply(this,arguments);};root.xsync=xsync;
   save=function(){
     if(FB.v3Active){
       _save();
@@ -161,7 +168,7 @@
       return;
     }
     return oldSave.apply(this,arguments);
-  };
+  };root.save=save;
   FB.v3Active=localStorage.getItem('bb_sync_v3_active')==='true';
   FB.v3Paused=localStorage.getItem('bb_sync_v3_paused')==='true';
   if(FB.v3Active&&fbAuthSaved()){
