@@ -61,3 +61,10 @@ test('readiness update retries an ETag race without widening access',async()=>{
   const result=await r.registerReady(id(1),'3.0','same');
   assert.equal(result.ready,true);assert.equal(gets,2);assert.equal(puts,2);
 });
+
+test('re-registering a paused device does not silently resume legacy writes',async()=>{
+  const tr=fakeTransport(),r=rolloutLib.createRollout(tr,3);
+  await r.registerReady(id(1),'3.0','same');await r.setPaused(id(1),true,'same');
+  await r.registerReady(id(1),'3.0','same');
+  assert.equal(tr.nodes['v3Ready/devices/'+id(1)].paused,true);
+});
