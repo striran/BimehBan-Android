@@ -1,0 +1,114 @@
+(function(root,factory){
+  var api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.BBSyncV3Bootstrap=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  function canonical(value){
+    if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';
+    if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(function(k){return JSON.stringify(k)+':'+canonical(value[k]);}).join(',')+'}';
+    return JSON.stringify(value);
+  }
+  function view(state,collections){
+    state=state||{};var data=state.data||{},out={data:{},settings:state.settings||{}};
+    collections.forEach(function(name){out.data[name]=Array.isArray(data[name])?data[name]:[];});
+    out.data.order=Array.isArray(data.order)?data.order:[];
+    out.data.logos=data.logos||{};out.data.tint=data.tint||{};out.data.tomb=data.tomb||{};
+    return out;
+  }
+  function createBootstrap(options){
+    options=options||{};
+    var core=options.core,migration=options.migration,engine=options.engine,rollout=options.rollout,shared=options.sharedTransport,storage=options.storage;
+    if(!core||!migration||!engine||!rollout||!shared||!storage||typeof options.getLocalState!=='function'||typeof options.setMeta!=='function'||typeof options.createSession!=='function')
+      throw new Error('Bootstrap dependencies are incomplete.');
+    var deviceId=null,session=null,clock=null;
+    function id(){if(!deviceId)deviceId=core.getDeviceId(storage,options.cryptoObject||(typeof crypto!=='undefined'?crypto:null));return deviceId;}
+    async function hashState(state){
+      var cryptoObject=options.cryptoObject||(typeof crypto!=='undefined'?crypto:null);
+      if(!cryptoObject||!cryptoObject.subtle||typeof cryptoObject.subtle.digest!=='function')throw new Error('Secure SHA-256 is unavailable; rollout readiness was not registered.');
+      var bytes=new TextEncoder().encode(canonical(view(state,engine.COLLECTIONS)));
+      var digest=await cryptoObject.subtle.digest('SHA-256',bytes),arr=new Uint8Array(digest),hex='';
+      for(var i=0;i<arr.length;i++)hex+=arr[i].toString(16).padStart(2,'0');
+      return hex;
+    }
+    function localHash(){return hashState(options.getLocalState());}
+    async function registerReady(appVersion){
+      var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);
+      var s=await rollout.status();if(options.onStatus)options.onStatus('ready',s);return s;
+    }
+    async function pauseDevice(){
+      var s=await rollout.status();
+      if(s.readyCount!==s.expected||s.stateHashCount!==1)return {status:'waiting-for-devices',readiness:s};
+      await rollout.setPaused(id(),true,await localHash());
+      storage.setItem('bb_sync_v3_paused','true');if(typeof options.onPaused==='function')options.onPaused();
+      s=await rollout.status();if(options.onStatus)options.onStatus('paused',s);
+      return {status:s.canMigrate?'all-paused':'waiting-for-pause',readiness:s};
+    }
+    async function resumeDevice(){
+      await rollout.setPaused(id(),false,await localHash());
+      var s=await rollout.status();if(options.onStatus)options.onStatus('resumed',s);return s;
+    }
+    function startSession(meta,status){
+      options.setMeta(meta);
+      clock=core.createPersistentClock(storage,id());
+      function observe(map){Object.keys(map||{}).forEach(function(k){if(map[k])clock.observe(map[k]);});}
+      engine.COLLECTIONS.forEach(function(name){observe(meta.records[name]);});
+      observe(meta.settings);observe(meta.order);
+      Object.keys(meta.maps||{}).forEach(function(name){observe(meta.maps[name]);});
+      storage.setItem('bb_sync_v3_active','true');
+      session=options.createSession({meta:meta,clock:clock,deviceId:id()});
+      session.start();
+      if(options.onStatus)options.onStatus('active',status);
+      return {status:'active',migration:status,meta:meta,clock:clock,session:session};
+    }
+    async function activate(){
+      if(storage.getItem('bb_sync_v3_active')==='true'){
+        if(session)return {status:'active',migration:'already-active',session:session};
+        var saved=typeof options.getMeta==='function'?options.getMeta():null;
+        if(!saved){try{saved=JSON.parse(storage.getItem('bb_sync_v3_meta')||'null');}catch(_){saved=null;}}
+        if(!saved||!saved.records||!saved.settings||!saved.maps||!saved.order)throw new Error('Saved incremental-sync metadata is incomplete; activation stopped safely.');
+        return startSession(saved,'already-active');
+      }
+      var currentHash=await localHash(),current=await shared.request('v3','GET'),seeded;
+      if(current&&current.data!==null&&current.data!==undefined){
+        if(!migration.isCompleteV3(current.data))throw new Error('The v3 path is non-empty but has no valid migration marker; refusing to overwrite it.');
+        if(current.data.meta.rolloutStateHash!==currentHash){
+          if(options.onStatus)options.onStatus('data-mismatch');
+          return {status:'data-mismatch',reason:'local-state-fingerprint'};
+        }
+        seeded={status:'already-seeded',snapshot:current.data};
+      }else{
+        var ready=await rollout.status();
+        if(!ready.canMigrate)return {status:'waiting-for-devices',readiness:ready};
+        if(!ready.commonStateHash||currentHash!==ready.commonStateHash){
+          if(options.onStatus)options.onStatus('data-mismatch');
+          return {status:'data-mismatch',reason:'local-state-fingerprint'};
+        }
+        var firstRead=true;
+        seeded=await migration.ensureSeeded(async function(){
+          var got=await shared.request('state','GET');
+          if(!got||!got.data||!got.data.payload)throw new Error('Legacy Firebase state is missing or invalid; migration stopped without changing local data.');
+          return got.data.payload;
+        },async function(){
+          if(firstRead){firstRead=false;return current;}
+          return shared.request('v3','GET');
+        },function(snapshot,etag){return shared.request('v3','PUT',snapshot,etag);},
+        ready.commonStateHash,async function(payload){return await hashState(payload)===currentHash;},ready.readyIds);
+        if(seeded.status==='legacy-mismatch'){
+          if(options.onStatus)options.onStatus('data-mismatch');
+          return {status:'data-mismatch',reason:'legacy-cloud-differs'};
+        }
+      }
+      if(!seeded.snapshot||!seeded.snapshot.meta||seeded.snapshot.meta.rolloutStateHash!==currentHash){
+        if(options.onStatus)options.onStatus('data-mismatch');
+        return {status:'data-mismatch',reason:'migration-fingerprint'};
+      }
+      var meta=engine.seedMeta(seeded.snapshot),expected=engine.materializeData(meta,core);
+      await options.applyRemoteState({data:expected.data,settings:expected.settings},meta);
+      return startSession(meta,seeded.status);
+    }
+    function stop(){if(session){session.stop();session=null;}}
+    return {getDeviceId:id,registerReady:registerReady,pauseDevice:pauseDevice,resumeDevice:resumeDevice,activate:activate,stop:stop,status:rollout.status};
+  }
+  return {createBootstrap:createBootstrap,canonical:canonical,view:view};
+});
