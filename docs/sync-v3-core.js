@@ -137,6 +137,6 @@
     });
     return out;
   }
-  return { compare: compare, mergeMaps: mergeMaps, stamp: stamp, tombstone: tombstone, createClock: createClock,
+  return { compare: compare, mergeMaps: mergeMaps, stamp: stamp, tombstone: tombstone, createClock: createClock, createPersistentClock: createPersistentClock, getDeviceId: getDeviceId,
     applyEvent: applyEvent, materialize: materialize, validEnvelope: validEnvelope, resolveConflict: resolveConflict };
 });
