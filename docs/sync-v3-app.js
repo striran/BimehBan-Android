@@ -73,6 +73,7 @@
         });
         return V3.session;
       },
+      onPaused:function(){setPaused(true);},
       onStatus:function(s){status('وضعیت نسخه کم‌مصرف: '+s);}
     });
     return V3.bootstrap;
