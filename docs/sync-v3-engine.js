@@ -64,11 +64,11 @@
     });
     return next;
   }
-  function trackData(data,metadata,clock){
+  function trackData(data,metadata,clock,settings){
     if(!data||typeof data!=='object'||!clock||typeof clock.next!=='function'||typeof clock.remove!=='function')throw new Error('Data and persistent logical clock are required.');
     var meta=ensureMeta(metadata),ops=[];
     COLLECTIONS.forEach(function(name){trackCollection(data,meta,name,clock,ops);});
-    meta.settings=trackKeyed(data.settings||{},meta.settings,'settings',clock,ops,true);
+    meta.settings=trackKeyed(settings||{},meta.settings,'settings',clock,ops,true);
     MAPS.forEach(function(name){meta.maps[name]=trackKeyed(data[name]||{},meta.maps[name],'maps/'+name,clock,ops,true);});
     var orders={};
     COLLECTIONS.forEach(function(name){orders[name]=(data[name]||[]).map(function(r){return r.id;});});
@@ -78,7 +78,15 @@
   }
   function seedMeta(v3){
     if(!v3||!v3.meta||v3.meta.schema!==3)throw new Error('Valid v3 snapshot required.');
-    return ensureMeta({records:v3.records,settings:v3.settings,maps:v3.maps,order:v3.order});
+    var meta=ensureMeta({records:v3.records,settings:v3.settings,maps:v3.maps,order:v3.order});
+    function annotate(map){
+      Object.keys(map||{}).forEach(function(key){var e=map[key];if(e&&!e.deleted)e.localHash=hash(e.value);});
+    }
+    COLLECTIONS.forEach(function(name){annotate(meta.records[name]);});
+    annotate(meta.settings);
+    MAPS.forEach(function(name){annotate(meta.maps[name]);});
+    annotate(meta.order);
+    return meta;
   }
   function materializeData(meta,core){
     if(!core||typeof core.materialize!=='function')throw new Error('Sync core is required.');
