@@ -53,13 +53,14 @@
     function openStream(path, handlers, signal) {
       handlers = handlers || {};
       return Promise.resolve(getToken()).then(function (token) {
-        var target = url(path, token, 'print=silent');
+        var target = url(path, token);
         return fetcher(target, { method: 'GET', headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal: signal }).then(function (response) {
           if (!response.ok || !response.body || !response.body.getReader) throw new Error('Firebase stream unavailable (HTTP ' + response.status + ').');
           var reader = response.body.getReader(), decoder = new TextDecoder(), buffer = '';
           function pump() {
             return reader.read().then(function (part) {
               if (part.done) { if (handlers.onClose) handlers.onClose(); return; }
+              traffic('down', part.value && part.value.byteLength || 0);
               buffer += decoder.decode(part.value, { stream: true });
               var blocks = buffer.split(/\r?\n\r?\n/); buffer = blocks.pop();
               blocks.forEach(function (block) {
