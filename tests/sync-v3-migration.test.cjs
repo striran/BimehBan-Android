@@ -96,3 +96,10 @@ test('empty v3 reads the legacy snapshot exactly once before conditional seed',a
   const result=await m.ensureSeeded(async()=>{legacyReads++;return sample();},async()=>({data:null,etag:'null_etag'}),async(value,etag)=>{writes++;assert.equal(etag,'null_etag');assert.equal(m.isCompleteV3(value),true);return {ok:true};});
   assert.equal(result.status,'seeded');assert.equal(legacyReads,1);assert.equal(writes,1);
 });
+
+test('oversized migration snapshot is rejected before any Firebase write',async()=>{
+  const large=sample();large.data.files.push({id:'huge',img:'A'.repeat(12000100)});
+  let writes=0;
+  await assert.rejects(()=>m.ensureSeeded(async()=>large,async()=>({data:null,etag:'null_etag'}),async()=>{writes++;return {ok:true};}),/12 MB safety limit/);
+  assert.equal(writes,0);
+});
