@@ -11,13 +11,20 @@
        typeof event.data.path!=='string'||!Object.prototype.hasOwnProperty.call(event.data,'data'))throw new Error('Invalid Firebase collection event.');
     var path=event.data.path, data=event.data.data, conflicts=[], toRemote=Object.create(null), toLocal=Object.create(null);
     if(path==='/'||path===''){
-      if(data===null)return {records:clone(current||{}),conflicts:[],toRemote:toRemote,toLocal:toLocal};
+      if(data===null){
+        var emptyLocal=current||{};
+        if(event.event==='put')Object.keys(emptyLocal).forEach(function(id){toRemote[id]=clone(emptyLocal[id]);});
+        return {records:clone(emptyLocal),conflicts:[],toRemote:toRemote,toLocal:toLocal};
+      }
       if(typeof data!=='object'||Array.isArray(data))throw new Error('A collection snapshot must be an object.');
       var out=clone(current||{});
+      var remoteIds=Object.create(null);
       Object.keys(data).forEach(function(id){
+        remoteIds[id]=1;
         if(!data[id]||!core.validEnvelope(data[id]))throw new Error('Invalid record envelope at '+id+'.');
         var incoming=Object.create(null); incoming[id]=data[id]; var merged=core.mergeMaps(out,incoming); out=merged.records; conflicts=conflicts.concat(merged.conflicts); Object.keys(merged.toRemote).forEach(function(k){toRemote[k]=merged.toRemote[k];}); Object.keys(merged.toLocal).forEach(function(k){toLocal[k]=merged.toLocal[k];});
       });
+      if(event.event==='put')Object.keys(current||{}).forEach(function(id){if(!remoteIds[id])toRemote[id]=clone(current[id]);});
       return {records:out,conflicts:conflicts,toRemote:toRemote,toLocal:toLocal};
     }
     var parts=path.split('/').filter(Boolean);
