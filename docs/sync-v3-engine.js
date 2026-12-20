@@ -1,0 +1,96 @@
+(function(root,factory){
+  var api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.BBSyncV3Engine=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  var COLLECTIONS=['customers','policies','types','rem','views','campaigns','claims','files'];
+  var MAPS=['logos','tint'];
+  function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
+  function hash(value){
+    var s=JSON.stringify(value,function(k,v){return k==='_u'?undefined:v;});
+    var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;
+    return h+':'+s.length;
+  }
+  function ensureMeta(meta){
+    meta=clone(meta||{});
+    ['records','settings','maps','order'].forEach(function(k){meta[k]=meta[k]||{};});
+    MAPS.forEach(function(k){meta.maps[k]=meta.maps[k]||{};});
+    return meta;
+  }
+  function addOp(ops,path,envelope){ops.push({path:path,version:clone(envelope.version)});}
+  function trackCollection(data,meta,name,clock,ops){
+    var old=meta.records[name]||{}, next={}, rows=data[name]||[];
+    if(!Array.isArray(rows))throw new Error('Invalid collection '+name+'.');
+    rows.forEach(function(row){
+      if(!row||typeof row.id!=='string'||!row.id)throw new Error('Record id is missing in '+name+'.');
+      if(next[row.id])throw new Error('Duplicate record id '+row.id+' in '+name+'.');
+      var previous=old[row.id], h=hash(row), envelope=previous;
+      if(!previous||previous.deleted||previous.localHash!==h){
+        envelope=clock.next(row,previous&&previous.version);
+        envelope.localHash=h;
+        addOp(ops,'records/'+name+'/'+row.id,envelope);
+      }
+      next[row.id]=envelope;
+    });
+    Object.keys(old).forEach(function(id){
+      if(next[id])return;
+      var previous=old[id];
+      if(previous&&!previous.deleted){
+        var gone=clock.remove(previous.version);
+        next[id]=gone; addOp(ops,'records/'+name+'/'+id,gone);
+      }else if(previous)next[id]=previous;
+    });
+    meta.records[name]=next;
+  }
+  function trackKeyed(current,previous,path,clock,ops,hashValues){
+    current=current||{};previous=previous||{};
+    var next={}, keys={};
+    Object.keys(current).forEach(k=>keys[k]=1);
+    Object.keys(previous).forEach(k=>keys[k]=1);
+    Object.keys(keys).sort().forEach(function(key){
+      var old=previous[key], exists=Object.prototype.hasOwnProperty.call(current,key), value=current[key], envelope=old;
+      if(exists){
+        var h=hashValues?hash(value):null;
+        if(!old||old.deleted||(hashValues&&old.localHash!==h)){
+          envelope=clock.next(value,old&&old.version);
+          if(hashValues)envelope.localHash=h;
+          addOp(ops,path+'/'+key,envelope);
+        }
+        next[key]=envelope;
+      }else if(old&&!old.deleted){
+        envelope=clock.remove(old.version);next[key]=envelope;addOp(ops,path+'/'+key,envelope);
+      }else if(old)next[key]=old;
+    });
+    return next;
+  }
+  function trackData(data,metadata,clock){
+    if(!data||typeof data!=='object'||!clock||typeof clock.next!=='function'||typeof clock.remove!=='function')throw new Error('Data and persistent logical clock are required.');
+    var meta=ensureMeta(metadata),ops=[];
+    COLLECTIONS.forEach(function(name){trackCollection(data,meta,name,clock,ops);});
+    meta.settings=trackKeyed(data.settings||{},meta.settings,'settings',clock,ops,true);
+    MAPS.forEach(function(name){meta.maps[name]=trackKeyed(data[name]||{},meta.maps[name],'maps/'+name,clock,ops,true);});
+    var orders={};
+    COLLECTIONS.forEach(function(name){orders[name]=(data[name]||[]).map(function(r){return r.id;});});
+    orders.customerOrder=Array.isArray(data.order)?data.order:[];
+    meta.order=trackKeyed(orders,meta.order,'order',clock,ops,true);
+    return {meta:meta,operations:ops};
+  }
+  function seedMeta(v3){
+    if(!v3||!v3.meta||v3.meta.schema!==3)throw new Error('Valid v3 snapshot required.');
+    return ensureMeta({records:v3.records,settings:v3.settings,maps:v3.maps,order:v3.order});
+  }
+  function materializeData(meta,core){
+    if(!core||typeof core.materialize!=='function')throw new Error('Sync core is required.');
+    var out={};
+    COLLECTIONS.forEach(function(name){out[name]=core.materialize(meta.records&&meta.records[name]||{},meta.order&&meta.order[name]&&meta.order[name].value||[]);});
+    MAPS.forEach(function(name){
+      out[name]={};Object.keys(meta.maps&&meta.maps[name]||{}).forEach(function(key){var e=meta.maps[name][key];if(e&&!e.deleted)out[name][key]=clone(e.value);});
+    });
+    out.settings={};Object.keys(meta.settings||{}).forEach(function(key){var e=meta.settings[key];if(e&&!e.deleted)out.settings[key]=clone(e.value);});
+    var custom=meta.order&&meta.order.customerOrder;
+    out.order=custom&&!custom.deleted?clone(custom.value):[];
+    return out;
+  }
+  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData};
+});
