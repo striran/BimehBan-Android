@@ -14,7 +14,7 @@ function setup(local,existing){
     if(path==='v3'&&method==='PUT'){reads.writes++;return {ok:true};}
     throw new Error('unexpected path');
   }};
-  const readiness=[];let commonHash=null;const rollout={status:async()=>({canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash}),registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
+  const readiness=[];let commonHash=null;const rollout={status:async()=>({canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash,readyIds:['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc']}),registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
   const values={};const storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
   let meta=null,started=false;
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
@@ -30,7 +30,7 @@ test('bootstrap migrates only after rollout gate and starts v3 session after exa
 });
 test('existing v3 marker avoids downloading legacy state again',async()=>{
   const existing=migration.toV3(sample());existing.meta.migration='legacy-v2';
-  const x=setup(sample(),existing);await x.bootstrap.registerReady('3.0');existing.meta.rolloutStateHash=x.readiness[0].hash;
+  const x=setup(sample(),existing);await x.bootstrap.registerReady('3.0');existing.meta.rolloutStateHash=x.readiness[0].hash;existing.meta.rolloutDevices=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];
   const result=await x.bootstrap.activate();
   assert.equal(result.status,'active');assert.equal(x.reads.state,0);assert.equal(x.reads.writes,0);
 });
