@@ -50,3 +50,14 @@ test('different local data fingerprints block migration even when all devices ar
   assert.equal(state.readyCount,3);assert.equal(state.pausedCount,3);assert.equal(state.stateHashCount,3);
   assert.equal(state.canMigrate,false);
 });
+
+test('readiness update retries an ETag race without widening access',async()=>{
+  let gets=0,puts=0;
+  const tr={request:async(path,method,body,etag)=>{
+    if(method==='GET'){gets++;return {data:gets===1?null:{ready:true},etag:'e'+gets};}
+    puts++;return puts===1?{conflict:true}:{ok:true};
+  }};
+  const r=rolloutLib.createRollout(tr,3);
+  const result=await r.registerReady(id(1),'3.0','same');
+  assert.equal(result.ready,true);assert.equal(gets,2);assert.equal(puts,2);
+});
