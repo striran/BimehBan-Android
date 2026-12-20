@@ -15,7 +15,8 @@ function sample(){
 test('migration covers every live collection and preserves nested fields and images',()=>{
   const v=m.toV3(sample());
   assert.deepEqual(Object.keys(v.records).sort(),m.COLLECTIONS.slice().sort());
-  assert.equal(v.records.files.f1.value.img,'data:image/png;base64,AAAA');\n  assert.equal(v.records.customers.c9.deleted,true);
+  assert.equal(v.records.files.f1.value.img,'data:image/png;base64,AAAA');
+  assert.equal(v.records.customers.c9.deleted,true);
   assert.equal(v.maps.logos.removed.deleted,true);
   assert.deepEqual(v.records.policies.p1.value.installments,[{id:'i1',paid:true}]);
 });
