@@ -24,17 +24,16 @@ function setup(){
 }
 test('session subscribes to record and keyed nodes and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
-  assert.equal(x.streams.length,12);
-  assert.ok(x.streams.some(s=>s.path==='records/customers'));
-  assert.ok(x.streams.some(s=>s.path==='settings'));
+  assert.equal(x.streams.length,1);
+  assert.ok(x.streams.some(s=>s.path===''));
   x.session.stop();
   assert.equal(x.streams.every(s=>s.stopped),true);
 });
 test('session applies remote customer changes to state without local re-upload',async()=>{
   const x=setup();x.session.start();
   const remote=core.stamp({id:'c1',name:'Remote'},20,'pc');
-  const stream=x.streams.find(s=>s.path==='records/customers');
-  stream.handlers.onData({event:'put',data:{path:'/c1',data:remote}});
+  const stream=x.streams[0];
+  stream.handlers.onData({event:'put',data:{path:'/records/customers/c1',data:remote}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getState().data.customers[0].name,'Remote');
   assert.equal(x.sent.length,0);
