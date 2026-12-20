@@ -76,7 +76,7 @@
   }
   async function register(){
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3');
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.20-r1');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
