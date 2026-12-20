@@ -136,7 +136,7 @@
   fbConnect=function(){
     var args=arguments;
     return oldConnect.apply(this,args).then(function(result){
-      if(FB.v3Active||FB.v3Paused)return activate().then(function(){return result;});
+      if(FB.v3Active)return activate().then(function(){return result;});
       return result;
     });
   };root.fbConnect=fbConnect;
@@ -164,6 +164,7 @@
   xsync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldXsync.apply(this,arguments);};root.xsync=xsync;
   save=function(){
     if(FB.v3Active){
+      try{xtrack();}catch(e){}
       _save();
       if(!FB.applying){try{trackLocal();}catch(e){status('اطلاعات روی دستگاه ذخیره شد؛ ارسال تغییرات در انتظار تلاش مجدد است. '+errorMessage(e));}}
       return;
