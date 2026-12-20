@@ -26,3 +26,13 @@ test('remote app rendering does not track local state before new metadata is com
   assert.doesNotMatch(apply[1],/trackLocal\(/,'tracking must wait until the updated metadata has been saved');
   assert.match(section,/afterApply:function\(\)\{if\(FB\.v3Active\)\{try\{trackLocal\(\);\}/);
 });
+
+test('conflicts are rendered with safe text nodes and require an explicit local-or-remote choice',()=>{
+  assert.match(source,/id/); // source must remain a valid text-only integration module
+  assert.match(source,/host\.textContent=''/);
+  assert.match(source,/button\.textContent=choice\[1\]/);
+  assert.match(source,/data-bbv3-resolve/);
+  assert.match(source,/BBSyncV3Engine\.resolveConflict\(meta,key,choice/);
+  assert.match(source,/V3\.clock\.observe\(resolved\.envelope\)/);
+  assert.doesNotMatch(source,/host\.innerHTML/);
+});
