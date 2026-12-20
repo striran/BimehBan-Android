@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v15-sync-v3-78-safety-conflicts';
+const CACHE_NAME = 'bimehban-pro-enterprise-v16-sync-v3-fingerprint-r2';
 const APP_SHELL = [
   './',
   './index.html',

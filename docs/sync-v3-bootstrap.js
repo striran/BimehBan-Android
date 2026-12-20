@@ -9,8 +9,14 @@
     if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(function(k){return JSON.stringify(k)+':'+canonical(value[k]);}).join(',')+'}';
     return JSON.stringify(value);
   }
+  // Presentation-only preferences are local to each device and must not block data readiness.
+  // Business/document settings (templates, agency details, finance, signatures, goals, etc.) remain fingerprinted.
+  var DEVICE_PRESENTATION_SETTINGS=['theme','accent','font','fsize','tint','currency','viewMode','dash','settingsCollapsed','reminderGrouped','reminderOpen','installmentsOpenByDefault','appMark','last'];
+  function sharedSettings(settings){
+    var out={};Object.keys(settings||{}).forEach(function(key){if(DEVICE_PRESENTATION_SETTINGS.indexOf(key)<0)out[key]=settings[key];});return out;
+  }
   function view(state,collections){
-    state=state||{};var data=state.data||{},out={data:{},settings:state.settings||{}};
+    state=state||{};var data=state.data||{},out={data:{},settings:sharedSettings(state.settings)};
     collections.forEach(function(name){out.data[name]=Array.isArray(data[name])?data[name]:[];});
     out.data.order=Array.isArray(data.order)?data.order:[];
     out.data.logos=data.logos||{};out.data.tint=data.tint||{};out.data.tomb=data.tomb||{};
