@@ -1,0 +1,74 @@
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.BBSyncV3Core = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  function json(v) { return JSON.stringify(v === undefined ? null : v); }
+  function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  function versionOf(e) {
+    var v = e && e.version || {};
+    return { clock: Math.max(0, Number(v.clock) || Number(e && e.value && e.value._u) || 0),
+      device: String(v.device || 'legacy'), deleted: !!(e && e.deleted) };
+  }
+  function compare(a, b) {
+    var x = versionOf(a), y = versionOf(b);
+    if (x.clock !== y.clock) return x.clock < y.clock ? -1 : 1;
+    if (x.device !== y.device) return x.device < y.device ? -1 : 1;
+    if (x.deleted !== y.deleted) return x.deleted ? 1 : -1;
+    var ax = json(a && a.value), by = json(b && b.value);
+    return ax === by ? 0 : (ax < by ? -1 : 1);
+  }
+  function validEnvelope(e) {
+    return !!e && typeof e === 'object' && e.version && Number.isFinite(Number(e.version.clock)) &&
+      typeof e.version.device === 'string' && (e.deleted === true || (e.value && typeof e.value === 'object'));
+  }
+  function mergeMaps(local, remote) {
+    local = local || {}; remote = remote || {};
+    var merged = {}, toRemote = {}, toLocal = {}, ids = Object.create(null);
+    Object.keys(local).forEach(function (id) { ids[id] = 1; });
+    Object.keys(remote).forEach(function (id) { ids[id] = 1; });
+    Object.keys(ids).sort().forEach(function (id) {
+      var l = local[id], r = remote[id];
+      if (l && !validEnvelope(l)) throw new Error('Invalid local sync envelope: ' + id);
+      if (r && !validEnvelope(r)) throw new Error('Invalid remote sync envelope: ' + id);
+      if (!l) { merged[id] = clone(r); toLocal[id] = clone(r); return; }
+      if (!r) { merged[id] = clone(l); toRemote[id] = clone(l); return; }
+      var c = compare(l, r);
+      if (c > 0) { merged[id] = clone(l); toRemote[id] = clone(l); }
+      else if (c < 0) { merged[id] = clone(r); toLocal[id] = clone(r); }
+      else merged[id] = clone(l);
+    });
+    return { records: merged, toRemote: toRemote, toLocal: toLocal };
+  }
+  function stamp(value, clock, device) {
+    if (!Number.isSafeInteger(clock) || clock < 1) throw new Error('A positive logical clock is required.');
+    if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
+    return { version: { clock: clock, device: device }, deleted: false, value: clone(value) };
+  }
+  function tombstone(clock, device) {
+    if (!Number.isSafeInteger(clock) || clock < 1) throw new Error('A positive logical clock is required.');
+    if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
+    return { version: { clock: clock, device: device }, deleted: true };
+  }
+  function applyEvent(map, id, envelope) {
+    if (!id || !validEnvelope(envelope)) throw new Error('Invalid sync event.');
+    var out = clone(map || {}), old = out[id];
+    if (!old || compare(envelope, old) > 0) out[id] = clone(envelope);
+    return out;
+  }
+  function materialize(map, order) {
+    var out = [], seen = Object.create(null);
+    (order || []).forEach(function (id) {
+      var e = map && map[id];
+      if (e && !e.deleted && e.value && !seen[id]) { out.push(clone(e.value)); seen[id] = 1; }
+    });
+    Object.keys(map || {}).sort().forEach(function (id) {
+      var e = map[id];
+      if (e && !e.deleted && e.value && !seen[id]) out.push(clone(e.value));
+    });
+    return out;
+  }
+  return { compare: compare, mergeMaps: mergeMaps, stamp: stamp, tombstone: tombstone,
+    applyEvent: applyEvent, materialize: materialize, validEnvelope: validEnvelope };
+});
