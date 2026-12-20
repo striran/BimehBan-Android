@@ -48,8 +48,8 @@ test('session applies remote customer changes to state without local re-upload',
 test('session flushes queued changes and acknowledges their base version',async()=>{
   const x=setup(),clock=core.createClock('phone',30);
   const meta=x.getMeta();
-  const state=engine.materializeData(meta,core);state.customers[0].name='Changed';
-  const tracked=engine.trackData(state,meta,clock,state.settings);
+  const state=engine.materializeData(meta,core);state.data.customers[0].name='Changed';
+  const tracked=engine.trackData(state.data,meta,clock,state.settings);
   const q=x.session;
   const result=tracked.operations[0];
   const values={},storage={getItem(k){return values[k]??null;},setItem(k,v){values[k]=v;}};
