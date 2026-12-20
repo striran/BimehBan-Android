@@ -133,7 +133,7 @@
   async function register(){
     if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.20-r1');
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.20-r2');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
