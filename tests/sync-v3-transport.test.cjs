@@ -87,3 +87,31 @@ test('SSE auth revocation is surfaced to the caller',async()=>{
   assert.equal(errors.length,1);
   assert.match(errors[0].message,/auth_revoked/);
 });
+
+test('stream supervisor reconnects with bounded exponential backoff and can stop',async()=>{
+  const timers=[]; let nextId=0,opens=0;
+  const tr=t.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>{opens++;return {ok:true,status:200,body:{getReader:()=>({read:async()=>({done:true})})}};}});
+  const manager=tr.superviseStream('/v3/records/customers',{},{
+    baseDelay:100,maxDelay:250,
+    setTimeout:(fn,delay)=>{const item={id:++nextId,fn,delay};timers.push(item);return item.id;},
+    clearTimeout:id=>{const i=timers.findIndex(x=>x.id===id);if(i>=0)timers.splice(i,1);}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,1); assert.equal(timers[0].delay,100);
+  const first=timers.shift(); first.fn();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,2); assert.equal(timers[0].delay,200);
+  manager.stop(); assert.equal(manager.isStopped(),true); assert.equal(timers.length,0);
+});
+test('stream supervisor stops permanently after auth revocation',async()=>{
+  const timers=[]; let i=0;
+  const bytes=new TextEncoder().encode('event: auth_revoked\ndata: {"reason":"permission_denied"}\n\n');
+  const tr=t.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>({ok:true,status:200,body:{getReader:()=>({read:async()=>i++===0?{done:false,value:bytes}:{done:true}})}})});
+  const manager=tr.superviseStream('/v3/records/customers',{},{
+    setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;},clearTimeout:()=>{}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(manager.isStopped(),true); assert.equal(timers.length,0);
+});
