@@ -24,7 +24,7 @@ function setup(){
     getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}});
   return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState,setRemote:e=>{remoteEnvelope=e;}};
 }
-test('session subscribes to record and keyed nodes and stops every stream',()=>{
+test('session subscribes to three cursor journals and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
   assert.equal(x.streams.length,3);
   assert.ok(x.streams.some(s=>s.path==='changes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
