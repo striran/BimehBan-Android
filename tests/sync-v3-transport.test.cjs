@@ -50,8 +50,8 @@ test('SSE stream consumes initial and incremental events without silent mode', a
   const calls = [], events = [], traffic = [];
   const encoder = new TextEncoder();
   const chunks = [
-    encoder.encode('event: put\\ndata: {"path":"/","data":{"c1":{"id":"c1"}}}\\n\\n'),
-    encoder.encode('event: put\\ndata: {"path":"/c2","data":{"id":"c2"}}\\n\\n')
+    encoder.encode('event: put\ndata: {"path":"/","data":{"c1":{"id":"c1"}}}\n\n'),
+    encoder.encode('event: put\ndata: {"path":"/c2","data":{"id":"c2"}}\n\n')
   ];
   const fakeFetch = async (url, init) => {
     calls.push({url,init});
