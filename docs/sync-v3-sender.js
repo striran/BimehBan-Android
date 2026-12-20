@@ -23,7 +23,7 @@
         if(!envelope.baseVersion||!sameVersion(envelope.baseVersion,remote.version)){
           return {conflict:true,reason:'remote-diverged'};
         }
-      }else if(envelope.baseVersion){
+      }else if(envelope.baseVersion&&String(envelope.baseVersion.device)!==String(envelope.version.device)){
         return {conflict:true,reason:'remote-record-missing'};
       }
       var result=await transport.request(path,'PUT',wireEnvelope(envelope),current.etag);
