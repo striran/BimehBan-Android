@@ -67,3 +67,22 @@ test('logical clock refuses unsafe overflow',()=>{
   const clock=core.createClock('device-a',Number.MAX_SAFE_INTEGER);
   assert.throws(()=>clock.next({id:'x'}),/exhausted/);
 });
+
+test('offline edit based on an older revision is surfaced as a conflict',()=>{
+  const base=core.stamp({id:'r',name:'base'},10,'legacy');
+  const local=core.stamp({id:'r',name:'offline edit'},11,'phone',base.version);
+  const remote=core.stamp({id:'r',name:'online edit'},12,'pc');
+  const merged=core.mergeMaps({r:local},{r:remote});
+  assert.equal(merged.conflicts.length,1);
+  assert.equal(merged.conflicts[0].id,'r');
+  assert.equal(merged.records.r.value.name,'offline edit');
+  assert.equal(Object.keys(merged.toRemote).length,0);
+  assert.equal(Object.keys(merged.toLocal).length,0);
+});
+test('a local edit uploads normally when the remote still matches its base revision',()=>{
+  const base=core.stamp({id:'r',name:'base'},10,'legacy');
+  const local=core.stamp({id:'r',name:'offline edit'},11,'phone',base.version);
+  const merged=core.mergeMaps({r:local},{r:base});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(merged.toRemote.r.value.name,'offline edit');
+});
