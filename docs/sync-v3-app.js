@@ -68,7 +68,7 @@
           },
           afterApply:function(){if(FB.v3Active){try{trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}},
           onStatus:function(s){status('همگام‌سازی کم‌مصرف: '+s);},
-          onError:function(e){status('خطای همگام‌سازی: '+errorMessage(e));},
+          onError:function(e){invalidateExpiredToken(e);status('خطای همگام‌سازی: '+errorMessage(e));},
           onConflict:function(list){if(typeof toast==='function')toast('تعارض اطلاعات شناسایی شد؛ هیچ‌کدام از نسخه‌ها خودکار حذف نشدند. بررسی لازم است.',{type:'warn'});}
         });
         return V3.session;
