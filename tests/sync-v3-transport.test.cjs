@@ -45,3 +45,24 @@ test('transport surfaces precondition conflicts without overwriting', async () =
   assert.equal(result.conflict,true);
   assert.equal(result.etag,'new-etag');
 });
+
+test('SSE stream consumes initial and incremental events without silent mode', async () => {
+  const calls = [], events = [], traffic = [];
+  const encoder = new TextEncoder();
+  const chunks = [
+    encoder.encode('event: put\\ndata: {"path":"/","data":{"c1":{"id":"c1"}}}\\n\\n'),
+    encoder.encode('event: put\\ndata: {"path":"/c2","data":{"id":"c2"}}\\n\\n')
+  ];
+  const fakeFetch = async (url, init) => {
+    calls.push({url,init});
+    let i = 0;
+    return {ok:true,status:200,body:{getReader:()=>({read:async()=>i<chunks.length?{done:false,value:chunks[i++]}:{done:true}})}};
+  };
+  const tr = t.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=> 'token',fetch:fakeFetch,onTraffic:(d,n)=>traffic.push([d,n])});
+  await tr.openStream('/v3/records/customers',{onData:e=>events.push(e)});
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url.includes('print=silent'),false);
+  assert.equal(events.length,2);
+  assert.equal(events[1].data.path,'/c2');
+  assert.equal(traffic.filter(x=>x[0]==='down').length,2);
+});
