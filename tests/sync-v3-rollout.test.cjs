@@ -15,13 +15,13 @@ function fakeTransport(){
 const id=n=>String(n).padStart(32,'0');
 test('rollout waits for exactly three devices and each to pause legacy writes',async()=>{
   const tr=fakeTransport(),r=rolloutLib.createRollout(tr,3);
-  await r.registerReady(id(1),'3.0');await r.registerReady(id(2),'3.0');
+  await r.registerReady(id(1),'3.0','same-hash');await r.registerReady(id(2),'3.0','same-hash');
   assert.equal((await r.status()).canMigrate,false);
-  await r.registerReady(id(3),'3.0');
+  await r.registerReady(id(3),'3.0','same-hash');
   assert.equal((await r.status()).canMigrate,false);
-  await r.setPaused(id(1),true);await r.setPaused(id(2),true);
+  await r.setPaused(id(1),true,'same-hash');await r.setPaused(id(2),true,'same-hash');
   assert.equal((await r.status()).canMigrate,false);
-  await r.setPaused(id(3),true);
+  await r.setPaused(id(3),true,'same-hash');
   const state=await r.status();
   assert.equal(state.canMigrate,true);assert.equal(state.readyCount,3);assert.equal(state.pausedCount,3);
 });
@@ -36,7 +36,16 @@ test('invalid device identifiers are rejected before network access',async()=>{
 });
 test('readiness status ignores non-ready nodes and blocks excess device registrations',async()=>{
   const tr=fakeTransport(),r=rolloutLib.createRollout(tr,3);
-  for(let i=1;i<=4;i++)await r.registerReady(id(i),'3.0');
-  for(let i=1;i<=4;i++)await r.setPaused(id(i),true);
+  for(let i=1;i<=4;i++)await r.registerReady(id(i),'3.0','same-hash');
+  for(let i=1;i<=4;i++)await r.setPaused(id(i),true,'same-hash');
   assert.equal((await r.status()).canMigrate,false);
+});
+
+test('different local data fingerprints block migration even when all devices are paused',async()=>{
+  const tr=fakeTransport(),r=rolloutLib.createRollout(tr,3);
+  for(let i=1;i<=3;i++)await r.registerReady(id(i),'3.0','hash-'+i);
+  for(let i=1;i<=3;i++)await r.setPaused(id(i),true,'hash-'+i);
+  const state=await r.status();
+  assert.equal(state.readyCount,3);assert.equal(state.pausedCount,3);assert.equal(state.stateHashCount,3);
+  assert.equal(state.canMigrate,false);
 });
