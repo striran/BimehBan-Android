@@ -23,20 +23,27 @@
       throw new Error('Bootstrap dependencies are incomplete.');
     var deviceId=null,session=null,clock=null;
     function id(){if(!deviceId)deviceId=core.getDeviceId(storage,options.cryptoObject||(typeof crypto!=='undefined'?crypto:null));return deviceId;}
-    function localHash(){return canonical(view(options.getLocalState(),engine.COLLECTIONS));}
+    async function localHash(){
+      var cryptoObject=options.cryptoObject||(typeof crypto!=='undefined'?crypto:null);
+      if(!cryptoObject||!cryptoObject.subtle||typeof cryptoObject.subtle.digest!=='function')throw new Error('Secure SHA-256 is unavailable; rollout readiness was not registered.');
+      var bytes=new TextEncoder().encode(canonical(view(options.getLocalState(),engine.COLLECTIONS)));
+      var digest=await cryptoObject.subtle.digest('SHA-256',bytes),arr=new Uint8Array(digest),hex='';
+      for(var i=0;i<arr.length;i++)hex+=arr[i].toString(16).padStart(2,'0');
+      return hex;
+    }
     async function registerReady(appVersion){
-      var hash=localHash();await rollout.registerReady(id(),appVersion,hash);
+      var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);
       var s=await rollout.status();if(options.onStatus)options.onStatus('ready',s);return s;
     }
     async function pauseDevice(){
       var s=await rollout.status();
       if(s.readyCount!==s.expected||s.stateHashCount!==1)return {status:'waiting-for-devices',readiness:s};
-      await rollout.setPaused(id(),true,localHash());
+      await rollout.setPaused(id(),true,await localHash());
       s=await rollout.status();if(options.onStatus)options.onStatus('paused',s);
       return {status:s.canMigrate?'all-paused':'waiting-for-pause',readiness:s};
     }
     async function resumeDevice(){
-      await rollout.setPaused(id(),false,localHash());
+      await rollout.setPaused(id(),false,await localHash());
       var s=await rollout.status();if(options.onStatus)options.onStatus('resumed',s);return s;
     }
     async function activate(){
