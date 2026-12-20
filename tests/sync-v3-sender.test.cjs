@@ -18,7 +18,7 @@ test('new record is conditionally created only after an ETag read',async()=>{
   assert.deepEqual(result,{ok:true});
   assert.equal(tr.calls.length,3);
   assert.equal(tr.calls[1].etag,'etag-1');
-  assert.equal(tr.calls[2].path,'changes/phone/0000000000000001');
+  assert.equal(tr.calls[2].path,'changes/phone/0000000000000001');\n  assert.deepEqual(tr.calls[2].body,{path:'records/customers/c1',version:local.version});
   assert.equal(Object.hasOwn(tr.calls[1].body,'localHash'),false);
 });
 test('local edit writes when remote still matches its base version',async()=>{
