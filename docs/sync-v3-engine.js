@@ -139,7 +139,7 @@
     if(index<0)throw new Error('Conflict not found.');
     var conflict=meta.conflicts[index], envelope=core.resolveConflict(conflict,choice,device);
     envelope.localHash=envelope.deleted?null:hash(envelope.value);
-    var bucket, path=conflict.scope+'/'+conflict.id;
+    var bucket, operation=null, path=conflict.scope+'/'+conflict.id;
     if(conflict.scope.indexOf('records/')===0){
       var collection=conflict.scope.slice(8);meta.records[collection]=meta.records[collection]||Object.create(null);bucket=meta.records[collection];
     }else if(conflict.scope==='settings')bucket=meta.settings;
