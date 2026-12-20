@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v15-sync-v3-76';
+const CACHE_NAME = 'bimehban-pro-enterprise-v15-sync-v3-77-appadapter';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './sync-v3-session.js',
   './sync-v3-rollout.js',
   './sync-v3-bootstrap.js',
+  './sync-v3-app-adapter.js',
   './sync-v3-app.js'
 ];
 self.addEventListener('install', event => {
