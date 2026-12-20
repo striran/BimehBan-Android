@@ -3498,6 +3498,93 @@ function profitByBrandChart(rows, total, mobile) {
     '<div class="profit-chart-ring">' + chart + '<div class="profit-chart-center"><b class="num">' + money(total || 0) + '</b><small>سود کل</small></div></div>' +
     '<div class="profit-chart-legend">' + legend + '</div></div>';
 }
+
+/* ---- Per-device Firebase traffic meter (payload bytes only) ---- */
+var BB_TRAFFIC_KEY = 'bb_traffic_v1';
+function bbTrafficBytes(value) {
+  try { return new TextEncoder().encode(String(value == null ? '' : value)).length; }
+  catch (e) { return String(value == null ? '' : value).length; }
+}
+function bbTrafficAdd(kind, bytes) {
+  try {
+    var record = xl(BB_TRAFFIC_KEY, { days: {} });
+    if (!record || typeof record !== 'object') record = { days: {} };
+    if (!record.days || typeof record.days !== 'object') record.days = {};
+    var key = today(), day = record.days[key] || { up: 0, down: 0 };
+    day[kind] = Math.max(0, +day[kind] || 0) + Math.max(0, +bytes || 0);
+    record.days[key] = day;
+    var keys = Object.keys(record.days).sort();
+    while (keys.length > 400) delete record.days[keys.shift()];
+    xs(BB_TRAFFIC_KEY, record);
+  } catch (e) {}
+}
+function bbTrafficTotals(range) {
+  var record = xl(BB_TRAFFIC_KEY, { days: {} }), days = record && record.days || {};
+  var current = today(), month = current.slice(0, 7), up = 0, down = 0;
+  Object.keys(days).forEach(function (key) {
+    if ((range === 'today' && key === current) || (range !== 'today' && key.slice(0, 7) === month)) {
+      up += Math.max(0, +days[key].up || 0);
+      down += Math.max(0, +days[key].down || 0);
+    }
+  });
+  return { up: up, down: down, total: up + down };
+}
+function bbTrafficFormat(bytes) {
+  bytes = Math.max(0, +bytes || 0);
+  if (bytes < 1024) return fa(Math.round(bytes)) + ' بایت';
+  if (bytes < 1048576) return fa((bytes / 1024).toFixed(1)) + ' کیلوبایت';
+  if (bytes < 1073741824) return fa((bytes / 1048576).toFixed(2)) + ' مگابایت';
+  return fa((bytes / 1073741824).toFixed(2)) + ' گیگابایت';
+}
+function bbTrafficEnsureCss() {
+  if (document.getElementById('bb-traffic-meter-style')) return;
+  var style = document.createElement('style');
+  style.id = 'bb-traffic-meter-style';
+  style.textContent =
+    '.bb-traffic-body{display:grid;gap:11px;min-width:0}' +
+    '.bb-traffic-scope{font-size:.63rem;color:var(--tx3);padding:5px 8px;border:1px solid var(--bd);border-radius:9px;background:var(--sf2)}' +
+    '.bb-traffic-range{display:flex;gap:6px;padding:4px;border:1px solid var(--bd);border-radius:12px;background:var(--sf2)}' +
+    '.bb-traffic-range button{flex:1;min-height:34px;border:0;border-radius:9px;background:transparent;color:var(--tx2);font:inherit;font-size:.72rem;font-weight:800}' +
+    '.bb-traffic-range button.on{background:var(--sf);color:var(--tx);box-shadow:0 2px 7px rgba(0,0,0,.09)}' +
+    '.bb-traffic-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}' +
+    '.bb-traffic-stat{min-width:0;padding:12px;border:1px solid var(--bd);border-radius:15px;background:var(--sf2);display:grid;gap:6px}' +
+    '.bb-traffic-stat.upload{background:linear-gradient(145deg,rgba(20,184,166,.12),var(--sf2));border-color:rgba(20,184,166,.25)}' +
+    '.bb-traffic-stat.download{background:linear-gradient(145deg,rgba(59,130,246,.12),var(--sf2));border-color:rgba(59,130,246,.25)}' +
+    '.bb-traffic-stat small{font-size:.69rem;color:var(--tx2);display:flex;align-items:center;gap:6px}' +
+    '.bb-traffic-stat b{font-size:.88rem;font-weight:900;line-height:1.5;overflow-wrap:anywhere}' +
+    '.bb-traffic-dot{width:8px;height:8px;display:inline-block;border-radius:50%;flex:none}' +
+    '.bb-traffic-chart{display:grid;grid-template-columns:104px minmax(0,1fr);gap:13px;align-items:center;padding:12px;border:1px solid var(--bd);border-radius:16px;background:var(--sf2)}' +
+    '.bb-traffic-ring{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#14b8a6 0 var(--bb-up),#3b82f6 var(--bb-up) 100%)}' +
+    '.bb-traffic-ring:before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--sf)}' +
+    '.bb-traffic-ring>div{position:relative;z-index:1;display:grid;gap:3px;text-align:center;min-width:0}' +
+    '.bb-traffic-ring b{font-size:.78rem;font-weight:900;overflow-wrap:anywhere}' +
+    '.bb-traffic-ring small{font-size:.61rem;color:var(--tx3)}' +
+    '.bb-traffic-legend{display:grid;gap:11px;min-width:0}' +
+    '.bb-traffic-legend>div{display:grid;grid-template-columns:9px minmax(0,1fr);gap:2px 7px;align-items:center;font-size:.7rem}' +
+    '.bb-traffic-legend .bb-traffic-dot{grid-row:span 2}' +
+    '.bb-traffic-legend b{font-size:.73rem;overflow-wrap:anywhere}' +
+    '.bb-traffic-note{font-size:.62rem;line-height:1.8;color:var(--tx3);margin:0}' +
+    '@media(max-width:390px){.bb-traffic-chart{grid-template-columns:88px minmax(0,1fr);gap:9px;padding:9px}.bb-traffic-ring{width:84px;height:84px}.bb-traffic-ring:before{inset:8px}.bb-traffic-stat{padding:10px}.bb-traffic-stat b{font-size:.78rem}}';
+  document.head.appendChild(style);
+}
+function bbTrafficSection() {
+  bbTrafficEnsureCss();
+  var range = ui.trafficRange || 'month', totals = bbTrafficTotals(range);
+  var upPct = totals.total ? Math.round(totals.up / totals.total * 100) : 0;
+  var downPct = totals.total ? 100 - upPct : 0;
+  var period = range === 'today' ? 'امروز' : 'این ماه';
+  return '<div class="bb-traffic-body">' +
+    '<div class="bb-traffic-range"><button class="' + (range === 'today' ? 'on' : '') + '" data-a="trafficrange" data-m="today">امروز</button><button class="' + (range === 'month' ? 'on' : '') + '" data-a="trafficrange" data-m="month">این ماه</button></div>' +
+    '<div class="bb-traffic-stats">' +
+    '<div class="bb-traffic-stat upload"><small><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود</small><b class="num">' + bbTrafficFormat(totals.up) + '</b></div>' +
+    '<div class="bb-traffic-stat download"><small><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود</small><b class="num">' + bbTrafficFormat(totals.down) + '</b></div></div>' +
+    '<div class="bb-traffic-chart"><div class="bb-traffic-ring" style="--bb-up:' + upPct + '%;' + (totals.total ? '' : 'background:var(--bd);') + '"><div><b class="num">' + bbTrafficFormat(totals.total) + '</b><small>مجموع ' + period + '</small></div></div>' +
+    '<div class="bb-traffic-legend"><div><i class="bb-traffic-dot" style="background:#14b8a6"></i><span>آپلود</span><b class="num">' + fa(upPct) + '٪ از مجموع</b></div>' +
+    '<div><i class="bb-traffic-dot" style="background:#3b82f6"></i><span>دانلود</span><b class="num">' + fa(downPct) + '٪ از مجموع</b></div></div></div>' +
+    '<p class="bb-traffic-note">آمار این دستگاه از زمان فعال‌شدن شمارنده ثبت می‌شود. محاسبه بر اساس حجم نشانی و بدنه درخواست‌ها و پاسخ‌های همگام‌سازی و ورود Firebase است؛ سربار هدرها، TLS و مصرف سایر برنامه‌ها را شامل نمی‌شود.</p>' +
+    '</div>';
+}
+
 function pDashMobile() {
   var s = stats(), nm = ST.settings.agent ? esc(ST.settings.agent) : 'همکار عزیز', d = new Date();
   function sec(title, body, btn) {
@@ -3507,7 +3594,8 @@ function pDashMobile() {
       'اقساط در پیش': ['coins', 'amber'],
       'ترکیب پرتفوی': ['chart', 'violet'],
       'کارمزد ۶ ماه اخیر': ['trend', 'green'],
-      'سود به تفکیک شرکت': ['bld', 'rose']
+      'سود به تفکیک شرکت': ['bld', 'rose'],
+      'مصرف اینترنت همگام‌سازی': ['wifi', 'blue']
     }[String(title).replace(/<[^>]*>/g, '')];
     var head = meta
       ? '<div class="hm-h hm-dash-header hm-dash-' + meta[1] + '"><span class="tile">' + ic(meta[0], 17) + '</span><h3>' + title + '</h3>' + (btn || '') + '</div>'
@@ -3533,6 +3621,7 @@ function pDashMobile() {
     stat(s.act, 'بیمه فعال', fa(s.instN) + ' اقساطی', 'shieldc', 2, 'gocus') +
     stat(s.need, 'نیاز به اقدام', fa(s.over) + ' عقب‌افتاده', 'ring', 3, 'gorem', 'data-f="needs"') +
     stat(s.instM, 'اقساط این ماه', money(s.instMA) + ' تومان', 'coins', 4, 'nav', 'data-p="installments"') + '</div>';
+  h += sec('مصرف اینترنت همگام‌سازی', bbTrafficSection(), '<span class="bb-traffic-scope">فقط این دستگاه</span>');
   h += sec('وضعیت مالی', kv('کل بیمه‌نامه‌های صادرشده', money(s.prem)) + kv('میانگین هر بیمه‌نامه', money(s.pn ? Math.round(s.prem / s.pn) : 0)) +
     kv('نرخ میانگین کارمزد', fa(s.rate) + '٪') + kv('اقساط وصول‌شده', money(s.coll)) + kv('مانده اقساط', money(s.left)) +
     kv('جایزه دریافت‌شده', money(s.prizeClaimed)) + kv('جایزه در انتظار', money(s.prizePending)) + kv('جایزه در جریان', money(s.prizeActive)));
@@ -3761,7 +3850,9 @@ function dashShell() {
     return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + (isCompact() ? pDashMobile() : pDashboard()) + '<div class="db db-extra">' + kpis(a) + money3(a) + box('نقدی و اقساطی', payPie(a)) + box('وضعیت وصول', '<div class="db-rings">' + ring(a.rate, 'وصول اقساط سررسیدشده', '#22c55e') + '</div>', 'w4') + agingBox(a) +
       box('پیش‌بینی وصول ۶ ماه', bars(a.next, true), 'w4') + box('مشتریان برتر', people(a.top, 'v', function (r) { return fa(r.n) + ' بیمه‌نامه'; })) + box('بیمه‌های رو به پایان', expTiles(a)) + '</div>';
   }
-  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + '<div class="db">' + (t === 'pulse' ? tplPulse() : t === 'today' ? tplToday() : tplBento()) + '</div>';
+  var alternate = '<div class="db">' + (t === 'pulse' ? tplPulse() : t === 'today' ? tplToday() : tplBento()) + '</div>';
+  if (isCompact()) alternate += '<div class="hm"><section class="hm-card"><div class="hm-h hm-dash-header hm-dash-blue"><span class="tile">' + ic('wifi', 17) + '</span><h3>مصرف اینترنت همگام‌سازی</h3><span class="bb-traffic-scope">فقط این دستگاه</span></div>' + bbTrafficSection() + '</section></div>';
+  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + alternate;
 }
 
 /* ---------- گزارش و ابزار ---------- */
@@ -4339,6 +4430,7 @@ function onClick(e) {
     case 'dmode': ui.dmode = el.getAttribute('data-m'); render(); break;
     case 'cmetric': ui.cmetric = el.getAttribute('data-m') || 'commission'; render(); break;
     case 'pmetric': ui.pmetric = el.getAttribute('data-m') || 'total'; render(); break;
+    case 'trafficrange': ui.trafficRange = el.getAttribute('data-m') === 'today' ? 'today' : 'month'; render(); break;
     case 'vins': {
       var tin = el.getAttribute('data-t'), ta = $('#' + tin);
       if (ta) {
@@ -4956,8 +5048,9 @@ function fbApiError(j, fallback) {
   return new Error(m || fallback || 'خطای نامشخص Firebase');
 }
 function fbPost(url, body) {
-  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw fbApiError(j, 'ورود به Firebase ناموفق بود'); return j; }); });
+  var requestBody = JSON.stringify(body);
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: requestBody })
+    .then(function (r) { bbTrafficAdd('up', bbTrafficBytes(url) + bbTrafficBytes(requestBody)); return r.text().then(function (raw) { bbTrafficAdd('down', bbTrafficBytes(raw)); var j = null; try { j = raw ? JSON.parse(raw) : null; } catch (e) {} if (!r.ok) throw fbApiError(j, 'ورود به Firebase ناموفق بود'); return j; }); });
 }
 function fbConnect(cfg, email, password) {
   var hadAuth = !!fbAuthSaved();
@@ -4979,10 +5072,11 @@ function fbGetToken(force) {
   if (!force && FB.token && Date.now() < FB.tokenUntil) return Promise.resolve(FB.token);
   var a = fbAuthSaved(), c = fbConfig();
   if (!a || !a.refreshToken || !c || !c.apiKey) return Promise.reject(new Error('ابتدا با حساب Firebase اتصال امن را برقرار کنید.'));
-  return fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(c.apiKey), {
-    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refreshToken)
-  }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw fbApiError(j, 'تمدید نشست Firebase ناموفق بود'); return j; }); })
+  var tokenUrl = 'https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(c.apiKey);
+  var tokenBody = 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refreshToken);
+  return fetch(tokenUrl, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenBody
+  }).then(function (r) { bbTrafficAdd('up', bbTrafficBytes(tokenUrl) + bbTrafficBytes(tokenBody)); return r.text().then(function (raw) { bbTrafficAdd('down', bbTrafficBytes(raw)); var j = null; try { j = raw ? JSON.parse(raw) : null; } catch (e) {} if (!r.ok) throw fbApiError(j, 'تمدید نشست Firebase ناموفق بود'); return j; }); })
     .then(function (j) {
       var token = j.id_token, refresh = j.refresh_token || a.refreshToken;
       if (!token) throw new Error('Firebase توکن ورود معتبر برنگرداند.');
@@ -5000,9 +5094,12 @@ function fbDbFetch(method, token, body, etag) {
   var h = { 'Content-Type': 'application/json' };
   if (method === 'GET') h['X-Firebase-ETag'] = 'true';
   if (etag) h['if-match'] = etag;
-  return fetch(fbDbUrl(token), { method: method, headers: h, body: body == null ? undefined : JSON.stringify(body), cache: 'no-store' })
+  var requestUrl = fbDbUrl(token), requestBody = body == null ? undefined : JSON.stringify(body);
+  return fetch(requestUrl, { method: method, headers: h, body: requestBody, cache: 'no-store' })
     .then(function (r) {
+      bbTrafficAdd('up', bbTrafficBytes(requestUrl) + bbTrafficBytes(requestBody));
       return r.text().then(function (t) {
+        bbTrafficAdd('down', bbTrafficBytes(t));
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
         if (!r.ok) {
           if (r.status === 401) throw new Error('نشست Firebase منقضی شده یا حساب مجاز نیست.');
