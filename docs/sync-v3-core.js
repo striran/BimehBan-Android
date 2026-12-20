@@ -21,7 +21,7 @@
   }
   function validEnvelope(e) {
     return !!e && typeof e === 'object' && e.version && Number.isFinite(Number(e.version.clock)) &&
-      typeof e.version.device === 'string' && (!e.baseVersion || (Number.isSafeInteger(Number(e.baseVersion.clock)) && Number(e.baseVersion.clock)>=1 && typeof e.baseVersion.device==='string' && !!e.baseVersion.device)) && (e.deleted === true || (e.value && typeof e.value === 'object'));
+      typeof e.version.device === 'string' && (!e.baseVersion || (Number.isSafeInteger(Number(e.baseVersion.clock)) && Number(e.baseVersion.clock)>=1 && typeof e.baseVersion.device==='string' && !!e.baseVersion.device)) && (e.deleted === true || Object.prototype.hasOwnProperty.call(e,'value'));
   }
   function mergeMaps(local, remote) {
     local = local || {}; remote = remote || {};
