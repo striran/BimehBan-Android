@@ -1,0 +1,90 @@
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.BBSyncV3Migration = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  var COLLECTIONS = ['customers','policies','types','rem','views','campaigns','claims','files'];
+  var MAPS = ['logos','tint'];
+  function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  function own(o,k) { return Object.prototype.hasOwnProperty.call(o,k); }
+  function envelope(value, clock) {
+    return { version:{clock:clock,device:'legacy'}, deleted:false, value:clone(value) };
+  }
+  function deleted(clock) { return { version:{clock:clock,device:'legacy'}, deleted:true }; }
+  function assertObject(v, label) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(label+' must be an object.');
+  }
+  function toV3(payload) {
+    if (!payload || !payload.data || !payload.settings) throw new Error('Legacy payload is incomplete.');
+    var data=clone(payload.data), out={meta:{schema:3,sourceSchema:payload.schema||2},records:{},order:{},settings:{},maps:{},tombstones:{}};
+    COLLECTIONS.forEach(function (name) {
+      var rows=data[name] == null ? [] : data[name];
+      if (!Array.isArray(rows)) throw new Error('Collection '+name+' must be an array.');
+      out.records[name]={}; out.order[name]=[];
+      rows.forEach(function (row) {
+        if (!row || typeof row.id!=='string' || !row.id) throw new Error('Record without a stable id in '+name+'.');
+        if (own(out.records[name],row.id)) throw new Error('Duplicate record id '+row.id+' in '+name+'.');
+        var clock=Math.max(1,Math.floor(Number(row._u)||0));
+        out.records[name][row.id]=envelope(row,clock);
+        out.order[name].push(row.id);
+      });
+    });
+    // Preserve the application's explicit customer order, while keeping per-collection
+    // order arrays so every collection can be reconstructed without re-sorting.
+    if (Array.isArray(data.order)) out.order.customers=clone(data.order);
+    else if (data.order != null) throw new Error('Customer order must be an array.');
+    MAPS.forEach(function (name) {
+      var map=data[name] == null ? {} : data[name];
+      assertObject(map,'Map '+name); out.maps[name]={};
+      Object.keys(map).forEach(function (key) { out.maps[name][key]=envelope(map[key],1); });
+    });
+    assertObject(payload.settings,'Settings');
+    Object.keys(payload.settings).forEach(function (key) { out.settings[key]=envelope(payload.settings[key],Math.max(1,Math.floor(Number((payload.settingsMeta||{})[key])||0))); });
+    var tomb=data.tomb||{}; assertObject(tomb,'Tombstones');
+    Object.keys(tomb).forEach(function (key) {
+      var split=key.indexOf(':');
+      if (split<1 || !COLLECTIONS.includes(key.slice(0,split)) || !key.slice(split+1)) throw new Error('Unrecognized tombstone key: '+key);
+      out.tombstones[key]=deleted(Math.max(1,Math.floor(Number(tomb[key])||0)));
+    });
+    return out;
+  }
+  function fromV3(v3, template) {
+    if (!v3 || !v3.meta || v3.meta.schema!==3) throw new Error('Unsupported v3 migration envelope.');
+    var base=template ? clone(template) : {schema:2,data:{},settings:{},settingsMeta:{},mapMeta:{},updatedAt:Date.now()};
+    base.data=base.data||{}; base.settings={}; base.settingsMeta={}; base.mapMeta={};
+    COLLECTIONS.forEach(function (name) {
+      var map=v3.records && v3.records[name] || {}, order=v3.order && v3.order[name] || [];
+      assertObject(map,'Records '+name);
+      var rows=[], seen={};
+      order.forEach(function (id) {
+        if (!own(map,id) || seen[id]) return;
+        var e=map[id]; if (!e || e.deleted!==false || !e.value) return;
+        rows.push(clone(e.value)); seen[id]=1;
+      });
+      Object.keys(map).sort().forEach(function (id) {
+        var e=map[id]; if (!seen[id] && e && e.deleted===false && e.value) rows.push(clone(e.value));
+      });
+      base.data[name]=rows;
+    });
+    base.data.order=clone(v3.order && v3.order.customers || v3.order && v3.order.customers===undefined ? (v3.order.customers||[]) : []);
+    MAPS.forEach(function (name) {
+      var map=v3.maps && v3.maps[name] || {}, out={};
+      Object.keys(map).sort().forEach(function (key) { var e=map[key]; if (e && e.deleted===false) out[key]=clone(e.value); });
+      base.data[name]=out;
+    });
+    Object.keys(v3.settings||{}).forEach(function (key) {
+      var e=v3.settings[key]; if (e && e.deleted===false) { base.settings[key]=clone(e.value); base.settingsMeta[key]=Number(e.version&&e.version.clock)||0; }
+    });
+    base.data.tomb={};
+    Object.keys(v3.tombstones||{}).forEach(function (key) {
+      var e=v3.tombstones[key]; if (e && e.deleted===true) base.data.tomb[key]=Number(e.version&&e.version.clock)||0;
+    });
+    base.mapMeta={logos:{},tint:{}};
+    MAPS.forEach(function (name) {
+      Object.keys(v3.maps && v3.maps[name] || {}).forEach(function (key) { base.mapMeta[name][key]=Number(v3.maps[name][key].version&&v3.maps[name][key].version.clock)||0; });
+    });
+    return base;
+  }
+  return {COLLECTIONS:COLLECTIONS.slice(),toV3:toV3,fromV3:fromV3};
+});
