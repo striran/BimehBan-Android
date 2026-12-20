@@ -33,6 +33,7 @@
       var ids=Object.keys(devices).filter(function(id){return devices[id]&&devices[id].ready===true;});
       var paused=ids.filter(function(id){return devices[id].paused===true;}),hashes=Object.keys(ids.reduce(function(a,id){a[String(devices[id].stateHash||'')]=1;return a;},{})),versions=Object.keys(ids.reduce(function(a,id){a[String(devices[id].appVersion||'')]=1;return a;},{}));
       return {expected:expected,readyCount:ids.length,pausedCount:paused.length,readyIds:ids,pausedIds:paused,stateHashCount:hashes.length,appVersionCount:versions.length,commonStateHash:hashes.length===1&&hashes[0]!==''?hashes[0]:null,
+        devices:ids.reduce(function(out,id){out[id]={appVersion:String(devices[id].appVersion||''),stateHash:String(devices[id].stateHash||''),paused:devices[id].paused===true};return out;},{}),
         canMigrate:ids.length===expected&&paused.length===expected&&hashes.length===1&&hashes[0]!==''&&versions.length===1};
     }
     return {registerReady:registerReady,setPaused:setPaused,status:status,devicePath:devicePath};
