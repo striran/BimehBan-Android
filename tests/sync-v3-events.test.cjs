@@ -22,10 +22,19 @@ test('single-record put uses version-aware idempotent application',()=>{
 test('empty root snapshots preserve local records and malformed stream data never clears them',()=>{
   const old=core.stamp({id:'a'},1,'pc');
   const empty=events.applyCollectionEvent({a:old},{event:'put',data:{path:'/',data:null}},core);
-  assert.equal(empty.a.value.id,'a');
+  assert.equal(empty.records.a.value.id,'a');
   assert.throws(()=>events.applyCollectionEvent({a:old},{event:'put',data:{path:'/a',data:null}},core),/tombstones/);
   assert.equal(old.value.id,'a');
 });
 test('nested patches are rejected to protect atomic record envelopes',()=>{
   assert.throws(()=>events.applyCollectionEvent({}, {event:'patch',data:{path:'/a/name',data:'B'}},core),/Nested record patches/);
+});
+
+test('stream events surface offline conflicts without replacing local values',()=>{
+  const base=core.stamp({id:'a',name:'base'},1,'legacy');
+  const local=core.stamp({id:'a',name:'offline'},2,'phone',base.version);
+  const remote=core.stamp({id:'a',name:'online'},3,'pc');
+  const result=events.applyCollectionEvent({a:local},{event:'put',data:{path:'/a',data:remote}},core);
+  assert.equal(result.conflicts.length,1);
+  assert.equal(result.records.a.value.name,'offline');
 });
