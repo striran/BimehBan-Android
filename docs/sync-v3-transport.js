@@ -93,7 +93,45 @@
         });
       }).catch(function (err) { if (handlers.onError) handlers.onError(err); else throw err; });
     }
-    return { request: request, openStream: openStream };
+    function superviseStream(path, handlers, opts) {
+    handlers = handlers || {}; opts = opts || {};
+    var stopped=false, timer=null, controller=null, attempt=0;
+    var schedule=opts.setTimeout || setTimeout, unschedule=opts.clearTimeout || clearTimeout;
+    var base=Math.max(100,Number(opts.baseDelay)||1000), max=Math.max(base,Number(opts.maxDelay)||30000);
+    function plan() {
+      if (stopped || timer!==null) return;
+      var delay=Math.min(max,base*Math.pow(2,Math.min(attempt,10)));
+      attempt=Math.min(attempt+1,10);
+      timer=schedule(function(){timer=null;start();},delay);
+    }
+    function start() {
+      if (stopped) return;
+      controller=typeof AbortController==='function' ? new AbortController() : null;
+      var current=controller;
+      openStream(path,{
+        onData:function(event){attempt=0;if(handlers.onData)handlers.onData(event);},
+        onClose:function(){if(controller===current)controller=null;plan();},
+        onError:function(err){
+          if (handlers.onError) handlers.onError(err);
+          if (/auth_revoked|cancel/i.test(err && err.message || '')) { stop(); return; }
+          if (controller===current) controller=null;
+          plan();
+        }
+      },current?current.signal:undefined).catch(function(err){
+        if (stopped) return;
+        if (handlers.onError) handlers.onError(err);
+        plan();
+      });
+    }
+    function stop() {
+      stopped=true;
+      if (timer!==null) { unschedule(timer); timer=null; }
+      if (controller) { try { controller.abort(); } catch (_) {} controller=null; }
+    }
+    start();
+    return {stop:stop,reconnectNow:function(){if(stopped)return;if(timer!==null){unschedule(timer);timer=null;}if(controller){try{controller.abort();}catch(_){ }controller=null;}start();},isStopped:function(){return stopped;}};
+  }
+  return { request: request, openStream: openStream, superviseStream: superviseStream };
   }
   return { createTransport: createTransport, parseSseBlock: parseSseBlock, encodePath: encodePath };
 });
