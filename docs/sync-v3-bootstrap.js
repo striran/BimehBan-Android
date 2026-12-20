@@ -57,7 +57,9 @@
       }
       var keys=Object.keys(settings).sort();
       for(var k=0;k<keys.length;k++)settingHashes[keys[k]]=await digest(settings[keys[k]]);
-      return {appVersion:'sync-v3-2026.12.21-r3',device:id().slice(-6),sections:sections,settings:settingHashes};
+      var readiness=await rollout.status();
+      var registered=(readiness.readyIds||[]).map(function(deviceId){return {device:String(deviceId).slice(-6),appVersion:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].appVersion)||''),hash:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].stateHash)||'').slice(0,12),paused:!!(readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].paused)};});
+      return {appVersion:'sync-v3-2026.12.21-r3',device:id().slice(-6),sections:sections,settings:settingHashes,readiness:{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}};
     }
     async function registerReady(appVersion){
       var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);
