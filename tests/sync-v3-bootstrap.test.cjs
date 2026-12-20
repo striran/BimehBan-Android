@@ -18,7 +18,7 @@ function setup(local,existing){
   const values={};const storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
   let meta=null,started=false;
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
-    cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;}},
+    cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;},subtle:{digest:async(a,b)=>new Uint8Array(32).buffer}},
     getLocalState:()=>local,setMeta:m=>{meta=m;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
   return {bootstrap,reads,getMeta:()=>meta,isStarted:()=>started};
 }
@@ -45,7 +45,7 @@ test('bootstrap pause gate waits until three ready devices share one state finge
   const rollout={status:async()=>({expected:3,readyCount:3,stateHashCount:1,canMigrate:false}),setPaused:async()=>{paused=true;return true;}};
   const values={},storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
   const b=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:{request:async()=>({})},storage,
-    cryptoObject:{getRandomValues:b=>{b.fill(1);return b;}},getLocalState:sample,setMeta:()=>{},createSession:()=>({start(){}})});
+    cryptoObject:{getRandomValues:b=>{b.fill(1);return b;},subtle:{digest:async(a,b)=>new Uint8Array(32).buffer}},getLocalState:sample,setMeta:()=>{},createSession:()=>({start(){}})});
   const result=await b.pauseDevice();
   assert.equal(result.status,'waiting-for-pause');assert.equal(paused,true);
 });
