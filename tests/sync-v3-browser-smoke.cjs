@@ -22,6 +22,7 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('[data-x="v3ready"]').count(),1,'incremental sync readiness control is missing');
     assert.equal(await page.locator('[data-x="v3pause"]').count(),1,'legacy pause control is missing');
     assert.equal(await page.locator('[data-x="v3activate"]').count(),1,'activation control is missing');
+    assert.equal(await page.locator('#bbv3conflicts').count(),1,'conflict review area is missing');
     assert.deepEqual(errors,[],'browser raised JavaScript errors: '+errors.join('; '));
     console.log('Browser smoke passed: SPA booted, v3 modules loaded, rollout controls rendered, no page errors.');
   }finally{
