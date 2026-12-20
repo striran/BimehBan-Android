@@ -171,6 +171,9 @@
   };root.save=save;
   FB.v3Active=localStorage.getItem('bb_sync_v3_active')==='true';
   FB.v3Paused=localStorage.getItem('bb_sync_v3_paused')==='true';
+  function flushAfterReconnect(){if(FB.v3Active&&V3.session)V3.session.flush();}
+  root.addEventListener('online',flushAfterReconnect);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)flushAfterReconnect();});
   if(FB.v3Active&&fbAuthSaved()){
     Promise.resolve().then(function(){return activate();}).catch(fail);
   }
