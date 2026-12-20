@@ -8,7 +8,7 @@ test('outbox coalesces repeated edits to the newest version and survives reload'
   const storage=memoryStorage(), a=outbox.createOutbox(storage);
   a.enqueue('customers/c1',v(1));a.enqueue('customers/c1',v(2));a.enqueue('policies/p1',v(1,'pc'));
   assert.equal(a.list().length,2);
-  assert.deepEqual(a.list()[0].version,v(2));
+  assert.deepEqual(a.list().find(x=>x.path==='customers/c1').version,v(2));
   const b=outbox.createOutbox(storage);
   assert.equal(b.list().length,2);
 });
@@ -48,4 +48,14 @@ test('outbox acknowledgement hook runs before the operation is removed',async()=
     acknowledged=true;assert.equal(op.path,'customers/c1');assert.equal(envelope.version.clock,1);
   });
   assert.equal(result.status,'drained');assert.equal(acknowledged,true);assert.equal(a.list().length,0);
+});
+
+test('outbox sends journal entries in logical-clock order, not path order',async()=>{
+  const storage=memoryStorage(),a=outbox.createOutbox(storage),sent=[];
+  a.enqueue('z-record',v(1));a.enqueue('a-record',v(2));a.enqueue('m-record',v(3));
+  assert.deepEqual(a.list().map(x=>x.version.clock),[1,2,3]);
+  const reloaded=outbox.createOutbox(storage);
+  const result=await reloaded.drain(async op=>({version:op.version}),async(path,e)=>{sent.push([path,e.version.clock]);return {ok:true};});
+  assert.equal(result.status,'drained');
+  assert.deepEqual(sent,[['z-record',1],['a-record',2],['m-record',3]]);
 });

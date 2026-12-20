@@ -135,3 +135,85 @@ test('offline settings conflict is retained and can be resolved explicitly',()=>
   assert.equal(resolved.envelope.value,'offline');
   assert.equal(resolved.envelope.baseVersion.clock,102);
 });
+
+test('multiple offline edits preserve the original server base version',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='First offline edit';
+  const first=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const originalBase=x.meta.records.customers.c1.version;
+  x.state.data.customers[0].name='Second offline edit';
+  const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
+  const latest=second.meta.records.customers.c1;
+  assert.equal(latest.version.clock,102);
+  assert.deepEqual(latest.baseVersion,originalBase);
+});
+
+test('deleting a record after an offline edit keeps the original server base version',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Edited before delete';
+  const first=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const originalBase=x.meta.records.customers.c1.version;
+  x.state.data.customers=[];
+  const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
+  assert.equal(second.meta.records.customers.c1.deleted,true);
+  assert.deepEqual(second.meta.records.customers.c1.baseVersion,originalBase);
+});
+
+test('multiple offline setting edits preserve the original server base version',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.settings.theme='first';
+  const first=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const originalBase=x.meta.settings.theme.version;
+  x.state.settings.theme='second';
+  const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
+  assert.deepEqual(second.meta.settings.theme.baseVersion,originalBase);
+});
+
+test('a received remote record revision becomes the base for the next local edit',()=>{
+  const x=seeded(),remoteBase=x.meta.records.customers.c1.version;
+  const remote=core.stamp({id:'c1',name:'Remote update',_u:10},101,'pc',remoteBase);
+  const applied=engine.applyRemoteCollectionEvent(x.meta,'customers',{event:'put',data:{path:'/c1',data:remote}},core,require('../docs/sync-v3-events.js'));
+  assert.deepEqual(applied.meta.records.customers.c1.baseVersion,applied.meta.records.customers.c1.version);
+  const state=engine.materializeData(applied.meta,core);
+  state.data.customers[0].name='Local after remote';
+  const tracked=engine.trackData(state.data,applied.meta,core.createClock('phone',101),state.settings);
+  assert.deepEqual(tracked.meta.records.customers.c1.baseVersion,remote.version);
+});
+
+test('a received remote setting revision becomes the base for the next local edit',()=>{
+  const x=seeded(),remoteBase=x.meta.settings.theme.version;
+  const remote=core.stamp('remote-theme',101,'pc',remoteBase);
+  const applied=engine.applyRemoteKeyedEvent(x.meta,'settings',{event:'put',data:{path:'/theme',data:remote}},core,require('../docs/sync-v3-keyed-events.js'));
+  assert.deepEqual(applied.meta.settings.theme.baseVersion,applied.meta.settings.theme.version);
+  const state=engine.materializeData(applied.meta,core);
+  state.settings.theme='local-theme';
+  const tracked=engine.trackData(state.data,applied.meta,core.createClock('phone',101),state.settings);
+  assert.deepEqual(tracked.meta.settings.theme.baseVersion,remote.version);
+});
+
+test('choosing the remote side of a conflict marks that revision as the new base',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Offline local';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const remote=core.stamp({id:'c1',name:'Online remote'},102,'pc',x.meta.records.customers.c1.version);
+  const applied=engine.applyRemoteCollectionEvent(tracked.meta,'customers',{event:'put',data:{path:'/c1',data:remote}},core,require('../docs/sync-v3-events.js'));
+  const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'remote','phone',core);
+  assert.deepEqual(resolved.envelope.baseVersion,resolved.envelope.version);
+  const state=engine.materializeData(resolved.meta,core);
+  state.data.customers[0].name='Later local edit';
+  const next=engine.trackData(state.data,resolved.meta,core.createClock('phone',102),state.settings);
+  assert.deepEqual(next.meta.records.customers.c1.baseVersion,remote.version);
+});
+
+test('conflict keys distinguish different peer devices with identical logical clocks',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Local edit';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const base=x.meta.records.customers.c1.version;
+  const remoteA=core.stamp({id:'c1',name:'Peer A'},101,'pc',base);
+  const first=engine.applyRemoteCollectionEvent(tracked.meta,'customers',{event:'put',data:{path:'/c1',data:remoteA}},core,require('../docs/sync-v3-events.js'));
+  const remoteB=core.stamp({id:'c1',name:'Peer B'},101,'tablet',base);
+  const second=engine.applyRemoteCollectionEvent(first.meta,'customers',{event:'put',data:{path:'/c1',data:remoteB}},core,require('../docs/sync-v3-events.js'));
+  assert.equal(second.meta.conflicts.length,2);
+  assert.notEqual(second.meta.conflicts[0].key,second.meta.conflicts[1].key);
+});

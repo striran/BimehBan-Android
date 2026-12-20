@@ -106,10 +106,12 @@ test('three-device migration, record journal delivery, and cursor-based offline 
   assert.equal((await b.bootstrap.activate()).status,'active');
   assert.equal((await c.bootstrap.activate()).status,'active');
   assert.deepEqual(a.meta.rolloutDevices,[a.deviceId,b.deviceId,c.deviceId].sort());
-  await change(a,(data)=>{data.customers[0].name='Changed on A';});
+  await change(a,(data)=>{data.customers[0].name='Changed on A';data.campaigns.push({id:'ca1',goal:7});});
   await wait();
   assert.equal(b.local.data.customers[0].name,'Changed on A');
   assert.equal(c.local.data.customers[0].name,'Changed on A');
+  assert.deepEqual(b.local.data.campaigns,[{id:'ca1',goal:7}]);
+  assert.deepEqual(c.local.data.campaigns,[{id:'ca1',goal:7}]);
   const before=JSON.parse(b.storage.getItem('bb_sync_v3_cursors'));
   b.bootstrap.stop();
   await change(a,(data)=>{data.policies[0].number='P-2';});

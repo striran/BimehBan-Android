@@ -21,6 +21,24 @@
     return meta;
   }
   function addOp(ops,path,envelope){ops.push({path:path,version:clone(envelope.version)});}
+  function baseOf(envelope){return envelope&&(envelope.baseVersion||envelope.version);}
+  function markRemoteCommitted(records,event,core){
+    if(!event||!event.data||typeof event.data.path!=='string')return;
+    var incoming={},path=event.data.path,data=event.data.data;
+    if(path==='/'||path===''){
+      if(data&&typeof data==='object'&&!Array.isArray(data))Object.keys(data).forEach(function(key){incoming[key]=data[key];});
+    }else{
+      var parts=path.split('/').filter(Boolean);
+      if(parts.length===1){var key;try{key=decodeURIComponent(parts[0]);}catch(_){return;}incoming[key]=data;}
+    }
+    Object.keys(incoming).forEach(function(key){
+      var current=records&&records[key],remote=incoming[key];
+      if(current&&remote&&current.version&&remote.version&&
+         Number(current.version.clock)===Number(remote.version.clock)&&
+         String(current.version.device)===String(remote.version.device)&&
+         core.compare(current,remote)===0)current.baseVersion=clone(current.version);
+    });
+  }
   function trackCollection(data,meta,name,clock,ops){
     var old=meta.records[name]||{}, next=Object.create(null), rows=data[name]||[];
     if(!Array.isArray(rows))throw new Error('Invalid collection '+name+'.');
@@ -29,7 +47,7 @@
       if(next[row.id])throw new Error('Duplicate record id '+row.id+' in '+name+'.');
       var previous=old[row.id], h=hash(row), envelope=previous;
       if(!previous||previous.deleted||previous.localHash!==h){
-        envelope=clock.next(row,previous&&previous.version);
+        envelope=clock.next(row,baseOf(previous));
         envelope.localHash=h;
         addOp(ops,'records/'+name+'/'+row.id,envelope);
       }
@@ -39,7 +57,7 @@
       if(next[id])return;
       var previous=old[id];
       if(previous&&!previous.deleted){
-        var gone=clock.remove(previous.version);
+        var gone=clock.remove(baseOf(previous));
         next[id]=gone; addOp(ops,'records/'+name+'/'+id,gone);
       }else if(previous)next[id]=previous;
     });
@@ -55,13 +73,13 @@
       if(exists){
         var h=hashValues?hash(value):null;
         if(!old||old.deleted||(hashValues&&old.localHash!==h)){
-          envelope=clock.next(value,old&&old.version);
+          envelope=clock.next(value,baseOf(old));
           if(hashValues)envelope.localHash=h;
           addOp(ops,path+'/'+key,envelope);
         }
         next[key]=envelope;
       }else if(old&&!old.deleted){
-        envelope=clock.remove(old.version);next[key]=envelope;addOp(ops,path+'/'+key,envelope);
+        envelope=clock.remove(baseOf(old));next[key]=envelope;addOp(ops,path+'/'+key,envelope);
       }else if(old)next[key]=old;
     });
     return next;
@@ -99,6 +117,7 @@
     var meta=ensureMeta(metadata), current=meta.records[collection]||{};
     var result=eventApplier.applyCollectionEvent(current,event,core);
     var records=result.records;
+    markRemoteCommitted(records,event,core);
     Object.keys(records).forEach(function(id){var e=records[id];if(e&&!e.deleted)e.localHash=hash(e.value);});
     meta.records[collection]=records;
     var operations=[];
@@ -108,7 +127,7 @@
     });
     (result.conflicts||[]).forEach(function(conflict){
       var scope='records/'+collection, item={scope:scope,collection:collection,id:conflict.id,local:conflict.local,remote:conflict.remote,baseVersion:conflict.baseVersion};
-      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.remote.version.clock;
+      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.local.version.device+':'+conflict.remote.version.clock+':'+conflict.remote.version.device;
       if(!meta.conflicts.some(function(x){return x.key===key;})){item.key=key;meta.conflicts.push(item);}
     });
     return {meta:meta,operations:operations,conflicts:result.conflicts||[],remoteApplied:Object.keys(result.toLocal||{}).length>0};
@@ -121,6 +140,7 @@
     else if(scope==='order')bucket=meta.order;
     else {var mapName=scope.split('/')[1];meta.maps[mapName]=meta.maps[mapName]||Object.create(null);bucket=meta.maps[mapName];}
     var result=keyedEvents.apply(bucket,event,core), records=result.records;
+    markRemoteCommitted(records,event,core);
     Object.keys(records).forEach(function(key){var e=records[key];if(e&&!e.deleted)e.localHash=hash(e.value);});
     if(scope==='settings')meta.settings=records;
     else if(scope==='order')meta.order=records;
@@ -132,7 +152,7 @@
     });
     (result.conflicts||[]).forEach(function(conflict){
       var item={scope:scope,id:conflict.id,local:conflict.local,remote:conflict.remote,baseVersion:conflict.baseVersion};
-      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.remote.version.clock;
+      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.local.version.device+':'+conflict.remote.version.clock+':'+conflict.remote.version.device;
       if(!meta.conflicts.some(function(x){return x.key===key;})){item.key=key;meta.conflicts.push(item);}
     });
     return {meta:meta,operations:operations,conflicts:result.conflicts||[],remoteApplied:Object.keys(result.toLocal||{}).length>0};
@@ -141,6 +161,7 @@
     var meta=ensureMeta(metadata), index=meta.conflicts.findIndex(function(x){return x.key===conflictKey;});
     if(index<0)throw new Error('Conflict not found.');
     var conflict=meta.conflicts[index], envelope=core.resolveConflict(conflict,choice,device);
+    if(choice==='remote')envelope.baseVersion=clone(envelope.version);
     envelope.localHash=envelope.deleted?null:hash(envelope.value);
     var bucket, operation=null, path=conflict.scope+'/'+conflict.id;
     if(conflict.scope.indexOf('records/')===0){

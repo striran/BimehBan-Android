@@ -11,14 +11,15 @@
     if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function')throw new Error('Persistent storage adapter required.');
     key=key||'bb_sync_v3_outbox';
     var items=[],busy=false;
-    try{var raw=storage.getItem(key);if(raw){var parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error('Outbox data is invalid.');items=parsed;}}catch(e){throw new Error('Cannot safely read sync outbox: '+e.message);}
-    function persist(){storage.setItem(key,JSON.stringify(items));}
+    try{var raw=storage.getItem(key);if(raw){var parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error('Outbox data is invalid.');parsed.forEach(function(item){if(!item||typeof item.path!=='string'||!item.path||!validVersion(item.version))throw new Error('Outbox item is invalid.');});items=parsed;sortItems();}}catch(e){throw new Error('Cannot safely read sync outbox: '+e.message);}
+    function sortItems(){items.sort(function(a,b){var v=cmp(a.version,b.version);return v|| (a.path<b.path?-1:a.path>b.path?1:0);});}
+    function persist(){sortItems();storage.setItem(key,JSON.stringify(items));}
     function enqueue(path,version){
       if(typeof path!=='string'||!path||!validVersion(version))throw new Error('Outbox path and version are required.');
       var at=items.findIndex(function(x){return x.path===path;});
       if(at<0)items.push({path:path,version:clone(version),queuedAt:Date.now()});
       else if(cmp(version,items[at].version)>0)items[at].version=clone(version);
-      items.sort(function(a,b){return a.path<b.path?-1:a.path>b.path?1:0;});
+      sortItems();
       persist();return list();
     }
     function list(){return clone(items);}
@@ -32,6 +33,7 @@
       if(busy)return {status:'busy'};
       if(typeof resolve!=='function'||typeof send!=='function')throw new Error('Outbox resolve and send callbacks are required.');
       busy=true;
+      sortItems();
       try{
         while(items.length){
           var op=clone(items[0]), envelope=await resolve(op);

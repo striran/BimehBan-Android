@@ -1,0 +1,38 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../docs/sync-v3-app.js'),'utf8');
+
+test('Firebase reconnect never starts v3 migration merely because legacy sync is paused',()=>{
+  assert.match(source,/if\(FB\.v3Active\)return activate\(\)\.then\(function\(\)\{return result;\}\);/);
+  assert.doesNotMatch(source,/if\(FB\.v3Active\s*\|\|\s*FB\.v3Paused\)return activate\(/);
+});
+
+test('v3 local saves retain the existing app change-tracking hook before persistence',()=>{
+  const block=source.match(/save=function\(\)\{([\s\S]*?)\n  \};root\.save=save;/);
+  assert.ok(block,'v3 save wrapper must exist');
+  assert.match(block[1],/try\{xtrack\(\);\}catch\(e\)\{\}\s*_save\(\);/);
+  assert.ok(block[1].indexOf('xtrack()')<block[1].indexOf('_save()'));
+});
+
+test('remote app rendering does not track local state before new metadata is committed',()=>{
+  const sessionStart=source.indexOf('V3.session=BBSyncV3Session.createSession({');
+  assert.ok(sessionStart>=0,'v3 session setup must exist');
+  const section=source.slice(sessionStart,source.indexOf('return V3.session;',sessionStart));
+  const apply=section.match(/applyRemoteState:async function\(state\)\{([\s\S]*?)\n          \},/);
+  assert.ok(apply,'session remote apply callback must exist');
+  assert.doesNotMatch(apply[1],/trackLocal\(/,'tracking must wait until the updated metadata has been saved');
+  assert.match(section,/afterApply:function\(\)\{if\(FB\.v3Active\)\{try\{trackLocal\(\);\}/);
+});
+
+test('conflicts are rendered with safe text nodes and require an explicit local-or-remote choice',()=>{
+  assert.match(source,/function renderConflicts\(/);
+  assert.match(source,/host\.textContent=''/);
+  assert.match(source,/button\.textContent=choice\[1\]/);
+  assert.match(source,/data-bbv3-resolve/);
+  assert.match(source,/BBSyncV3Engine\.resolveConflict\(meta,key,choice/);
+  assert.match(source,/V3\.clock\.observe\(resolved\.envelope\)/);
+  assert.doesNotMatch(source,/host\.innerHTML/);
+});

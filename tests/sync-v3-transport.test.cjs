@@ -104,18 +104,26 @@ test('stream supervisor reconnects with bounded exponential backoff and can stop
   assert.equal(opens,2); assert.equal(timers[0].delay,200);
   manager.stop(); assert.equal(manager.isStopped(),true); assert.equal(timers.length,0);
 });
-test('stream supervisor stops permanently after auth revocation',async()=>{
-  const timers=[]; let i=0;
-  const bytes=new TextEncoder().encode('event: auth_revoked\ndata: {"reason":"permission_denied"}\n\n');
-  const tr=transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
-    fetch:async()=>({ok:true,status:200,body:{getReader:()=>({read:async()=>i++===0?{done:false,value:bytes}:{done:true}})}})});
-  const manager=tr.superviseStream('/v3/records/customers',{},{
-    setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;},clearTimeout:()=>{}
+test('stream supervisor refreshes the token and reconnects after auth revocation',async()=>{
+  const timers=[];let opens=0,tokens=0;
+  const bytes=new TextEncoder().encode('event: auth_revoked\\ndata: {"reason":"expired"}\\n\\n');
+  const tr=transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=> 'token-'+(++tokens),
+    fetch:async()=>{
+      opens++;
+      if(opens===1){let i=0;return {ok:true,status:200,body:{getReader:()=>({read:async()=>i++===0?{done:false,value:bytes}:{done:true}})}};}
+      return {ok:false,status:401,headers:{get:()=>null},text:async()=> 'unauthorized'};
+    }});
+  const manager=tr.superviseStream('/v3/records/customers',{onError:()=>{}},{
+    setTimeout:(fn,delay)=>{const item={fn,delay};timers.push(item);return timers.length;},
+    clearTimeout:id=>{const index=id-1;if(index>=0)timers[index]=null;}
   });
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(manager.isStopped(),true); assert.equal(timers.length,0);
+  assert.equal(manager.isStopped(),false);assert.equal(opens,1);assert.ok(timers.some(Boolean));
+  const next=timers.find(Boolean);next.fn();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,2);assert.equal(tokens,2);assert.equal(manager.isStopped(),false);
+  manager.stop();
 });
-
 test('supervised SSE stream appends cursor query parameters',async()=>{
   let target='';
   const tr=transportLib.createTransport({databaseURL:'https://example.firebaseio.com/v3',getToken:async()=>'token',
