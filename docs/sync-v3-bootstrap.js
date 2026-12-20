@@ -40,6 +40,7 @@
       var s=await rollout.status();
       if(s.readyCount!==s.expected||s.stateHashCount!==1)return {status:'waiting-for-devices',readiness:s};
       await rollout.setPaused(id(),true,await localHash());
+      storage.setItem('bb_sync_v3_paused','true');if(typeof options.onPaused==='function')options.onPaused();
       s=await rollout.status();if(options.onStatus)options.onStatus('paused',s);
       return {status:s.canMigrate?'all-paused':'waiting-for-pause',readiness:s};
     }
