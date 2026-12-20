@@ -14,8 +14,7 @@
     if(typeof options.getMeta!=='function'||typeof options.setMeta!=='function'||typeof options.applyRemoteState!=='function')
       throw new Error('Sync session state callbacks are required.');
     var streams=[],stopped=false,started=false,flushing=false;
-    var recordCollections=engine.COLLECTIONS;
-    var keyedScopes=['settings','order','maps/logos','maps/tint'];
+
     function report(status,detail){if(options.onStatus)options.onStatus(status,detail);}
     function publish(meta){
       options.setMeta(meta);
@@ -31,15 +30,10 @@
     }
     function reconcileSenderConflict(op,result){
       if(!result.remote)return;
-      var parts=op.path.split('/'),event={event:'put',data:{path:'/'+encodeURIComponent(parts[parts.length-1]),data:result.remote}},meta=options.getMeta(),applied;
-      if(parts[0]==='records'&&parts.length===3){
-        applied=engine.applyRemoteCollectionEvent(meta,parts[1],event,core,events,outbox);
-      }else{
-        var scope=parts.slice(0,parts.length-1).join('/');
-        applied=engine.applyRemoteKeyedEvent(meta,scope,event,core,keyed,outbox);
-      }
+      var path='/'+op.path.split('/').map(encodeURIComponent).join('/');
+      var event={event:'put',data:{path:path,data:result.remote}},applied=engine.applyRemoteV3Event(options.getMeta(),event,core,events,keyed,outbox);
       publish(applied.meta);
-      if(options.onConflict)options.onConflict(applied.meta.conflicts);
+      if(applied.conflicts.length&&options.onConflict)options.onConflict(applied.meta.conflicts);
     }
     async function flush(){
       if(stopped)return {status:'stopped'};
@@ -57,19 +51,10 @@
       }catch(error){report('error',error);if(options.onError)options.onError(error);return {status:'error',error:error};}
       finally{flushing=false;}
     }
-    function handleCollection(name,event){
+    function handleV3(event){
       if(stopped)return;
       try{
-        var applied=engine.applyRemoteCollectionEvent(options.getMeta(),name,event,core,events,outbox);
-        if(applied.remoteApplied||applied.conflicts.length)publish(applied.meta);else options.setMeta(applied.meta);
-        if(applied.conflicts.length&&options.onConflict)options.onConflict(applied.meta.conflicts);
-        if(applied.operations.length)flush();
-      }catch(error){report('error',error);if(options.onError)options.onError(error);}
-    }
-    function handleKeyed(scope,event){
-      if(stopped)return;
-      try{
-        var applied=engine.applyRemoteKeyedEvent(options.getMeta(),scope,event,core,keyed,outbox);
+        var applied=engine.applyRemoteV3Event(options.getMeta(),event,core,events,keyed,outbox);
         if(applied.remoteApplied||applied.conflicts.length)publish(applied.meta);else options.setMeta(applied.meta);
         if(applied.conflicts.length&&options.onConflict)options.onConflict(applied.meta.conflicts);
         if(applied.operations.length)flush();
@@ -79,18 +64,10 @@
       if(stopped||started)return;
       started=true;
       report('connecting');
-      recordCollections.forEach(function(name){
-        streams.push(transport.superviseStream(join(options.basePath,'records/'+name),{
-          onData:function(event){handleCollection(name,event);},
-          onError:function(error){if(options.onError)options.onError(error);}
-        },options.reconnect||{}));
-      });
-      keyedScopes.forEach(function(scope){
-        streams.push(transport.superviseStream(join(options.basePath,scope),{
-          onData:function(event){handleKeyed(scope,event);},
-          onError:function(error){if(options.onError)options.onError(error);}
-        },options.reconnect||{}));
-      });
+      streams.push(transport.superviseStream(options.basePath||'',{
+        onData:handleV3,
+        onError:function(error){if(options.onError)options.onError(error);}
+      },options.reconnect||{}));
       flush();
     }
     function stop(){
