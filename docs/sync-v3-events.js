@@ -5,6 +5,17 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
+  function mergeOne(out,id,envelope,core,conflicts,toRemote,toLocal){
+    var local=Object.create(null),incoming=Object.create(null);
+    if(Object.prototype.hasOwnProperty.call(out,id))local[id]=out[id];
+    incoming[id]=envelope;
+    var merged=core.mergeMaps(local,incoming);
+    if(Object.prototype.hasOwnProperty.call(merged.records,id))out[id]=merged.records[id];
+    else delete out[id];
+    conflicts.push.apply(conflicts,merged.conflicts);
+    if(Object.prototype.hasOwnProperty.call(merged.toRemote,id))toRemote[id]=merged.toRemote[id];
+    if(Object.prototype.hasOwnProperty.call(merged.toLocal,id))toLocal[id]=merged.toLocal[id];
+  }
   function applyCollectionEvent(current,event,core){
     if(!core||typeof core.validEnvelope!=='function'||typeof core.mergeMaps!=='function')throw new Error('Sync core is required.');
     if(!event||!['put','patch'].includes(event.event)||!event.data||typeof event.data!=='object'||
@@ -22,7 +33,7 @@
       Object.keys(data).forEach(function(id){
         remoteIds[id]=1;
         if(!data[id]||!core.validEnvelope(data[id]))throw new Error('Invalid record envelope at '+id+'.');
-        var incoming=Object.create(null); incoming[id]=data[id]; var merged=core.mergeMaps(out,incoming); out=merged.records; conflicts=conflicts.concat(merged.conflicts); Object.keys(merged.toRemote).forEach(function(k){toRemote[k]=merged.toRemote[k];}); Object.keys(merged.toLocal).forEach(function(k){toLocal[k]=merged.toLocal[k];});
+        mergeOne(out,id,data[id],core,conflicts,toRemote,toLocal);
       });
       if(event.event==='put')Object.keys(current||{}).forEach(function(id){if(!remoteIds[id])toRemote[id]=clone(current[id]);});
       return {records:out,conflicts:conflicts,toRemote:toRemote,toLocal:toLocal};
@@ -33,8 +44,8 @@
     try{id=decodeURIComponent(parts[0]);}catch(_){throw new Error('Invalid encoded record id.');}
     if(data===null)throw new Error('Null record events are not accepted; deletions must use tombstones.');
     if(!core.validEnvelope(data))throw new Error('Invalid record envelope at '+id+'.');
-    var incoming=Object.create(null); incoming[id]=data; var merged=core.mergeMaps(current||{},incoming);
-    return {records:merged.records,conflicts:merged.conflicts,toRemote:merged.toRemote,toLocal:merged.toLocal};
+    var out=clone(current||{}); mergeOne(out,id,data,core,conflicts,toRemote,toLocal);
+    return {records:out,conflicts:conflicts,toRemote:toRemote,toLocal:toLocal};
   }
   return {applyCollectionEvent:applyCollectionEvent};
 });
