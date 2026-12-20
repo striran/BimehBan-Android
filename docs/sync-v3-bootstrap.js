@@ -62,6 +62,7 @@
     }
     async function activate(){
       if(storage.getItem('bb_sync_v3_active')==='true'){
+        if(session)return {status:'active',migration:'already-active',session:session};
         var saved=typeof options.getMeta==='function'?options.getMeta():null;
         if(!saved){try{saved=JSON.parse(storage.getItem('bb_sync_v3_meta')||'null');}catch(_){saved=null;}}
         if(!saved||!saved.records||!saved.settings||!saved.maps||!saved.order)throw new Error('Saved incremental-sync metadata is incomplete; activation stopped safely.');
