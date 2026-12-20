@@ -35,7 +35,13 @@
       if (!l) { merged[id] = clone(r); toLocal[id] = clone(r); return; }
       if (!r) { merged[id] = clone(l); toRemote[id] = clone(l); return; }
       var c = compare(l, r);
+      var sameRevision=Number(l.version.clock)===Number(r.version.clock)&&String(l.version.device)===String(r.version.device);
       var base = l.baseVersion;
+      if (sameRevision && c!==0) {
+        merged[id]=clone(l);
+        conflicts.push({id:id,local:clone(l),remote:clone(r),baseVersion:clone(base||r.baseVersion||null)});
+        return;
+      }
       if (base && (Number(l.version.clock)!==Number(base.clock) || String(l.version.device)!==String(base.device)) && (Number(base.clock)!==Number(r.version.clock) || String(base.device)!==String(r.version.device)) && c!==0) {
         merged[id] = clone(l);
         conflicts.push({id:id,local:clone(l),remote:clone(r),baseVersion:clone(base)});
