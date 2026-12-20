@@ -41,3 +41,8 @@ test('deleted records stay absent when v3 is materialized',()=>{
   const back=m.fromV3(v,sample());
   assert.deepEqual(back.data.customers.map(x=>x.id),['c2']);
 });
+
+test('materialization rejects malformed remote envelopes instead of silently omitting data',()=>{
+  const v=m.toV3(sample()); v.records.customers.c1={version:{clock:0,device:''},deleted:false,value:{id:'c1'}};
+  assert.throws(()=>m.fromV3(v,sample()),/Invalid v3 envelope/);
+});
