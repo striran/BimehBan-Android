@@ -14,6 +14,7 @@ on:
       - 'docs/sync-v3-keyed-events.js'
       - 'docs/sync-v3-session.js'
       - 'docs/sync-v3-rollout.js'
+      - 'docs/sync-v3-bootstrap.js'
       - 'tests/**'
       - '.github/workflows/validate-app.yml'
   pull_request:
@@ -54,4 +55,4 @@ jobs:
           console.log('Syntax OK: ' + count + ' inline script(s).');
           NODE
       - name: Test incremental sync core
-        run: node --test tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs
+        run: node --test tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs
