@@ -82,6 +82,7 @@
     }catch(e){return fail(e);}
   }
   async function pause(){
+    if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ توقف نسخه قدیمی دیگر کاربرد ندارد.'));
     try{
       var b=ensureRuntime(),r=await b.pauseDevice();
       if(r.status==='waiting-for-pause'||r.status==='all-paused')setPaused(true);
@@ -103,6 +104,7 @@
     }catch(e){return fail(e);}
   }
   async function resume(){
+    if(FB.v3Active)return fail(new Error('نسخه افزایشی فعال است؛ بازگشت خودکار به همگام‌سازی قدیمی مجاز نیست.'));
     try{
       var b=ensureRuntime(),s=await b.resumeDevice();setPaused(false);
       status('توقف لغو شد؛ همگام‌سازی قبلی دوباره قابل استفاده است.');
