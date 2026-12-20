@@ -18,7 +18,7 @@
   function assertEnvelope(e, label) {
     if (!e || typeof e!=='object' || !e.version || !Number.isSafeInteger(Number(e.version.clock)) ||
         Number(e.version.clock)<1 || typeof e.version.device!=='string' || !e.version.device ||
-        (e.deleted!==true && (e.deleted!==false || !e.value || typeof e.value!=='object'))) {
+        (e.deleted!==true && (e.deleted!==false || !own(e,'value')))) {
       throw new Error('Invalid v3 envelope: '+label+'.');
     }
   }
@@ -75,7 +75,7 @@
         rows.push(clone(e.value)); seen[id]=1;
       });
       Object.keys(map).sort().forEach(function (id) {
-        var e=map[id]; assertEnvelope(e,name+'/'+id); if (!seen[id] && e.deleted===false) rows.push(clone(e.value));
+        var e=map[id]; assertEnvelope(e,name+'/'+id); if (e.deleted===false && (!e.value || typeof e.value!=='object' || Array.isArray(e.value))) throw new Error('Record value must be an object: '+name+'/'+id+'.'); if (!seen[id] && e.deleted===false) rows.push(clone(e.value));
       });
       base.data[name]=rows;
     });
