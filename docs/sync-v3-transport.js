@@ -119,7 +119,7 @@
           if (controller===current) controller=null;
           plan();
         }
-      },current?current.signal:undefined).catch(function(err){
+      },current?current.signal:undefined,opts.query).catch(function(err){
         if (stopped) return;
         if (handlers.onError) handlers.onError(err);
         plan();
