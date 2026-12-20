@@ -29,10 +29,8 @@
     function report(status,detail){if(options.onStatus)options.onStatus(status,detail);}
     async function publish(meta){
       options.setMeta(meta);
-      var state=engine.materializeData(meta,core),data={};
-      engine.COLLECTIONS.forEach(function(name){data[name]=state[name];});
-      data.order=state.order;data.logos=state.logos;data.tint=state.tint;data.tomb=state.tomb;
-      await options.applyRemoteState({data:data,settings:state.settings},meta);
+      var state=engine.materializeData(meta,core);
+      await options.applyRemoteState(state,meta);
     }
     async function reconcileSenderConflict(op,result){
       if(!result.remote)return;
