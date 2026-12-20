@@ -106,12 +106,14 @@
     }
     function start() {
       if (stopped) return;
+      var gen=++generation;
       controller=typeof AbortController==='function' ? new AbortController() : null;
       var current=controller;
       openStream(path,{
         onData:function(event){if(stopped || gen!==generation)return;attempt=0;if(handlers.onData)handlers.onData(event);},
         onClose:function(){if(stopped || gen!==generation)return;if(controller===current)controller=null;plan();},
         onError:function(err){
+          if(stopped || gen!==generation)return;
           if (handlers.onError) handlers.onError(err);
           if (/auth_revoked|cancel/i.test(err && err.message || '')) { stop(); return; }
           if (controller===current) controller=null;
@@ -124,7 +126,7 @@
       });
     }
     function stop() {
-      stopped=true;
+      stopped=true; generation++;
       if (timer!==null) { unschedule(timer); timer=null; }
       if (controller) { try { controller.abort(); } catch (_) {} controller=null; }
     }
