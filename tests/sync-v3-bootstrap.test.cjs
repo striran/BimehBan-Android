@@ -38,7 +38,7 @@ test('bootstrap refuses activation if a device local state differs from migrated
   const local=sample();local.data.customers[0].name='Different local data';
   const x=setup(local);await x.bootstrap.registerReady('3.0');
   const result=await x.bootstrap.activate();
-  assert.equal(result.status,'data-mismatch');assert.equal(x.isStarted(),false);
+  assert.equal(result.status,'data-mismatch');assert.equal(x.isStarted(),false);assert.equal(x.reads.writes,0);
 });
 test('bootstrap pause gate waits until three ready devices share one state fingerprint',async()=>{
   let paused=false;
