@@ -38,7 +38,8 @@ test('session applies remote customer changes to state without local re-upload',
   x.setRemote(remote);
   const stream=x.streams.find(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
   const key=sessionLib.eventKey(20);
-  const earlier=core.stamp({id:'c1',name:'Earlier'},19,'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');\n  stream.handlers.onData({event:'put',data:{path:'/',data:{[sessionLib.eventKey(19)]:{path:'records/customers/c1',version:earlier.version},[key]:{path:'records/customers/c1',version:remote.version}}}});
+  const earlier=core.stamp({id:'c1',name:'Earlier'},19,'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
+  stream.handlers.onData({event:'put',data:{path:'/',data:{[sessionLib.eventKey(19)]:{path:'records/customers/c1',version:earlier.version},[key]:{path:'records/customers/c1',version:remote.version}}}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getState().data.customers[0].name,'Remote');
   assert.equal(x.session.getCursors()['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'],20);\n  assert.equal(x.getFetchCount(),1);
