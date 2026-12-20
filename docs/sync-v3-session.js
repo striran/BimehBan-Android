@@ -54,7 +54,7 @@
         );
         finalStatus=result.status;report(result.status,result);
         return result;
-      }catch(error){report('error',error);if(options.onError)options.onError(error);return {status:'error',error:error};}
+      }catch(error){finalStatus='error';report('error',error);if(options.onError)options.onError(error);return {status:'error',error:error};}
       finally{flushing=false;if(flushAgain&&!stopped&&finalStatus!=='conflict'&&finalStatus!=='error'){flushAgain=false;Promise.resolve().then(flush);}else if(finalStatus==='conflict'||finalStatus==='error')flushAgain=false;}
     }
     async function processEntry(source,key,item){
