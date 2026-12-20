@@ -13,27 +13,22 @@ function sample(){return {schema:2,data:{customers:[{id:'c1',name:'Old'}],polici
 function setup(){
   const v3=migration.toV3(sample()),meta=engine.seedMeta(v3),streams=[];
   const storage={v:null,getItem(){return this.v;},setItem(k,v){this.v=v;}};
-  const outbox=outboxLib.createOutbox(storage);
-  const transport={superviseStream:(path,handlers)=>{const s={path,handlers,stopped:false,stop(){this.stopped=true;}};streams.push(s);return s;}};
+  const outbox=outboxLib.createOutbox(storage);\n  const sources=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];meta.rolloutDevices=sources;\n  let remoteEnvelope=null;\n  const transport={request:async(path)=>({data:remoteEnvelope,etag:'record-etag'}),superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,stop(){this.stopped=true;},reconnectNow(){}};streams.push(s);return s;}};
   const sent=[];
   const sender={send:async(path,e)=>{sent.push(path);return {ok:true};}};
   let current=meta,appliedState=null;
-  const session=sessionLib.createSession({transport,core,engine,events,keyedEvents:keyed,outbox,sender,
-    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}});
-  return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState};
+  const session=sessionLib.createSession({transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,\n    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}});
+  return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState,setRemote:e=>{remoteEnvelope=e;}};
 }
 test('session subscribes to record and keyed nodes and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
-  assert.equal(x.streams.length,1);
-  assert.ok(x.streams.some(s=>s.path===''));
+  assert.equal(x.streams.length,3);\n  assert.ok(x.streams.some(s=>s.path==='changes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));\n  assert.ok(x.streams.every(s=>s.opts.query.includes('orderBy=%22$key%22')));
   x.session.stop();
   assert.equal(x.streams.every(s=>s.stopped),true);
 });
 test('session applies remote customer changes to state without local re-upload',async()=>{
   const x=setup();x.session.start();
-  const remote=core.stamp({id:'c1',name:'Remote'},20,'pc');
-  const stream=x.streams[0];
-  stream.handlers.onData({event:'put',data:{path:'/records/customers/c1',data:remote}});
+  const remote=core.stamp({id:'c1',name:'Remote'},20,'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');\n  x.setRemote(remote);\n  const stream=x.streams.find(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');\n  const key=sessionLib.eventKey(20);\n  stream.handlers.onData({event:'put',data:{path:'/',data:{[key]:{path:'records/customers/c1',version:remote.version}}}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getState().data.customers[0].name,'Remote');
   assert.equal(x.sent.length,0);
