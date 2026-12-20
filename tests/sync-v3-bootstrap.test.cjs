@@ -26,7 +26,8 @@ test('bootstrap migrates only after rollout gate and starts v3 session after exa
   const x=setup(sample());await x.bootstrap.registerReady('3.0');
   const result=await x.bootstrap.activate();
   assert.equal(result.status,'active');assert.equal(x.reads.state,1);assert.equal(x.reads.writes,1);
-  assert.equal(x.isStarted(),true);assert.ok(x.getMeta().records.customers.c1);\n  assert.ok(Array.isArray(x.getApplied().data.customers));assert.equal(x.getApplied().data.data,undefined);assert.equal(x.getApplied().settings.theme,'dark');
+  assert.equal(x.isStarted(),true);assert.ok(x.getMeta().records.customers.c1);
+  assert.ok(Array.isArray(x.getApplied().data.customers));assert.equal(x.getApplied().data.data,undefined);assert.equal(x.getApplied().settings.theme,'dark');
 });
 test('existing v3 marker avoids downloading legacy state again',async()=>{
   const existing=migration.toV3(sample());existing.meta.migration='legacy-v2';
