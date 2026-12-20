@@ -23,7 +23,7 @@ function setup(){
   return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState};
 }
 test('session subscribes to record and keyed nodes and stops every stream',()=>{
-  const x=setup();x.session.start();
+  const x=setup();x.session.start();x.session.start();
   assert.equal(x.streams.length,12);
   assert.ok(x.streams.some(s=>s.path==='records/customers'));
   assert.ok(x.streams.some(s=>s.path==='settings'));
