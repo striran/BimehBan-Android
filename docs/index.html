@@ -5730,7 +5730,11 @@ document.addEventListener('click', function (e) {
     } catch (e) { toast(e.message || 'تنظیمات معتبر نیست', { type: 'bad' }); } break;
     case 'synccon': var F0 = xl('bb_fb_setup', {}); fbOpenSetup(F0); break;
     case 'syncrep': toast('دریافت جایگزین غیرفعال است؛ همگام‌سازی فقط با ادغام امن انجام می‌شود.', { type: 'info' }); break;
-    case 'syncnow': fbSync(true).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;\n    case 'v3ready': if (window.bbV3Register) bbV3Register(); break;\n    case 'v3pause': if (window.bbV3Pause) bbV3Pause(); break;\n    case 'v3activate': if (window.bbV3Activate) bbV3Activate(); break;\n    case 'v3resume': if (window.bbV3Resume) bbV3Resume(); break;
+    case 'syncnow': fbSync(true).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;
+    case 'v3ready': if (window.bbV3Register) bbV3Register(); break;
+    case 'v3pause': if (window.bbV3Pause) bbV3Pause(); break;
+    case 'v3activate': if (window.bbV3Activate) bbV3Activate(); break;
+    case 'v3resume': if (window.bbV3Resume) bbV3Resume(); break;
     case 'fbmasterpick': $('#fb-master-file').click(); break;
     case 'fbadopt': fbAdoptCloud(); break;
     case 'syncoff': fbDisconnect(); xstat('اتصال قطع شد'); render(); toast('اتصال این دستگاه قطع شد. اطلاعات محلی پاک نمی‌شود.'); break;
