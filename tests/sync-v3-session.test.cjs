@@ -94,3 +94,9 @@ test('session schedules a second flush when a new operation arrives during an ac
   assert.deepEqual(sent,['records/customers/c1','records/customers/c2']);
   session.stop();base.session.stop();
 });
+
+test('idle session performs no full-state reads or record fetches',async()=>{
+  const x=setup();x.session.start();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(x.getFetchCount(),0);assert.equal(x.sent.length,0);
+  assert.equal(x.streams.length,3);x.session.stop();
+});
