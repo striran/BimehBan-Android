@@ -1,0 +1,82 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const adapterLib=require('../docs/sync-v3-app-adapter.js');
+function fixture(){
+  return {settings:{theme:'dark',currency:'toman',customSetting:{x:1}},data:{
+    customers:[{id:'c1',name:'مشتری',fields:[{id:'f1',label:'کد',value:'A'}],interactions:[]}],
+    policies:[{id:'p1',customerId:'c1',installments:[{id:'i1',amount:1200,paid:false}]}],
+    types:[{id:'t1',name:'ثالث',docs:['کارت']}],rem:[{id:'r1',customerId:'c1',date:'2026-12-21'}],
+    views:[{id:'v1',name:'فیلتر'}],order:['c1'],logos:{azki:'data:image/png;base64,AA=='},tint:{azki:'#123456'},
+    campaigns:[{id:'ca1',goal:5}],claims:[{id:'cl1',customerId:'c1'}],files:[{id:'fi1',name:'مدرک',img:'data:image/png;base64,AA=='}],tomb:{'customers:old':123}
+  }};
+}
+function makeAdapter(initial,fail){
+  let state=JSON.parse(JSON.stringify(initial)),calls=[];
+  const adapter=adapterLib.createAppAdapter({
+    getState:()=>state,
+    setState:s=>{state=s;calls.push('set');},
+    migrate:()=>calls.push('migrate'),
+    rebuildTracking:()=>calls.push('rebuild'),
+    rawSave:()=>calls.push('save'),
+    applyUi:()=>{calls.push('ui');if(fail&&calls.filter(x=>x==='ui').length===1)throw new Error('render failure');}
+  });
+  return {adapter,get:()=>state,calls};
+}
+test('local snapshot preserves all real app collections, maps, settings, nested fields and file data',()=>{
+  const initial=fixture(),h=makeAdapter(initial),snapshot=h.adapter.getLocalState();
+  assert.deepEqual(snapshot,initial);snapshot.data.customers[0].name='changed';
+  assert.equal(h.get().data.customers[0].name,'مشتری');
+});
+test('remote apply replaces complete state and runs migration, tracking, save and UI in order',()=>{
+  const h=makeAdapter(fixture()),next=fixture();next.data.customers[0].name='به‌روز';
+  const result=h.adapter.applyRemoteState(next);
+  assert.equal(result.ok,true);assert.deepEqual(h.get(),next);
+  assert.deepEqual(h.calls,['set','migrate','rebuild','save','ui']);
+});
+test('invalid or partial remote payload is rejected before any local mutation',()=>{
+  const h=makeAdapter(fixture()),bad=fixture();delete bad.data.files;
+  assert.throws(()=>h.adapter.applyRemoteState(bad),/Remote collection is invalid: files/);
+  assert.deepEqual(h.calls,[]);assert.deepEqual(h.get(),fixture());
+});
+test('failed UI application restores the previous local state',()=>{
+  const before=fixture(),next=fixture();next.data.customers[0].name='bad';
+  const h=makeAdapter(before,true);
+  assert.throws(()=>h.adapter.applyRemoteState(next),/render failure/);
+  assert.deepEqual(h.get(),before);
+  assert.deepEqual(h.calls,['set','migrate','rebuild','save','ui','set','migrate','rebuild','save','ui']);
+});
+test('duplicate record ids are rejected without changing local state',()=>{
+  const h=makeAdapter(fixture()),bad=fixture();bad.data.customers.push({id:'c1',name:'duplicate'});
+  assert.throws(()=>h.adapter.validateIncoming(bad),/missing or duplicated/);
+  assert.deepEqual(h.calls,[]);
+});
+
+test('legacy-to-v3-to-app materialization preserves the complete production state shape',()=>{
+  const migration=require('../docs/sync-v3-migration.js');
+  const engine=require('../docs/sync-v3-engine.js');
+  const core=require('../docs/sync-v3-core.js');
+  const legacy=fixture();
+  const payload={schema:2,data:legacy.data,settings:legacy.settings,settingsMeta:{},mapMeta:{logos:{},tint:{}}};
+  const v3=migration.toV3(payload);
+  const meta=engine.seedMeta(v3);
+  const materialized=engine.materializeData(meta,core);
+  assert.deepEqual(materialized.data,legacy.data);
+  assert.deepEqual(materialized.settings,legacy.settings);
+  const restored=migration.fromV3(v3);
+  assert.deepEqual(restored.data,legacy.data);
+  assert.deepEqual(restored.settings,legacy.settings);
+});
+
+test('PWA shell pre-caches every incremental sync script in dependency order',()=>{
+  const fs=require('node:fs');
+  const html=fs.readFileSync(require('node:path').join(__dirname,'../docs/index.html'),'utf8');
+  const sw=fs.readFileSync(require('node:path').join(__dirname,'../docs/service-worker.js'),'utf8');
+  const adapter=html.indexOf('<script src="./sync-v3-app-adapter.js"></script>');
+  const app=html.indexOf('<script src="./sync-v3-app.js"></script>');
+  assert.ok(adapter>=0&&app>adapter,'adapter must load before the app integration');
+  assert.match(sw,/\.\/sync-v3-app-adapter\.js/,'adapter must be cached for offline app startup');
+  assert.match(sw,/CACHE_NAME\s*=\s*'bimehban-pro-enterprise-v15-sync-v3-78-safety-conflicts'/,'PWA cache must refresh after sync integration changes');
+  const scripts=[...html.matchAll(/<script src="(\.\/sync-v3-[^"]+\.js)"><\/script>/g)].map(x=>x[1]);
+  scripts.forEach(src=>assert.ok(sw.includes(src.replace('./',"'./")),'missing PWA shell entry: '+src));
+});
