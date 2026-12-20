@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  var V3={bootstrap:null,session:null,clock:null,meta:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false};
+  var V3={bootstrap:null,session:null,clock:null,meta:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false,appAdapter:null};
   root.BB_SYNC_V3=V3;
   function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;}
   function errorMessage(error){return error&&error.message?error.message:String(error||'خطای نامشخص');}
@@ -18,13 +18,21 @@
     function traffic(direction,bytes){if(typeof bbTrafficAdd==='function')bbTrafficAdd(direction,bytes);}
     V3.shared=BBSyncV3Transport.createTransport({databaseURL:base,getToken:token,onTraffic:traffic});
     V3.transport=BBSyncV3Transport.createTransport({databaseURL:base+'/v3',getToken:token,onTraffic:traffic});
+    V3.appAdapter=BBSyncV3AppAdapter.createAppAdapter({
+      getState:function(){return ST;},
+      setState:function(state){ST.data=Object.assign(emptyD(),state.data);ST.settings=Object.assign(defS(),state.settings);},
+      migrate:function(){migrate();},
+      rebuildTracking:function(){xrebuild();},
+      rawSave:function(){_save();},
+      applyUi:function(){apply();if(typeof xrender==='function')xrender();else render();}
+    });
     V3.outbox=BBSyncV3Outbox.createOutbox(localStorage);
     V3.sender=BBSyncV3Sender.createSender(V3.transport,BBSyncV3Core);
     V3.rollout=BBSyncV3Rollout.createRollout(V3.shared,3);
     V3.bootstrap=BBSyncV3Bootstrap.createBootstrap({
       core:BBSyncV3Core,migration:BBSyncV3Migration,engine:BBSyncV3Engine,rollout:V3.rollout,
       sharedTransport:V3.shared,storage:localStorage,cryptoObject:window.crypto,
-      getLocalState:function(){return {data:ST.data,settings:ST.settings};},
+      getLocalState:function(){return V3.appAdapter.getLocalState();},
       getMeta:function(){return xl('bb_sync_v3_meta',null);},
       setMeta:function(meta){V3.meta=meta;xs('bb_sync_v3_meta',meta);},
       applyRemoteState:async function(state){
@@ -48,12 +56,8 @@
           setMeta:function(meta){V3.meta=meta;xs('bb_sync_v3_meta',meta);},
           applyRemoteState:async function(state){
             V3.applying=true;FB.applying=true;
-            try{
-              ST.data=Object.assign({},ST.data||{},state.data||{});
-              ST.settings=Object.assign({},ST.settings||{},state.settings||{});
-              save();
-              if(typeof render==='function')render();
-            }finally{FB.applying=false;V3.applying=false;}
+            try{V3.appAdapter.applyRemoteState(state);}
+            finally{FB.applying=false;V3.applying=false;}
           },
           onStatus:function(s){status('همگام‌سازی کم‌مصرف: '+s);},
           onError:function(e){status('خطای همگام‌سازی: '+errorMessage(e));},
@@ -82,6 +86,7 @@
     }catch(e){return fail(e);}
   }
   async function pause(){
+    if(FB.busy||XS.busy)return fail(new Error('یک همگام‌سازی قدیمی هنوز در حال اجراست؛ پس از پایان آن دوباره توقف را بزنید.'));
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ توقف نسخه قدیمی دیگر کاربرد ندارد.'));
     try{
       var b=ensureRuntime(),r=await b.pauseDevice();
@@ -145,11 +150,15 @@
       return oldReplace.apply(this,arguments);
     };
   }
-  var oldSave=save;
+  var oldSave=save,oldXsync=xsync;
+  xsync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldXsync.apply(this,arguments);};
   save=function(){
-    var result=oldSave.apply(this,arguments);
-    if(FB.v3Active&&!FB.applying){try{trackLocal();}catch(e){status('اطلاعات روی دستگاه ذخیره شد؛ ارسال تغییرات در انتظار تلاش مجدد است. '+errorMessage(e));}}
-    return result;
+    if(FB.v3Active){
+      _save();
+      if(!FB.applying){try{trackLocal();}catch(e){status('اطلاعات روی دستگاه ذخیره شد؛ ارسال تغییرات در انتظار تلاش مجدد است. '+errorMessage(e));}}
+      return;
+    }
+    return oldSave.apply(this,arguments);
   };
   FB.v3Active=localStorage.getItem('bb_sync_v3_active')==='true';
   FB.v3Paused=localStorage.getItem('bb_sync_v3_paused')==='true';
