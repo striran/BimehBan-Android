@@ -45,12 +45,7 @@ test('session flushes queued changes and acknowledges their base version',async(
   const meta=x.getMeta();
   const state=engine.materializeData(meta,core);state.customers[0].name='Changed';
   const tracked=engine.trackData(state,meta,clock,state.settings);
-  tracked.operations.forEach(o=>x.session.isStopped()===false&&x.getMeta());
-  // Seed the durable queue and metadata as a local edit before starting the session.
-  tracked.operations.forEach(o=>x.getMeta().records.customers.c1&&x.getMeta().records.customers.c1.version);
-  const q=x.session;
-  // The coordinator reads the metadata callback, so install the tracked metadata.
-  const result=tracked.operations[0];
+  const q=x.session;\n  const result=tracked.operations[0];
   const storage={v:null,getItem(){return this.v;},setItem(k,v){this.v=v;}};
   const queue=outboxLib.createOutbox(storage);queue.enqueue(result.path,result.version);
   // A second session uses the populated queue to exercise the drain path.
