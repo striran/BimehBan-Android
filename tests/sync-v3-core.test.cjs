@@ -1,0 +1,53 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const core = require('../docs/sync-v3-core.js');
+
+test('only changed records are scheduled for upload or download', () => {
+  const l = { a: core.stamp({id:'a',n:2}, 2, 'phone'), b: core.stamp({id:'b'}, 1, 'phone') };
+  const r = { a: core.stamp({id:'a',n:1}, 1, 'pc'), c: core.stamp({id:'c'}, 1, 'pc') };
+  const m = core.mergeMaps(l, r);
+  assert.deepEqual(Object.keys(m.toRemote), ['a','b']);
+  assert.deepEqual(Object.keys(m.toLocal), ['c']);
+  assert.equal(m.records.a.value.n, 2);
+});
+
+test('a tombstone prevents an older record from reappearing', () => {
+  const del = core.tombstone(9, 'phone');
+  const old = core.stamp({id:'x',name:'old'}, 8, 'pc');
+  const m = core.mergeMaps({x:del}, {x:old});
+  assert.equal(m.records.x.deleted, true);
+  assert.deepEqual(Object.keys(m.toRemote), ['x']);
+  assert.deepEqual(m.toLocal, {});
+});
+
+test('an edit newer than a tombstone restores a record intentionally', () => {
+  const del = core.tombstone(9, 'phone');
+  const edit = core.stamp({id:'x',name:'restored'}, 10, 'pc');
+  const m = core.mergeMaps({x:del}, {x:edit});
+  assert.equal(m.records.x.deleted, false);
+  assert.equal(m.records.x.value.name, 'restored');
+});
+
+test('concurrent equal-clock changes resolve deterministically by device id', () => {
+  const a = core.stamp({id:'x',v:'a'}, 12, 'alpha');
+  const b = core.stamp({id:'x',v:'b'}, 12, 'beta');
+  assert.equal(core.compare(a,b), -1);
+  assert.equal(core.mergeMaps({x:a},{x:b}).records.x.value.v, 'b');
+});
+
+test('applying the same event twice is idempotent', () => {
+  const e = core.stamp({id:'x',v:3}, 7, 'phone');
+  const once = core.applyEvent({}, 'x', e);
+  const twice = core.applyEvent(once, 'x', e);
+  assert.deepEqual(twice, once);
+});
+
+test('materialization preserves explicit order and excludes tombstones', () => {
+  const m = { a:core.stamp({id:'a'},1,'p'), b:core.tombstone(2,'p'), c:core.stamp({id:'c'},3,'p') };
+  assert.deepEqual(core.materialize(m, ['c','a','b']).map(x=>x.id), ['c','a']);
+});
+
+test('invalid envelopes are rejected rather than silently merged', () => {
+  assert.throws(() => core.mergeMaps({x:{value:{id:'x'}}}, {}), /Invalid local sync envelope/);
+});
