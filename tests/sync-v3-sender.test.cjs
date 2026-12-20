@@ -1,0 +1,55 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const core=require('../docs/sync-v3-core.js');
+const sender=require('../docs/sync-v3-sender.js');
+function transportWith(remote,putResult){
+  const calls=[];
+  return {calls,request:async(path,method,body,etag)=>{
+    calls.push({path,method,body,etag});
+    if(method==='GET')return {data:remote,etag:'etag-1'};
+    return putResult||{data:null,etag:'etag-2'};
+  }};
+}
+test('new record is conditionally created only after an ETag read',async()=>{
+  const tr=transportWith(null), s=sender.createSender(tr,core);
+  const local=core.stamp({id:'c1',name:'A'},1,'phone');local.localHash='h';
+  const result=await s.send('records/customers/c1',local);
+  assert.deepEqual(result,{ok:true});
+  assert.equal(tr.calls.length,2);
+  assert.equal(tr.calls[1].etag,'etag-1');
+  assert.equal(Object.hasOwn(tr.calls[1].body,'localHash'),false);
+});
+test('local edit writes when remote still matches its base version',async()=>{
+  const base=core.stamp({id:'c1',name:'A'},1,'legacy');
+  const remote=core.stamp({id:'c1',name:'A'},1,'legacy');
+  const local=core.stamp({id:'c1',name:'B'},2,'phone',base.version);
+  const tr=transportWith(remote),s=sender.createSender(tr,core);
+  const result=await s.send('records/customers/c1',local);
+  assert.equal(result.ok,true);assert.equal(tr.calls[1].method,'PUT');
+});
+test('remote divergence blocks upload and preserves the local outbox item',async()=>{
+  const base=core.stamp({id:'c1',name:'A'},1,'legacy');
+  const remote=core.stamp({id:'c1',name:'Remote'},3,'pc');
+  const local=core.stamp({id:'c1',name:'Offline'},2,'phone',base.version);
+  const tr=transportWith(remote),s=sender.createSender(tr,core);
+  const result=await s.send('records/customers/c1',local);
+  assert.equal(result.conflict,true);assert.equal(tr.calls.length,1);
+});
+test('retry after lost acknowledgement recognizes an already-present revision',async()=>{
+  const local=core.stamp({id:'c1',name:'A'},2,'phone');
+  const tr=transportWith(local),s=sender.createSender(tr,core);
+  const result=await s.send('records/customers/c1',local);
+  assert.deepEqual(result,{ok:true,alreadyPresent:true});assert.equal(tr.calls.length,1);
+});
+test('ETag race is returned as conflict rather than overwritten',async()=>{
+  const base=core.stamp({id:'c1',name:'A'},1,'legacy');
+  const local=core.stamp({id:'c1',name:'B'},2,'phone',base.version);
+  const tr=transportWith(base,{conflict:true}),s=sender.createSender(tr,core);
+  const result=await s.send('records/customers/c1',local);
+  assert.equal(result.conflict,true);assert.equal(result.reason,'etag-race');
+});
+test('missing ETag stops the write safely',async()=>{
+  const tr={request:async()=>({data:null,etag:null})},s=sender.createSender(tr,core);
+  await assert.rejects(()=>s.send('records/customers/c1',core.stamp({id:'c1'},1,'phone')),/ETag/);
+});
