@@ -28,7 +28,7 @@
       if(items.length!==before)persist();
       return items.length!==before;
     }
-    async function drain(resolve,send,onAck){
+    async function drain(resolve,send,onAck,onConflict){
       if(busy)return {status:'busy'};
       if(typeof resolve!=='function'||typeof send!=='function')throw new Error('Outbox resolve and send callbacks are required.');
       busy=true;
@@ -39,7 +39,7 @@
           if(cmp(envelope.version,op.version)>0){enqueue(op.path,envelope.version);continue;}
           if(cmp(envelope.version,op.version)<0)return {status:'stale-local',operation:op};
           var result=await send(op.path,envelope);
-          if(result&&result.conflict)return {status:'conflict',operation:op};
+          if(result&&result.conflict){if(onConflict)await onConflict(op,envelope,result);return {status:'conflict',operation:op,reason:result.reason};}
           if(!result||result.ok===false)return {status:'failed',operation:op};
           if(onAck)await onAck(op,envelope,result);
           remove(op.path,op.version);
