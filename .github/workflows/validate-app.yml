@@ -21,7 +21,6 @@ on:
       - 'docs/sync-v3-outbox.js'
       - 'docs/sync-v3-events.js'
       - 'docs/sync-v3-engine.js'
-      - 'docs/sync-v3-bandwidth.js'
       - 'tests/**'
       - '.github/workflows/validate-app.yml'
 
