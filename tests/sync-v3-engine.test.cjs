@@ -113,3 +113,25 @@ test('successful upload acknowledgement advances the base revision for future cl
   assert.equal(merged.conflicts.length,0);
   assert.equal(merged.records.c1.value.name,'Later remote');
 });
+
+test('remote settings and order events update metadata without rewriting record arrays',()=>{
+  const x=seeded();
+  const remoteSetting=core.stamp('light',101,'pc');
+  const settings=engine.applyRemoteKeyedEvent(x.meta,'settings',{event:'put',data:{path:'/theme',data:remoteSetting}},core,require('../docs/sync-v3-keyed-events.js'));
+  const remoteOrder=core.stamp(['c1'],102,'pc');
+  const order=engine.applyRemoteKeyedEvent(settings.meta,'order',{event:'put',data:{path:'/customerOrder',data:remoteOrder}},core,require('../docs/sync-v3-keyed-events.js'));
+  const state=engine.materializeData(order.meta,core);
+  assert.equal(state.settings.theme,'light');
+  assert.deepEqual(state.order,['c1']);
+});
+test('offline settings conflict is retained and can be resolved explicitly',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.settings.theme='offline';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const remote=core.stamp('online',102,'pc');
+  const applied=engine.applyRemoteKeyedEvent(tracked.meta,'settings',{event:'put',data:{path:'/theme',data:remote}},core,require('../docs/sync-v3-keyed-events.js'));
+  assert.equal(applied.conflicts.length,1);
+  const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'local','phone',core);
+  assert.equal(resolved.envelope.value,'offline');
+  assert.equal(resolved.envelope.baseVersion.clock,102);
+});
