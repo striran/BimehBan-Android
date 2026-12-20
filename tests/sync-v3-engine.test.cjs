@@ -48,10 +48,10 @@ test('settings, map deletion and custom order are tracked independently',()=>{
 });
 test('materialization restores collections, maps, settings and explicit order',()=>{
   const x=seeded(),out=engine.materializeData(x.meta,core);
-  assert.deepEqual(out.customers,x.state.data.customers);
-  assert.deepEqual(out.order,x.state.data.order);
+  assert.deepEqual(out.data.customers,x.state.data.customers);
+  assert.deepEqual(out.data.order,x.state.data.order);
   assert.deepEqual(out.settings,x.state.settings);
-  assert.deepEqual(out.logos,x.state.data.logos);
+  assert.deepEqual(out.data.logos,x.state.data.logos);
 });
 test('local tracking rejects duplicate ids rather than losing records',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
@@ -67,8 +67,8 @@ test('remote stream update applies to clean local data and refreshes the local h
   assert.equal(applied.conflicts.length,0);
   assert.equal(applied.remoteApplied,true);
   const state=engine.materializeData(applied.meta,core);
-  assert.equal(state.customers[0].name,'Remote');
-  const tracked=engine.trackData(state,applied.meta,clock,state.settings);
+  assert.equal(state.data.customers[0].name,'Remote');
+  const tracked=engine.trackData(state.data,applied.meta,clock,state.settings);
   assert.equal(tracked.operations.length,0);
 });
 test('offline conflict is retained and choosing remote clears its queued local revision',()=>{
