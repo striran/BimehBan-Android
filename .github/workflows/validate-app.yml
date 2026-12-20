@@ -5,12 +5,14 @@ on:
     paths:
       - 'docs/index.html'
       - 'docs/sync-v3-core.js'
+      - 'docs/sync-v3-transport.js'
       - 'tests/**'
       - '.github/workflows/validate-app.yml'
   pull_request:
     paths:
       - 'docs/index.html'
       - 'docs/sync-v3-core.js'
+      - 'docs/sync-v3-transport.js'
       - 'tests/**'
       - '.github/workflows/validate-app.yml'
 
