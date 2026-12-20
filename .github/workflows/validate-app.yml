@@ -17,6 +17,11 @@ on:
       - 'docs/index.html'
       - 'docs/sync-v3-core.js'
       - 'docs/sync-v3-transport.js'
+      - 'docs/sync-v3-migration.js'
+      - 'docs/sync-v3-outbox.js'
+      - 'docs/sync-v3-events.js'
+      - 'docs/sync-v3-engine.js'
+      - 'docs/sync-v3-bandwidth.js'
       - 'tests/**'
       - '.github/workflows/validate-app.yml'
 
