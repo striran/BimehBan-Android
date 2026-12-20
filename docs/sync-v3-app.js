@@ -4,7 +4,10 @@
   root.BB_SYNC_V3=V3;
   function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;}
   function errorMessage(error){return error&&error.message?error.message:String(error||'خطای نامشخص');}
-  function fail(error){var message=errorMessage(error);status('خطا: '+message);if(typeof toast==='function')toast(message,{type:'bad'});return {status:'error',error:error};}
+  function invalidateExpiredToken(error){
+    if(/HTTP 401|نشست Firebase منقضی/i.test(errorMessage(error))){FB.token=null;FB.tokenUntil=0;}
+  }
+  function fail(error){invalidateExpiredToken(error);var message=errorMessage(error);status('خطا: '+message);if(typeof toast==='function')toast(message,{type:'bad'});return {status:'error',error:error};}
   function setPaused(value){
     FB.v3Paused=!!value;
     if(value)localStorage.setItem('bb_sync_v3_paused','true');else localStorage.removeItem('bb_sync_v3_paused');
@@ -58,7 +61,7 @@
             if(FB.v3Active){try{trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}
           },
           onStatus:function(s){status('همگام‌سازی کم‌مصرف: '+s);},
-          onError:function(e){status('خطای همگام‌سازی: '+errorMessage(e));},
+          onError:function(e){invalidateExpiredToken(e);status('خطای همگام‌سازی: '+errorMessage(e));},
           onConflict:function(list){if(typeof toast==='function')toast('تعارض اطلاعات شناسایی شد؛ هیچ‌کدام از نسخه‌ها خودکار حذف نشدند. بررسی لازم است.',{type:'warn'});}
         });
         return V3.session;
