@@ -16,6 +16,7 @@
   function ensureMeta(meta){
     meta=clone(meta||{});
     ['records','settings','maps','order'].forEach(function(k){meta[k]=meta[k]||{};});
+    meta.conflicts=Array.isArray(meta.conflicts)?meta.conflicts:[];
     MAPS.forEach(function(k){meta.maps[k]=meta.maps[k]||{};});
     return meta;
   }
@@ -89,6 +90,39 @@
     annotate(meta.order);
     return meta;
   }
+  function applyRemoteCollectionEvent(metadata,collection,event,core,eventApplier,outbox){
+    if(COLLECTIONS.indexOf(collection)<0)throw new Error('Unknown record collection.');
+    if(!eventApplier||typeof eventApplier.applyCollectionEvent!=='function')throw new Error('Stream event applier is required.');
+    var meta=ensureMeta(metadata), current=meta.records[collection]||{};
+    var result=eventApplier.applyCollectionEvent(current,event,core);
+    var records=result.records;
+    Object.keys(records).forEach(function(id){var e=records[id];if(e&&!e.deleted)e.localHash=hash(e.value);});
+    meta.records[collection]=records;
+    var operations=[];
+    Object.keys(result.toRemote||{}).forEach(function(id){
+      var e=result.toRemote[id], op={path:'records/'+collection+'/'+id,version:clone(e.version)};
+      operations.push(op);if(outbox)outbox.enqueue(op.path,op.version);
+    });
+    (result.conflicts||[]).forEach(function(conflict){
+      var item={collection:collection,id:conflict.id,local:conflict.local,remote:conflict.remote,baseVersion:conflict.baseVersion};
+      var key=collection+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.remote.version.clock;
+      if(!meta.conflicts.some(function(x){return x.key===key;})){item.key=key;meta.conflicts.push(item);}
+    });
+    return {meta:meta,operations:operations,conflicts:result.conflicts||[],remoteApplied:Object.keys(result.toLocal||{}).length>0};
+  }
+  function resolveConflict(metadata,conflictKey,choice,device,core,outbox){
+    var meta=ensureMeta(metadata), index=meta.conflicts.findIndex(function(x){return x.key===conflictKey;});
+    if(index<0)throw new Error('Conflict not found.');
+    var conflict=meta.conflicts[index], envelope=core.resolveConflict(conflict,choice,device);
+    envelope.localHash=envelope.deleted?null:hash(envelope.value);
+    meta.records[conflict.collection]=meta.records[conflict.collection]||{};
+    meta.records[conflict.collection][conflict.id]=envelope;
+    var path='records/'+conflict.collection+'/'+conflict.id, operation=null;
+    if(choice==='local'){operation={path:path,version:clone(envelope.version)};if(outbox)outbox.enqueue(path,envelope.version);}
+    else if(outbox)outbox.remove(path,conflict.local.version);
+    meta.conflicts.splice(index,1);
+    return {meta:meta,envelope:envelope,operation:operation};
+  }
   function materializeData(meta,core){
     if(!core||typeof core.materialize!=='function')throw new Error('Sync core is required.');
     var out={};
@@ -101,5 +135,5 @@
     out.order=custom&&!custom.deleted?clone(custom.value):[];
     return out;
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData};
+  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict};
 });
