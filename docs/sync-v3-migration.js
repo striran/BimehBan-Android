@@ -150,7 +150,7 @@
     if (!written || written.ok===false) throw new Error('The v3 migration write was not confirmed.');
     return {status:'seeded'};
   }
-  async function ensureSeeded(readLegacy,readV3,writeV3,rolloutStateHash,validateLegacy) {
+  async function ensureSeeded(readLegacy,readV3,writeV3,rolloutStateHash,validateLegacy,rolloutDevices) {
     if(typeof readLegacy!=='function'||typeof readV3!=='function'||typeof writeV3!=='function')throw new Error('Migration adapters are required.');
     var current=await readV3();
     if(current&&current.data!==null&&current.data!==undefined){
@@ -160,7 +160,7 @@
     if(!current||!current.etag)throw new Error('A Firebase ETag is required for safe migration.');
     var legacy=await readLegacy();
     if(validateLegacy&&!(await validateLegacy(legacy)))return {status:'legacy-mismatch'};
-    var candidate=toV3(legacy);candidate.meta.migration='legacy-v2';if(rolloutStateHash)candidate.meta.rolloutStateHash=String(rolloutStateHash);assertMigrationSize(candidate);
+    var candidate=toV3(legacy);candidate.meta.migration='legacy-v2';if(rolloutStateHash)candidate.meta.rolloutStateHash=String(rolloutStateHash);if(Array.isArray(rolloutDevices))candidate.meta.rolloutDevices=rolloutDevices.slice().sort();assertMigrationSize(candidate);
     var written=await writeV3(candidate,current.etag);
     if(written&&written.conflict){
       var raced=await readV3();
