@@ -64,7 +64,8 @@
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
     var clock = Math.max(0, Math.floor(Number(initial) || 0));
     function observe(envelope) {
-      if (envelope && envelope.version) clock = Math.max(clock, Math.floor(Number(envelope.version.clock) || 0));\n      if (envelope && envelope.baseVersion) clock = Math.max(clock, Math.floor(Number(envelope.baseVersion.clock) || 0));
+      if (envelope && envelope.version) clock = Math.max(clock, Math.floor(Number(envelope.version.clock) || 0));
+      if (envelope && envelope.baseVersion) clock = Math.max(clock, Math.floor(Number(envelope.baseVersion.clock) || 0));
       return clock;
     }
     function next(value, baseVersion) {
