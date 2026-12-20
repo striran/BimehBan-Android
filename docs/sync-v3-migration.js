@@ -63,7 +63,7 @@
       var existing=out.records[collection][recordId];
       if (!existing || existing.deleted || clock>=Number(existing.version.clock)) {
         out.records[collection][recordId]=deleted(clock);
-        if (out.order[collection].indexOf(recordId)>=0) out.order[collection]=out.order[collection].filter(function(id){return id!==recordId;});
+        var collectionOrder=out.order[collection]&&out.order[collection].value; if(Array.isArray(collectionOrder)&&collectionOrder.indexOf(recordId)>=0)out.order[collection].value=collectionOrder.filter(function(id){return id!==recordId;});
         if(collection==='customers'&&out.order.customerOrder)out.order.customerOrder.value=out.order.customerOrder.value.filter(function(id){return id!==recordId;});
       }
     });
