@@ -37,7 +37,12 @@
     MAPS.forEach(function (name) {
       var map=data[name] == null ? {} : data[name];
       assertObject(map,'Map '+name); out.maps[name]={};
-      Object.keys(map).forEach(function (key) { out.maps[name][key]=envelope(map[key],1); });
+      var mapMeta=(payload.mapMeta||{})[name]||{};
+      Object.keys(map).forEach(function (key) { out.maps[name][key]=envelope(map[key],Math.max(1,Math.floor(Number(mapMeta[key])||0))); });
+      // Keep deletion clocks for keys that existed in metadata but are absent from the map.
+      Object.keys(mapMeta).forEach(function (key) {
+        if (!own(map,key)) out.maps[name][key]=deleted(Math.max(1,Math.floor(Number(mapMeta[key])||0)));
+      });
     });
     assertObject(payload.settings,'Settings');
     Object.keys(payload.settings).forEach(function (key) { out.settings[key]=envelope(payload.settings[key],Math.max(1,Math.floor(Number((payload.settingsMeta||{})[key])||0))); });
@@ -67,7 +72,7 @@
       });
       base.data[name]=rows;
     });
-    base.data.order=clone(v3.order && v3.order.customers || v3.order && v3.order.customers===undefined ? (v3.order.customers||[]) : []);
+    base.data.order=clone(v3.order && Array.isArray(v3.order.customers) ? v3.order.customers : []);
     MAPS.forEach(function (name) {
       var map=v3.maps && v3.maps[name] || {}, out={};
       Object.keys(map).sort().forEach(function (key) { var e=map[key]; if (e && e.deleted===false) out[key]=clone(e.value); });
