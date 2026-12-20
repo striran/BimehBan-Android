@@ -51,3 +51,19 @@ test('materialization preserves explicit order and excludes tombstones', () => {
 test('invalid envelopes are rejected rather than silently merged', () => {
   assert.throws(() => core.mergeMaps({x:{value:{id:'x'}}}, {}), /Invalid local sync envelope/);
 });
+
+test('logical clock advances beyond observed remote revisions',()=>{
+  const clock=core.createClock('device-a',4);
+  clock.observe(core.stamp({id:'r'},12,'device-b'));
+  assert.equal(clock.current(),12);
+  const edit=clock.next({id:'r',name:'new'});
+  assert.equal(edit.version.clock,13);
+  assert.equal(edit.version.device,'device-a');
+  const del=clock.remove();
+  assert.equal(del.version.clock,14);
+  assert.equal(del.deleted,true);
+});
+test('logical clock refuses unsafe overflow',()=>{
+  const clock=core.createClock('device-a',Number.MAX_SAFE_INTEGER);
+  assert.throws(()=>clock.next({id:'x'}),/exhausted/);
+});
