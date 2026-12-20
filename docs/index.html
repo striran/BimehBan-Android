@@ -5654,6 +5654,7 @@ function xsetHtml() {
     '<div class="xsec"><h4>☁️ همگام‌سازی امن گوشی و کامپیوتر <span id="xsst" class="' + (XS.bad ? 'xbad' : 'xok') + '" style="font-size:.78rem;font-weight:500">' + esc((xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken) ? (XS.st || 'حساب متصل؛ آماده همگام‌سازی') : 'اتصال برقرار نیست') + '</span></h4>' +
     '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">با حساب مشترک Firebase وارد شوید. اطلاعات همه بخش‌های برنامه بین دستگاه‌ها هماهنگ می‌شود. هنگام اتصال دستگاه جدید، اگر اطلاعات ابری موجود باشد، ابتدا امکان دریافت نسخه اصلی و جایگزینی اطلاعات محلی نمایش داده می‌شود.</p>' +
     '<div class="xft"><button class="btn btn-p btn-sm" data-x="fbsetup">تنظیم حساب و اتصال امن</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button>' + (xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '</div>' +
+    '<div class="xsec" style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px"><h4 style="margin:0 0 6px">⚡ همگام‌سازی کم‌مصرف</h4><p style="font-size:.8rem;line-height:1.8;margin:4px 0 8px">این قابلیت پس از افزودن دو مسیر مجاز به قوانین Firebase و آماده‌شدن هر سه دستگاه فعال می‌شود. تا آن زمان روش فعلی بدون تغییر کار می‌کند.</p><div id="bbv3status" class="xmuted" style="font-size:.8rem;line-height:1.8;margin:6px 0">برای آماده‌سازی نسخه کم‌مصرف، ابتدا قوانین جدید Firebase باید اضافه شوند.</div><div class="xft"><button class="btn btn-p btn-sm" data-x="v3ready">ثبت آمادگی این دستگاه</button><button class="btn btn-g btn-sm" data-x="v3pause">توقف موقت همگام‌سازی قدیمی</button><button class="btn btn-g btn-sm" data-x="v3activate">مهاجرت و فعال‌سازی</button><button class="btn btn-g btn-sm" data-x="v3resume">لغو توقف و بازگشت</button></div></div>' +
     '<details><summary style="cursor:pointer;font-size:.82rem;font-weight:700">وضعیت و راهنمای اتصال</summary>' +
     '<p>از همان حساب ایمیل و رمز Firebase در هر سه دستگاه استفاده کنید. رمز فقط برای ورود به Firebase به کار می‌رود و در برنامه ذخیره نمی‌شود؛ نشانه ورود امن (Refresh Token) روی همان دستگاه نگهداری می‌شود.</p>' +
     '<p>پایگاه داده فقط از مسیر <b dir="ltr">bimehban/shared/state</b> و فقط برای حساب مجاز قابل خواندن و نوشتن است. هیچ حالت دسترسی عمومی لازم نیست.</p>' +
@@ -5729,7 +5730,7 @@ document.addEventListener('click', function (e) {
     } catch (e) { toast(e.message || 'تنظیمات معتبر نیست', { type: 'bad' }); } break;
     case 'synccon': var F0 = xl('bb_fb_setup', {}); fbOpenSetup(F0); break;
     case 'syncrep': toast('دریافت جایگزین غیرفعال است؛ همگام‌سازی فقط با ادغام امن انجام می‌شود.', { type: 'info' }); break;
-    case 'syncnow': fbSync(true).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;
+    case 'syncnow': fbSync(true).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;\n    case 'v3ready': if (window.bbV3Register) bbV3Register(); break;\n    case 'v3pause': if (window.bbV3Pause) bbV3Pause(); break;\n    case 'v3activate': if (window.bbV3Activate) bbV3Activate(); break;\n    case 'v3resume': if (window.bbV3Resume) bbV3Resume(); break;
     case 'fbmasterpick': $('#fb-master-file').click(); break;
     case 'fbadopt': fbAdoptCloud(); break;
     case 'syncoff': fbDisconnect(); xstat('اتصال قطع شد'); render(); toast('اتصال این دستگاه قطع شد. اطلاعات محلی پاک نمی‌شود.'); break;
@@ -5993,7 +5994,7 @@ try {
     }
     if(act&&act.getAttribute('data-a')==='bbcsv'){
       e.preventDefault();var rows=window.__bbReportRows||[];if(!rows.length){toast('ابتدا گزارش را بسازید',{type:'warn'});return;}
-      var keys=Object.keys(rows[0]),csv='\\ufeff'+[keys].concat(rows.map(function(x){return keys.map(function(k){return x[k];});})).map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}).join(',');}).join('\\r\\n');
+      var keys=Object.keys(rows[0]),csv='\\ufeff'+[keys].concat(rows.map(function(x){return keys.map(function(k){return x[k];});})).map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}).join(',');}).join('\\r\n');
       var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bimehban-report.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;
     }
     var b=e.target.closest&&e.target.closest('[data-a="bbmark"]');
