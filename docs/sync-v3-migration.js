@@ -68,22 +68,22 @@
         rows.push(clone(e.value)); seen[id]=1;
       });
       Object.keys(map).sort().forEach(function (id) {
-        var e=map[id]; if (!seen[id] && e && e.deleted===false && e.value) rows.push(clone(e.value));
+        var e=map[id]; assertEnvelope(e,name+'/'+id); if (!seen[id] && e.deleted===false) rows.push(clone(e.value));
       });
       base.data[name]=rows;
     });
     base.data.order=clone(v3.order && Array.isArray(v3.order.customers) ? v3.order.customers : []);
     MAPS.forEach(function (name) {
       var map=v3.maps && v3.maps[name] || {}, out={};
-      Object.keys(map).sort().forEach(function (key) { var e=map[key]; if (e && e.deleted===false) out[key]=clone(e.value); });
+      Object.keys(map).sort().forEach(function (key) { var e=map[key]; assertEnvelope(e,name+'/'+key); if (e.deleted===false) out[key]=clone(e.value); });
       base.data[name]=out;
     });
     Object.keys(v3.settings||{}).forEach(function (key) {
-      var e=v3.settings[key]; if (e && e.deleted===false) { base.settings[key]=clone(e.value); base.settingsMeta[key]=Number(e.version&&e.version.clock)||0; }
+      var e=v3.settings[key]; assertEnvelope(e,'settings/'+key); if (e.deleted===false) { base.settings[key]=clone(e.value); base.settingsMeta[key]=Number(e.version&&e.version.clock)||0; }
     });
     base.data.tomb={};
     Object.keys(v3.tombstones||{}).forEach(function (key) {
-      var e=v3.tombstones[key]; if (e && e.deleted===true) base.data.tomb[key]=Number(e.version&&e.version.clock)||0;
+      var e=v3.tombstones[key]; assertEnvelope(e,'tombstones/'+key); if (e.deleted!==true) throw new Error('A tombstone entry must be deleted: '+key+'.'); base.data.tomb[key]=Number(e.version.clock)||0;
     });
     base.mapMeta={logos:{},tint:{}};
     MAPS.forEach(function (name) {
