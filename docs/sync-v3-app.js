@@ -64,7 +64,6 @@
             V3.applying=true;FB.applying=true;
             try{V3.appAdapter.applyRemoteState(state);}
             finally{FB.applying=false;V3.applying=false;}
-            if(FB.v3Active){try{trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}
           },
           afterApply:function(){if(FB.v3Active){try{trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}},
           onStatus:function(s){status('همگام‌سازی کم‌مصرف: '+s);},
