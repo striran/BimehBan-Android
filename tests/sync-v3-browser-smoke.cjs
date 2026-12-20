@@ -16,7 +16,7 @@ const {chromium}=require('playwright');
     const page=await browser.newPage();
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+    await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3AppAdapter&&typeof window.bbV3Register==='function',{timeout:15000});
     assert.equal(await page.locator('#app').count(),1,'main app root is missing');
     assert.equal(await page.locator('[data-x="v3ready"]').count(),1,'incremental sync readiness control is missing');
