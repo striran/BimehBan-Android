@@ -16,17 +16,17 @@ function setup(local,existing){
   }};
   const readiness=[];let commonHash=null;const rollout={status:async()=>({canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash,readyIds:['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc']}),registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
   const values={};const storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
-  let meta=null,started=false;
+  let meta=null,started=false,applied=null;
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
     cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},
-    getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},applyRemoteState:()=>{},createSession:()=>({start(){started=true;},stop(){started=false;}})});
-  return {bootstrap,reads,readiness,getMeta:()=>meta,isStarted:()=>started};
+    getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},applyRemoteState:state=>{applied=state;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
+  return {bootstrap,reads,readiness,getMeta:()=>meta,getApplied:()=>applied,isStarted:()=>started};
 }
 test('bootstrap migrates only after rollout gate and starts v3 session after exact local verification',async()=>{
   const x=setup(sample());await x.bootstrap.registerReady('3.0');
   const result=await x.bootstrap.activate();
   assert.equal(result.status,'active');assert.equal(x.reads.state,1);assert.equal(x.reads.writes,1);
-  assert.equal(x.isStarted(),true);assert.ok(x.getMeta().records.customers.c1);
+  assert.equal(x.isStarted(),true);assert.ok(x.getMeta().records.customers.c1);\n  assert.ok(Array.isArray(x.getApplied().data.customers));assert.equal(x.getApplied().data.data,undefined);assert.equal(x.getApplied().settings.theme,'dark');
 });
 test('existing v3 marker avoids downloading legacy state again',async()=>{
   const existing=migration.toV3(sample());existing.meta.migration='legacy-v2';
