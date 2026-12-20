@@ -25,7 +25,7 @@ test('legacy to v3 and back round-trips the application data exactly',()=>{
 });
 test('explicit customer order survives independently from record map order',()=>{
   const v=m.toV3(sample());
-  assert.deepEqual(v.order.customers,['c2','c1']);
+  assert.deepEqual(v.order.customerOrder,['c2','c1']);
   assert.deepEqual(m.fromV3(v,sample()).data.order,['c2','c1']);
 });
 test('migration rejects duplicate ids instead of dropping a record',()=>{
