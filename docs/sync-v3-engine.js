@@ -104,8 +104,32 @@
       operations.push(op);if(outbox)outbox.enqueue(op.path,op.version);
     });
     (result.conflicts||[]).forEach(function(conflict){
-      var item={collection:collection,id:conflict.id,local:conflict.local,remote:conflict.remote,baseVersion:conflict.baseVersion};
-      var key=collection+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.remote.version.clock;
+      var scope='records/'+collection, item={scope:scope,collection:collection,id:conflict.id,local:conflict.local,remote:conflict.remote,baseVersion:conflict.baseVersion};
+      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.remote.version.clock;
+      if(!meta.conflicts.some(function(x){return x.key===key;})){item.key=key;meta.conflicts.push(item);}
+    });
+    return {meta:meta,operations:operations,conflicts:result.conflicts||[],remoteApplied:Object.keys(result.toLocal||{}).length>0};
+  }
+  function applyRemoteKeyedEvent(metadata,scope,event,core,keyedEvents,outbox){
+    if(!['settings','order','maps/logos','maps/tint'].includes(scope))throw new Error('Unknown keyed sync scope.');
+    if(!keyedEvents||typeof keyedEvents.apply!=='function')throw new Error('Keyed event applier is required.');
+    var meta=ensureMeta(metadata), bucket;
+    if(scope==='settings')bucket=meta.settings;
+    else if(scope==='order')bucket=meta.order;
+    else {var mapName=scope.split('/')[1];meta.maps[mapName]=meta.maps[mapName]||Object.create(null);bucket=meta.maps[mapName];}
+    var result=keyedEvents.apply(bucket,event,core), records=result.records;
+    Object.keys(records).forEach(function(key){var e=records[key];if(e&&!e.deleted)e.localHash=hash(e.value);});
+    if(scope==='settings')meta.settings=records;
+    else if(scope==='order')meta.order=records;
+    else meta.maps[scope.split('/')[1]]=records;
+    var operations=[];
+    Object.keys(result.toRemote||{}).forEach(function(key){
+      var e=result.toRemote[key],op={path:scope+'/'+key,version:clone(e.version)};
+      operations.push(op);if(outbox)outbox.enqueue(op.path,op.version);
+    });
+    (result.conflicts||[]).forEach(function(conflict){
+      var item={scope:scope,id:conflict.id,local:conflict.local,remote:conflict.remote,baseVersion:conflict.baseVersion};
+      var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.remote.version.clock;
       if(!meta.conflicts.some(function(x){return x.key===key;})){item.key=key;meta.conflicts.push(item);}
     });
     return {meta:meta,operations:operations,conflicts:result.conflicts||[],remoteApplied:Object.keys(result.toLocal||{}).length>0};
@@ -115,9 +139,14 @@
     if(index<0)throw new Error('Conflict not found.');
     var conflict=meta.conflicts[index], envelope=core.resolveConflict(conflict,choice,device);
     envelope.localHash=envelope.deleted?null:hash(envelope.value);
-    meta.records[conflict.collection]=meta.records[conflict.collection]||Object.create(null);
-    put(meta.records[conflict.collection],conflict.id,envelope);
-    var path='records/'+conflict.collection+'/'+conflict.id, operation=null;
+    var bucket, path=conflict.scope+'/'+conflict.id;
+    if(conflict.scope.indexOf('records/')===0){
+      var collection=conflict.scope.slice(8);meta.records[collection]=meta.records[collection]||Object.create(null);bucket=meta.records[collection];
+    }else if(conflict.scope==='settings')bucket=meta.settings;
+    else if(conflict.scope==='order')bucket=meta.order;
+    else if(conflict.scope==='maps/logos'||conflict.scope==='maps/tint'){var mapName=conflict.scope.split('/')[1];meta.maps[mapName]=meta.maps[mapName]||Object.create(null);bucket=meta.maps[mapName];}
+    else throw new Error('Unknown conflict scope.');
+    put(bucket,conflict.id,envelope);
     if(choice==='local'){operation={path:path,version:clone(envelope.version)};if(outbox)outbox.enqueue(path,envelope.version);}
     else if(outbox)outbox.remove(path,conflict.local.version);
     meta.conflicts.splice(index,1);
@@ -155,5 +184,5 @@
     out.order=custom&&!custom.deleted?clone(custom.value):[];
     return out;
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge};
+  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent};
 });
