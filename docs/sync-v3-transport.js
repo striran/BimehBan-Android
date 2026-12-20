@@ -4,6 +4,7 @@
   if (root) root.BBSyncV3Transport = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
+  function byteLength(value) { return new TextEncoder().encode(String(value || '')).byteLength; }
   function encodePath(path) {
     return String(path || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
   }
@@ -38,9 +39,9 @@
         if (etag) headers['if-match'] = etag;
         var target = url(path, token), payload = body === undefined ? undefined : JSON.stringify(body);
         return fetcher(target, { method: method || 'GET', headers: headers, body: payload, cache: 'no-store' }).then(function (response) {
-          traffic('up', target.length + (payload ? payload.length : 0));
+          traffic('up', byteLength(target) + (payload ? byteLength(payload) : 0));
           return response.text().then(function (raw) {
-            traffic('down', raw.length);
+            traffic('down', byteLength(raw));
             var data = null;
             try { data = raw ? JSON.parse(raw) : null; } catch (_) { throw new Error('Firebase returned invalid JSON.'); }
             if (response.status === 412) return { conflict: true, etag: response.headers && response.headers.get('ETag') };
@@ -54,6 +55,7 @@
       handlers = handlers || {};
       return Promise.resolve(getToken()).then(function (token) {
         var target = url(path, token);
+        traffic('up', byteLength(target));
         return fetcher(target, { method: 'GET', headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal: signal }).then(function (response) {
           if (!response.ok || !response.body || !response.body.getReader) throw new Error('Firebase stream unavailable (HTTP ' + response.status + ').');
           var reader = response.body.getReader(), decoder = new TextDecoder(), buffer = '';
