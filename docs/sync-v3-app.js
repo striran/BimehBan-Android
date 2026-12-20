@@ -31,7 +31,7 @@
         V3.applying=true;FB.applying=true;
         try{
           ST.data=Object.assign({},ST.data||{},state.data||{});
-          ST.settings=Object.assign({},ST.settings||{},state.settings||{});
+          ST.settings=Object.assign({},state.settings||{});
           save();
           if(typeof render==='function')render();
         }finally{FB.applying=false;V3.applying=false;}
