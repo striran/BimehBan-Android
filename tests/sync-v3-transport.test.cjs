@@ -66,3 +66,24 @@ test('SSE stream consumes initial and incremental events without silent mode', a
   assert.equal(events[1].data.path,'/c2');
   assert.equal(traffic.filter(x=>x[0]==='down').length,2);
 });
+
+test('SSE parser survives arbitrary chunk boundaries and flushes the final event at EOF',async()=>{
+  const text='event: put\\ndata: {"path":"/final","data":{"name":"مشتری"}}';
+  const bytes=new TextEncoder().encode(text);
+  const cut=Math.floor(bytes.length/2), chunks=[bytes.slice(0,cut),bytes.slice(cut)];
+  let i=0; const events=[];
+  const tr=t.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>({ok:true,status:200,body:{getReader:()=>({read:async()=>i<chunks.length?{done:false,value:chunks[i++]}:{done:true}})}})});
+  await tr.openStream('/v3/records/customers',{onData:e=>events.push(e)});
+  assert.equal(events.length,1);
+  assert.equal(events[0].data.data.name,'مشتری');
+});
+test('SSE auth revocation is surfaced to the caller',async()=>{
+  const bytes=new TextEncoder().encode('event: auth_revoked\\ndata: {"reason":"permission_denied"}\\n\\n');
+  let i=0; const errors=[];
+  const tr=t.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>({ok:true,status:200,body:{getReader:()=>({read:async()=>i++===0?{done:false,value:bytes}:{done:true}})}})});
+  await tr.openStream('/v3/records/customers',{onError:e=>errors.push(e)});
+  assert.equal(errors.length,1);
+  assert.match(errors[0].message,/auth_revoked/);
+});
