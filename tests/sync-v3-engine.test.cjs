@@ -204,3 +204,16 @@ test('choosing the remote side of a conflict marks that revision as the new base
   const next=engine.trackData(state.data,resolved.meta,core.createClock('phone',102),state.settings);
   assert.deepEqual(next.meta.records.customers.c1.baseVersion,remote.version);
 });
+
+test('conflict keys distinguish different peer devices with identical logical clocks',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Local edit';
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const base=x.meta.records.customers.c1.version;
+  const remoteA=core.stamp({id:'c1',name:'Peer A'},101,'pc',base);
+  const first=engine.applyRemoteCollectionEvent(tracked.meta,'customers',{event:'put',data:{path:'/c1',data:remoteA}},core,require('../docs/sync-v3-events.js'));
+  const remoteB=core.stamp({id:'c1',name:'Peer B'},101,'tablet',base);
+  const second=engine.applyRemoteCollectionEvent(first.meta,'customers',{event:'put',data:{path:'/c1',data:remoteB}},core,require('../docs/sync-v3-events.js'));
+  assert.equal(second.meta.conflicts.length,2);
+  assert.notEqual(second.meta.conflicts[0].key,second.meta.conflicts[1].key);
+});
