@@ -25,7 +25,7 @@
   }
   function mergeMaps(local, remote) {
     local = local || {}; remote = remote || {};
-    var merged = {}, toRemote = {}, toLocal = {}, conflicts = [], ids = Object.create(null);
+    var merged = Object.create(null), toRemote = Object.create(null), toLocal = Object.create(null), conflicts = [], ids = Object.create(null);
     Object.keys(local).forEach(function (id) { ids[id] = 1; });
     Object.keys(remote).forEach(function (id) { ids[id] = 1; });
     Object.keys(ids).sort().forEach(function (id) {
@@ -121,7 +121,7 @@
   }
   function applyEvent(map, id, envelope) {
     if (!id || !validEnvelope(envelope)) throw new Error('Invalid sync event.');
-    var out = clone(map || {}), old = out[id];
+    var out = Object.create(null); Object.keys(map||{}).forEach(function(k){out[k]=clone(map[k]);}); var old = out[id];
     if (!old || compare(envelope, old) > 0) out[id] = clone(envelope);
     return out;
   }
