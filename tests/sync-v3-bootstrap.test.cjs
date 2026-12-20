@@ -14,12 +14,12 @@ function setup(local,existing){
     if(path==='v3'&&method==='PUT'){reads.writes++;return {ok:true};}
     throw new Error('unexpected path');
   }};
-  const readiness=[];const rollout={status:async()=>({canMigrate:true,expected:3,readyCount:3,pausedCount:3}),registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});},setPaused:async()=>{}};
+  const readiness=[];let commonHash=null;const rollout={status:async()=>({canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash}),registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
   const values={};const storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
   let meta=null,started=false;
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
     cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},
-    getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
+    getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},applyRemoteState:()=>{},createSession:()=>({start(){started=true;},stop(){started=false;}})});
   return {bootstrap,reads,readiness,getMeta:()=>meta,isStarted:()=>started};
 }
 test('bootstrap migrates only after rollout gate and starts v3 session after exact local verification',async()=>{
