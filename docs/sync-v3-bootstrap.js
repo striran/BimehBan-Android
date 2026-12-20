@@ -106,7 +106,7 @@
       await options.applyRemoteState({data:expected,settings:expected.settings},meta);
       return startSession(meta,seeded.status);
     }
-    function stop(){if(session)session.stop();}
+    function stop(){if(session){session.stop();session=null;}}
     return {getDeviceId:id,registerReady:registerReady,pauseDevice:pauseDevice,resumeDevice:resumeDevice,activate:activate,stop:stop,status:rollout.status};
   }
   return {createBootstrap:createBootstrap,canonical:canonical,view:view};
