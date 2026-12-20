@@ -32,7 +32,7 @@
     });
     // Preserve the application's explicit customer order, while keeping per-collection
     // order arrays so every collection can be reconstructed without re-sorting.
-    if (Array.isArray(data.order)) out.order.customers=clone(data.order);
+    if (Array.isArray(data.order)) out.order.customerOrder=clone(data.order);
     else if (data.order != null) throw new Error('Customer order must be an array.');
     MAPS.forEach(function (name) {
       var map=data[name] == null ? {} : data[name];
@@ -72,7 +72,7 @@
       });
       base.data[name]=rows;
     });
-    base.data.order=clone(v3.order && Array.isArray(v3.order.customers) ? v3.order.customers : []);
+    base.data.order=clone(v3.order && Array.isArray(v3.order.customerOrder) ? v3.order.customerOrder : []);
     MAPS.forEach(function (name) {
       var map=v3.maps && v3.maps[name] || {}, out={};
       Object.keys(map).sort().forEach(function (key) { var e=map[key]; assertEnvelope(e,name+'/'+key); if (e.deleted===false) out[key]=clone(e.value); });
