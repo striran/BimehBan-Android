@@ -242,19 +242,19 @@
   }
   function materializeData(meta,core){
     if(!core||typeof core.materialize!=='function')throw new Error('Sync core is required.');
-    var out={};
-    COLLECTIONS.forEach(function(name){out[name]=core.materialize(meta.records&&meta.records[name]||{},meta.order&&meta.order[name]&&meta.order[name].value||[]);});
+    var data={},settings={};
+    COLLECTIONS.forEach(function(name){data[name]=core.materialize(meta.records&&meta.records[name]||{},meta.order&&meta.order[name]&&meta.order[name].value||[]);});
     MAPS.forEach(function(name){
-      out[name]={};Object.keys(meta.maps&&meta.maps[name]||{}).forEach(function(key){var e=meta.maps[name][key];if(e&&!e.deleted)put(out[name],key,clone(e.value));});
+      data[name]={};Object.keys(meta.maps&&meta.maps[name]||{}).forEach(function(key){var e=meta.maps[name][key];if(e&&!e.deleted)put(data[name],key,clone(e.value));});
     });
-    out.settings={};Object.keys(meta.settings||{}).forEach(function(key){var e=meta.settings[key];if(e&&!e.deleted)put(out.settings,key,clone(e.value));});
+    Object.keys(meta.settings||{}).forEach(function(key){var e=meta.settings[key];if(e&&!e.deleted)put(settings,key,clone(e.value));});
     var custom=meta.order&&meta.order.customerOrder;
-    out.order=custom&&!custom.deleted?clone(custom.value):[];
-    out.tomb={};
+    data.order=custom&&!custom.deleted?clone(custom.value):[];
+    data.tomb={};
     COLLECTIONS.forEach(function(name){Object.keys(meta.records&&meta.records[name]||{}).forEach(function(id){
-      var e=meta.records[name][id];if(e&&e.deleted)put(out.tomb,name+':'+id,Number(e.version.clock)||0);
+      var e=meta.records[name][id];if(e&&e.deleted)put(data.tomb,name+':'+id,Number(e.version.clock)||0);
     });});
-    return out;
+    return {data:data,settings:settings};
   }
   return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent,applyRemoteV3Event:applyRemoteV3Event,maxClocks:maxClocks};
 });
