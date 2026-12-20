@@ -27,7 +27,7 @@ test('local edit writes when remote still matches its base version',async()=>{
   const local=core.stamp({id:'c1',name:'B'},2,'phone',base.version);
   const tr=transportWith(remote),s=sender.createSender(tr,core);
   const result=await s.send('records/customers/c1',local);
-  assert.equal(result.ok,true);assert.equal(tr.calls[1].method,'PUT');assert.equal(tr.calls[2].path,'changes/phone/0000000000000002');assert.equal(tr.calls[2].path,'changes/phone/0000000000000002');
+  assert.equal(result.ok,true);assert.equal(tr.calls[1].method,'PUT');assert.equal(tr.calls[2].path,'changes/phone/0000000000000002');
 });
 test('remote divergence blocks upload and preserves the local outbox item',async()=>{
   const base=core.stamp({id:'c1',name:'A'},1,'legacy');
@@ -60,5 +60,18 @@ test('local-only edit chain can be uploaded after create-then-edit while offline
   const edited=core.stamp({id:'c1',name:'B'},2,'phone',created.version);
   const tr=transportWith(null),s=sender.createSender(tr,core);
   const result=await s.send('records/customers/c1',edited);
-  assert.equal(result.ok,true);assert.equal(tr.calls[1].method,'PUT');
+  assert.equal(result.ok,true);assert.equal(tr.calls[1].method,'PUT');assert.equal(tr.calls[2].path,'changes/phone/0000000000000002');
+});
+
+test('journal retry is idempotent when the deterministic event already exists',async()=>{
+  const local=core.stamp({id:'c1',name:'A'},2,'phone'),eventPath='changes/phone/0000000000000002',calls=[];
+  const tr={request:async(path,method,body,etag)=>{
+    calls.push({path,method,body,etag});
+    if(path==='records/customers/c1'&&method==='GET')return {data:local,etag:'record-etag'};
+    if(path===eventPath&&method==='PUT')return {conflict:true};
+    if(path===eventPath&&method==='GET')return {data:{path:'records/customers/c1',version:local.version},etag:'event-etag'};
+    throw new Error('unexpected request');
+  }};
+  const result=await sender.createSender(tr,core).send('records/customers/c1',local);
+  assert.equal(result.alreadyPresent,true);assert.equal(calls.length,3);
 });
