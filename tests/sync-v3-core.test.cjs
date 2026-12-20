@@ -103,3 +103,12 @@ test('choosing remote conflict content preserves the exact remote envelope',()=>
   const conflict=core.mergeMaps({r:local},{r:remote}).conflicts[0];
   assert.deepEqual(core.resolveConflict(conflict,'remote','phone'),remote);
 });
+
+test('remote update applies without conflict when local record has not diverged from its base',()=>{
+  const base=core.stamp({id:'r',v:0},10,'legacy');
+  const local=core.stamp({id:'r',v:0},10,'legacy',base.version);
+  const remote=core.stamp({id:'r',v:2},12,'pc');
+  const merged=core.mergeMaps({r:local},{r:remote});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(merged.records.r.value.v,2);
+});
