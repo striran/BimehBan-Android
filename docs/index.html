@@ -3570,16 +3570,17 @@ function bbTrafficEnsureCss() {
 function bbTrafficSection() {
   bbTrafficEnsureCss();
   var range = ui.trafficRange || 'month', totals = bbTrafficTotals(range);
-  var upPct = totals.total ? Math.round(totals.up / totals.total * 100) : 50;
+  var upPct = totals.total ? Math.round(totals.up / totals.total * 100) : 0;
+  var downPct = totals.total ? 100 - upPct : 0;
   var period = range === 'today' ? 'امروز' : 'این ماه';
   return '<div class="bb-traffic-body">' +
     '<div class="bb-traffic-range"><button class="' + (range === 'today' ? 'on' : '') + '" data-a="trafficrange" data-m="today">امروز</button><button class="' + (range === 'month' ? 'on' : '') + '" data-a="trafficrange" data-m="month">این ماه</button></div>' +
     '<div class="bb-traffic-stats">' +
     '<div class="bb-traffic-stat upload"><small><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود</small><b class="num">' + bbTrafficFormat(totals.up) + '</b></div>' +
     '<div class="bb-traffic-stat download"><small><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود</small><b class="num">' + bbTrafficFormat(totals.down) + '</b></div></div>' +
-    '<div class="bb-traffic-chart"><div class="bb-traffic-ring" style="--bb-up:' + upPct + '%"><div><b class="num">' + bbTrafficFormat(totals.total) + '</b><small>مجموع ' + period + '</small></div></div>' +
+    '<div class="bb-traffic-chart"><div class="bb-traffic-ring" style="--bb-up:' + upPct + '%;' + (totals.total ? '' : 'background:var(--bd);') + '"><div><b class="num">' + bbTrafficFormat(totals.total) + '</b><small>مجموع ' + period + '</small></div></div>' +
     '<div class="bb-traffic-legend"><div><i class="bb-traffic-dot" style="background:#14b8a6"></i><span>آپلود</span><b class="num">' + fa(upPct) + '٪ از مجموع</b></div>' +
-    '<div><i class="bb-traffic-dot" style="background:#3b82f6"></i><span>دانلود</span><b class="num">' + fa(100 - upPct) + '٪ از مجموع</b></div></div></div>' +
+    '<div><i class="bb-traffic-dot" style="background:#3b82f6"></i><span>دانلود</span><b class="num">' + fa(downPct) + '٪ از مجموع</b></div></div></div>' +
     '<p class="bb-traffic-note">آمار این دستگاه از زمان فعال‌شدن شمارنده ثبت می‌شود. محاسبه بر اساس حجم نشانی و بدنه درخواست‌ها و پاسخ‌های همگام‌سازی و ورود Firebase است؛ سربار هدرها، TLS و مصرف سایر برنامه‌ها را شامل نمی‌شود.</p>' +
     '</div>';
 }
@@ -3849,7 +3850,9 @@ function dashShell() {
     return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + (isCompact() ? pDashMobile() : pDashboard()) + '<div class="db db-extra">' + kpis(a) + money3(a) + box('نقدی و اقساطی', payPie(a)) + box('وضعیت وصول', '<div class="db-rings">' + ring(a.rate, 'وصول اقساط سررسیدشده', '#22c55e') + '</div>', 'w4') + agingBox(a) +
       box('پیش‌بینی وصول ۶ ماه', bars(a.next, true), 'w4') + box('مشتریان برتر', people(a.top, 'v', function (r) { return fa(r.n) + ' بیمه‌نامه'; })) + box('بیمه‌های رو به پایان', expTiles(a)) + '</div>';
   }
-  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + '<div class="db">' + (t === 'pulse' ? tplPulse() : t === 'today' ? tplToday() : tplBento()) + '</div>';
+  var alternate = '<div class="db">' + (t === 'pulse' ? tplPulse() : t === 'today' ? tplToday() : tplBento()) + '</div>';
+  if (isCompact()) alternate += '<div class="hm"><section class="hm-card"><div class="hm-h hm-dash-header hm-dash-blue"><span class="tile">' + ic('wifi', 17) + '</span><h3>مصرف اینترنت همگام‌سازی</h3><span class="bb-traffic-scope">فقط این دستگاه</span></div>' + bbTrafficSection() + '</section></div>';
+  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + alternate;
 }
 
 /* ---------- گزارش و ابزار ---------- */
@@ -5046,9 +5049,8 @@ function fbApiError(j, fallback) {
 }
 function fbPost(url, body) {
   var requestBody = JSON.stringify(body);
-  bbTrafficAdd('up', bbTrafficBytes(url) + bbTrafficBytes(requestBody));
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: requestBody })
-    .then(function (r) { return r.text().then(function (raw) { bbTrafficAdd('down', bbTrafficBytes(raw)); var j = null; try { j = raw ? JSON.parse(raw) : null; } catch (e) {} if (!r.ok) throw fbApiError(j, 'ورود به Firebase ناموفق بود'); return j; }); });
+    .then(function (r) { bbTrafficAdd('up', bbTrafficBytes(url) + bbTrafficBytes(requestBody)); return r.text().then(function (raw) { bbTrafficAdd('down', bbTrafficBytes(raw)); var j = null; try { j = raw ? JSON.parse(raw) : null; } catch (e) {} if (!r.ok) throw fbApiError(j, 'ورود به Firebase ناموفق بود'); return j; }); });
 }
 function fbConnect(cfg, email, password) {
   var hadAuth = !!fbAuthSaved();
@@ -5072,10 +5074,9 @@ function fbGetToken(force) {
   if (!a || !a.refreshToken || !c || !c.apiKey) return Promise.reject(new Error('ابتدا با حساب Firebase اتصال امن را برقرار کنید.'));
   var tokenUrl = 'https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(c.apiKey);
   var tokenBody = 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refreshToken);
-  bbTrafficAdd('up', bbTrafficBytes(tokenUrl) + bbTrafficBytes(tokenBody));
   return fetch(tokenUrl, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenBody
-  }).then(function (r) { return r.text().then(function (raw) { bbTrafficAdd('down', bbTrafficBytes(raw)); var j = null; try { j = raw ? JSON.parse(raw) : null; } catch (e) {} if (!r.ok) throw fbApiError(j, 'تمدید نشست Firebase ناموفق بود'); return j; }); })
+  }).then(function (r) { bbTrafficAdd('up', bbTrafficBytes(tokenUrl) + bbTrafficBytes(tokenBody)); return r.text().then(function (raw) { bbTrafficAdd('down', bbTrafficBytes(raw)); var j = null; try { j = raw ? JSON.parse(raw) : null; } catch (e) {} if (!r.ok) throw fbApiError(j, 'تمدید نشست Firebase ناموفق بود'); return j; }); })
     .then(function (j) {
       var token = j.id_token, refresh = j.refresh_token || a.refreshToken;
       if (!token) throw new Error('Firebase توکن ورود معتبر برنگرداند.');
@@ -5094,9 +5095,9 @@ function fbDbFetch(method, token, body, etag) {
   if (method === 'GET') h['X-Firebase-ETag'] = 'true';
   if (etag) h['if-match'] = etag;
   var requestUrl = fbDbUrl(token), requestBody = body == null ? undefined : JSON.stringify(body);
-  bbTrafficAdd('up', bbTrafficBytes(requestUrl) + bbTrafficBytes(requestBody));
   return fetch(requestUrl, { method: method, headers: h, body: requestBody, cache: 'no-store' })
     .then(function (r) {
+      bbTrafficAdd('up', bbTrafficBytes(requestUrl) + bbTrafficBytes(requestBody));
       return r.text().then(function (t) {
         bbTrafficAdd('down', bbTrafficBytes(t));
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
