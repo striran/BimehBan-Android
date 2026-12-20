@@ -16,7 +16,7 @@
       var out=clone(current||{});
       Object.keys(data).forEach(function(id){
         if(!data[id]||!core.validEnvelope(data[id]))throw new Error('Invalid record envelope at '+id+'.');
-        var incoming={}; incoming[id]=data[id]; var merged=core.mergeMaps(out,incoming); out=merged.records; conflicts=conflicts.concat(merged.conflicts);
+        var incoming=Object.create(null); incoming[id]=data[id]; var merged=core.mergeMaps(out,incoming); out=merged.records; conflicts=conflicts.concat(merged.conflicts);
       });
       return {records:out,conflicts:conflicts};
     }
@@ -26,7 +26,7 @@
     try{id=decodeURIComponent(parts[0]);}catch(_){throw new Error('Invalid encoded record id.');}
     if(data===null)throw new Error('Null record events are not accepted; deletions must use tombstones.');
     if(!core.validEnvelope(data))throw new Error('Invalid record envelope at '+id+'.');
-    var incoming={}; incoming[id]=data; var merged=core.mergeMaps(current||{},incoming);
+    var incoming=Object.create(null); incoming[id]=data; var merged=core.mergeMaps(current||{},incoming);
     return {records:merged.records,conflicts:merged.conflicts};
   }
   return {applyCollectionEvent:applyCollectionEvent};
