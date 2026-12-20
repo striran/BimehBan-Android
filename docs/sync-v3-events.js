@@ -6,16 +6,17 @@
   'use strict';
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
   function applyCollectionEvent(current,event,core){
-    if(!core||typeof core.validEnvelope!=='function'||typeof core.applyEvent!=='function')throw new Error('Sync core is required.');
+    if(!core||typeof core.validEnvelope!=='function'||typeof core.mergeMaps!=='function')throw new Error('Sync core is required.');
     if(!event||!['put','patch'].includes(event.event)||!event.data||typeof event.data!=='object'||
        typeof event.data.path!=='string'||!Object.prototype.hasOwnProperty.call(event.data,'data'))throw new Error('Invalid Firebase collection event.');
     var path=event.data.path, data=event.data.data, conflicts=[];
     if(path==='/'||path===''){
-      if(data===null)return {records:clone(current||{}),conflicts:[]};\n      if(typeof data!=='object'||Array.isArray(data))throw new Error('A collection snapshot must be an object.');
+      if(data===null)return {records:clone(current||{}),conflicts:[]};
+      if(typeof data!=='object'||Array.isArray(data))throw new Error('A collection snapshot must be an object.');
       var out=clone(current||{});
       Object.keys(data).forEach(function(id){
         if(!data[id]||!core.validEnvelope(data[id]))throw new Error('Invalid record envelope at '+id+'.');
-        var merged=core.mergeMaps(out,Object.fromEntries([[id,data[id]]])); out=merged.records; conflicts=conflicts.concat(merged.conflicts);
+        var incoming={}; incoming[id]=data[id]; var merged=core.mergeMaps(out,incoming); out=merged.records; conflicts=conflicts.concat(merged.conflicts);
       });
       return {records:out,conflicts:conflicts};
     }
@@ -25,7 +26,8 @@
     try{id=decodeURIComponent(parts[0]);}catch(_){throw new Error('Invalid encoded record id.');}
     if(data===null)throw new Error('Null record events are not accepted; deletions must use tombstones.');
     if(!core.validEnvelope(data))throw new Error('Invalid record envelope at '+id+'.');
-    var merged=core.mergeMaps(current||{},Object.fromEntries([[id,data]]));\n    return {records:merged.records,conflicts:merged.conflicts};
+    var incoming={}; incoming[id]=data; var merged=core.mergeMaps(current||{},incoming);
+    return {records:merged.records,conflicts:merged.conflicts};
   }
   return {applyCollectionEvent:applyCollectionEvent};
 });
