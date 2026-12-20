@@ -22,6 +22,23 @@
   }
   function addOp(ops,path,envelope){ops.push({path:path,version:clone(envelope.version)});}
   function baseOf(envelope){return envelope&&(envelope.baseVersion||envelope.version);}
+  function markRemoteCommitted(records,event,core){
+    if(!event||!event.data||typeof event.data.path!=='string')return;
+    var incoming={},path=event.data.path,data=event.data.data;
+    if(path==='/'||path===''){
+      if(data&&typeof data==='object'&&!Array.isArray(data))Object.keys(data).forEach(function(key){incoming[key]=data[key];});
+    }else{
+      var parts=path.split('/').filter(Boolean);
+      if(parts.length===1){var key;try{key=decodeURIComponent(parts[0]);}catch(_){return;}incoming[key]=data;}
+    }
+    Object.keys(incoming).forEach(function(key){
+      var current=records&&records[key],remote=incoming[key];
+      if(current&&remote&&current.version&&remote.version&&
+         Number(current.version.clock)===Number(remote.version.clock)&&
+         String(current.version.device)===String(remote.version.device)&&
+         core.compare(current,remote)===0)current.baseVersion=clone(current.version);
+    });
+  }
   function trackCollection(data,meta,name,clock,ops){
     var old=meta.records[name]||{}, next=Object.create(null), rows=data[name]||[];
     if(!Array.isArray(rows))throw new Error('Invalid collection '+name+'.');
@@ -100,6 +117,7 @@
     var meta=ensureMeta(metadata), current=meta.records[collection]||{};
     var result=eventApplier.applyCollectionEvent(current,event,core);
     var records=result.records;
+    markRemoteCommitted(records,event,core);
     Object.keys(records).forEach(function(id){var e=records[id];if(e&&!e.deleted)e.localHash=hash(e.value);});
     meta.records[collection]=records;
     var operations=[];
@@ -122,6 +140,7 @@
     else if(scope==='order')bucket=meta.order;
     else {var mapName=scope.split('/')[1];meta.maps[mapName]=meta.maps[mapName]||Object.create(null);bucket=meta.maps[mapName];}
     var result=keyedEvents.apply(bucket,event,core), records=result.records;
+    markRemoteCommitted(records,event,core);
     Object.keys(records).forEach(function(key){var e=records[key];if(e&&!e.deleted)e.localHash=hash(e.value);});
     if(scope==='settings')meta.settings=records;
     else if(scope==='order')meta.order=records;
