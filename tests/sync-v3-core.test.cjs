@@ -18,7 +18,7 @@ test('a tombstone prevents an older record from reappearing', () => {
   const m = core.mergeMaps({x:del}, {x:old});
   assert.equal(m.records.x.deleted, true);
   assert.deepEqual(Object.keys(m.toRemote), ['x']);
-  assert.deepEqual(m.toLocal, {});
+  assert.equal(Object.keys(m.toLocal).length,0);
 });
 
 test('an edit newer than a tombstone restores a record intentionally', () => {
