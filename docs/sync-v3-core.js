@@ -69,12 +69,16 @@
   function stamp(value, clock, device, baseVersion) {
     if (!Number.isSafeInteger(clock) || clock < 1) throw new Error('A positive logical clock is required.');
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
-    var out = { version: { clock: clock, device: device }, deleted: false, value: clone(value) };\n    if (baseVersion) out.baseVersion = clone(baseVersion);\n    return out;
+    var out = { version: { clock: clock, device: device }, deleted: false, value: clone(value) };
+    if (baseVersion) out.baseVersion = clone(baseVersion);
+    return out;
   }
   function tombstone(clock, device, baseVersion) {
     if (!Number.isSafeInteger(clock) || clock < 1) throw new Error('A positive logical clock is required.');
     if (typeof device !== 'string' || !device) throw new Error('A stable device id is required.');
-    var out = { version: { clock: clock, device: device }, deleted: true };\n    if (baseVersion) out.baseVersion = clone(baseVersion);\n    return out;
+    var out = { version: { clock: clock, device: device }, deleted: true };
+    if (baseVersion) out.baseVersion = clone(baseVersion);
+    return out;
   }
   function applyEvent(map, id, envelope) {
     if (!id || !validEnvelope(envelope)) throw new Error('Invalid sync event.');
