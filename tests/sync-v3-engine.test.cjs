@@ -168,3 +168,25 @@ test('multiple offline setting edits preserve the original server base version',
   const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
   assert.deepEqual(second.meta.settings.theme.baseVersion,originalBase);
 });
+
+test('a received remote record revision becomes the base for the next local edit',()=>{
+  const x=seeded(),remoteBase=x.meta.records.customers.c1.version;
+  const remote=core.stamp({id:'c1',name:'Remote update',_u:10},101,'pc',remoteBase);
+  const applied=engine.applyRemoteCollectionEvent(x.meta,'customers',{event:'put',data:{path:'/c1',data:remote}},core,require('../docs/sync-v3-events.js'));
+  assert.deepEqual(applied.meta.records.customers.c1.baseVersion,applied.meta.records.customers.c1.version);
+  const state=engine.materializeData(applied.meta,core);
+  state.data.customers[0].name='Local after remote';
+  const tracked=engine.trackData(state.data,applied.meta,core.createClock('phone',101),state.settings);
+  assert.deepEqual(tracked.meta.records.customers.c1.baseVersion,remote.version);
+});
+
+test('a received remote setting revision becomes the base for the next local edit',()=>{
+  const x=seeded(),remoteBase=x.meta.settings.theme.version;
+  const remote=core.stamp('remote-theme',101,'pc',remoteBase);
+  const applied=engine.applyRemoteKeyedEvent(x.meta,'settings',{event:'put',data:{path:'/theme',data:remote}},core,require('../docs/sync-v3-keyed-events.js'));
+  assert.deepEqual(applied.meta.settings.theme.baseVersion,applied.meta.settings.theme.version);
+  const state=engine.materializeData(applied.meta,core);
+  state.settings.theme='local-theme';
+  const tracked=engine.trackData(state.data,applied.meta,core.createClock('phone',101),state.settings);
+  assert.deepEqual(tracked.meta.settings.theme.baseVersion,remote.version);
+});
