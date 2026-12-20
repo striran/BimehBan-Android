@@ -56,7 +56,8 @@ test('session flushes queued changes and acknowledges their base version',async(
   // A second session uses the populated queue to exercise the drain path.
   const sent=[];
   const fakeTransport={request:async()=>({data:null,etag:'e'}),superviseStream:()=>({stop(){},reconnectNow(){}})};
-  const second=sessionLib.createSession({transport:fakeTransport,core,engine,events,keyedEvents:keyed,outbox:queue,deviceId:tracked.meta.rolloutDevices[0],sources:tracked.meta.rolloutDevices,cursorStore:storage,\n    sender:{send:async(path)=>{sent.push(path);return {ok:true};}},
+  const second=sessionLib.createSession({transport:fakeTransport,core,engine,events,keyedEvents:keyed,outbox:queue,deviceId:tracked.meta.rolloutDevices[0],sources:tracked.meta.rolloutDevices,cursorStore:storage,
+    sender:{send:async(path)=>{sent.push(path);return {ok:true};}},
     getMeta:()=>tracked.meta,setMeta:m=>{tracked.meta=m;},applyRemoteState:()=>{}});
   second.start();
   await new Promise(resolve=>setImmediate(resolve));
