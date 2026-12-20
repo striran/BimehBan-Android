@@ -81,6 +81,9 @@
   function seedMeta(v3){
     if(!v3||!v3.meta||v3.meta.schema!==3)throw new Error('Valid v3 snapshot required.');
     var meta=ensureMeta({records:v3.records,settings:v3.settings,maps:v3.maps,order:v3.order});
+    meta.migration=v3.meta.migration||null;
+    if(v3.meta.rolloutStateHash)meta.rolloutStateHash=v3.meta.rolloutStateHash;
+    if(Array.isArray(v3.meta.rolloutDevices))meta.rolloutDevices=v3.meta.rolloutDevices.slice();
     function annotate(map){
       Object.keys(map||{}).forEach(function(key){var e=map[key];if(e&&!e.deleted)e.localHash=hash(e.value);});
     }
