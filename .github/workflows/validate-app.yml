@@ -28,6 +28,7 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
+          const vm = require('vm');
           const html = fs.readFileSync('docs/index.html', 'utf8');
           const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
           let match, count = 0;
@@ -35,8 +36,9 @@ jobs:
             if (/\bsrc\s*=/.test(match[1])) continue;
             const code = match[2].trim();
             if (!code) continue;
-            new Function(code);
             count++;
+            try { new vm.Script(code, { filename: 'inline-' + count + '.js' }); }
+            catch (err) { console.error('Inline script failed:', count, 'at HTML offset', match.index, match[1]); console.error(err.stack); throw err; }
           }
           if (!count) throw new Error('No inline scripts were checked.');
           console.log('Syntax OK: ' + count + ' inline script(s).');
