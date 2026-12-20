@@ -20,7 +20,7 @@
       throw new Error('Readiness update conflicted repeatedly; no rollout state was changed.');
     }
     function registerReady(id,appVersion,stateHash){
-      return update(id,function(old){return Object.assign({},old,{ready:true,paused:false,appVersion:String(appVersion||'v3'),stateHash:String(stateHash||''),updatedAt:Date.now()});});
+      return update(id,function(old){return Object.assign({},old,{ready:true,paused:old.paused===true,appVersion:String(appVersion||'v3'),stateHash:String(stateHash||''),updatedAt:Date.now()});});
     }
     function setPaused(id,paused,stateHash){
       return update(id,function(old){
