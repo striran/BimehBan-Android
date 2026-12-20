@@ -1,0 +1,42 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const rolloutLib=require('../docs/sync-v3-rollout.js');
+function fakeTransport(){
+  const nodes={},calls=[];
+  return {nodes,calls,request:async(path,method,body,etag)=>{
+    calls.push({path,method,body,etag});
+    const old=nodes[path]??null;
+    if(method==='GET')return {data:old,etag:old?'etag-'+path:'null_etag'};
+    if(etag!==(old?'etag-'+path:'null_etag'))return {conflict:true};
+    nodes[path]=body;return {ok:true};
+  }};
+}
+const id=n=>String(n).padStart(32,'0');
+test('rollout waits for exactly three devices and each to pause legacy writes',async()=>{
+  const tr=fakeTransport(),r=rolloutLib.createRollout(tr,3);
+  await r.registerReady(id(1),'3.0');await r.registerReady(id(2),'3.0');
+  assert.equal((await r.status()).canMigrate,false);
+  await r.registerReady(id(3),'3.0');
+  assert.equal((await r.status()).canMigrate,false);
+  await r.setPaused(id(1),true);await r.setPaused(id(2),true);
+  assert.equal((await r.status()).canMigrate,false);
+  await r.setPaused(id(3),true);
+  const state=await r.status();
+  assert.equal(state.canMigrate,true);assert.equal(state.readyCount,3);assert.equal(state.pausedCount,3);
+});
+test('unregistered device cannot pause migration',async()=>{
+  const r=rolloutLib.createRollout(fakeTransport(),3);
+  await assert.rejects(()=>r.setPaused(id(1),true),/not registered/);
+});
+test('invalid device identifiers are rejected before network access',async()=>{
+  const tr=fakeTransport(),r=rolloutLib.createRollout(tr,3);
+  await assert.rejects(()=>r.registerReady('not-a-device','3.0'),/Invalid device id/);
+  assert.equal(tr.calls.length,0);
+});
+test('readiness status ignores non-ready nodes and blocks excess device registrations',async()=>{
+  const tr=fakeTransport(),r=rolloutLib.createRollout(tr,3);
+  for(let i=1;i<=4;i++)await r.registerReady(id(i),'3.0');
+  for(let i=1;i<=4;i++)await r.setPaused(id(i),true);
+  assert.equal((await r.status()).canMigrate,false);
+});
