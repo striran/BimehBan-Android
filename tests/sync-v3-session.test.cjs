@@ -45,7 +45,8 @@ test('session flushes queued changes and acknowledges their base version',async(
   const meta=x.getMeta();
   const state=engine.materializeData(meta,core);state.customers[0].name='Changed';
   const tracked=engine.trackData(state,meta,clock,state.settings);
-  const q=x.session;\n  const result=tracked.operations[0];
+  const q=x.session;
+  const result=tracked.operations[0];
   const storage={v:null,getItem(){return this.v;},setItem(k,v){this.v=v;}};
   const queue=outboxLib.createOutbox(storage);queue.enqueue(result.path,result.version);
   // A second session uses the populated queue to exercise the drain path.
