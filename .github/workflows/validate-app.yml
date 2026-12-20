@@ -1,4 +1,4 @@
-name: Validate app JavaScript
+name: Validate app JavaScript and incremental sync journal
 
 on:
   push:
