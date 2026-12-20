@@ -19,9 +19,9 @@ test('single-record put uses version-aware idempotent application',()=>{
   const map=events.applyCollectionEvent({a:old},{event:'put',data:{path:'/a',data:next}},core);
   assert.equal(map.a.value.name,'new');
 });
-test('null or malformed stream data never clears local records',()=>{
+test('empty root snapshots preserve local records and malformed stream data never clears them',()=>{
   const old=core.stamp({id:'a'},1,'pc');
-  assert.throws(()=>events.applyCollectionEvent({a:old},{event:'put',data:{path:'/',data:null}},core),/refusing destructive clear/);
+  const empty=events.applyCollectionEvent({a:old},{event:'put',data:{path:'/',data:null}},core);\n  assert.equal(empty.a.value.id,'a');
   assert.throws(()=>events.applyCollectionEvent({a:old},{event:'put',data:{path:'/a',data:null}},core),/tombstones/);
   assert.equal(old.value.id,'a');
 });
