@@ -98,5 +98,28 @@
     });
     return base;
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),toV3:toV3,fromV3:fromV3};
+  function isCompleteV3(data) {
+    return !!data && !!data.meta && data.meta.schema===3 && data.meta.migration==='legacy-v2' &&
+      !!data.records && !!data.order && !!data.settings && !!data.maps && !!data.tombstones;
+  }
+  async function seedIfEmpty(legacyPayload, readV3, writeV3) {
+    if (typeof readV3!=='function' || typeof writeV3!=='function') throw new Error('Migration read/write adapters are required.');
+    var current=await readV3();
+    if (current && current.data!==null && current.data!==undefined) {
+      if (isCompleteV3(current.data)) return {status:'already-seeded'};
+      throw new Error('The v3 path is not empty but has no valid migration marker; refusing to overwrite it.');
+    }
+    if (!current || !current.etag) throw new Error('A Firebase ETag is required for safe migration.');
+    var candidate=toV3(legacyPayload);
+    candidate.meta.migration='legacy-v2';
+    var written=await writeV3(candidate,current.etag);
+    if (written && written.conflict) {
+      var raced=await readV3();
+      if (raced && isCompleteV3(raced.data)) return {status:'seeded-by-another-device'};
+      throw new Error('Migration raced with another writer; v3 was not adopted.');
+    }
+    if (!written || written.ok===false) throw new Error('The v3 migration write was not confirmed.');
+    return {status:'seeded'};
+  }
+  return {COLLECTIONS:COLLECTIONS.slice(),toV3:toV3,fromV3:fromV3,seedIfEmpty:seedIfEmpty,isCompleteV3:isCompleteV3};
 });
