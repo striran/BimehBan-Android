@@ -10,6 +10,8 @@ on:
   pull_request:
     paths:
       - 'docs/index.html'
+      - 'docs/sync-v3-core.js'
+      - 'tests/**'
       - '.github/workflows/validate-app.yml'
 
 jobs:
