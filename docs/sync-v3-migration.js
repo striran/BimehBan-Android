@@ -116,6 +116,16 @@
     });
     return base;
   }
+  function byteLength(value) {
+    var s=JSON.stringify(value);
+    if(typeof TextEncoder==='function')return new TextEncoder().encode(s).length;
+    return unescape(encodeURIComponent(s)).length;
+  }
+  function assertMigrationSize(value) {
+    var bytes=byteLength(value);
+    if(bytes>12000000)throw new Error('Migration snapshot exceeds the 12 MB safety limit; no Firebase write was attempted.');
+    return bytes;
+  }
   function isCompleteV3(data) {
     return !!data && !!data.meta && data.meta.schema===3 && data.meta.migration==='legacy-v2' &&
       !!data.records && !!data.order && !!data.settings && !!data.maps && !!data.tombstones;
@@ -130,6 +140,7 @@
     if (!current || !current.etag) throw new Error('A Firebase ETag is required for safe migration.');
     var candidate=toV3(legacyPayload);
     candidate.meta.migration='legacy-v2';
+    assertMigrationSize(candidate);
     var written=await writeV3(candidate,current.etag);
     if (written && written.conflict) {
       var raced=await readV3();
@@ -148,7 +159,7 @@
     }
     if(!current||!current.etag)throw new Error('A Firebase ETag is required for safe migration.');
     var legacy=await readLegacy();
-    var candidate=toV3(legacy);candidate.meta.migration='legacy-v2';
+    var candidate=toV3(legacy);candidate.meta.migration='legacy-v2';assertMigrationSize(candidate);
     var written=await writeV3(candidate,current.etag);
     if(written&&written.conflict){
       var raced=await readV3();
@@ -158,5 +169,5 @@
     if(!written||written.ok===false)throw new Error('The v3 migration write was not confirmed.');
     return {status:'seeded',snapshot:candidate};
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),toV3:toV3,fromV3:fromV3,seedIfEmpty:seedIfEmpty,ensureSeeded:ensureSeeded,isCompleteV3:isCompleteV3};
+  return {COLLECTIONS:COLLECTIONS.slice(),toV3:toV3,fromV3:fromV3,seedIfEmpty:seedIfEmpty,ensureSeeded:ensureSeeded,isCompleteV3:isCompleteV3,assertMigrationSize:assertMigrationSize};
 });
