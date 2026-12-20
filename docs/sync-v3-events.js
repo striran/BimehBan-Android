@@ -5,6 +5,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
+  function cloneMap(map){var out=Object.create(null);Object.keys(map||{}).forEach(function(k){out[k]=clone(map[k]);});return out;}
   function mergeOne(out,id,envelope,core,conflicts,toRemote,toLocal){
     var local=Object.create(null),incoming=Object.create(null);
     if(Object.prototype.hasOwnProperty.call(out,id))local[id]=out[id];
@@ -25,10 +26,10 @@
       if(data===null){
         var emptyLocal=current||{};
         if(event.event==='put')Object.keys(emptyLocal).forEach(function(id){toRemote[id]=clone(emptyLocal[id]);});
-        return {records:clone(emptyLocal),conflicts:[],toRemote:toRemote,toLocal:toLocal};
+        return {records:cloneMap(emptyLocal),conflicts:[],toRemote:toRemote,toLocal:toLocal};
       }
       if(typeof data!=='object'||Array.isArray(data))throw new Error('A collection snapshot must be an object.');
-      var out=clone(current||{});
+      var out=cloneMap(current||{});
       var remoteIds=Object.create(null);
       Object.keys(data).forEach(function(id){
         remoteIds[id]=1;
