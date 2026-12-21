@@ -58,7 +58,6 @@
         }
         recordDetails[name].sort(function(a,b){return a.idHash.localeCompare(b.idHash);});
       }
-      ['order','logos','tint','tomb'].forEach(function(name){});
       for(var j=0;j<4;j++){
         var key=['order','logos','tint','tomb'][j],value=data[key]||(key==='order'?[]:{});
         sections[key]={count:Array.isArray(value)?value.length:Object.keys(value).length,hash:await digest(value)};
