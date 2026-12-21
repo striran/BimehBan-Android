@@ -154,3 +154,14 @@ test('malformed order, deletion and metadata containers are rejected, not silent
   const badMapMeta=source();badMapMeta.mapMeta.logos=[];
   assert.throws(()=>master.prepare(badMapMeta,100,migration),/map metadata logos must be an object/);
 });
+
+test('master preparation rejects missing required collections, maps, order and tombstones',()=>{
+  const missingCollection=source();delete missingCollection.data.files;
+  assert.throws(()=>master.prepare(missingCollection,100,migration),/files is missing/);
+  const missingOrder=source();delete missingOrder.data.order;
+  assert.throws(()=>master.prepare(missingOrder,100,migration),/customer order is missing/);
+  const missingMap=source();delete missingMap.data.logos;
+  assert.throws(()=>master.prepare(missingMap,100,migration),/map logos is missing/);
+  const missingTomb=source();delete missingTomb.data.tomb;
+  assert.throws(()=>master.prepare(missingTomb,100,migration),/deletion markers must be an object/);
+});
