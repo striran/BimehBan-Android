@@ -49,7 +49,7 @@ test('legacy sync still accepts a strictly newer remote record',()=>{
 
 test('legacy tracker advances an edited record timestamp even when the wall clock has not advanced',()=>{
   const local={id:'p1',_u:500,value:'before'};
-  const ctx={ST:{data:{policies:[local],tomb:{}}},XS:{h:{},init:false,dirty:false},XCOLS:['policies'],Date:{now:()=>500}};
+  const ctx={ST:{data:{policies:[local],tomb:{}}},XS:{h:{},init:false,dirty:false},XCOLS:['policies'],Date:{now:()=>500},xhash:(collection,row)=>{const copy=Object.assign({},row);delete copy._u;return JSON.stringify(copy);}};
   const track=vm.runInNewContext('('+extractFunction(html,'function xtrack()')+')',ctx);
   track();
   assert.equal(local._u,500,'first pass only records the baseline');
