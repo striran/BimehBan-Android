@@ -122,7 +122,7 @@ test('backup failure and ETag races both stop master replacement safely',async()
 
 test('malformed order, tombstone and metadata containers are rejected instead of silently discarded',()=>{
   const badOrder=source();badOrder.data.order={first:'c1'};
-  assert.throws(()=>master.prepare(badOrder,100,migration),/customer order must be an array/);
+  assert.throws(()=>master.prepare(badOrder,100,migration),/customer order (is missing or )?must be an array/);
   const badTomb=source();badTomb.data.tomb=[];
   assert.throws(()=>master.prepare(badTomb,100,migration),/deletion markers must be an object/);
   const badSettingsMeta=source();badSettingsMeta.settingsMeta=[];
@@ -146,11 +146,22 @@ test('tampered prepared document cannot be written even when its separate payloa
 
 test('malformed order, deletion and metadata containers are rejected, not silently reset',()=>{
   const badOrder=source();badOrder.data.order={first:'c1'};
-  assert.throws(()=>master.prepare(badOrder,100,migration),/customer order must be an array/);
+  assert.throws(()=>master.prepare(badOrder,100,migration),/customer order (is missing or )?must be an array/);
   const badTomb=source();badTomb.data.tomb=[];
   assert.throws(()=>master.prepare(badTomb,100,migration),/deletion markers must be an object/);
   const badSettingsMeta=source();badSettingsMeta.settingsMeta=[];
   assert.throws(()=>master.prepare(badSettingsMeta,100,migration),/settings metadata must be an object/);
   const badMapMeta=source();badMapMeta.mapMeta.logos=[];
   assert.throws(()=>master.prepare(badMapMeta,100,migration),/map metadata logos must be an object/);
+});
+
+test('master preparation rejects missing required collections, maps, order and tombstones',()=>{
+  const missingCollection=source();delete missingCollection.data.files;
+  assert.throws(()=>master.prepare(missingCollection,100,migration),/files is missing/);
+  const missingOrder=source();delete missingOrder.data.order;
+  assert.throws(()=>master.prepare(missingOrder,100,migration),/customer order is missing/);
+  const missingMap=source();delete missingMap.data.logos;
+  assert.throws(()=>master.prepare(missingMap,100,migration),/map logos is missing/);
+  const missingTomb=source();delete missingTomb.data.tomb;
+  assert.throws(()=>master.prepare(missingTomb,100,migration),/deletion markers must be an object/);
 });
