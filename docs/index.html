@@ -5272,15 +5272,15 @@ function fbReplaceCloudData(backup, sourceData) {
   var payload = prepared.payload, doc = prepared.document;
   FB.busy = true; XS.busy = true; xstat('در حال بررسی نسخه مرجع و حجم پشتیبان…');
   fbGetToken(false).then(function (token) {
-    return fbDbFetch('GET', token, null, null).then(function (got) {
-      if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست؛ هیچ اطلاعاتی جایگزین نشد.');
-      if (got.data != null) fbDownloadJson(got.data, 'bimehban-firebase-before-replace-' + today() + '.json');
-      return fbDbFetch('PUT', token, doc, got.etag).then(function (put) {
-        if (put.conflict) throw new Error('اطلاعات ابر هم‌زمان تغییر کرده است؛ برای جلوگیری از بازنویسی، عملیات متوقف شد. دوباره تلاش کنید.');
-        fbApplyPayloadToDevice(payload); XS.dirty = false;
-        xstat('نسخه مرجع فایل جایگزین شد ✓');
-        toast('اطلاعات فایل مرجع با موفقیت در Firebase ثبت شد؛ نسخه قبلی ابر هم پشتیبان‌گیری شد.');
-      });
+    return BBSyncV3Master.replaceCloud({
+      prepared:prepared,
+      read:function(){return fbDbFetch('GET',token,null,null);},
+      backup:function(previous){if(previous!=null)fbDownloadJson(previous,'bimehban-firebase-before-replace-'+today()+'.json');},
+      write:function(document,etag){return fbDbFetch('PUT',token,document,etag);}
+    }).then(function(result){
+      fbApplyPayloadToDevice(result.prepared.payload);XS.dirty=false;
+      xstat('نسخه مرجع فایل جایگزین شد ✓');
+      toast('اطلاعات فایل مرجع با موفقیت در Firebase ثبت شد؛ نسخه قبلی ابر هم پشتیبان‌گیری شد.');
     });
   }).catch(function (err) {
     xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'جایگزینی اطلاعات ابری ناموفق بود', { type: 'bad' });
@@ -5311,19 +5311,21 @@ function fbPublishLocalMaster() {
     if(!ok)return;
     FB.busy=true;XS.busy=true;xstat('در حال دریافت نسخه فعلی ابر برای پشتیبان‌گیری…');
     return fbGetToken(false).then(function(token){
-      return fbDbFetch('GET',token,null,null).then(function(got){
-        if(!got.etag)throw new Error('Firebase نسخه ETag برنگرداند؛ هیچ داده‌ای جایگزین نشد.');
-        var bundle={app:'bimehban-master-switch-safety-bundle',version:1,createdAt:new Date().toISOString(),
-          note:'پشتیبان محلی گوشی مرجع و نسخه ابری پیش از جایگزینی؛ این فایل را در محل امن نگه دارید.',
-          sourceDevice:localBackup,cloudBefore:got.data,preparedAt:prepared.updatedAt,preparedBytes:prepared.bytes};
-        fbDownloadJson(bundle,'bimehban-master-switch-safety-'+today()+'.json');
-        return fbDbFetch('PUT',token,prepared.document,got.etag).then(function(put){
-          if(put.conflict)throw new Error('نسخه ابر در حین عملیات تغییر کرد؛ به دلیل اختلاف ETag هیچ نسخه‌ای جایگزین نشد. دوباره بررسی کنید.');
-          fbApplyPayloadToDevice(prepared.payload);XS.dirty=false;
-          xstat('گوشی مرجع ثبت شد ✓؛ اکنون دو دستگاه دیگر باید نسخه ابر را دریافت کنند.');
-          toast('گوشی مرجع با موفقیت ثبت شد؛ فایل پشتیبان دو نسخه نیز دانلود شد.');
-          render();
-        });
+      return BBSyncV3Master.replaceCloud({
+        prepared:prepared,
+        read:function(){return fbDbFetch('GET',token,null,null);},
+        backup:function(previous){
+          var bundle={app:'bimehban-master-switch-safety-bundle',version:1,createdAt:new Date().toISOString(),
+            note:'پشتیبان محلی گوشی مرجع و نسخه ابری پیش از جایگزینی؛ این فایل را در محل امن نگه دارید.',
+            sourceDevice:localBackup,cloudBefore:previous,preparedAt:prepared.updatedAt,preparedBytes:prepared.bytes};
+          fbDownloadJson(bundle,'bimehban-master-switch-safety-'+today()+'.json');
+        },
+        write:function(document,etag){return fbDbFetch('PUT',token,document,etag);}
+      }).then(function(result){
+        fbApplyPayloadToDevice(result.prepared.payload);XS.dirty=false;
+        xstat('گوشی مرجع ثبت شد ✓؛ اکنون دو دستگاه دیگر باید نسخه ابر را دریافت کنند.');
+        toast('گوشی مرجع با موفقیت ثبت شد؛ فایل پشتیبان دو نسخه نیز دانلود شد.');
+        render();
       });
     }).catch(function(error){
       xstat('ثبت نسخه مرجع انجام نشد: '+(error.message||error),1);
