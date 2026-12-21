@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../docs/sync-v3-app.js'),'utf8');
 
 test('Firebase reconnect never starts v3 migration merely because legacy sync is paused',()=>{
@@ -120,8 +121,54 @@ test('master normalization fills only missing legacy schema fields before valida
 test('legacy automatic sync refuses incomplete cloud snapshots before any merge or write',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
   const sync=html.slice(html.indexOf('function fbSync(force)'),html.indexOf('function fbDisconnect'));
-  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')>=0);
-  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')<sync.indexOf('fbMergePayload(remote.payload)'));
-  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')<sync.indexOf("fbDbFetch('PUT', token, doc, etag)"));
+  assert.ok(sync.indexOf('fbNormalizeCloudPayload(remote.payload)')>=0);
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(normalizedRemotePayload, BBSyncV3Migration)')<sync.indexOf('fbMergePayload(normalizedRemotePayload)'));
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(normalizedRemotePayload, BBSyncV3Migration)')<sync.indexOf("fbDbFetch('PUT', token, doc, etag)"));
   assert.ok(sync.includes("reason: 'invalid-cloud-master-structure'"));
+});
+
+
+test('cloud normalization restores Firebase-omitted empty arrays and maps without replacing real data',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const helper=html.slice(html.indexOf('function fbNormalizeCloudPayload'),html.indexOf('function fbApplyPayloadToDevice'));
+  assert.ok(helper.includes('Object.assign(emptyD(), clone(source.data))'));
+  assert.ok(helper.includes("if (normalized.data[name] == null) normalized.data[name] = [];"));
+  assert.ok(helper.includes("if (normalized.data[name] == null) normalized.data[name] = {};"));
+  assert.ok(helper.includes('return normalized;'));
+  const adopt=html.slice(html.indexOf('function fbAdoptCloud()'),html.indexOf('function fbReplaceCloudFromFile'));
+  assert.ok(adopt.indexOf('fbNormalizeCloudPayload(got.data.payload)')<adopt.indexOf('BBSyncV3Master.validate(normalizedCloudPayload'));
+  assert.ok(adopt.includes('fbApplyPayloadToDevice(normalizedCloudPayload'));
+  const sync=html.slice(html.indexOf('function fbSync(force)'),html.indexOf('function fbDisconnect'));
+  assert.ok(sync.indexOf('fbNormalizeCloudPayload(remote.payload)')<sync.indexOf('BBSyncV3Master.validate(normalizedRemotePayload'));
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(normalizedRemotePayload')<sync.indexOf('fbMergePayload(normalizedRemotePayload)'));
+});
+
+test('cloud normalization refuses malformed non-empty collections and preserves available records',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const helper=html.slice(html.indexOf('function fbNormalizeCloudPayload'),html.indexOf('function fbApplyPayloadToDevice'));
+  assert.match(helper,/if \(normalized\.data\[name\] == null\) normalized\.data\[name\] = \[\];[\s\S]*?if \(!Array\.isArray\(normalized\.data\[name\]\)\)/);
+  assert.match(helper,/if \(!normalized\.data\[name\] \|\| typeof normalized\.data\[name\] !== 'object' \|\| Array\.isArray\(normalized\.data\[name\]\)\)/);
+});
+
+
+test('cloud normalizer restores omitted empty Firebase fields in memory and preserves non-empty data',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const start=html.indexOf('function fbNormalizeCloudPayload');
+  const end=html.indexOf('function fbApplyPayloadToDevice',start);
+  assert.ok(start>=0&&end>start,'cloud normalizer must exist');
+  const source=html.slice(start,end).trim();
+  const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
+  const emptyD=()=>({customers:[],policies:[],types:[],rem:[],views:[],order:[],logos:{},tint:{},campaigns:[],claims:[],files:[],tomb:{}});
+  const normalize=vm.runInNewContext('('+source+')',{clone,emptyD});
+  const input={schema:2,settings:{theme:'dark'},data:{customers:[{id:'c1'}],policies:[{id:'p1'}],types:[],campaigns:[{id:'cmp1'}],claims:[],files:[],order:['c1'],tomb:{}}};
+  const output=normalize(input);
+  assert.deepEqual(Array.from(output.data.rem),[]);
+  assert.deepEqual(Array.from(output.data.views),[]);
+  assert.deepEqual(Object.keys(output.data.logos),[]);
+  assert.deepEqual(Object.keys(output.data.tint),[]);
+  assert.deepEqual(output.data.customers,[{id:'c1'}]);
+  assert.deepEqual(output.data.policies,[{id:'p1'}]);
+  assert.deepEqual(output.data.campaigns,[{id:'cmp1'}]);
+  assert.equal(input.data.rem,undefined,'source cloud payload must not be mutated');
+  assert.throws(()=>normalize({settings:{},data:{customers:'not-an-array'}}),/customers/);
 });

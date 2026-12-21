@@ -5196,7 +5196,7 @@ function fbMasterShapeReport(document, validationError) {
   return {
     app: 'bimehban-pro',
     diagnostic: 'cloud-master-structure-only',
-    build: 'sync-v3-2026.12.21-r12',
+    build: 'sync-v3-2026.12.21-r13',
     capturedAt: new Date().toISOString(),
     validationError: String(validationError && (validationError.message || validationError) || 'unknown'),
     documentKeys: document && typeof document === 'object' ? Object.keys(document) : [],
@@ -5244,6 +5244,28 @@ function fbNormalizeMasterSnapshot(source) {
     migrate();
     return { schema: 2, data: clone(ST.data), settings: clone(ST.settings) };
   } finally { ST = previous; }
+}
+function fbNormalizeCloudPayload(source) {
+  if (!source || !source.data || typeof source.data !== 'object' || Array.isArray(source.data) ||
+      !source.settings || typeof source.settings !== 'object' || Array.isArray(source.settings))
+    throw new Error('ساختار پایه نسخه ابری معتبر نیست.');
+  // Firebase Realtime Database omits empty arrays and empty objects on storage.
+  // Restore only absent/null schema containers; never replace a non-empty or invalid value.
+  var normalized = clone(source);
+  normalized.data = Object.assign(emptyD(), clone(source.data));
+  ['customers','policies','types','rem','views','campaigns','claims','files'].forEach(function (name) {
+    if (normalized.data[name] == null) normalized.data[name] = [];
+    if (!Array.isArray(normalized.data[name]))
+      throw new Error('فهرست «' + name + '» در نسخه ابری معتبر نیست.');
+  });
+  ['logos','tint','tomb'].forEach(function (name) {
+    if (normalized.data[name] == null) normalized.data[name] = {};
+    if (!normalized.data[name] || typeof normalized.data[name] !== 'object' || Array.isArray(normalized.data[name]))
+      throw new Error('نقشه «' + name + '» در نسخه ابری معتبر نیست.');
+  });
+  if (normalized.data.order == null) normalized.data.order = [];
+  if (!Array.isArray(normalized.data.order)) throw new Error('ترتیب مشتریان در نسخه ابری معتبر نیست.');
+  return normalized;
 }
 function fbApplyPayloadToDevice(payload, options) {
   options = options || {};
@@ -5300,16 +5322,17 @@ function fbAdoptCloud() {
       return fbDbFetch('GET', token, null, null).then(function (got) {
         if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
         if (!got.data || !got.data.payload) throw new Error('هنوز نسخه معتبری در فضای ابری وجود ندارد.');
-        if (window.BBSyncV3Master && window.BBSyncV3Migration) {
-          try {
-            BBSyncV3Master.validate(got.data.payload, BBSyncV3Migration);
-          } catch (validationError) {
-            fbDownloadJson(
-              fbMasterShapeReport(got.data, validationError),
-              'bimehban-cloud-structure-diagnostic-' + today() + '.json'
-            );
-            throw new Error((validationError.message || validationError) + '؛ گزارش ساختار نسخه ابر نیز دانلود شد. هیچ اطلاعاتی جایگزین نشد.');
-          }
+        var normalizedCloudPayload;
+        try {
+          normalizedCloudPayload = fbNormalizeCloudPayload(got.data.payload);
+          if (!window.BBSyncV3Master || !window.BBSyncV3Migration) throw new Error('اعتبارسنج نسخه مرجع در این نسخه بارگذاری نشده است.');
+          BBSyncV3Master.validate(normalizedCloudPayload, BBSyncV3Migration);
+        } catch (validationError) {
+          fbDownloadJson(
+            fbMasterShapeReport(got.data, validationError),
+            'bimehban-cloud-structure-diagnostic-' + today() + '.json'
+          );
+          throw new Error((validationError.message || validationError) + '؛ گزارش ساختار نسخه ابر نیز دانلود شد. هیچ اطلاعاتی جایگزین نشد.');
         }
         var localBackup = { app: 'bimehban', v: 6, at: new Date().toISOString(), settings: clone(ST.settings), data: clone(ST.data) };
         fbDownloadJson(localBackup, 'bimehban-before-master-adopt-' + today() + '.json');
@@ -5323,7 +5346,7 @@ function fbAdoptCloud() {
             xstat('نسخه مرجع جایگزین نشد؛ همگام‌سازی خودکار همچنان برای حفظ اطلاعات متوقف است.');
             return;
           }
-          fbApplyPayloadToDevice(got.data.payload, { skipMigrate: true, clearMasterHold: true });
+          fbApplyPayloadToDevice(normalizedCloudPayload, { skipMigrate: true, clearMasterHold: true });
           xstat('نسخه مرجع دریافت و جایگزین شد ✓');
           toast('نسخه مرجع نصب شد؛ پشتیبان قبلی همین دستگاه نیز دانلود شد.');
         });
@@ -5541,16 +5564,17 @@ function fbSync(force) {
         if (!etag) throw new Error('پایگاه‌داده نسخه‌گذاری امن (ETag) را برنگرداند؛ برای جلوگیری از بازنویسی هم‌زمان متوقف شد.');
         var merge = { changed: false, push: false };
         if (remote && remote.payload) {
-          // Refuse to let an older or incomplete cloud shape be silently merged
-          // and then rewritten by a device with a partial legacy snapshot.
+          // Firebase drops empty arrays/maps. Reconstruct only these empty schema containers
+          // before validation; reject malformed non-empty values and never overwrite cloud data.
           try {
             if (!window.BBSyncV3Master || !window.BBSyncV3Migration) throw new Error('اعتبارسنج نسخه مرجع در این نسخه بارگذاری نشده است.');
-            BBSyncV3Master.validate(remote.payload, BBSyncV3Migration);
+            var normalizedRemotePayload = fbNormalizeCloudPayload(remote.payload);
+            BBSyncV3Master.validate(normalizedRemotePayload, BBSyncV3Migration);
           } catch (validationError) {
             xs('bb_fb_master_adopt_required', { at: Date.now(), reason: 'invalid-cloud-master-structure' });
             throw new Error('نسخه موجود در ابر ناقص یا ناسازگار است؛ برای جلوگیری از بازنویسی، همگام‌سازی خودکار متوقف شد. علت: ' + (validationError.message || validationError));
           }
-          merge = fbMergePayload(remote.payload);
+          merge = fbMergePayload(normalizedRemotePayload);
         } else if (remote != null) throw new Error('نسخه ابری با قالب فعلی سازگار نیست؛ اطلاعات محلی تغییر نکرد.');
         else merge.push = true; // Empty cloud: seed it from this device.
         if (merge.conflicts && merge.conflicts.length) { xs('bb_fb_master_adopt_required', { at: Date.now(), reason: 'equal-timestamp-conflicts', count: merge.conflicts.length }); throw new Error('تعارض هم‌زمان در ' + merge.conflicts.length + ' رکورد شناسایی شد؛ برای جلوگیری از بازنویسی، هیچ نسخه‌ای ارسال یا جایگزین نشد. همگام‌سازی خودکار این دستگاه تا دریافت نسخه مرجع متوقف شد.'); }

@@ -78,7 +78,7 @@ test('master normalization runs before stamping and master apply does not mutate
   assert.match(apply,/options\.skipMigrate\s*!==\s*true\)\s*migrate\(\)/);
   assert.match(publish,/fbNormalizeMasterSnapshot\(/);
   assert.match(publish,/fbApplyPayloadToDevice\(result\.prepared\.payload,\s*\{\s*skipMigrate:\s*true,\s*clearMasterHold:\s*true\s*\}\)/);
-  assert.match(adopt,/fbApplyPayloadToDevice\(got\.data\.payload,\s*\{\s*skipMigrate:\s*true,\s*clearMasterHold:\s*true\s*\}\)/);
+  assert.match(adopt,/fbApplyPayloadToDevice\(normalizedCloudPayload,\s*\{\s*skipMigrate:\s*true,\s*clearMasterHold:\s*true\s*\}\)/);
 });
 
 test('unresolved master adoption hold prevents automatic sync from entering Firebase',async()=>{
