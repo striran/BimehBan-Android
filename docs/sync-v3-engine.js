@@ -256,6 +256,29 @@
     }else throw new Error('Unknown v3 stream path.');
     return {meta:meta,operations:operations,conflicts:conflicts,remoteApplied:remoteApplied};
   }
+  function pendingOperations(metadata,deviceId){
+    if(typeof deviceId!=='string'||!deviceId)throw new Error('A stable device id is required to recover pending operations.');
+    var meta=ensureMeta(metadata),out=[];
+    function add(path,envelope){
+      if(!envelope||!envelope.version||String(envelope.version.device)!==deviceId)return;
+      var base=envelope.baseVersion;
+      var acknowledged=!!base&&Number(base.clock)===Number(envelope.version.clock)&&String(base.device)===String(envelope.version.device);
+      if(!acknowledged)out.push({path:path,version:clone(envelope.version)});
+    }
+    COLLECTIONS.forEach(function(name){
+      Object.keys(meta.records[name]||{}).forEach(function(id){add('records/'+name+'/'+id,meta.records[name][id]);});
+    });
+    Object.keys(meta.settings||{}).forEach(function(key){add('settings/'+key,meta.settings[key]);});
+    MAPS.forEach(function(name){
+      Object.keys(meta.maps[name]||{}).forEach(function(key){add('maps/'+name+'/'+key,meta.maps[name][key]);});
+    });
+    Object.keys(meta.order||{}).forEach(function(key){add('order/'+key,meta.order[key]);});
+    out.sort(function(a,b){
+      var delta=Number(a.version.clock)-Number(b.version.clock);
+      return delta||(a.path<b.path?-1:a.path>b.path?1:0);
+    });
+    return out;
+  }
   function maxClocks(metadata){
     var meta=metadata||{},out=Object.create(null);
     function scan(map){Object.keys(map||{}).forEach(function(k){var e=map[k],v=e&&e.version;if(v&&typeof v.device==='string')out[v.device]=Math.max(Number(out[v.device])||0,Number(v.clock)||0);});}
@@ -280,5 +303,5 @@
     });});
     return {data:data,settings:settings};
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent,applyRemoteV3Event:applyRemoteV3Event,maxClocks:maxClocks};
+  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,pendingOperations:pendingOperations,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent,applyRemoteV3Event:applyRemoteV3Event,maxClocks:maxClocks};
 });
