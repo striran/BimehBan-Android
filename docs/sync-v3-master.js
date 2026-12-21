@@ -56,11 +56,10 @@
     if(source.mapMeta!=null&&!isObject(source.mapMeta))throw new Error('Master map metadata must be an object.');
     var settingsMeta=isObject(source.settingsMeta)?clone(source.settingsMeta):{};
     var mapMeta=isObject(source.mapMeta)?clone(source.mapMeta):{};
-    if(data.tomb==null)data.tomb={};else if(!isObject(data.tomb))throw new Error('Master deletion markers must be an object.');
+    if(!isObject(data.tomb))throw new Error('Master deletion markers must be an object.');
     var maxTimestamp=0,live=Object.create(null),customerIds=Object.create(null);
     migration.COLLECTIONS.forEach(function(name){
-      if(data[name]==null)data[name]=[];
-      if(!Array.isArray(data[name]))throw new Error('Master collection '+name+' must be an array.');
+      if(!Array.isArray(data[name]))throw new Error('Master collection '+name+' is missing or must be an array.');
       var seen=Object.create(null);
       data[name].forEach(function(row){
         if(!isObject(row)||typeof row.id!=='string'||!row.id)throw new Error('A stable record id is missing in '+name+'.');
@@ -82,20 +81,20 @@
       if(mapMeta[name]==null)mapMeta[name]={};else if(!isObject(mapMeta[name]))throw new Error('Master map metadata '+name+' must be an object.');
       Object.keys(mapMeta[name]).forEach(function(key){maxTimestamp=Math.max(maxTimestamp,Math.floor(Number(mapMeta[name][key])||0));});
     });
-    ['logos','tint'].forEach(function(name){if(data[name]==null)data[name]={};if(!isObject(data[name]))throw new Error('Master map '+name+' must be an object.');});
+    ['logos','tint'].forEach(function(name){if(!isObject(data[name]))throw new Error('Master map '+name+' is missing or must be an object.');});
     var requested=Math.floor(Number(now)||Date.now()),stamp=Math.max(requested,maxTimestamp+1,1);
     if(!Number.isSafeInteger(stamp))throw new Error('A safe monotonic master timestamp could not be created.');
     migration.COLLECTIONS.forEach(function(name){data[name].forEach(function(row){row._u=stamp;});});
     Object.keys(data.tomb).forEach(function(key){data.tomb[key]=stamp;});
-    if(data.order==null)data.order=[];else if(!Array.isArray(data.order))throw new Error('Master customer order must be an array.');
+    if(!Array.isArray(data.order))throw new Error('Master customer order is missing or must be an array.');
     var ordered=[],orderedSet=Object.create(null);
     data.order.forEach(function(id){
       if(typeof id==='string'&&customerIds[id]&&!orderedSet[id]){orderedSet[id]=true;ordered.push(id);}
     });
     data.customers.forEach(function(row){if(!orderedSet[row.id]){orderedSet[row.id]=true;ordered.push(row.id);}});
     data.order=ordered;
-    Object.keys(settingsMeta).forEach(function(key){settingsMeta[key]=stamp;});
-    Object.keys(settings).forEach(function(key){settingsMeta[key]=stamp;});
+    Object.keys(settingsMeta).forEach(function(key){Object.defineProperty(settingsMeta,key,{value:stamp,enumerable:true,writable:true,configurable:true});});
+    Object.keys(settings).forEach(function(key){Object.defineProperty(settingsMeta,key,{value:stamp,enumerable:true,writable:true,configurable:true});});
     ['logos','tint'].forEach(function(name){
       Object.keys(data[name]).forEach(function(key){Object.defineProperty(mapMeta[name],key,{value:stamp,enumerable:true,writable:true,configurable:true});});
       Object.keys(mapMeta[name]).forEach(function(key){Object.defineProperty(mapMeta[name],key,{value:stamp,enumerable:true,writable:true,configurable:true});});
