@@ -84,6 +84,15 @@ test('bootstrap publishes only a compact SHA-256 fingerprint, not customer data'
   assert.equal(x.readiness[0].hash.includes('Customer'),false);
 });
 
+test('diagnostic report contains per-section hashes and setting keys but no raw customer values',async()=>{
+  const local=sample();local.data.customers[0].name='PRIVATE CUSTOMER NAME';
+  const x=setup(local);const report=await x.bootstrap.diagnose();
+  assert.equal(report.sections.customers.count,1);
+  assert.match(report.sections.customers.hash,/^[a-f0-9]{12}$/);
+  assert.equal(JSON.stringify(report).includes('PRIVATE CUSTOMER NAME'),false);
+  assert.equal(Object.prototype.hasOwnProperty.call(report.settings,'theme'),false);
+  assert.ok(report.settings.agency===undefined);
+});
 test('repeated activation reuses the existing live session',async()=>{
   const x=setup(sample());await x.bootstrap.registerReady('3.0');
   const first=await x.bootstrap.activate(),second=await x.bootstrap.activate();

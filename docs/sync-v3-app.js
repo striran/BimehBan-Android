@@ -130,10 +130,24 @@
     V3.meta=result.meta;xs('bb_sync_v3_meta',result.meta);
     if(result.operations.length&&V3.session)V3.session.flush();
   }
+  async function diagnose(){
+    try{
+      var report=await ensureRuntime().diagnose(),lines=['گزارش تشخیصی همگام‌سازی کم‌مصرف','نسخه: '+report.appVersion,'شناسه دستگاه (۶ رقم آخر): '+report.device,'','بخش‌های داده:'];
+      Object.keys(report.sections).forEach(function(k){var x=report.sections[k];lines.push(k+' | تعداد: '+x.count+' | اثرانگشت: '+x.hash);});
+      lines.push('','تنظیمات کاری (فقط نام و اثرانگشت؛ بدون مقدار):');
+      Object.keys(report.settings).forEach(function(k){lines.push(k+' | '+report.settings[k]);});
+      lines.push('','','وضعیت ثبت دستگاه‌ها:','تعداد مورد انتظار: '+report.readiness.expected,'دستگاه‌های ثبت‌شده: '+report.readiness.readyCount,'تعداد اثرانگشت‌های متفاوت: '+report.readiness.stateHashCount);
+      (report.readiness.devices||[]).forEach(function(d){lines.push('دستگاه ...'+d.device+' | نسخه: '+d.appVersion+' | اثرانگشت: '+d.hash+' | توقف: '+(d.paused?'بله':'خیر'));});
+      var output=lines.join('\n');
+      status('گزارش تشخیصی آماده شد؛ متن گزارش را از پنجره بازشده کپی کنید.');
+      if(typeof window.prompt==='function')window.prompt('این گزارش اطلاعات شخصی مشتریان را ندارد. متن را کپی کنید و برای بررسی بفرستید:',output);
+      return report;
+    }catch(e){return fail(e);}
+  }
   async function register(){
     if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.20-r2');
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r3');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
@@ -170,7 +184,7 @@
       return s;
     }catch(e){return fail(e);}
   }
-  root.bbV3Register=register;root.bbV3Pause=pause;root.bbV3Activate=activate;root.bbV3Resume=resume;
+  root.bbV3Register=register;root.bbV3Diagnose=diagnose;root.bbV3Pause=pause;root.bbV3Activate=activate;root.bbV3Resume=resume;
   root.bbV3ResolveConflict=resolveConflict;
   document.addEventListener('click',function(event){
     var button=event.target&&event.target.closest?event.target.closest('[data-bbv3-resolve]'):null;
