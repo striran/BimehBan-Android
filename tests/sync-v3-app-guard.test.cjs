@@ -10,11 +10,30 @@ test('Firebase reconnect never starts v3 migration merely because legacy sync is
   assert.doesNotMatch(source,/if\(FB\.v3Active\s*\|\|\s*FB\.v3Paused\)return activate\(/);
 });
 
-test('v3 local saves retain the existing app change-tracking hook before persistence',()=>{
+test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
   const block=source.match(/save=function\(\)\{([\s\S]*?)\n  \};root\.save=save;/);
   assert.ok(block,'v3 save wrapper must exist');
-  assert.match(block[1],/try\{xtrack\(\);\}catch\(e\)\{\}\s*_save\(\);/);
-  assert.ok(block[1].indexOf('xtrack()')<block[1].indexOf('_save()'));
+  assert.match(block[1],/try\{xtrack\(\);\}catch\(e\)[\s\S]*?return false;/);
+  assert.match(block[1],/if\(_save\(\)===false\)[\s\S]*?return false;/);
+  assert.ok(block[1].indexOf('_save()')<block[1].indexOf('trackLocal()'));
+});
+test('local V3 metadata is persisted before every pending outbox enqueue',()=>{
+  const block=source.slice(source.indexOf('function trackLocal('),source.indexOf('function showDiagnosticReport'));
+  assert.ok(block.includes('persistMeta(result.meta);'));
+  assert.ok(block.indexOf('persistMeta(result.meta);')<block.indexOf('V3.outbox.enqueue'));
+  assert.ok(block.includes('pendingOperations'));
+});
+test('session startup requeues pending metadata before starting the stream',()=>{
+  const start=source.indexOf('V3.session=BBSyncV3Session.createSession({');
+  const end=source.indexOf('return V3.session;',start);
+  const block=source.slice(start,end);
+  assert.ok(block.indexOf('pendingOperations')>=0);
+  assert.ok(block.indexOf('pendingOperations')<block.indexOf('V3.session.start()'));
+});
+test('reconnect scans saved metadata before flushing the outbox',()=>{
+  const block=source.slice(source.indexOf('function flushAfterReconnect'),source.indexOf("root.addEventListener('online'",source.indexOf('function flushAfterReconnect')));
+  assert.ok(block.indexOf('trackLocal(true)')>=0);
+  assert.ok(block.indexOf('trackLocal(true)')<block.indexOf('V3.session.flush()'));
 });
 
 test('remote app rendering does not track local state before new metadata is committed',()=>{
