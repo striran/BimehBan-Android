@@ -100,5 +100,5 @@ test('session schedules a second flush when a new operation arrives during an ac
 test('idle session performs no full-state reads or record fetches',async()=>{
   const x=setup();x.session.start();await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getFetchCount(),0);assert.equal(x.sent.length,0);
-  assert.equal(x.streams.length,3);x.session.stop();
+  assert.equal(x.streams.length,2);x.session.stop();
 });
