@@ -46,3 +46,23 @@ test('legacy sync still accepts a strictly newer remote record',()=>{
   assert.equal(x.result.ch,true);
   assert.equal(x.data.policies[0].value,'new');
 });
+
+test('legacy tracker advances an edited record timestamp even when the wall clock has not advanced',()=>{
+  const local={id:'p1',_u:500,value:'before'};
+  const ctx={ST:{data:{policies:[local],tomb:{}}},XS:{h:{},init:false,dirty:false},XCOLS:['policies'],Date:{now:()=>500}};
+  const track=vm.runInNewContext('('+extractFunction(html,'function xtrack()')+')',ctx);
+  track();
+  assert.equal(local._u,500,'first pass only records the baseline');
+  local.value='after';
+  track();
+  assert.equal(local._u,501,'an edit must get a strictly newer timestamp');
+  assert.equal(ctx.XS.dirty,true);
+});
+test('both legacy transports check equal-timestamp conflicts before cloud writes',()=>{
+  const encrypted=extractFunction(html,'function xsync(force, mode)');
+  const firebase=extractFunction(html,'function fbSync(force)');
+  assert.match(encrypted,/m\.conflicts\s*&&\s*m\.conflicts\.length/);
+  assert.match(firebase,/merge\.conflicts\s*&&\s*merge\.conflicts\.length/);
+  assert.ok(encrypted.indexOf('m.conflicts')<encrypted.indexOf("fetch(xurl(c), { method: 'PUT'"));
+  assert.ok(firebase.indexOf('merge.conflicts')<firebase.indexOf("fbDbFetch('PUT'"));
+});
