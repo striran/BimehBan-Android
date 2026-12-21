@@ -5246,9 +5246,18 @@ function fbReplaceCloudFromFile(file) {
   rd.onload = function () {
     var backup, data;
     try {
-      backup = JSON.parse(rd.result); data = backup && (backup.data || backup);
-      if (!data || !Array.isArray(data.customers) || !Array.isArray(data.policies) || !Array.isArray(data.types)) throw new Error('فایل باید پشتیبان معتبر بیمه‌بان با فهرست مشتریان، بیمه‌نامه‌ها و انواع بیمه باشد.');
-      if (backup.app && backup.app !== 'bimehban') throw new Error('این فایل پشتیبان متعلق به برنامه بیمه‌بان نیست.');
+      backup = JSON.parse(rd.result); data = backup && backup.data;
+      if (!backup || backup.app !== 'bimehban' || !backup.settings || typeof backup.settings !== 'object' || Array.isArray(backup.settings))
+        throw new Error('فایل باید پشتیبان کامل و معتبر بیمه‌بان باشد و بخش تنظیمات را هم داشته باشد.');
+      if (!data || typeof data !== 'object' || Array.isArray(data))
+        throw new Error('بخش اطلاعات پشتیبان معتبر نیست.');
+      XCOLS.forEach(function (name) {
+        if (!Array.isArray(data[name])) throw new Error('پشتیبان کامل نیست؛ فهرست «' + name + '» وجود ندارد یا معتبر نیست. برای جلوگیری از حذف اطلاعات، فایل پذیرفته نشد.');
+      });
+      if (!Array.isArray(data.order) || !data.logos || typeof data.logos !== 'object' || Array.isArray(data.logos) ||
+          !data.tint || typeof data.tint !== 'object' || Array.isArray(data.tint) ||
+          !data.tomb || typeof data.tomb !== 'object' || Array.isArray(data.tomb))
+        throw new Error('ترتیب مشتریان، نقشه شرکت‌ها یا سوابق حذف در پشتیبان کامل نیست؛ هیچ اطلاعاتی جایگزین نمی‌شود.');
     } catch (err) { toast(err.message || 'فایل JSON معتبر نیست', { type: 'bad' }); return; }
     confirmD({
       title: 'جایگزینی کامل اطلاعات Firebase', danger: true,
