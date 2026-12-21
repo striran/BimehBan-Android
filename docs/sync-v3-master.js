@@ -102,7 +102,10 @@
       throw new Error('Master replacement requires ETag read and conditional write adapters.');
     requireMigration(options.migration);
     var prepared=options.prepared||prepare(options.source,options.now,options.migration);
-    validate(prepared&&prepared.payload,options.migration);
+    if(!prepared||!prepared.document||!prepared.document.payload||JSON.stringify(prepared.document.payload)!==JSON.stringify(prepared.payload))
+      throw new Error('Prepared master document does not match the validated payload.');
+    validate(prepared.payload,options.migration);
+    if(byteLength(prepared.document)>MAX_BYTES)throw new Error('Prepared master document exceeds the 12 MB safety limit.');
     var current=await options.read();
     if(!current||!current.etag)throw new Error('Firebase ETag is required; no master replacement was attempted.');
     if(typeof options.backup==='function')await options.backup(current.data,prepared);
