@@ -73,3 +73,49 @@ test('validation rejects incomplete cloud master snapshots without touching the 
   assert.throws(()=>master.validate(invalid,migration));
   assert.equal(JSON.stringify(invalid),before);
 });
+
+test('cloud master replacement reads ETag, backs up current cloud, then conditionally writes',async()=>{
+  const calls=[],previous={payload:{data:{customers:[{id:'old'}]}}};
+  let written=null;
+  const result=await master.replaceCloud({
+    source:source(),now:100,migration,
+    read:async()=>{calls.push('read');return {data:previous,etag:'etag-before'};},
+    backup:async(cloudBefore,prepared)=>{calls.push('backup');assert.deepEqual(cloudBefore,previous);assert.ok(prepared.document);},
+    write:async(document,etag)=>{calls.push('write');written={document,etag};return {ok:true};}
+  });
+  assert.deepEqual(calls,['read','backup','write']);
+  assert.equal(written.etag,'etag-before');
+  assert.equal(written.document,result.prepared.document);
+  assert.equal(result.status,undefined);
+  assert.equal(result.prepared.payload.data.customers[0].name,'مرجع');
+});
+
+test('missing ETag prevents backup and master writes',async()=>{
+  const calls=[];
+  await assert.rejects(()=>master.replaceCloud({
+    source:source(),now:100,migration,
+    read:async()=>{calls.push('read');return {data:null,etag:null};},
+    backup:async()=>calls.push('backup'),
+    write:async()=>{calls.push('write');return {ok:true};}
+  }),/ETag/);
+  assert.deepEqual(calls,['read']);
+});
+
+test('backup failure and ETag races both stop master replacement safely',async()=>{
+  const calls=[];
+  await assert.rejects(()=>master.replaceCloud({
+    source:source(),now:100,migration,
+    read:async()=>({data:null,etag:'etag-1'}),
+    backup:async()=>{calls.push('backup');throw new Error('backup failed');},
+    write:async()=>{calls.push('write');return {ok:true};}
+  }),/backup failed/);
+  assert.deepEqual(calls,['backup']);
+  const race=[];
+  await assert.rejects(()=>master.replaceCloud({
+    source:source(),now:100,migration,
+    read:async()=>({data:null,etag:'etag-2'}),
+    backup:async()=>race.push('backup'),
+    write:async(document,etag)=>{race.push('write:'+etag);return {conflict:true};}
+  }),/ETag|conditional write/);
+  assert.deepEqual(race,['backup','write:etag-2']);
+});
