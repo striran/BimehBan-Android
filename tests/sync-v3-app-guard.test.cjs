@@ -66,7 +66,8 @@ test('master publish and cloud adoption are guarded, validated, and backed up be
   assert.ok(publish.includes('FB.v3Active || FB.v3Paused'));
   assert.ok(publish.includes('BBSyncV3Master.prepare'));
   assert.ok(publish.indexOf('fbDownloadJson(bundle')<publish.indexOf("fbDbFetch('PUT'"),'backup bundle must be triggered before master cloud write');
-  assert.ok(publish.includes('if (put.conflict)'));
+  assert.ok(publish.includes('BBSyncV3Master.replaceCloud('));
+  assert.ok(publish.includes('write:function(document,etag){return fbDbFetch(\'PUT\',token,document,etag);}'));
   assert.ok(adopt.includes('BBSyncV3Master.validate'));
   assert.ok(adopt.indexOf('fbDownloadJson(localBackup')<adopt.indexOf('fbApplyPayloadToDevice'));
 });
@@ -89,6 +90,7 @@ test('both master replacement entry points pass the migration validator to the E
   const file=html.slice(html.indexOf('function fbReplaceCloudData'),html.indexOf('function fbPublishLocalMaster'));
   const local=html.slice(html.indexOf('function fbPublishLocalMaster'),html.indexOf('function fbInitialConnectSync'));
   assert.ok(file.includes('prepared:prepared,migration:BBSyncV3Migration'));
+  assert.ok(file.includes('BBSyncV3Master.replaceCloud('));
   assert.ok(local.includes('prepared:prepared,migration:BBSyncV3Migration'));
   assert.ok(file.includes('await confirmD('));
   assert.ok(local.includes('await confirmD('));
