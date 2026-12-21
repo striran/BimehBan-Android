@@ -19,12 +19,24 @@
   }
   function validate(payload,migration){
     requireMigration(migration);
-    if(!payload||!isObject(payload.data)||!isObject(payload.settings))throw new Error('Master data or settings are missing.');
+    if(!payload||payload.schema!==2||!isObject(payload.data)||!isObject(payload.settings))
+      throw new Error('Master data or settings are missing or use an unsupported schema.');
+    var data=payload.data;
+    migration.COLLECTIONS.forEach(function(name){
+      if(!Array.isArray(data[name]))throw new Error('Master collection is missing or invalid: '+name+'.');
+    });
+    if(!Array.isArray(data.order))throw new Error('Master customer order is missing or invalid.');
+    if(!isObject(data.logos)||!isObject(data.tint)||!isObject(data.tomb))
+      throw new Error('Master maps or deletion markers are missing or invalid.');
+    if(payload.settingsMeta!=null&&!isObject(payload.settingsMeta))
+      throw new Error('Master settings metadata is missing or invalid.');
+    if(payload.mapMeta!=null&&!isObject(payload.mapMeta))
+      throw new Error('Master map metadata is missing or invalid.');
     var v3=migration.toV3(payload);
-    migration.assertMigrationSize(v3);
+    var v3Bytes=migration.assertMigrationSize(v3);
     var bytes=byteLength({v:2,updatedAt:Number(payload.updatedAt)||0,payload:payload});
     if(bytes>MAX_BYTES)throw new Error('Master snapshot exceeds the 12 MB safety limit; no Firebase write was attempted.');
-    return {bytes:bytes,v3Bytes:migration.assertMigrationSize(v3),counts:counts(payload.data),valid:true};
+    return {bytes:bytes,v3Bytes:v3Bytes,counts:counts(data),valid:true};
   }
   function counts(data){
     var out={};
@@ -91,7 +103,7 @@
     var payload={schema:2,updatedAt:stamp,data:data,settings:settings,settingsMeta:settingsMeta,mapMeta:mapMeta};
     var v3=migration.toV3(payload);
     var v3Bytes=migration.assertMigrationSize(v3);
-    var document={v:2,updatedAt:stamp,payload:payload};
+    var document={v:2,updatedAt:stamp,payload:clone(payload)};
     var bytes=byteLength(document);
     if(bytes>MAX_BYTES)throw new Error('Master snapshot is '+bytes+' bytes; the 12 MB safety limit was not met. No cloud write was attempted.');
     return {payload:payload,document:document,updatedAt:stamp,bytes:bytes,v3Bytes:v3Bytes,counts:counts(data)};
