@@ -106,3 +106,22 @@ test('file-based cloud replacement rejects incomplete backups before asking to o
   assert.ok(read.includes('data.order'));
   assert.ok(read.includes('data.tomb'));
 });
+
+
+test('master normalization fills only missing legacy schema fields before validation',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const normalize=html.slice(html.indexOf('function fbNormalizeMasterSnapshot'),html.indexOf('function fbApplyPayloadToDevice'));
+  assert.ok(normalize.includes('Object.assign(emptyD(), clone(source.data))'));
+  assert.match(normalize,/if \(normalizedData\[name\] == null\) normalizedData\[name\] = \[\];/);
+  assert.match(normalize,/if \(normalizedData\[name\] == null\) normalizedData\[name\] = \{\};/);
+  assert.ok(normalize.includes('migrate();'));
+});
+
+test('legacy automatic sync refuses incomplete cloud snapshots before any merge or write',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const sync=html.slice(html.indexOf('function fbSync(force)'),html.indexOf('function fbDisconnect'));
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')>=0);
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')<sync.indexOf('fbMergePayload(remote.payload)'));
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')<sync.indexOf("fbDbFetch('PUT', token, doc, etag)"));
+  assert.ok(sync.includes("reason: 'invalid-cloud-master-structure'"));
+});
