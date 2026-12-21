@@ -125,3 +125,26 @@ test('legacy automatic sync refuses incomplete cloud snapshots before any merge 
   assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')<sync.indexOf("fbDbFetch('PUT', token, doc, etag)"));
   assert.ok(sync.includes("reason: 'invalid-cloud-master-structure'"));
 });
+
+
+test('cloud normalization restores Firebase-omitted empty arrays and maps without replacing real data',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const helper=html.slice(html.indexOf('function fbNormalizeCloudPayload'),html.indexOf('function fbApplyPayloadToDevice'));
+  assert.ok(helper.includes('Object.assign(emptyD(), clone(source.data))'));
+  assert.ok(helper.includes("if (normalized.data[name] == null) normalized.data[name] = [];"));
+  assert.ok(helper.includes("if (normalized.data[name] == null) normalized.data[name] = {};"));
+  assert.ok(helper.includes('return normalized;'));
+  const adopt=html.slice(html.indexOf('function fbAdoptCloud()'),html.indexOf('function fbReplaceCloudFromFile'));
+  assert.ok(adopt.indexOf('fbNormalizeCloudPayload(got.data.payload)')<adopt.indexOf('BBSyncV3Master.validate(normalizedCloudPayload'));
+  assert.ok(adopt.includes('fbApplyPayloadToDevice(normalizedCloudPayload'));
+  const sync=html.slice(html.indexOf('function fbSync(force)'),html.indexOf('function fbDisconnect'));
+  assert.ok(sync.indexOf('fbNormalizeCloudPayload(remote.payload)')<sync.indexOf('BBSyncV3Master.validate(normalizedRemotePayload'));
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(normalizedRemotePayload')<sync.indexOf('fbMergePayload(normalizedRemotePayload)'));
+});
+
+test('cloud normalization refuses malformed non-empty collections and preserves available records',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const helper=html.slice(html.indexOf('function fbNormalizeCloudPayload'),html.indexOf('function fbApplyPayloadToDevice'));
+  assert.match(helper,/if \(normalized\.data\[name\] == null\) normalized\.data\[name\] = \[\];[\s\S]*?if \(!Array\.isArray\(normalized\.data\[name\]\)\)/);
+  assert.match(helper,/if \(!normalized\.data\[name\] \|\| typeof normalized\.data\[name\] !== 'object' \|\| Array\.isArray\(normalized\.data\[name\]\)\)/);
+});
