@@ -38,8 +38,8 @@
         if (method === 'GET') headers['X-Firebase-ETag'] = 'true';
         if (etag) headers['if-match'] = etag;
         var target = url(path, token), payload = body === undefined ? undefined : JSON.stringify(body);
+        traffic('up', byteLength(target) + (payload ? byteLength(payload) : 0));
         return fetcher(target, { method: method || 'GET', headers: headers, body: payload, cache: 'no-store' }).then(function (response) {
-          traffic('up', byteLength(target) + (payload ? byteLength(payload) : 0));
           return response.text().then(function (raw) {
             traffic('down', byteLength(raw));
             var data = null;
