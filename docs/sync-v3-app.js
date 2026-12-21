@@ -165,8 +165,9 @@
       Object.keys(report.sections).forEach(function(k){var x=report.sections[k];lines.push(k+' | تعداد: '+x.count+' | اثرانگشت: '+x.hash);});
       lines.push('','تنظیمات کاری (فقط نام و اثرانگشت؛ بدون مقدار):');
       Object.keys(report.settings).forEach(function(k){lines.push(k+' | '+report.settings[k]);});
-      lines.push('','','وضعیت ثبت دستگاه‌ها:','تعداد مورد انتظار: '+report.readiness.expected,'دستگاه‌های ثبت‌شده: '+report.readiness.readyCount,'تعداد اثرانگشت‌های متفاوت: '+report.readiness.stateHashCount);
-      (report.readiness.devices||[]).forEach(function(d){lines.push('دستگاه ...'+d.device+' | نسخه: '+d.appVersion+' | اثرانگشت: '+d.hash+' | توقف: '+(d.paused?'بله':'خیر'));});
+      lines.push('','','وضعیت ثبت دستگاه‌ها:');
+      if(report.readiness){lines.push('تعداد مورد انتظار: '+report.readiness.expected,'دستگاه‌های ثبت‌شده: '+report.readiness.readyCount,'تعداد اثرانگشت‌های متفاوت: '+report.readiness.stateHashCount);(report.readiness.devices||[]).forEach(function(d){lines.push('دستگاه ...'+d.device+' | نسخه: '+d.appVersion+' | اثرانگشت: '+d.hash+' | توقف: '+(d.paused?'بله':'خیر'));});}
+      else lines.push('وضعیت ابری دریافت نشد؛ گزارش محلی کامل است. خطای ارتباط: '+(report.readinessError||'نامشخص'));
       showDiagnosticReport(lines.join('\n'));
       status('گزارش تشخیصی آماده شد؛ از کادر بازشده دکمه «کپی گزارش» را بزنید.');
       return report;
@@ -175,7 +176,7 @@
   async function register(){
     if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r4');
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r5');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
