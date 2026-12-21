@@ -4968,7 +4968,7 @@ function xmerge(R) {
     var keep = loc.filter(function (r) { var t = lt[c + ':' + r.id]; return !(t && t > (r._u || 0)); });
     if (keep.length !== loc.length) { d[c] = keep; ch = true; }
   });
-  return { ch: ch, push: push };
+  return { ch: ch, push: push, conflicts: [] };
 }
 var _save = save;
 save = function () { try { xtrack(); } catch (e) {} _save(); clearTimeout(XS.t); XS.t = setTimeout(function () { xsync(); }, 2500); };
