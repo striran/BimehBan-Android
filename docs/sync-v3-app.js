@@ -163,6 +163,13 @@
     try{
       var report=await ensureRuntime().diagnose(),lines=['گزارش تشخیصی همگام‌سازی کم‌مصرف','نسخه: '+report.appVersion,'شناسه دستگاه (۶ رقم آخر): '+report.device,'','بخش‌های داده:'];
       Object.keys(report.sections).forEach(function(k){var x=report.sections[k];lines.push(k+' | تعداد: '+x.count+' | اثرانگشت: '+x.hash);});
+      lines.push('','اثر انگشت رکوردها (شناسه و محتوا هش شده؛ بدون اطلاعات مشتری):');
+      Object.keys(report.records||{}).forEach(function(name){
+        lines.push('['+name+']');
+        (report.records[name]||[]).forEach(function(item){lines.push(item.idHash+' | '+item.rowHash);});
+      });
+      lines.push('','ترتیب مشتریان (شناسه‌های هش‌شده):');
+      lines.push((report.orderItems||[]).join('، ')||'خالی');
       lines.push('','تنظیمات کاری (فقط نام و اثرانگشت؛ بدون مقدار):');
       Object.keys(report.settings).forEach(function(k){lines.push(k+' | '+report.settings[k]);});
       lines.push('','','وضعیت ثبت دستگاه‌ها:');
@@ -176,7 +183,7 @@
   async function register(){
     if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r5');
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r6');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
