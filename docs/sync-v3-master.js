@@ -40,9 +40,11 @@
     requireMigration(migration);
     if(!source||!isObject(source.data)||!isObject(source.settings))throw new Error('Master source must contain data and settings objects.');
     var data=clone(source.data),settings=clone(source.settings);
+    if(source.settingsMeta!=null&&!isObject(source.settingsMeta))throw new Error('Master settings metadata must be an object.');
+    if(source.mapMeta!=null&&!isObject(source.mapMeta))throw new Error('Master map metadata must be an object.');
     var settingsMeta=isObject(source.settingsMeta)?clone(source.settingsMeta):{};
     var mapMeta=isObject(source.mapMeta)?clone(source.mapMeta):{};
-    if(!isObject(data.tomb))data.tomb={};
+    if(data.tomb==null)data.tomb={};else if(!isObject(data.tomb))throw new Error('Master deletion markers must be an object.');
     var maxTimestamp=0,live=Object.create(null),customerIds=Object.create(null);
     migration.COLLECTIONS.forEach(function(name){
       if(data[name]==null)data[name]=[];
@@ -65,7 +67,7 @@
     });
     Object.keys(settingsMeta).forEach(function(key){maxTimestamp=Math.max(maxTimestamp,Math.floor(Number(settingsMeta[key])||0));});
     Object.keys(mapMeta).forEach(function(name){
-      if(!isObject(mapMeta[name]))mapMeta[name]={};
+      if(mapMeta[name]==null)mapMeta[name]={};else if(!isObject(mapMeta[name]))throw new Error('Master map metadata '+name+' must be an object.');
       Object.keys(mapMeta[name]).forEach(function(key){maxTimestamp=Math.max(maxTimestamp,Math.floor(Number(mapMeta[name][key])||0));});
     });
     ['logos','tint'].forEach(function(name){if(data[name]==null)data[name]={};if(!isObject(data[name]))throw new Error('Master map '+name+' must be an object.');});
@@ -73,7 +75,7 @@
     if(!Number.isSafeInteger(stamp))throw new Error('A safe monotonic master timestamp could not be created.');
     migration.COLLECTIONS.forEach(function(name){data[name].forEach(function(row){row._u=stamp;});});
     Object.keys(data.tomb).forEach(function(key){data.tomb[key]=stamp;});
-    if(!Array.isArray(data.order))data.order=[];
+    if(data.order==null)data.order=[];else if(!Array.isArray(data.order))throw new Error('Master customer order must be an array.');
     var ordered=[],orderedSet=Object.create(null);
     data.order.forEach(function(id){
       if(typeof id==='string'&&customerIds[id]&&!orderedSet[id]){orderedSet[id]=true;ordered.push(id);}
@@ -83,8 +85,8 @@
     Object.keys(settingsMeta).forEach(function(key){settingsMeta[key]=stamp;});
     Object.keys(settings).forEach(function(key){settingsMeta[key]=stamp;});
     ['logos','tint'].forEach(function(name){
-      Object.keys(data[name]).forEach(function(key){mapMeta[name][key]=stamp;});
-      Object.keys(mapMeta[name]).forEach(function(key){mapMeta[name][key]=stamp;});
+      Object.keys(data[name]).forEach(function(key){Object.defineProperty(mapMeta[name],key,{value:stamp,enumerable:true,writable:true,configurable:true});});
+      Object.keys(mapMeta[name]).forEach(function(key){Object.defineProperty(mapMeta[name],key,{value:stamp,enumerable:true,writable:true,configurable:true});});
     });
     var payload={schema:2,updatedAt:stamp,data:data,settings:settings,settingsMeta:settingsMeta,mapMeta:mapMeta};
     var v3=migration.toV3(payload);
@@ -98,7 +100,9 @@
     options=options||{};
     if(typeof options.read!=='function'||typeof options.write!=='function')
       throw new Error('Master replacement requires ETag read and conditional write adapters.');
+    requireMigration(options.migration);
     var prepared=options.prepared||prepare(options.source,options.now,options.migration);
+    validate(prepared&&prepared.payload,options.migration);
     var current=await options.read();
     if(!current||!current.etag)throw new Error('Firebase ETag is required; no master replacement was attempted.');
     if(typeof options.backup==='function')await options.backup(current.data,prepared);
