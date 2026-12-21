@@ -66,3 +66,17 @@ test('both legacy transports check equal-timestamp conflicts before cloud writes
   assert.ok(encrypted.indexOf('m.conflicts')<encrypted.indexOf("fetch(xurl(c), { method: 'PUT'"));
   assert.ok(firebase.indexOf('merge.conflicts')<firebase.indexOf("fbDbFetch('PUT'"));
 });
+
+test('master normalization runs before stamping and master apply does not mutate stamped rows afterward',()=>{
+  const helper=extractFunction(html,'function fbNormalizeMasterSnapshot(source)');
+  const apply=extractFunction(html,'function fbApplyPayloadToDevice(payload, options)');
+  const publish=extractFunction(html,'function fbPublishLocalMaster()');
+  const adopt=extractFunction(html,'function fbAdoptCloud()');
+  assert.match(helper,/ST\s*=\s*\{\s*data:\s*clone\(source\.data\)/);
+  assert.match(helper,/migrate\(\)/);
+  assert.match(helper,/finally\s*\{\s*ST\s*=\s*previous/);
+  assert.match(apply,/options\.skipMigrate\s*!==\s*true\)\s*migrate\(\)/);
+  assert.match(publish,/fbNormalizeMasterSnapshot\(/);
+  assert.match(publish,/fbApplyPayloadToDevice\(result\.prepared\.payload,\s*\{\s*skipMigrate:\s*true\s*\}\)/);
+  assert.match(adopt,/fbApplyPayloadToDevice\(got\.data\.payload,\s*\{\s*skipMigrate:\s*true\s*\}\)/);
+});

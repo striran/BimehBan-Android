@@ -5189,7 +5189,19 @@ function fbDownloadJson(data, name) {
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
 }
-function fbApplyPayloadToDevice(payload) {
+function fbNormalizeMasterSnapshot(source) {
+  if (!source || !source.data || !source.settings) throw new Error('اطلاعات گوشی مرجع برای آماده‌سازی کامل نیست.');
+  var previous = ST;
+  try {
+    ST = { data: clone(source.data), settings: Object.assign(defS(), clone(source.settings)) };
+    // Run legacy shape migration on a private clone BEFORE assigning master timestamps.
+    // The local app and Firebase must receive the exact same normalized record content.
+    migrate();
+    return { schema: 2, data: clone(ST.data), settings: clone(ST.settings) };
+  } finally { ST = previous; }
+}
+function fbApplyPayloadToDevice(payload, options) {
+  options = options || {};
   if (!payload || !payload.data || !payload.settings) throw new Error('ساختار نسخه ابری معتبر نیست؛ اطلاعات این دستگاه تغییر نکرد.');
   if (window.BBSyncV3Master && window.BBSyncV3Migration) BBSyncV3Master.validate(payload, BBSyncV3Migration);
   var oldData = clone(ST.data), oldSettings = clone(ST.settings);
@@ -5199,7 +5211,7 @@ function fbApplyPayloadToDevice(payload) {
     ST.data = Object.assign(emptyD(), clone(payload.data));
     ST.data.tomb = ST.data.tomb || {};
     ST.settings = Object.assign(defS(), clone(payload.settings));
-    migrate();
+    if (options.skipMigrate !== true) migrate();
     xs('bb_fb_settings_meta', clone(payload.settingsMeta || {}));
     xs('bb_fb_map_meta', clone(payload.mapMeta || {}));
     FB.settingsSnapshot = JSON.stringify(ST.settings);
@@ -5230,7 +5242,7 @@ function fbAdoptCloud() {
           fbDownloadJson(localBackup, 'bimehban-before-master-adopt-' + today() + '.json');
           return confirmD({title:'پشتیبان این دستگاه دانلود شد؟',icon:'shield',msg:'دانلود پشتیبان محلی آغاز شد. پوشه دانلودها را بررسی و فایل را نگه دارید. فقط پس از اطمینان از دریافت فایل، نسخه مرجع جایگزین شود.',ok:'تأیید دریافت پشتیبان و جایگزینی'}).then(function(backupOk){
             if(!backupOk)return;
-            fbApplyPayloadToDevice(got.data.payload);
+            fbApplyPayloadToDevice(got.data.payload, { skipMigrate: true });
             xstat('نسخه مرجع دریافت و جایگزین شد ✓');
             toast('نسخه مرجع نصب شد؛ پشتیبان قبلی همین دستگاه نیز دانلود شد.');
           });
@@ -5311,8 +5323,9 @@ function fbPublishLocalMaster() {
   var localBackup = {app:'bimehban',v:6,at:new Date().toISOString(),settings:clone(ST.settings),data:clone(ST.data)};
   var prepared;
   try {
+    var normalizedMaster = fbNormalizeMasterSnapshot({ data:localBackup.data, settings:localBackup.settings });
     prepared = BBSyncV3Master.prepare({
-      schema:2,data:localBackup.data,settings:localBackup.settings,
+      schema:2,data:normalizedMaster.data,settings:normalizedMaster.settings,
       settingsMeta:fbInitSettingsMeta(),mapMeta:fbInitMapMeta()
     }, Date.now(), BBSyncV3Migration);
   } catch (error) {
@@ -5341,7 +5354,7 @@ function fbPublishLocalMaster() {
         },
         write:function(document,etag){return fbDbFetch('PUT',token,document,etag);}
       }).then(function(result){
-        fbApplyPayloadToDevice(result.prepared.payload);XS.dirty=false;
+        fbApplyPayloadToDevice(result.prepared.payload, { skipMigrate: true });XS.dirty=false;
         xstat('گوشی مرجع ثبت شد ✓؛ اکنون دو دستگاه دیگر باید نسخه ابر را دریافت کنند.');
         toast('گوشی مرجع با موفقیت ثبت شد؛ فایل پشتیبان دو نسخه نیز دانلود شد.');
         render();
