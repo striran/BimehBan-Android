@@ -1739,7 +1739,7 @@ function load() {
   ST = { settings: defS(), data: seed() };
   save(); return true;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} }
+function save() { try { var snapshot = JSON.stringify(ST); localStorage.setItem(KEY, snapshot); return localStorage.getItem(KEY) === snapshot; } catch (e) { return false; } }
 function commit() { save(); render(); }
 function D() { return ST.data; }
 function cust(id) { return D().customers.filter(function (c) { return c.id === id; })[0]; }
@@ -4916,14 +4916,15 @@ function xhash(c, r) {
 }
 function xtrack() {
   var d = ST.data, now = Date.now(), seen = {}, first = !XS.init;
+  function nextEditTime(row) { return Math.max(now, Math.floor(Number(row && row._u) || 0) + 1); }
   d.tomb = d.tomb || {};
   XCOLS.forEach(function (c) {
     d[c] = d[c] || [];
     d[c].forEach(function (r) {
       var k = c + ':' + r.id, h = xhash(c, r); seen[k] = 1;
-      if (d.tomb[k]) { delete d.tomb[k]; r._u = now; XS.dirty = true; }
+      if (d.tomb[k]) { delete d.tomb[k]; r._u = nextEditTime(r); XS.dirty = true; }
       else if (first) { if (r._u == null) r._u = 0; }
-      else if (XS.h[k] !== h) { r._u = now; XS.dirty = true; }
+      else if (XS.h[k] !== h) { r._u = nextEditTime(r); XS.dirty = true; }
       XS.h[k] = h;
     });
   });
@@ -4971,7 +4972,7 @@ function xmerge(R) {
   return { ch: ch, push: push, conflicts: [] };
 }
 var _save = save;
-save = function () { try { xtrack(); } catch (e) {} _save(); clearTimeout(XS.t); XS.t = setTimeout(function () { xsync(); }, 2500); };
+save = function () { try { xtrack(); } catch (e) { xstat('ردیابی تغییرات انجام نشد؛ همگام‌سازی اجرا نشد: ' + (e.message || e), 1); return false; } var persisted = _save(); if (persisted === false) { xstat('ذخیره محلی انجام نشد؛ همگام‌سازی برای جلوگیری از ناهماهنگی متوقف شد.', 1); return false; } clearTimeout(XS.t); XS.t = setTimeout(function () { xsync(); }, 2500); return true; };
 var _render = render;
 render = function () { _render(); XS.pend = false; try { xafter(); } catch (e) { if (window.console) console.error(e); } };
 var _dd = drawDrawer;
