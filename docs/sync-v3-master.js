@@ -94,5 +94,18 @@
     if(bytes>MAX_BYTES)throw new Error('Master snapshot is '+bytes+' bytes; the 12 MB safety limit was not met. No cloud write was attempted.');
     return {payload:payload,document:document,updatedAt:stamp,bytes:bytes,v3Bytes:v3Bytes,counts:counts(data)};
   }
-  return {MAX_BYTES:MAX_BYTES,byteLength:byteLength,counts:counts,validate:validate,prepare:prepare};
+  async function replaceCloud(options){
+    options=options||{};
+    if(typeof options.read!=='function'||typeof options.write!=='function')
+      throw new Error('Master replacement requires ETag read and conditional write adapters.');
+    var prepared=prepare(options.source,options.now,options.migration);
+    var current=await options.read();
+    if(!current||!current.etag)throw new Error('Firebase ETag is required; no master replacement was attempted.');
+    if(typeof options.backup==='function')await options.backup(current.data,prepared);
+    var result=await options.write(prepared.document,current.etag);
+    if(result&&result.conflict)throw new Error('Firebase changed during master replacement; the conditional write was rejected.');
+    if(!result||result.ok===false)throw new Error('Firebase did not confirm the master replacement.');
+    return {prepared:prepared,previous:current.data,result:result};
+  }
+  return {MAX_BYTES:MAX_BYTES,byteLength:byteLength,counts:counts,validate:validate,prepare:prepare,replaceCloud:replaceCloud};
 });
