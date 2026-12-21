@@ -4939,6 +4939,19 @@ function xrebuild() {
 function xpayload() { var d = ST.data, o = { tomb: d.tomb || {} }; XCOLS.forEach(function (c) { o[c] = d[c] || []; }); return o; }
 function xmerge(R) {
   var d = ST.data, lt = d.tomb = d.tomb || {}, rt = R.tomb || {}, ch = false, push = false;
+  // Equal wall-clock timestamps with different row content are ambiguous. Refuse
+  // to merge or publish anything until the owner deliberately chooses a master.
+  var conflicts = [];
+  XCOLS.forEach(function (c) {
+    var localById = Object.create(null);
+    (d[c] || []).forEach(function (row) { localById[row.id] = row; });
+    (R[c] || []).forEach(function (remoteRow) {
+      var localRow = localById[remoteRow.id];
+      if (localRow && Number(localRow._u || 0) === Number(remoteRow._u || 0) &&
+          xhash(c, localRow) !== xhash(c, remoteRow)) conflicts.push({ collection: c });
+    });
+  });
+  if (conflicts.length) return { ch: false, push: false, conflicts: conflicts };
   Object.keys(rt).forEach(function (k) { if (!lt[k] || lt[k] < rt[k]) lt[k] = rt[k]; });
   Object.keys(lt).forEach(function (k) { if (!rt[k] || rt[k] < lt[k]) push = true; });
   XCOLS.forEach(function (c) {
@@ -5015,6 +5028,7 @@ function xsync(force, mode) {
           xrebuild(); _save(); XS.dirty = false; xrender(); return;
         }
         var m = R ? xmerge(R) : { ch: false, push: true };
+        if (m.conflicts && m.conflicts.length) throw new Error('تعارض هم‌زمان در ' + m.conflicts.length + ' رکورد شناسایی شد؛ برای جلوگیری از بازنویسی، همگام‌سازی متوقف شد. ابتدا نسخه مرجع را مشخص کنید.');
         if (m.ch) { xrebuild(); _save(); xrender(); }
         if (!(m.push || XS.dirty || force)) return;
         return xenc(c, xpayload()).then(function (blob) {
@@ -5288,6 +5302,7 @@ function fbMergePayload(remote) {
   if (!remote || !remote.data || !remote.settings) throw new Error('ساختار اطلاعات ابری معتبر نیست؛ داده محلی دست‌نخورده باقی ماند.');
   var changed = false, push = false, R = remote.data;
   var m = xmerge(R);
+  if (m.conflicts && m.conflicts.length) return { changed: false, push: false, conflicts: m.conflicts };
   changed = changed || m.ch; push = push || m.push;
   // Preserve ordering entries from both devices; never replace a local order list.
   var order = (ST.data.order || []).slice(), seenOrder = {};
@@ -5352,6 +5367,7 @@ function fbSync(force) {
         if (remote && remote.payload) merge = fbMergePayload(remote.payload);
         else if (remote != null) throw new Error('نسخه ابری با قالب فعلی سازگار نیست؛ اطلاعات محلی تغییر نکرد.');
         else merge.push = true; // Empty cloud: seed it from this device.
+        if (merge.conflicts && merge.conflicts.length) throw new Error('تعارض هم‌زمان در ' + merge.conflicts.length + ' رکورد شناسایی شد؛ برای جلوگیری از بازنویسی، هیچ نسخه‌ای ارسال یا جایگزین نشد. ابتدا نسخه مرجع را مشخص کنید.');
         if (merge.changed) { xrebuild(); _save(); apply(); xrender(); }
         if (!(merge.push || XS.dirty || force || remote == null)) return;
         var doc = { v: 2, updatedAt: Date.now(), payload: fbPayload() };
