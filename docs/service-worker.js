@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v22-sync-v3-recovery-compact-r8';
+const CACHE_NAME = 'bimehban-pro-enterprise-v23-sync-v3-master-low-bandwidth-r9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './sync-v3-core.js',
   './sync-v3-transport.js',
   './sync-v3-migration.js',
+  './sync-v3-master.js',
   './sync-v3-outbox.js',
   './sync-v3-events.js',
   './sync-v3-engine.js',
