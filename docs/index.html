@@ -5189,6 +5189,38 @@ function fbDownloadJson(data, name) {
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
 }
+function fbMasterShapeReport(document, validationError) {
+  var payload = document && document.payload, data = payload && payload.data || {};
+  var names = window.BBSyncV3Migration && BBSyncV3Migration.COLLECTIONS ||
+    ['customers','policies','types','rem','views','campaigns','claims','files'];
+  return {
+    app: 'bimehban-pro',
+    diagnostic: 'cloud-master-structure-only',
+    build: 'sync-v3-2026.12.21-r11',
+    capturedAt: new Date().toISOString(),
+    validationError: String(validationError && (validationError.message || validationError) || 'unknown'),
+    documentKeys: document && typeof document === 'object' ? Object.keys(document) : [],
+    payloadSchema: payload && payload.schema,
+    payloadUpdatedAt: payload && payload.updatedAt,
+    payloadKeys: payload && typeof payload === 'object' ? Object.keys(payload) : [],
+    dataKeys: data && typeof data === 'object' ? Object.keys(data) : [],
+    collections: names.map(function (name) {
+      var value = data && data[name];
+      return {
+        name: name,
+        type: Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value,
+        count: Array.isArray(value) ? value.length : null
+      };
+    }),
+    settingsType: payload && payload.settings && typeof payload.settings === 'object' && !Array.isArray(payload.settings) ? 'object' : typeof (payload && payload.settings),
+    settingsKeys: payload && payload.settings && typeof payload.settings === 'object' ? Object.keys(payload.settings) : [],
+    maps: {
+      logosType: data && data.logos && typeof data.logos === 'object' && !Array.isArray(data.logos) ? 'object' : typeof (data && data.logos),
+      tintType: data && data.tint && typeof data.tint === 'object' && !Array.isArray(data.tint) ? 'object' : typeof (data && data.tint),
+      tombType: data && data.tomb && typeof data.tomb === 'object' && !Array.isArray(data.tomb) ? 'object' : typeof (data && data.tomb)
+    }
+  };
+}
 function fbNormalizeMasterSnapshot(source) {
   if (!source || !source.data || !source.settings) throw new Error('اطلاعات گوشی مرجع برای آماده‌سازی کامل نیست.');
   var previous = ST;
@@ -5218,6 +5250,7 @@ function fbApplyPayloadToDevice(payload, options) {
     FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
     FB.applying = false;
     xrebuild(); if (_save() === false) throw new Error('ذخیره نسخه دریافت‌شده روی این دستگاه تأیید نشد؛ پشتیبان حفظ شد و عملیات محلی بازگردانی می‌شود.'); apply(); xrender(); XS.dirty = false;
+    if (options.clearMasterHold === true) { try { localStorage.removeItem('bb_fb_master_adopt_required'); } catch (_) {} }
   } catch (err) {
     ST.data = oldData; ST.settings = oldSettings;
     xs('bb_fb_settings_meta', oldSM); xs('bb_fb_map_meta', oldMM);
@@ -5227,30 +5260,71 @@ function fbApplyPayloadToDevice(payload, options) {
   }
 }
 function fbAdoptCloud() {
-  if (FB.busy || XS.busy) return;
-  if (FB.v3Active || FB.v3Paused) { toast('ابتدا وضعیت مهاجرت نسخه کم‌مصرف را مشخص کنید؛ جایگزینی قدیمی در این حالت مجاز نیست.', { type: 'warn' }); return; }
-  confirmD({ title: 'دریافت نسخه مرجع از فضای ابری', icon: 'download', msg: 'اطلاعات فعلی این دستگاه با نسخه مرجع فضای ابری جایگزین می‌شود. پیش از جایگزینی، پشتیبان کامل اطلاعات فعلی همین دستگاه دانلود خواهد شد. فایل پشتیبان را نگه دارید؛ اطلاعاتی که فقط روی این دستگاه وجود داشته باشد پس از جایگزینی در برنامه باقی نمی‌ماند.', ok: 'پشتیبان‌گیری و دریافت نسخه مرجع' })
-    .then(function (ok) {
-      if (!ok) return;
-      FB.busy = true; XS.busy = true; xstat('در حال دریافت و اعتبارسنجی نسخه مرجع…');
-      return fbGetToken(false).then(function (token) {
-        return fbDbFetch('GET', token, null, null).then(function (got) {
-          if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
-          if (!got.data || !got.data.payload) throw new Error('هنوز نسخه معتبری در فضای ابری وجود ندارد.');
-          if (window.BBSyncV3Master && window.BBSyncV3Migration) BBSyncV3Master.validate(got.data.payload, BBSyncV3Migration);
-          var localBackup = { app:'bimehban', v:6, at:new Date().toISOString(), settings:clone(ST.settings), data:clone(ST.data) };
-          fbDownloadJson(localBackup, 'bimehban-before-master-adopt-' + today() + '.json');
-          return confirmD({title:'پشتیبان این دستگاه دانلود شد؟',icon:'shield',msg:'دانلود پشتیبان محلی آغاز شد. پوشه دانلودها را بررسی و فایل را نگه دارید. فقط پس از اطمینان از دریافت فایل، نسخه مرجع جایگزین شود.',ok:'تأیید دریافت پشتیبان و جایگزینی'}).then(function(backupOk){
-            if(!backupOk)return;
-            fbApplyPayloadToDevice(got.data.payload, { skipMigrate: true });
-            xstat('نسخه مرجع دریافت و جایگزین شد ✓');
-            toast('نسخه مرجع نصب شد؛ پشتیبان قبلی همین دستگاه نیز دانلود شد.');
-          });
+  if (FB.busy || XS.busy) {
+    toast('همگام‌سازی دیگری هنوز در حال پایان است؛ پس از چند لحظه دوباره «دریافت نسخه مرجع» را بزنید.', { type: 'warn' });
+    return;
+  }
+  if (FB.v3Active || FB.v3Paused) {
+    toast('ابتدا وضعیت مهاجرت نسخه کم‌مصرف را مشخص کنید؛ جایگزینی قدیمی در این حالت مجاز نیست.', { type: 'warn' });
+    return;
+  }
+  // Freeze legacy automatic sync before showing confirmation. This prevents a boot/online
+  // timer from racing the deliberate master adoption workflow.
+  xs('bb_fb_master_adopt_required', { at: Date.now(), reason: 'manual-master-adoption' });
+  FB.busy = true; XS.busy = true;
+  confirmD({
+    title: 'دریافت نسخه مرجع از فضای ابری',
+    icon: 'download',
+    msg: 'اطلاعات فعلی این دستگاه با نسخه مرجع فضای ابری جایگزین می‌شود. پیش از جایگزینی، پشتیبان کامل اطلاعات فعلی همین دستگاه دانلود خواهد شد. فایل پشتیبان را نگه دارید؛ اطلاعاتی که فقط روی این دستگاه وجود داشته باشد پس از جایگزینی در برنامه باقی نمی‌ماند. تا پایان این بررسی، همگام‌سازی خودکار این دستگاه موقتاً متوقف می‌ماند.',
+    ok: 'پشتیبان‌گیری و دریافت نسخه مرجع'
+  }).then(function (ok) {
+    if (!ok) {
+      xstat('همگام‌سازی این دستگاه موقتاً متوقف است؛ نسخه مرجع هنوز دریافت نشده است.');
+      return;
+    }
+    xstat('در حال دریافت و اعتبارسنجی نسخه مرجع…');
+    return fbGetToken(false).then(function (token) {
+      return fbDbFetch('GET', token, null, null).then(function (got) {
+        if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
+        if (!got.data || !got.data.payload) throw new Error('هنوز نسخه معتبری در فضای ابری وجود ندارد.');
+        if (window.BBSyncV3Master && window.BBSyncV3Migration) {
+          try {
+            BBSyncV3Master.validate(got.data.payload, BBSyncV3Migration);
+          } catch (validationError) {
+            fbDownloadJson(
+              fbMasterShapeReport(got.data, validationError),
+              'bimehban-cloud-structure-diagnostic-' + today() + '.json'
+            );
+            throw new Error((validationError.message || validationError) + '؛ گزارش ساختار نسخه ابر نیز دانلود شد. هیچ اطلاعاتی جایگزین نشد.');
+          }
+        }
+        var localBackup = { app: 'bimehban', v: 6, at: new Date().toISOString(), settings: clone(ST.settings), data: clone(ST.data) };
+        fbDownloadJson(localBackup, 'bimehban-before-master-adopt-' + today() + '.json');
+        return confirmD({
+          title: 'پشتیبان این دستگاه دانلود شد؟',
+          icon: 'shield',
+          msg: 'دانلود پشتیبان محلی آغاز شد. پوشه دانلودها را بررسی و فایل را نگه دارید. فقط پس از اطمینان از دریافت فایل، نسخه مرجع جایگزین شود.',
+          ok: 'تأیید دریافت پشتیبان و جایگزینی'
+        }).then(function (backupOk) {
+          if (!backupOk) {
+            xstat('نسخه مرجع جایگزین نشد؛ همگام‌سازی خودکار همچنان برای حفظ اطلاعات متوقف است.');
+            return;
+          }
+          fbApplyPayloadToDevice(got.data.payload, { skipMigrate: true, clearMasterHold: true });
+          xstat('نسخه مرجع دریافت و جایگزین شد ✓');
+          toast('نسخه مرجع نصب شد؛ پشتیبان قبلی همین دستگاه نیز دانلود شد.');
         });
-      }).catch(function (err) {
-        xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'دریافت نسخه مرجع ناموفق بود', { type: 'bad' });
-      }).then(function () { FB.busy = false; XS.busy = false; });
+      });
     });
+  }).catch(function (err) {
+    xstat('خطا: ' + (err.message || err), 1);
+    toast(err.message || 'دریافت نسخه مرجع ناموفق بود', { type: 'bad' });
+  }).then(function () {
+    FB.busy = false; XS.busy = false;
+  }, function (err) {
+    FB.busy = false; XS.busy = false;
+    throw err;
+  });
 }
 function fbReplaceCloudFromFile(file) {
   if (!file) return;
@@ -5354,7 +5428,7 @@ function fbPublishLocalMaster() {
         },
         write:function(document,etag){return fbDbFetch('PUT',token,document,etag);}
       }).then(function(result){
-        fbApplyPayloadToDevice(result.prepared.payload, { skipMigrate: true });XS.dirty=false;
+        fbApplyPayloadToDevice(result.prepared.payload, { skipMigrate: true, clearMasterHold: true });XS.dirty=false;
         xstat('گوشی مرجع ثبت شد ✓؛ اکنون دو دستگاه دیگر باید نسخه ابر را دریافت کنند.');
         toast('گوشی مرجع با موفقیت ثبت شد؛ فایل پشتیبان دو نسخه نیز دانلود شد.');
         render();
@@ -5437,6 +5511,10 @@ function fbMergePayload(remote) {
   return { changed: changed, push: push };
 }
 function fbSync(force) {
+  if (xl('bb_fb_master_adopt_required', null)) {
+    xstat('همگام‌سازی این دستگاه موقتاً متوقف است؛ ابتدا نسخه مرجع را از ابر دریافت کنید.');
+    return Promise.resolve();
+  }
   if (FB.busy || XS.busy) return Promise.resolve();
   var a = fbAuthSaved();
   if (!a || !a.refreshToken || !navigator.onLine) return Promise.resolve();
@@ -5452,7 +5530,7 @@ function fbSync(force) {
         if (remote && remote.payload) merge = fbMergePayload(remote.payload);
         else if (remote != null) throw new Error('نسخه ابری با قالب فعلی سازگار نیست؛ اطلاعات محلی تغییر نکرد.');
         else merge.push = true; // Empty cloud: seed it from this device.
-        if (merge.conflicts && merge.conflicts.length) throw new Error('تعارض هم‌زمان در ' + merge.conflicts.length + ' رکورد شناسایی شد؛ برای جلوگیری از بازنویسی، هیچ نسخه‌ای ارسال یا جایگزین نشد. ابتدا نسخه مرجع را مشخص کنید.');
+        if (merge.conflicts && merge.conflicts.length) { xs('bb_fb_master_adopt_required', { at: Date.now(), reason: 'equal-timestamp-conflicts', count: merge.conflicts.length }); throw new Error('تعارض هم‌زمان در ' + merge.conflicts.length + ' رکورد شناسایی شد؛ برای جلوگیری از بازنویسی، هیچ نسخه‌ای ارسال یا جایگزین نشد. همگام‌سازی خودکار این دستگاه تا دریافت نسخه مرجع متوقف شد.'); }
         if (merge.changed) { xrebuild(); _save(); apply(); xrender(); }
         if (!(merge.push || XS.dirty || force || remote == null)) return;
         var doc = { v: 2, updatedAt: Date.now(), payload: fbPayload() };
