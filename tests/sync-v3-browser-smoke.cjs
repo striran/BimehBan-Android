@@ -24,6 +24,16 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('[data-x="v3activate"]').count(),1,'activation control is missing');
     assert.equal(await page.locator('[data-x="fbmasterlocal"]').count(),1,'safe master-device control is missing');
     assert.equal(await page.locator('#bbv3conflicts').count(),1,'conflict review area is missing');
+    assert.equal(await page.locator('[data-bbevent-panel]').count(),1,'persistent event log panel is missing');
+    assert.equal(await page.locator('[data-bbevent-action="copy"]').count(),1,'copy full log control is missing');
+    assert.equal(await page.locator('[data-bbevent-action="download"]').count(),1,'download log control is missing');
+    await page.evaluate(()=>{window.toast('آزمایش ثبت خطای ماندگار',{type:'bad'});window.xstat('آزمایش وضعیت ماندگار همگام‌سازی');});
+    await page.waitForFunction(()=>document.querySelector('[data-bbevent-list]')?.textContent.includes('آزمایش ثبت خطای ماندگار'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForSelector('[data-bbevent-panel]',{timeout:10000});
+    const persistedLog=await page.locator('[data-bbevent-list]').innerText();
+    assert.ok(persistedLog.includes('آزمایش ثبت خطای ماندگار'),'event log must persist after a page reload');
+    assert.ok(persistedLog.includes('آزمایش وضعیت ماندگار همگام‌سازی'),'sync status messages must be logged');
     assert.deepEqual(errors,[],'browser raised JavaScript errors: '+errors.join('; '));
     console.log('Browser smoke passed: SPA booted, v3 and master modules loaded, master/rollout controls rendered, no page errors.');
   }finally{
