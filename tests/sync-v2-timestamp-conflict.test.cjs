@@ -77,6 +77,48 @@ test('master normalization runs before stamping and master apply does not mutate
   assert.match(helper,/finally\s*\{\s*ST\s*=\s*previous/);
   assert.match(apply,/options\.skipMigrate\s*!==\s*true\)\s*migrate\(\)/);
   assert.match(publish,/fbNormalizeMasterSnapshot\(/);
-  assert.match(publish,/fbApplyPayloadToDevice\(result\.prepared\.payload,\s*\{\s*skipMigrate:\s*true\s*\}\)/);
-  assert.match(adopt,/fbApplyPayloadToDevice\(got\.data\.payload,\s*\{\s*skipMigrate:\s*true\s*\}\)/);
+  assert.match(publish,/fbApplyPayloadToDevice\(result\.prepared\.payload,\s*\{\s*skipMigrate:\s*true,\s*clearMasterHold:\s*true\s*\}\)/);
+  assert.match(adopt,/fbApplyPayloadToDevice\(got\.data\.payload,\s*\{\s*skipMigrate:\s*true,\s*clearMasterHold:\s*true\s*\}\)/);
+});
+
+test('unresolved master adoption hold prevents automatic sync from entering Firebase',async()=>{
+  const firebase=extractFunction(html,'function fbSync(force)');
+  const calls=[];
+  const context={
+    FB:{busy:false},XS:{busy:false},
+    xl:(key)=>key==='bb_fb_master_adopt_required'?{reason:'equal-timestamp-conflicts'}:null,
+    xstat:(message)=>calls.push(message),
+    Promise,navigator:{onLine:true}
+  };
+  const sync=vm.runInNewContext('('+firebase+')',context);
+  await sync(false);
+  assert.equal(context.FB.busy,false);
+  assert.equal(context.XS.busy,false);
+  assert.equal(calls.length,1);
+  assert.match(calls[0],/موقتاً متوقف/);
+});
+
+test('manual master adoption locks sync before its confirmation dialog',()=>{
+  const adopt=extractFunction(html,'function fbAdoptCloud()');
+  assert.ok(adopt.indexOf("xs('bb_fb_master_adopt_required'")<adopt.indexOf('confirmD('));
+  assert.ok(adopt.indexOf('FB.busy = true; XS.busy = true;')<adopt.indexOf('confirmD('));
+  assert.match(adopt,/clearMasterHold:\s*true/);
+  assert.match(adopt,/fbMasterShapeReport\(got\.data, validationError\)/);
+});
+
+test('master structure diagnostic contains only collection shapes and counts, not customer records',()=>{
+  const helper=extractFunction(html,'function fbMasterShapeReport(document, validationError)');
+  const context={
+    window:{BBSyncV3Migration:{COLLECTIONS:['customers','rem']}},
+    BBSyncV3Migration:{COLLECTIONS:['customers','rem']},Date,Array,Object
+  };
+  const report=vm.runInNewContext('('+helper+')',context)(
+    {payload:{schema:2,updatedAt:123,data:{customers:[{id:'private-customer-id'}]},settings:{theme:'dark'}}},
+    new Error('missing rem')
+  );
+  const serialized=JSON.stringify(report);
+  assert.match(serialized,/"name":"customers"/);
+  assert.match(serialized,/"count":1/);
+  assert.match(serialized,/"name":"rem"/);
+  assert.doesNotMatch(serialized,/private-customer-id/);
 });
