@@ -119,3 +119,27 @@ test('backup failure and ETag races both stop master replacement safely',async()
   }),/ETag|conditional write/);
   assert.deepEqual(race,['backup','write:etag-2']);
 });
+
+test('malformed order, tombstone and metadata containers are rejected instead of silently discarded',()=>{
+  const badOrder=source();badOrder.data.order={first:'c1'};
+  assert.throws(()=>master.prepare(badOrder,100,migration),/customer order must be an array/);
+  const badTomb=source();badTomb.data.tomb=[];
+  assert.throws(()=>master.prepare(badTomb,100,migration),/deletion markers must be an object/);
+  const badSettingsMeta=source();badSettingsMeta.settingsMeta=[];
+  assert.throws(()=>master.prepare(badSettingsMeta,100,migration),/settings metadata must be an object/);
+  const badMapMeta=source();badMapMeta.mapMeta.logos=[];
+  assert.throws(()=>master.prepare(badMapMeta,100,migration),/map metadata logos must be an object/);
+});
+
+test('tampered prepared document cannot be written even when its separate payload is valid',async()=>{
+  const prepared=master.prepare(source(),100,migration);
+  prepared.document.payload.data.customers[0].name='Different content in outbound document';
+  let reads=0,writes=0;
+  await assert.rejects(()=>master.replaceCloud({
+    prepared,migration,
+    read:async()=>{reads++;return {data:null,etag:'etag'};},
+    write:async()=>{writes++;return {ok:true};}
+  }),/does not match the validated payload/);
+  assert.equal(reads,0);
+  assert.equal(writes,0);
+});
