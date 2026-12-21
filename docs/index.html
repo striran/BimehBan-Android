@@ -5205,13 +5205,13 @@ function fbApplyPayloadToDevice(payload) {
     FB.settingsSnapshot = JSON.stringify(ST.settings);
     FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
     FB.applying = false;
-    xrebuild(); _save(); apply(); xrender(); XS.dirty = false;
+    xrebuild(); if (_save() === false) throw new Error('ذخیره نسخه دریافت‌شده روی این دستگاه تأیید نشد؛ پشتیبان حفظ شد و عملیات محلی بازگردانی می‌شود.'); apply(); xrender(); XS.dirty = false;
   } catch (err) {
     ST.data = oldData; ST.settings = oldSettings;
     xs('bb_fb_settings_meta', oldSM); xs('bb_fb_map_meta', oldMM);
     FB.settingsSnapshot = JSON.stringify(ST.settings);
     FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
-    FB.applying = false; xrebuild(); throw err;
+    FB.applying = false; xrebuild(); try { _save(); } catch (_) {} throw err;
   }
 }
 function fbAdoptCloud() {
