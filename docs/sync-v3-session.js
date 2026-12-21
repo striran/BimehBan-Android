@@ -108,7 +108,7 @@
     function start(){
       if(stopped||started)return;
       started=true;report('connecting');
-      sources.forEach(function(source){
+      sources.filter(function(source){return source!==deviceId;}).forEach(function(source){
         var query='orderBy=%22$key%22&startAt=%22'+eventKey(Number(cursors[source]||0)+1)+'%22';
         streams[source]=transport.superviseStream('changes/'+source,{
           onData:function(event){blocked[source]=false;enqueue(source,event);},
