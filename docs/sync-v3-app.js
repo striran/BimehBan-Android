@@ -167,7 +167,7 @@
       Object.keys(report.settings).forEach(function(k){lines.push(k+' | '+report.settings[k]);});
       lines.push('','','وضعیت ثبت دستگاه‌ها:','تعداد مورد انتظار: '+report.readiness.expected,'دستگاه‌های ثبت‌شده: '+report.readiness.readyCount,'تعداد اثرانگشت‌های متفاوت: '+report.readiness.stateHashCount);
       (report.readiness.devices||[]).forEach(function(d){lines.push('دستگاه ...'+d.device+' | نسخه: '+d.appVersion+' | اثرانگشت: '+d.hash+' | توقف: '+(d.paused?'بله':'خیر'));});
-      showDiagnosticReport(lines.join('\\n'));
+      showDiagnosticReport(lines.join('\n'));
       status('گزارش تشخیصی آماده شد؛ از کادر بازشده دکمه «کپی گزارش» را بزنید.');
       return report;
     }catch(e){return fail(e);}
