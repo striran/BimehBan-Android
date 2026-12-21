@@ -63,7 +63,7 @@ test('duplicate IDs and malformed collections are rejected before any cloud writ
 
 test('oversized UTF-8 master snapshots are rejected by byte count before upload',()=>{
   const oversized=source();
-  oversized.data.files[0].note='م'.repeat(4_300_000);
+  oversized.data.files[0].note='A'.repeat(master.MAX_BYTES);
   assert.throws(()=>master.prepare(oversized,100,migration),/12 MB safety limit|12 MB/);
 });
 
