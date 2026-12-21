@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v27-sync-v3-master-cloud-structure-guard-r12';
+const CACHE_NAME = 'bimehban-pro-enterprise-v28-sync-v3-firebase-empty-fields-r13';
 const APP_SHELL = [
   './',
   './index.html',
