@@ -44,7 +44,7 @@
     try{
       var meta=xl('bb_sync_v3_meta',null);if(!meta)throw new Error('فراداده همگام‌سازی پیدا نشد؛ هیچ نسخه‌ای تغییر نکرد.');
       var resolved=BBSyncV3Engine.resolveConflict(meta,key,choice,V3.bootstrap.getDeviceId(),BBSyncV3Core,V3.outbox);
-      V3.clock.observe(resolved.envelope);V3.meta=resolved.meta;xs('bb_sync_v3_meta',resolved.meta);
+      V3.clock.observe(resolved.envelope);persistMeta(resolved.meta);
       var state=BBSyncV3Engine.materializeData(resolved.meta,BBSyncV3Core);
       V3.applying=true;FB.applying=true;
       try{V3.appAdapter.applyRemoteState(state);}finally{FB.applying=false;V3.applying=false;}
@@ -77,7 +77,7 @@
       setState:function(state){ST.data=Object.assign(emptyD(),state.data);ST.settings=Object.assign(defS(),state.settings);},
       migrate:function(){migrate();},
       rebuildTracking:function(){xrebuild();},
-      rawSave:function(){_save();},
+      rawSave:function(){if(_save()===false)throw new Error('ذخیره محلی وضعیت همگام‌سازی ممکن نشد؛ تغییرات اعمال‌شده بازگردانی شد.');},
       applyUi:function(){apply();if(typeof xrender==='function')xrender();else render();}
     });
     V3.outbox=BBSyncV3Outbox.createOutbox(localStorage);
@@ -88,7 +88,7 @@
       sharedTransport:V3.shared,storage:localStorage,cryptoObject:window.crypto,
       getLocalState:function(){return V3.appAdapter.getLocalState();},
       getMeta:function(){return xl('bb_sync_v3_meta',null);},
-      setMeta:function(meta){V3.meta=meta;xs('bb_sync_v3_meta',meta);},
+      setMeta:function(meta){persistMeta(meta);},
       applyRemoteState:async function(state){
         V3.applying=true;FB.applying=true;
         try{V3.appAdapter.applyRemoteState(state);}
@@ -97,13 +97,14 @@
       createSession:function(ctx){
         if(!Array.isArray(ctx.meta.rolloutDevices)||ctx.meta.rolloutDevices.length!==3)throw new Error('فهرست سه دستگاه مجاز در نسخه ابری کامل نیست.');
         V3.meta=ctx.meta;V3.clock=ctx.clock;
+        BBSyncV3Engine.pendingOperations(ctx.meta,ctx.deviceId).forEach(function(op){V3.outbox.enqueue(op.path,op.version);});
         V3.session=BBSyncV3Session.createSession({
           transport:V3.transport,core:BBSyncV3Core,engine:BBSyncV3Engine,
           events:BBSyncV3Events,keyedEvents:BBSyncV3KeyedEvents,
           outbox:V3.outbox,sender:V3.sender,deviceId:ctx.deviceId,
           sources:ctx.meta.rolloutDevices,cursorStore:localStorage,
           getMeta:function(){return xl('bb_sync_v3_meta',null);},
-          setMeta:function(meta){V3.meta=meta;xs('bb_sync_v3_meta',meta);},
+          setMeta:function(meta){persistMeta(meta);},
           applyRemoteState:async function(state){
             V3.applying=true;FB.applying=true;
             try{V3.appAdapter.applyRemoteState(state);}
@@ -121,14 +122,23 @@
     });
     return V3.bootstrap;
   }
-  function trackLocal(){
-    if(!FB.v3Active||FB.applying||!V3.clock||!V3.outbox)return;
+  function persistMeta(meta){
+    var serialized=JSON.stringify(meta);
+    localStorage.setItem('bb_sync_v3_meta',serialized);
+    if(localStorage.getItem('bb_sync_v3_meta')!==serialized)throw new Error('فراداده همگام‌سازی در حافظه محلی تأیید نشد.');
+    V3.meta=meta;
+    return meta;
+  }
+  function trackLocal(skipFlush){
+    if(!FB.v3Active||FB.applying||!V3.clock||!V3.outbox)return 0;
     var meta=xl('bb_sync_v3_meta',null);
     if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
     var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings);
-    result.operations.forEach(function(op){V3.outbox.enqueue(op.path,op.version);});
-    V3.meta=result.meta;xs('bb_sync_v3_meta',result.meta);
-    if(result.operations.length&&V3.session)V3.session.flush();
+    persistMeta(result.meta);
+    var pending=BBSyncV3Engine.pendingOperations(result.meta,V3.bootstrap.getDeviceId());
+    pending.forEach(function(op){V3.outbox.enqueue(op.path,op.version);});
+    if(!skipFlush&&V3.session&&V3.outbox.list().length)V3.session.flush();
+    return pending.length;
   }
   function showDiagnosticReport(output){
     var previous=document.getElementById('bbv3-report-dialog');
@@ -161,29 +171,29 @@
   }
   async function diagnose(){
     try{
-      var report=await ensureRuntime().diagnose(),lines=['گزارش تشخیصی همگام‌سازی کم‌مصرف','نسخه: '+report.appVersion,'شناسه دستگاه (۶ رقم آخر): '+report.device,'','بخش‌های داده:'];
-      Object.keys(report.sections).forEach(function(k){var x=report.sections[k];lines.push(k+' | تعداد: '+x.count+' | اثرانگشت: '+x.hash);});
-      lines.push('','اثر انگشت رکوردها (شناسه و محتوا هش شده؛ بدون اطلاعات مشتری):');
-      Object.keys(report.records||{}).forEach(function(name){
-        lines.push('['+name+']');
-        (report.records[name]||[]).forEach(function(item){lines.push(item.idHash+' | '+item.rowHash+' | زمان ویرایش: '+item.updatedAt+' | اثرانگشت محتوا: '+item.contentHash);});
+      var report=await ensureRuntime().diagnose(),sections=report.sections||{},records=report.records||{};
+      var shortNames={customers:'C',policies:'P',types:'T',rem:'R',views:'V',campaigns:'M',claims:'H',files:'F',order:'O',logos:'L',tint:'I',tomb:'D'};
+      var lines=['BB-SYNC|'+report.appVersion+'|device='+report.device];
+      lines.push('S|'+Object.keys(sections).map(function(name){var x=sections[name];return (shortNames[name]||name)+'='+x.count+':'+x.hash;}).join(';'));
+      var recordGroups=Object.keys(records).filter(function(name){return (records[name]||[]).length>0;}).map(function(name){
+        return (shortNames[name]||name)+':'+records[name].map(function(item){return item.idHash+'/'+item.contentHash+'@'+item.updatedAt;}).join(',');
       });
-      lines.push('','ترتیب مشتریان (شناسه‌های هش‌شده):');
-      lines.push((report.orderItems||[]).join('، ')||'خالی');
-      lines.push('','تنظیمات کاری (فقط نام و اثرانگشت؛ بدون مقدار):');
-      Object.keys(report.settings).forEach(function(k){lines.push(k+' | '+report.settings[k]);});
-      lines.push('','','وضعیت ثبت دستگاه‌ها:');
-      if(report.readiness){lines.push('تعداد مورد انتظار: '+report.readiness.expected,'دستگاه‌های ثبت‌شده: '+report.readiness.readyCount,'تعداد اثرانگشت‌های متفاوت: '+report.readiness.stateHashCount);(report.readiness.devices||[]).forEach(function(d){lines.push('دستگاه ...'+d.device+' | نسخه: '+d.appVersion+' | اثرانگشت: '+d.hash+' | توقف: '+(d.paused?'بله':'خیر'));});}
-      else lines.push('وضعیت ابری دریافت نشد؛ گزارش محلی کامل است. خطای ارتباط: '+(report.readinessError||'نامشخص'));
+      lines.push('R|'+(recordGroups.join(';')||'empty'));
+      lines.push('W|'+Object.keys(report.settings||{}).sort().map(function(key){return key+':'+report.settings[key];}).join(';'));
+      if(report.readiness){
+        var ready=report.readiness;
+        lines.push('T|expected='+ready.expected+';ready='+ready.readyCount+';distinct='+ready.stateHashCount);
+        (ready.devices||[]).forEach(function(d){lines.push('D|'+d.device+';'+d.appVersion+';'+d.hash+';paused='+(d.paused?1:0));});
+      }else lines.push('T|cloud=unavailable;'+String(report.readinessError||'unknown').slice(0,100));
       showDiagnosticReport(lines.join('\n'));
-      status('گزارش تشخیصی آماده شد؛ از کادر بازشده دکمه «کپی گزارش» را بزنید.');
+      status('گزارش فشرده آماده شد؛ فقط همین متن را از دکمه کپی بردارید.');
       return report;
     }catch(e){return fail(e);}
   }
   async function register(){
     if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r7');
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r8');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
@@ -264,16 +274,20 @@
   xsync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldXsync.apply(this,arguments);};root.xsync=xsync;
   save=function(){
     if(FB.v3Active){
-      try{xtrack();}catch(e){}
-      _save();
-      if(!FB.applying){try{trackLocal();}catch(e){status('اطلاعات روی دستگاه ذخیره شد؛ ارسال تغییرات در انتظار تلاش مجدد است. '+errorMessage(e));}}
-      return;
+      try{xtrack();}catch(e){status('ردیابی تغییرات ناموفق بود؛ همگام‌سازی اجرا نشد: '+errorMessage(e));return false;}
+      if(_save()===false){status('ذخیره محلی تأیید نشد؛ برای جلوگیری از ناهماهنگی، ارسال انجام نشد.');return false;}
+      if(!FB.applying){try{trackLocal();}catch(e){status('اطلاعات محلی ذخیره شد؛ ثبت صف همگام‌سازی برای تلاش بعدی باقی ماند. '+errorMessage(e));}}
+      return true;
     }
     return oldSave.apply(this,arguments);
   };root.save=save;
   FB.v3Active=localStorage.getItem('bb_sync_v3_active')==='true';
   FB.v3Paused=localStorage.getItem('bb_sync_v3_paused')==='true';
-  function flushAfterReconnect(){if(FB.v3Active&&V3.session)V3.session.flush();}
+  function flushAfterReconnect(){
+    if(!FB.v3Active||!V3.session)return;
+    try{trackLocal(true);V3.session.flush();}
+    catch(error){status('بازیابی صف تغییرات انجام نشد؛ داده محلی حفظ شد: '+errorMessage(error));}
+  }
   root.addEventListener('online',flushAfterReconnect);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)flushAfterReconnect();});
   if(FB.v3Active&&fbAuthSaved()){
