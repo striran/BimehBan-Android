@@ -98,7 +98,7 @@
     options=options||{};
     if(typeof options.read!=='function'||typeof options.write!=='function')
       throw new Error('Master replacement requires ETag read and conditional write adapters.');
-    var prepared=prepare(options.source,options.now,options.migration);
+    var prepared=options.prepared||prepare(options.source,options.now,options.migration);
     var current=await options.read();
     if(!current||!current.etag)throw new Error('Firebase ETag is required; no master replacement was attempted.');
     if(typeof options.backup==='function')await options.backup(current.data,prepared);
