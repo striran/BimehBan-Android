@@ -5228,9 +5228,12 @@ function fbAdoptCloud() {
           if (window.BBSyncV3Master && window.BBSyncV3Migration) BBSyncV3Master.validate(got.data.payload, BBSyncV3Migration);
           var localBackup = { app:'bimehban', v:6, at:new Date().toISOString(), settings:clone(ST.settings), data:clone(ST.data) };
           fbDownloadJson(localBackup, 'bimehban-before-master-adopt-' + today() + '.json');
-          fbApplyPayloadToDevice(got.data.payload);
-          xstat('نسخه مرجع دریافت و جایگزین شد ✓');
-          toast('نسخه مرجع نصب شد؛ پشتیبان قبلی همین دستگاه نیز دانلود شد.');
+          return confirmD({title:'پشتیبان این دستگاه دانلود شد؟',icon:'shield',msg:'دانلود پشتیبان محلی آغاز شد. پوشه دانلودها را بررسی و فایل را نگه دارید. فقط پس از اطمینان از دریافت فایل، نسخه مرجع جایگزین شود.',ok:'تأیید دریافت پشتیبان و جایگزینی'}).then(function(backupOk){
+            if(!backupOk)return;
+            fbApplyPayloadToDevice(got.data.payload);
+            xstat('نسخه مرجع دریافت و جایگزین شد ✓');
+            toast('نسخه مرجع نصب شد؛ پشتیبان قبلی همین دستگاه نیز دانلود شد.');
+          });
         });
       }).catch(function (err) {
         xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'دریافت نسخه مرجع ناموفق بود', { type: 'bad' });
@@ -5269,13 +5272,18 @@ function fbReplaceCloudData(backup, sourceData) {
   } catch (error) {
     xstat('خطا: ' + (error.message || error), 1); toast(error.message || 'اعتبارسنجی فایل مرجع ناموفق بود', { type:'bad' }); return;
   }
-  var payload = prepared.payload, doc = prepared.document;
+  var payload = prepared.payload;
   FB.busy = true; XS.busy = true; xstat('در حال بررسی نسخه مرجع و حجم پشتیبان…');
   fbGetToken(false).then(function (token) {
     return BBSyncV3Master.replaceCloud({
-      prepared:prepared,
+      prepared:prepared,migration:BBSyncV3Migration,
       read:function(){return fbDbFetch('GET',token,null,null);},
-      backup:function(previous){if(previous!=null)fbDownloadJson(previous,'bimehban-firebase-before-replace-'+today()+'.json');},
+      backup:async function(previous){
+        if(previous==null)return;
+        fbDownloadJson(previous,'bimehban-firebase-before-replace-'+today()+'.json');
+        var confirmed=await confirmD({title:'پشتیبان نسخه قبلی آماده شد',icon:'shield',msg:'دانلود پشتیبان نسخه قبلی ابر آغاز شد. فایل را در پوشه دانلودها بررسی و نگه دارید. فقط پس از اطمینان از دریافت فایل، جایگزینی نسخه مرجع را ادامه دهید.',ok:'تأیید دریافت پشتیبان و ادامه'});
+        if(!confirmed)throw new Error('جایگزینی لغو شد؛ نسخه ابری قبلی دست‌نخورده باقی ماند.');
+      },
       write:function(document,etag){return fbDbFetch('PUT',token,document,etag);}
     }).then(function(result){
       fbApplyPayloadToDevice(result.prepared.payload);XS.dirty=false;
@@ -5312,13 +5320,15 @@ function fbPublishLocalMaster() {
     FB.busy=true;XS.busy=true;xstat('در حال دریافت نسخه فعلی ابر برای پشتیبان‌گیری…');
     return fbGetToken(false).then(function(token){
       return BBSyncV3Master.replaceCloud({
-        prepared:prepared,
+        prepared:prepared,migration:BBSyncV3Migration,
         read:function(){return fbDbFetch('GET',token,null,null);},
-        backup:function(previous){
+        backup:async function(previous){
           var bundle={app:'bimehban-master-switch-safety-bundle',version:1,createdAt:new Date().toISOString(),
             note:'پشتیبان محلی گوشی مرجع و نسخه ابری پیش از جایگزینی؛ این فایل را در محل امن نگه دارید.',
             sourceDevice:localBackup,cloudBefore:previous,preparedAt:prepared.updatedAt,preparedBytes:prepared.bytes};
           fbDownloadJson(bundle,'bimehban-master-switch-safety-'+today()+'.json');
+          var confirmed=await confirmD({title:'فایل ایمنی نسخه مرجع دانلود شد؟',icon:'shield',msg:'یک فایل پشتیبان شامل اطلاعات این گوشی و نسخه قبلی ابر ساخته و دانلود آن آغاز شد. لطفاً پوشه دانلودها را بررسی کنید و فایل را در محل امن نگه دارید. فقط بعد از اطمینان از دریافت فایل، ثبت نسخه مرجع را ادامه دهید.',ok:'تأیید دریافت پشتیبان و ثبت نسخه مرجع'});
+          if(!confirmed)throw new Error('ثبت نسخه مرجع لغو شد؛ نسخه قبلی ابر هیچ تغییری نکرد.');
         },
         write:function(document,etag){return fbDbFetch('PUT',token,document,etag);}
       }).then(function(result){
