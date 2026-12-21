@@ -166,7 +166,7 @@
       lines.push('','اثر انگشت رکوردها (شناسه و محتوا هش شده؛ بدون اطلاعات مشتری):');
       Object.keys(report.records||{}).forEach(function(name){
         lines.push('['+name+']');
-        (report.records[name]||[]).forEach(function(item){lines.push(item.idHash+' | '+item.rowHash);});
+        (report.records[name]||[]).forEach(function(item){lines.push(item.idHash+' | '+item.rowHash+' | زمان ویرایش: '+item.updatedAt+' | اثرانگشت محتوا: '+item.contentHash);});
       });
       lines.push('','ترتیب مشتریان (شناسه‌های هش‌شده):');
       lines.push((report.orderItems||[]).join('، ')||'خالی');
@@ -183,7 +183,7 @@
   async function register(){
     if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r6');
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r7');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
