@@ -121,9 +121,9 @@ test('master normalization fills only missing legacy schema fields before valida
 test('legacy automatic sync refuses incomplete cloud snapshots before any merge or write',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
   const sync=html.slice(html.indexOf('function fbSync(force)'),html.indexOf('function fbDisconnect'));
-  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')>=0);
-  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')<sync.indexOf('fbMergePayload(remote.payload)'));
-  assert.ok(sync.indexOf('BBSyncV3Master.validate(remote.payload, BBSyncV3Migration)')<sync.indexOf("fbDbFetch('PUT', token, doc, etag)"));
+  assert.ok(sync.indexOf('fbNormalizeCloudPayload(remote.payload)')>=0);
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(normalizedRemotePayload, BBSyncV3Migration)')<sync.indexOf('fbMergePayload(normalizedRemotePayload)'));
+  assert.ok(sync.indexOf('BBSyncV3Master.validate(normalizedRemotePayload, BBSyncV3Migration)')<sync.indexOf("fbDbFetch('PUT', token, doc, etag)"));
   assert.ok(sync.includes("reason: 'invalid-cloud-master-structure'"));
 });
 
