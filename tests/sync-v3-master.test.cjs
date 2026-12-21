@@ -143,3 +143,14 @@ test('tampered prepared document cannot be written even when its separate payloa
   assert.equal(reads,0);
   assert.equal(writes,0);
 });
+
+test('malformed order, deletion and metadata containers are rejected, not silently reset',()=>{
+  const badOrder=source();badOrder.data.order={first:'c1'};
+  assert.throws(()=>master.prepare(badOrder,100,migration),/customer order must be an array/);
+  const badTomb=source();badTomb.data.tomb=[];
+  assert.throws(()=>master.prepare(badTomb,100,migration),/deletion markers must be an object/);
+  const badSettingsMeta=source();badSettingsMeta.settingsMeta=[];
+  assert.throws(()=>master.prepare(badSettingsMeta,100,migration),/settings metadata must be an object/);
+  const badMapMeta=source();badMapMeta.mapMeta.logos=[];
+  assert.throws(()=>master.prepare(badMapMeta,100,migration),/map metadata logos must be an object/);
+});
