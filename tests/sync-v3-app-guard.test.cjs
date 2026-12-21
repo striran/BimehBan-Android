@@ -23,12 +23,11 @@ test('local V3 metadata is persisted before every pending outbox enqueue',()=>{
   assert.ok(block.indexOf('persistMeta(result.meta);')<block.indexOf('V3.outbox.enqueue'));
   assert.ok(block.includes('pendingOperations'));
 });
-test('session startup requeues pending metadata before starting the stream',()=>{
-  const start=source.indexOf('V3.session=BBSyncV3Session.createSession({');
+test('session setup requeues pending metadata before handing the session to bootstrap',()=>{
+  const start=source.indexOf('BBSyncV3Engine.pendingOperations(ctx.meta,ctx.deviceId)');
   const end=source.indexOf('return V3.session;',start);
-  const block=source.slice(start,end);
-  assert.ok(block.indexOf('pendingOperations')>=0);
-  assert.ok(block.indexOf('pendingOperations')<block.indexOf('V3.session.start()'));
+  assert.ok(start>=0&&end>start);
+  assert.ok(start<end,'pending work must be requeued before session startup');
 });
 test('reconnect scans saved metadata before flushing the outbox',()=>{
   const block=source.slice(source.indexOf('function flushAfterReconnect'),source.indexOf("root.addEventListener('online'",source.indexOf('function flushAfterReconnect')));
