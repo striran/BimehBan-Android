@@ -130,6 +130,35 @@
     V3.meta=result.meta;xs('bb_sync_v3_meta',result.meta);
     if(result.operations.length&&V3.session)V3.session.flush();
   }
+  function showDiagnosticReport(output){
+    var previous=document.getElementById('bbv3-report-dialog');
+    if(previous)previous.remove();
+    var overlay=document.createElement('div');
+    overlay.id='bbv3-report-dialog';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-label','گزارش تشخیصی همگام‌سازی');
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(2,8,18,.82);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;';
+    var panel=document.createElement('div');
+    panel.style.cssText='width:min(720px,100%);max-height:90vh;overflow:auto;background:var(--sf,#142235);color:var(--tx,#eef5ff);border:1px solid var(--ln2,rgba(140,190,240,.3));border-radius:18px;padding:18px;box-shadow:0 20px 70px rgba(0,0,0,.5);';
+    var heading=document.createElement('div');heading.textContent='گزارش تشخیصی اختلاف دستگاه‌ها';heading.style.cssText='font-size:1.05rem;font-weight:800;margin-bottom:8px;';
+    var help=document.createElement('p');help.textContent='متن زیر را با دکمه کپی بردارید و همین‌جا در گفتگو بفرستید. این گزارش شامل نام یا شماره مشتریان نیست.';help.style.cssText='font-size:.84rem;line-height:1.9;margin:0 0 12px;color:var(--tx2,#b8c8dc);';
+    var area=document.createElement('textarea');area.value=output;area.readOnly=true;area.setAttribute('aria-label','متن گزارش تشخیصی');area.style.cssText='display:block;width:100%;height:min(48vh,390px);min-height:220px;box-sizing:border-box;resize:vertical;direction:rtl;text-align:right;white-space:pre;overflow:auto;padding:12px;border-radius:12px;border:1px solid var(--ln2,rgba(140,190,240,.3));background:var(--bg2,#0b1522);color:var(--tx,#eef5ff);font:13px/1.9 ui-monospace,monospace;';
+    var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;';
+    var copy=document.createElement('button');copy.type='button';copy.textContent='کپی گزارش';copy.style.cssText='border:0;border-radius:10px;padding:10px 18px;background:var(--b1,#0d9488);color:white;font-weight:800;cursor:pointer;';
+    var close=document.createElement('button');close.type='button';close.textContent='بستن';close.style.cssText='border:1px solid var(--ln2,rgba(140,190,240,.3));border-radius:10px;padding:10px 18px;background:transparent;color:inherit;font-weight:700;cursor:pointer;';
+    var feedback=document.createElement('span');feedback.setAttribute('aria-live','polite');feedback.style.cssText='align-self:center;font-size:.82rem;color:var(--okT,#34d399);';
+    copy.addEventListener('click',async function(){
+      try{
+        if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(output);
+        else{area.focus();area.select();area.setSelectionRange(0,area.value.length);if(!document.execCommand('copy'))throw new Error('copy failed');}
+        feedback.textContent='گزارش کپی شد؛ آن را در گفتگو جای‌گذاری کنید.';
+      }catch(e){area.focus();area.select();area.setSelectionRange(0,area.value.length);feedback.textContent='کپی خودکار انجام نشد؛ متن انتخاب شد. گزینه کپی دستگاه را بزنید.';}
+    });
+    close.addEventListener('click',function(){overlay.remove();});
+    overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
+    actions.append(copy,close,feedback);panel.append(heading,help,area,actions);overlay.appendChild(panel);document.body.appendChild(overlay);copy.focus();
+  }
   async function diagnose(){
     try{
       var report=await ensureRuntime().diagnose(),lines=['گزارش تشخیصی همگام‌سازی کم‌مصرف','نسخه: '+report.appVersion,'شناسه دستگاه (۶ رقم آخر): '+report.device,'','بخش‌های داده:'];
@@ -138,16 +167,15 @@
       Object.keys(report.settings).forEach(function(k){lines.push(k+' | '+report.settings[k]);});
       lines.push('','','وضعیت ثبت دستگاه‌ها:','تعداد مورد انتظار: '+report.readiness.expected,'دستگاه‌های ثبت‌شده: '+report.readiness.readyCount,'تعداد اثرانگشت‌های متفاوت: '+report.readiness.stateHashCount);
       (report.readiness.devices||[]).forEach(function(d){lines.push('دستگاه ...'+d.device+' | نسخه: '+d.appVersion+' | اثرانگشت: '+d.hash+' | توقف: '+(d.paused?'بله':'خیر'));});
-      var output=lines.join('\n');
-      status('گزارش تشخیصی آماده شد؛ متن گزارش را از پنجره بازشده کپی کنید.');
-      if(typeof window.prompt==='function')window.prompt('این گزارش اطلاعات شخصی مشتریان را ندارد. متن را کپی کنید و برای بررسی بفرستید:',output);
+      showDiagnosticReport(lines.join('\n'));
+      status('گزارش تشخیصی آماده شد؛ از کادر بازشده دکمه «کپی گزارش» را بزنید.');
       return report;
     }catch(e){return fail(e);}
   }
   async function register(){
     if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r3');
+      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r4');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
