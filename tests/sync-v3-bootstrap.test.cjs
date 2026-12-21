@@ -104,7 +104,7 @@ test('repeated activation reuses the existing live session',async()=>{
 test('diagnostics still return local fingerprints when Firebase readiness cannot be fetched',async()=>{
   const x=setup(sample(),null,{statusError:new TypeError('Failed to fetch')});
   const report=await x.bootstrap.diagnose();
-  assert.equal(report.appVersion,'sync-v3-2026.12.21-r6');
+  assert.equal(report.appVersion,'sync-v3-2026.12.21-r7');
   assert.equal(report.sections.customers.count,1);
   assert.equal(report.readiness,null);
   assert.match(report.readinessError,/Failed to fetch/);
@@ -116,6 +116,9 @@ test('record-level diagnostics expose only hashed ids and row contents',async()=
   assert.equal(report.records.customers.length,1);
   assert.match(report.records.customers[0].idHash,/^[a-f0-9]{12}$/);
   assert.match(report.records.customers[0].rowHash,/^[a-f0-9]{12}$/);
+  assert.equal(report.records.customers[0].updatedAt,0);
+  assert.match(report.records.customers[0].contentHash,/^[a-f0-9]{12}$/);
+  assert.equal(report.records.customers[0].contentHash,report.records.customers[0].rowHash);
   assert.equal(report.orderItems.length,1);
   const serialized=JSON.stringify(report);
   assert.equal(serialized.includes('PRIVATE-CUSTOMER-ID'),false);
