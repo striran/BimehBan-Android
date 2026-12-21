@@ -1,0 +1,75 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const migration=require('../docs/sync-v3-migration.js');
+const master=require('../docs/sync-v3-master.js');
+
+function source(){
+  return {
+    schema:2,updatedAt:10,
+    data:{
+      customers:[{id:'c1',name:'مرجع',_u:10},{id:'c2',name:'دوم',_u:12}],
+      policies:[{id:'p1',customerId:'c1',number:'REF-1',_u:11}],
+      types:[{id:'t1',name:'نوع',_u:8}],
+      rem:[{id:'r1',customerId:'c1',_u:9}],
+      views:[{id:'v1',name:'فیلتر',_u:7}],
+      campaigns:[{id:'m1',title:'کمپین',_u:9}],
+      claims:[{id:'h1',customerId:'c1',_u:9}],
+      files:[{id:'f1',name:'مدرک',img:'data:image/png;base64,AAAA',_u:9}],
+      order:['c2','stale','c2'],
+      logos:{a:'data:image/png;base64,BBBB'},tint:{a:'#abc'},
+      tomb:{'customers:old-customer':17,'policies:old-policy':19,'customers:c1':8}
+    },
+    settings:{theme:'dark',agency:'Agency'},
+    settingsMeta:{theme:20,agency:16,removedSetting:18},
+    mapMeta:{logos:{a:12,removedLogo:14},tint:{a:13,removedTint:15}}
+  };
+}
+
+test('master preparation creates a monotonic snapshot without mutating its source',()=>{
+  const input=source(),before=JSON.stringify(input);
+  const prepared=master.prepare(input,15,migration);
+  assert.equal(JSON.stringify(input),before,'source device state must remain untouched');
+  assert.ok(prepared.updatedAt>20,'master revision must exceed every prior record and metadata timestamp');
+  const stamp=prepared.updatedAt,data=prepared.payload.data;
+  for(const name of migration.COLLECTIONS)data[name].forEach(row=>assert.equal(row._u,stamp));
+  Object.values(data.tomb).forEach(value=>assert.equal(value,stamp));
+  assert.deepEqual(data.order,['c2','c1'],'invalid and duplicate customer order items are removed and missing customers appended');
+  assert.equal(data.tomb['policies:old-policy'],stamp,'deletion history must be retained');
+  assert.equal(data.tomb['customers:c1'],undefined,'a live master record must not keep an old deletion marker');
+  assert.equal(prepared.payload.settingsMeta.removedSetting,stamp,'removed setting metadata must be retained');
+  assert.equal(prepared.payload.mapMeta.logos.removedLogo,stamp,'deleted map keys must keep deletion timestamps');
+  assert.equal(prepared.payload.mapMeta.tint.removedTint,stamp);
+  assert.equal(prepared.document.payload.data.files[0].img,'data:image/png;base64,AAAA');
+});
+
+test('prepared master snapshot is valid for v3 migration and exact UTF-8 bytes are enforced',()=>{
+  const prepared=master.prepare(source(),100,migration);
+  const restored=migration.toV3(prepared.payload);
+  assert.equal(restored.records.customers.c1.value.name,'مرجع');
+  assert.equal(restored.records.policies['old-policy'].deleted,true);
+  assert.equal(prepared.bytes,Buffer.byteLength(JSON.stringify(prepared.document),'utf8'));
+  assert.ok(prepared.bytes<=master.MAX_BYTES);
+  assert.ok(prepared.v3Bytes<=master.MAX_BYTES);
+  assert.equal(master.validate(prepared.payload,migration).valid,true);
+});
+
+test('duplicate IDs and malformed collections are rejected before any cloud write',()=>{
+  const duplicate=source();duplicate.data.policies.push({id:'p1',customerId:'c1'});
+  assert.throws(()=>master.prepare(duplicate,100,migration),/Duplicate record id/);
+  const malformed=source();malformed.data.files={id:'f1'};
+  assert.throws(()=>master.prepare(malformed,100,migration),/must be an array/);
+});
+
+test('oversized UTF-8 master snapshots are rejected by byte count before upload',()=>{
+  const oversized=source();
+  oversized.data.files[0].note='م'.repeat(4_300_000);
+  assert.throws(()=>master.prepare(oversized,100,migration),/12 MB safety limit|12 MB/);
+});
+
+test('validation rejects incomplete cloud master snapshots without touching the source',()=>{
+  const invalid=source();delete invalid.data.customers;
+  const before=JSON.stringify(invalid);
+  assert.throws(()=>master.validate(invalid,migration));
+  assert.equal(JSON.stringify(invalid),before);
+});
