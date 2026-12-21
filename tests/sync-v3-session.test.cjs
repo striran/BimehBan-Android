@@ -24,10 +24,12 @@ function setup(){
     getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}});
   return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
 }
-test('session subscribes to three cursor journals and stops every stream',()=>{
+test('session subscribes only to the two peer journals and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
-  assert.equal(x.streams.length,3);
-  assert.ok(x.streams.some(s=>s.path==='changes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
+  assert.equal(x.streams.length,2);
+  assert.ok(!x.streams.some(s=>s.path==='changes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),'a device must not subscribe to its own journal');
+  assert.ok(x.streams.some(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'));
+  assert.ok(x.streams.some(s=>s.path==='changes/cccccccccccccccccccccccccccccccc'));
   assert.ok(x.streams.every(s=>s.opts.query.includes('orderBy=%22$key%22')));
   x.session.stop();
   assert.equal(x.streams.every(s=>s.stopped),true);
@@ -98,5 +100,5 @@ test('session schedules a second flush when a new operation arrives during an ac
 test('idle session performs no full-state reads or record fetches',async()=>{
   const x=setup();x.session.start();await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getFetchCount(),0);assert.equal(x.sent.length,0);
-  assert.equal(x.streams.length,3);x.session.stop();
+  assert.equal(x.streams.length,2);x.session.stop();
 });

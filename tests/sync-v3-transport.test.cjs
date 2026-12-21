@@ -133,3 +133,17 @@ test('supervised SSE stream appends cursor query parameters',async()=>{
   assert.ok(target.includes('orderBy=%22$key%22'));
   assert.ok(target.includes('startAt=%220000000000000001%22'));
 });
+
+test('failed network attempts still count outbound payload bytes',async()=>{
+  const traffic=[];
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com',
+    getToken:async()=>'token',
+    fetch:async()=>{throw new TypeError('offline');},
+    onTraffic:(direction,bytes)=>traffic.push({direction,bytes})
+  });
+  await assert.rejects(()=>tr.request('records/customers/c1','PUT',{name:'changed'},'etag'),/offline/);
+  assert.equal(traffic.length,1);
+  assert.equal(traffic[0].direction,'up');
+  assert.ok(traffic[0].bytes>0);
+});

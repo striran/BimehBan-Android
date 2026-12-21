@@ -5191,6 +5191,7 @@ function fbDownloadJson(data, name) {
 }
 function fbApplyPayloadToDevice(payload) {
   if (!payload || !payload.data || !payload.settings) throw new Error('ساختار نسخه ابری معتبر نیست؛ اطلاعات این دستگاه تغییر نکرد.');
+  if (window.BBSyncV3Master && window.BBSyncV3Migration) BBSyncV3Master.validate(payload, BBSyncV3Migration);
   var oldData = clone(ST.data), oldSettings = clone(ST.settings);
   var oldSM = xl('bb_fb_settings_meta', {}), oldMM = xl('bb_fb_map_meta', {});
   try {
@@ -5204,31 +5205,38 @@ function fbApplyPayloadToDevice(payload) {
     FB.settingsSnapshot = JSON.stringify(ST.settings);
     FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
     FB.applying = false;
-    xrebuild(); _save(); apply(); xrender(); XS.dirty = false;
+    xrebuild(); if (_save() === false) throw new Error('ذخیره نسخه دریافت‌شده روی این دستگاه تأیید نشد؛ پشتیبان حفظ شد و عملیات محلی بازگردانی می‌شود.'); apply(); xrender(); XS.dirty = false;
   } catch (err) {
     ST.data = oldData; ST.settings = oldSettings;
     xs('bb_fb_settings_meta', oldSM); xs('bb_fb_map_meta', oldMM);
     FB.settingsSnapshot = JSON.stringify(ST.settings);
     FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
-    FB.applying = false; xrebuild(); throw err;
+    FB.applying = false; xrebuild(); try { _save(); } catch (_) {} throw err;
   }
 }
 function fbAdoptCloud() {
   if (FB.busy || XS.busy) return;
-  confirmD({ title: 'دریافت کامل اطلاعات از فضای ابری', icon: 'download', msg: 'تمام اطلاعات فعلی همین دستگاه با نسخه مشترک Firebase جایگزین می‌شود. اطلاعاتی که فقط روی این دستگاه وجود داشته باشد از حافظه آن حذف خواهد شد. اگر اطلاعات محلی جداگانه دارید، ابتدا از آن پشتیبان بگیرید.', ok: 'جایگزینی با اطلاعات ابری' })
+  if (FB.v3Active || FB.v3Paused) { toast('ابتدا وضعیت مهاجرت نسخه کم‌مصرف را مشخص کنید؛ جایگزینی قدیمی در این حالت مجاز نیست.', { type: 'warn' }); return; }
+  confirmD({ title: 'دریافت نسخه مرجع از فضای ابری', icon: 'download', msg: 'اطلاعات فعلی این دستگاه با نسخه مرجع فضای ابری جایگزین می‌شود. پیش از جایگزینی، پشتیبان کامل اطلاعات فعلی همین دستگاه دانلود خواهد شد. فایل پشتیبان را نگه دارید؛ اطلاعاتی که فقط روی این دستگاه وجود داشته باشد پس از جایگزینی در برنامه باقی نمی‌ماند.', ok: 'پشتیبان‌گیری و دریافت نسخه مرجع' })
     .then(function (ok) {
       if (!ok) return;
-      FB.busy = true; XS.busy = true; xstat('در حال دریافت نسخه اصلی از ابر…');
+      FB.busy = true; XS.busy = true; xstat('در حال دریافت و اعتبارسنجی نسخه مرجع…');
       return fbGetToken(false).then(function (token) {
         return fbDbFetch('GET', token, null, null).then(function (got) {
           if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
           if (!got.data || !got.data.payload) throw new Error('هنوز نسخه معتبری در فضای ابری وجود ندارد.');
-          fbApplyPayloadToDevice(got.data.payload);
-          xstat('اطلاعات این دستگاه با نسخه ابری جایگزین شد ✓');
-          toast('اطلاعات مشترک با موفقیت دریافت شد ✓');
+          if (window.BBSyncV3Master && window.BBSyncV3Migration) BBSyncV3Master.validate(got.data.payload, BBSyncV3Migration);
+          var localBackup = { app:'bimehban', v:6, at:new Date().toISOString(), settings:clone(ST.settings), data:clone(ST.data) };
+          fbDownloadJson(localBackup, 'bimehban-before-master-adopt-' + today() + '.json');
+          return confirmD({title:'پشتیبان این دستگاه دانلود شد؟',icon:'shield',msg:'دانلود پشتیبان محلی آغاز شد. پوشه دانلودها را بررسی و فایل را نگه دارید. فقط پس از اطمینان از دریافت فایل، نسخه مرجع جایگزین شود.',ok:'تأیید دریافت پشتیبان و جایگزینی'}).then(function(backupOk){
+            if(!backupOk)return;
+            fbApplyPayloadToDevice(got.data.payload);
+            xstat('نسخه مرجع دریافت و جایگزین شد ✓');
+            toast('نسخه مرجع نصب شد؛ پشتیبان قبلی همین دستگاه نیز دانلود شد.');
+          });
         });
       }).catch(function (err) {
-        xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'دریافت اطلاعات ناموفق بود', { type: 'bad' });
+        xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'دریافت نسخه مرجع ناموفق بود', { type: 'bad' });
       }).then(function () { FB.busy = false; XS.busy = false; });
     });
 }
@@ -5253,33 +5261,87 @@ function fbReplaceCloudFromFile(file) {
 }
 function fbReplaceCloudData(backup, sourceData) {
   if (FB.busy || XS.busy) { toast('همگام‌سازی دیگری در حال اجراست؛ کمی بعد دوباره تلاش کنید.', { type: 'warn' }); return; }
+  if (FB.v3Active || FB.v3Paused) { toast('جایگزینی نسخه قدیمی پس از شروع مهاجرت مجاز نیست.', { type: 'warn' }); return; }
   if (!fbAuthSaved() || !fbAuthSaved().refreshToken) { toast('ابتدا اتصال امن Firebase را برقرار کنید.', { type: 'warn' }); return; }
-  FB.busy = true; XS.busy = true; xstat('در حال جایگزینی کامل اطلاعات ابری…');
-  var now = Date.now(), data = Object.assign(emptyD(), clone(sourceData)); data.tomb = {};
-  XCOLS.forEach(function (c) { if (!Array.isArray(data[c])) data[c] = []; data[c].forEach(function (row) { row._u = now; }); });
-  var settings = Object.assign(defS(), clone(backup.settings || ST.settings)), settingsMeta = {};
-  Object.keys(settings).forEach(function (k) { settingsMeta[k] = now; });
-  var mapMeta = { logos: {}, tint: {} };
-  ['logos', 'tint'].forEach(function (k) { Object.keys(data[k] || {}).forEach(function (key) { mapMeta[k][key] = now; }); });
-  var payload = { schema: 2, data: data, settings: settings, settingsMeta: settingsMeta, mapMeta: mapMeta, updatedAt: now };
-  var doc = { v: 2, updatedAt: now, payload: payload }, body = JSON.stringify(doc);
-  if (body.length > 12000000) {
-    FB.busy = false; XS.busy = false; xstat('خطا: حجم پشتیبان بیش از ۱۲ مگابایت است', 1);
-    toast('حجم فایل برای ذخیره امن در Firebase بیش از ۱۲ مگابایت است.', { type: 'bad' }); return;
+  var settings = Object.assign(defS(), clone(backup.settings || ST.settings)), prepared;
+  try {
+    prepared = BBSyncV3Master.prepare({
+      schema:2, data:Object.assign(emptyD(), clone(sourceData)), settings:settings,
+      settingsMeta:backup.settingsMeta || {}, mapMeta:backup.mapMeta || {}
+    }, Date.now(), BBSyncV3Migration);
+  } catch (error) {
+    xstat('خطا: ' + (error.message || error), 1); toast(error.message || 'اعتبارسنجی فایل مرجع ناموفق بود', { type:'bad' }); return;
   }
+  var payload = prepared.payload;
+  FB.busy = true; XS.busy = true; xstat('در حال بررسی نسخه مرجع و حجم پشتیبان…');
   fbGetToken(false).then(function (token) {
-    return fbDbFetch('GET', token, null, null).then(function (got) {
-      if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست؛ هیچ اطلاعاتی جایگزین نشد.');
-      if (got.data != null) fbDownloadJson(got.data, 'bimehban-firebase-before-replace-' + today() + '.json');
-      return fbDbFetch('PUT', token, doc, got.etag).then(function (put) {
-        if (put.conflict) throw new Error('اطلاعات ابر هم‌زمان تغییر کرده است؛ برای جلوگیری از بازنویسی، عملیات متوقف شد. دوباره تلاش کنید.');
-        fbApplyPayloadToDevice(payload); XS.dirty = false;
-        xstat('اطلاعات اصلی جایگزین و ذخیره شد ✓'); toast('اطلاعات فایل پشتیبان با موفقیت جایگزین Firebase شد ✓');
-      });
+    return BBSyncV3Master.replaceCloud({
+      prepared:prepared,migration:BBSyncV3Migration,
+      read:function(){return fbDbFetch('GET',token,null,null);},
+      backup:async function(previous){
+        if(previous==null)return;
+        fbDownloadJson(previous,'bimehban-firebase-before-replace-'+today()+'.json');
+        var confirmed=await confirmD({title:'پشتیبان نسخه قبلی آماده شد',icon:'shield',msg:'دانلود پشتیبان نسخه قبلی ابر آغاز شد. فایل را در پوشه دانلودها بررسی و نگه دارید. فقط پس از اطمینان از دریافت فایل، جایگزینی نسخه مرجع را ادامه دهید.',ok:'تأیید دریافت پشتیبان و ادامه'});
+        if(!confirmed)throw new Error('جایگزینی لغو شد؛ نسخه ابری قبلی دست‌نخورده باقی ماند.');
+      },
+      write:function(document,etag){return fbDbFetch('PUT',token,document,etag);}
+    }).then(function(result){
+      fbApplyPayloadToDevice(result.prepared.payload);XS.dirty=false;
+      xstat('نسخه مرجع فایل جایگزین شد ✓');
+      toast('اطلاعات فایل مرجع با موفقیت در Firebase ثبت شد؛ نسخه قبلی ابر هم پشتیبان‌گیری شد.');
     });
   }).catch(function (err) {
     xstat('خطا: ' + (err.message || err), 1); toast(err.message || 'جایگزینی اطلاعات ابری ناموفق بود', { type: 'bad' });
   }).then(function () { FB.busy = false; XS.busy = false; });
+}
+function fbPublishLocalMaster() {
+  if (FB.busy || XS.busy) { toast('همگام‌سازی دیگری در حال اجراست؛ پس از پایان آن دوباره تلاش کنید.', { type:'warn' }); return; }
+  if (FB.v3Active || FB.v3Paused) { toast('تعیین نسخه مرجع باید پیش از مهاجرت کم‌مصرف انجام شود.', { type:'warn' }); return; }
+  if (!navigator.onLine) { toast('برای ثبت نسخه مرجع، اینترنت باید وصل باشد.', { type:'warn' }); return; }
+  if (!fbAuthSaved() || !fbAuthSaved().refreshToken) { toast('ابتدا اتصال امن Firebase را برقرار کنید.', { type:'warn' }); return; }
+  var localBackup = {app:'bimehban',v:6,at:new Date().toISOString(),settings:clone(ST.settings),data:clone(ST.data)};
+  var prepared;
+  try {
+    prepared = BBSyncV3Master.prepare({
+      schema:2,data:localBackup.data,settings:localBackup.settings,
+      settingsMeta:fbInitSettingsMeta(),mapMeta:fbInitMapMeta()
+    }, Date.now(), BBSyncV3Migration);
+  } catch (error) {
+    xstat('نسخه این دستگاه آماده ثبت نیست: ' + (error.message || error), 1);
+    toast(error.message || 'اعتبارسنجی اطلاعات این دستگاه ناموفق بود', {type:'bad'}); return;
+  }
+  var count = prepared.counts.customers, policies = prepared.counts.policies;
+  confirmD({
+    title:'ثبت همین دستگاه به‌عنوان نسخه مرجع', danger:true,
+    msg:'این عملیات تمام داده‌های فعلی Firebase را با اطلاعات همین دستگاه جایگزین می‌کند. این گزینه را فقط روی گوشی همسرتان که مرجع نهایی تعیین شده اجرا کنید. قبل از نوشتن، یک فایل پشتیبان شامل اطلاعات فعلی این گوشی و نسخه فعلی ابر دانلود می‌شود. حجم نسخه مرجع: ' + bbTrafficFormat(prepared.bytes) + '؛ مشتری: ' + fa(count) + '؛ بیمه‌نامه: ' + fa(policies) + '. دو دستگاه دیگر را تا پایان عملیات ببندید؛ بعداً باید گزینه «دریافت نسخه اصلی ابر» را روی هرکدام اجرا کنید.',
+    ok:'پشتیبان‌گیری و ثبت گوشی مرجع'
+  }).then(function(ok){
+    if(!ok)return;
+    FB.busy=true;XS.busy=true;xstat('در حال دریافت نسخه فعلی ابر برای پشتیبان‌گیری…');
+    return fbGetToken(false).then(function(token){
+      return BBSyncV3Master.replaceCloud({
+        prepared:prepared,migration:BBSyncV3Migration,
+        read:function(){return fbDbFetch('GET',token,null,null);},
+        backup:async function(previous){
+          var bundle={app:'bimehban-master-switch-safety-bundle',version:1,createdAt:new Date().toISOString(),
+            note:'پشتیبان محلی گوشی مرجع و نسخه ابری پیش از جایگزینی؛ این فایل را در محل امن نگه دارید.',
+            sourceDevice:localBackup,cloudBefore:previous,preparedAt:prepared.updatedAt,preparedBytes:prepared.bytes};
+          fbDownloadJson(bundle,'bimehban-master-switch-safety-'+today()+'.json');
+          var confirmed=await confirmD({title:'فایل ایمنی نسخه مرجع دانلود شد؟',icon:'shield',msg:'یک فایل پشتیبان شامل اطلاعات این گوشی و نسخه قبلی ابر ساخته و دانلود آن آغاز شد. لطفاً پوشه دانلودها را بررسی کنید و فایل را در محل امن نگه دارید. فقط بعد از اطمینان از دریافت فایل، ثبت نسخه مرجع را ادامه دهید.',ok:'تأیید دریافت پشتیبان و ثبت نسخه مرجع'});
+          if(!confirmed)throw new Error('ثبت نسخه مرجع لغو شد؛ نسخه قبلی ابر هیچ تغییری نکرد.');
+        },
+        write:function(document,etag){return fbDbFetch('PUT',token,document,etag);}
+      }).then(function(result){
+        fbApplyPayloadToDevice(result.prepared.payload);XS.dirty=false;
+        xstat('گوشی مرجع ثبت شد ✓؛ اکنون دو دستگاه دیگر باید نسخه ابر را دریافت کنند.');
+        toast('گوشی مرجع با موفقیت ثبت شد؛ فایل پشتیبان دو نسخه نیز دانلود شد.');
+        render();
+      });
+    }).catch(function(error){
+      xstat('ثبت نسخه مرجع انجام نشد: '+(error.message||error),1);
+      toast(error.message||'ثبت نسخه مرجع ناموفق بود',{type:'bad'});
+    }).then(function(){FB.busy=false;XS.busy=false;});
+  });
 }
 function fbInitialConnectSync() {
   return fbGetToken(false).then(function (token) {
@@ -5413,7 +5475,7 @@ function fbOpenSetup(F) {
   if (b) b.click();
 }
 var _fbSaveWrapped = save;
-save = function () { fbTrackSettings(); fbTrackMaps(); _fbSaveWrapped(); };
+save = function () { fbTrackSettings(); fbTrackMaps(); return _fbSaveWrapped(); };
 xsync = function (force) { return fbSync(!!force); };
 /* ---- images ---- */
 function ximg(file, max, q, png) {
@@ -5679,9 +5741,9 @@ function xsetHtml() {
     '<p>همگام‌سازی خودکار هنگام تغییر اطلاعات و نیز هنگام بازگشت به برنامه انجام می‌شود؛ برای دستگاه‌های دیگر نیز تغییرات معمولاً در فاصله حداکثر حدود ۲۰ ثانیه دریافت می‌شوند.</p></details></div>' +
     '<div class="xsec"><h4>🛡️ مدیریت نسخه اصلی و بازیابی ابری</h4>' +
     '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">این بخش برای تعیین نسخه مرجع اطلاعات مشترک است. فایل JSON پشتیبان خود را انتخاب کنید تا تمام اطلاعات Firebase با همان فایل جایگزین شود؛ مشتریان نمونه و اطلاعات قبلی ابر در این عملیات کنار گذاشته می‌شوند. پیش از جایگزینی، نسخه فعلی ابر به‌صورت فایل JSON دانلود می‌شود. فقط زمانی اجرا کنید که سایر دستگاه‌ها هم‌زمان در حال تغییر اطلاعات نباشند.</p>' +
-    '<div class="xft xft-master" style="display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px;width:100%;"><button type="button" class="btn btn-p btn-sm" style="box-sizing:border-box!important;display:flex!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;flex:none!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important;padding:10px 14px!important;" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button type="button" class="btn btn-g btn-sm" style="box-sizing:border-box!important;display:flex!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;flex:none!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important;padding:10px 14px!important;" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' +
+    '<div class="xft xft-master" style="display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px;width:100%;"><button type="button" class="btn btn-p btn-sm" style="box-sizing:border-box!important;display:flex!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;flex:none!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important;padding:10px 14px!important;" data-x="fbmasterlocal">ثبت اطلاعات همین دستگاه به‌عنوان نسخه مرجع</button><button type="button" class="btn btn-g btn-sm" style="box-sizing:border-box!important;display:flex!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;flex:none!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important;padding:10px 14px!important;" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button type="button" class="btn btn-g btn-sm" style="box-sizing:border-box!important;display:flex!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;flex:none!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important;padding:10px 14px!important;" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' +
     '<input id="fb-master-file" type="file" accept=".json,application/json" hidden>' +
-    '<p class="hint">«جایگزینی کامل ابر»: فایل انتخابی مرجع همه دستگاه‌ها می‌شود. «دریافت نسخه اصلی ابر»: فقط اطلاعات همین دستگاه جایگزین می‌شود و ابر تغییر نمی‌کند. فایل‌های JSON حاوی اطلاعات مشتریان هستند؛ آن‌ها را در محل امن نگه دارید. دکمه «حذف همه» در پشتیبان‌گیری فقط اطلاعات محلی همین دستگاه را پاک می‌کند و به‌تنهایی ابر را پاک نمی‌کند.</p></div>' +
+    '<p class="hint">در گوشی همسرتان فقط یک بار «ثبت اطلاعات همین دستگاه» را اجرا کنید. سپس روی گوشی شما و کامپیوتر، «دریافت نسخه اصلی ابر» را بزنید؛ پیش از هر جایگزینی از اطلاعات محلی همان دستگاه پشتیبان گرفته می‌شود. تمام فایل‌های پشتیبان را در محل امن نگه دارید. «انتخاب فایل» فقط برای جایگزینی با یک فایل JSON جداگانه است.</p></div>' +
     '<div class="xsec"><h4>💾 یادآوری پشتیبان‌گیری</h4><div class="xtb"><label style="font-size:.8rem">یادآوری اگر پشتیبان نگرفتم بعد از:</label><select class="inp sm" id="xbd" style="width:auto">' + opt(3, '۳ روز', B.days) + opt(7, '۷ روز', B.days) + opt(14, '۱۴ روز', B.days) + opt(30, '۳۰ روز', B.days) + opt(0, 'خاموش', B.days) + '</select>' +
     '<button class="btn btn-g btn-sm" data-x="bkdl">' + ic('down', 15) + ' دانلود پشتیبان</button><button class="btn btn-g btn-sm" data-x="mergef">ادغام فایل پشتیبان</button></div></div>' +
     '<div class="xsec"><h4>✍️ امضا و مهر نماینده (برای چاپ و PDF مدارک)</h4>' +
@@ -5753,6 +5815,7 @@ document.addEventListener('click', function (e) {
     case 'v3pause': if (window.bbV3Pause) bbV3Pause(); break;
     case 'v3activate': if (window.bbV3Activate) bbV3Activate(); break;
     case 'v3resume': if (window.bbV3Resume) bbV3Resume(); break;
+    case 'fbmasterlocal': fbPublishLocalMaster(); break;
     case 'fbmasterpick': $('#fb-master-file').click(); break;
     case 'fbadopt': fbAdoptCloud(); break;
     case 'syncoff': fbDisconnect(); xstat('اتصال قطع شد'); render(); toast('اتصال این دستگاه قطع شد. اطلاعات محلی پاک نمی‌شود.'); break;
@@ -6947,6 +7010,7 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 <script src="./sync-v3-core.js"></script>
 <script src="./sync-v3-transport.js"></script>
 <script src="./sync-v3-migration.js"></script>
+<script src="./sync-v3-master.js"></script>
 <script src="./sync-v3-outbox.js"></script>
 <script src="./sync-v3-events.js"></script>
 <script src="./sync-v3-engine.js"></script>

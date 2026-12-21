@@ -17,14 +17,15 @@ const {chromium}=require('playwright');
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3AppAdapter&&typeof window.bbV3Register==='function',{timeout:15000});
+    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&typeof window.bbV3Register==='function',{timeout:15000});
     assert.equal(await page.locator('#app').count(),1,'main app root is missing');
     assert.equal(await page.locator('[data-x="v3ready"]').count(),1,'incremental sync readiness control is missing');
     assert.equal(await page.locator('[data-x="v3pause"]').count(),1,'legacy pause control is missing');
     assert.equal(await page.locator('[data-x="v3activate"]').count(),1,'activation control is missing');
+    assert.equal(await page.locator('[data-x="fbmasterlocal"]').count(),1,'safe master-device control is missing');
     assert.equal(await page.locator('#bbv3conflicts').count(),1,'conflict review area is missing');
     assert.deepEqual(errors,[],'browser raised JavaScript errors: '+errors.join('; '));
-    console.log('Browser smoke passed: SPA booted, v3 modules loaded, rollout controls rendered, no page errors.');
+    console.log('Browser smoke passed: SPA booted, v3 and master modules loaded, master/rollout controls rendered, no page errors.');
   }finally{
     if(browser)await browser.close();
     server.kill();

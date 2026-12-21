@@ -27,6 +27,9 @@ function fakeStorage(){const values={};return {getItem:k=>values[k]??null,setIte
 function fakeFirebase(initial){
   const root={bimehban:{shared:{state:{payload:clone(initial)},v3Ready:{devices:{}},v3:null}}};
   const rev=new Map(),subscribers=new Set();
+  const metrics={up:0,down:0,requests:[],streams:0,streamPaths:[],streamDown:0};
+  function bytes(value){return Buffer.byteLength(JSON.stringify(value===undefined?null:value),'utf8');}
+  function resetMetrics(){metrics.up=0;metrics.down=0;metrics.requests=[];metrics.streams=0;metrics.streamPaths=[];metrics.streamDown=0;}
   function parts(path){return path.split('/').filter(Boolean);}
   function get(path){let n=root;for(const p of parts(path)){if(n===null||n===undefined)return null;n=n[p];}return n===undefined?null:n;}
   function set(path,value){const ps=parts(path);let n=root;for(let i=0;i<ps.length-1;i++){if(!n[ps[i]]||typeof n[ps[i]]!=='object')n[ps[i]]={};n=n[ps[i]];}if(value===null)delete n[ps[ps.length-1]];else n[ps[ps.length-1]]=clone(value);}
@@ -36,7 +39,9 @@ function fakeFirebase(initial){
       if(path.startsWith(s.path+'/')){
         const key=path.slice(s.path.length+1);
         if(key.includes('/'))continue;
-        s.handlers.onData({event:'put',data:{path:'/'+key,data:clone(value)}});
+        const event={event:'put',data:{path:'/'+key,data:clone(value)}};
+        metrics.down+=bytes(event);metrics.streamDown+=bytes(event);
+        s.handlers.onData(event);
       }
     }
   }
@@ -44,33 +49,40 @@ function fakeFirebase(initial){
     return {
       async request(path,method='GET',body,etag){
         const full=prefix+(path?'/'+path:'');
-        if(method==='GET')return {data:clone(get(full)),etag:tag(full)};
+        metrics.up+=Buffer.byteLength(full,'utf8')+(body===undefined?0:bytes(body));
+        metrics.requests.push({path:full,method:method,body:clone(body)});
+        if(method==='GET'){const data=clone(get(full));metrics.down+=bytes(data);return {data:data,etag:tag(full)};}
         if(method==='PUT'){
           if(etag&&etag!==tag(full))return {conflict:true};
           set(full,body);rev.set(full,(rev.get(full)||0)+1);
           if(full.includes('/changes/'))notify(full,body);
+          metrics.down+=bytes({ok:true});
           return {ok:true,etag:tag(full)};
         }
         throw new Error('Unsupported fake Firebase method '+method);
       },
       superviseStream(path,handlers,opts){
         const full=prefix+(path?'/'+path:'');
+        metrics.streams++;metrics.streamPaths.push(full);
+        metrics.up+=Buffer.byteLength(full+String(opts&&opts.query||''),'utf8');
         let start='0000000000000000';
         const match=String(opts&&opts.query||'').match(/startAt=%22([^%]+)%22/);
         if(match)start=decodeURIComponent(match[1]);
         const data=get(full),filtered={};
         if(data&&typeof data==='object')Object.keys(data).sort().forEach(k=>{if(k>=start)filtered[k]=clone(data[k]);});
-        handlers.onData({event:'put',data:{path:'/',data:Object.keys(filtered).length?filtered:null}});
+        const initialEvent={event:'put',data:{path:'/',data:Object.keys(filtered).length?filtered:null}};
+        metrics.down+=bytes(initialEvent);metrics.streamDown+=bytes(initialEvent);
+        handlers.onData(initialEvent);
         const sub={path:full,handlers};subscribers.add(sub);
         return {stop(){subscribers.delete(sub);},reconnectNow(){}};
       }
     };
   }
-  return {shared:transport('bimehban/shared'),v3:transport('bimehban/shared/v3'),read:path=>clone(get(path)),root};
+  return {shared:transport('bimehban/shared'),v3:transport('bimehban/shared/v3'),read:path=>clone(get(path)),root,metrics,resetMetrics};
 }
-function makeDevice(seed,cloud){
-  const storage=fakeStorage(),cryptoObject=fakeCrypto(seed),deviceId=core.getDeviceId(storage,cryptoObject);
-  let local={data:clone(sample().data),settings:clone(sample().settings)},meta=null,session=null;
+function makeDevice(seed,cloud,initial){
+  const storage=fakeStorage(),cryptoObject=fakeCrypto(seed),deviceId=core.getDeviceId(storage,cryptoObject),source=initial||sample();
+  let local={data:clone(source.data),settings:clone(source.settings)},meta=null,session=null;
   const outbox=outboxLib.createOutbox(storage),sender=senderLib.createSender(cloud.v3,core),rollout=rolloutLib.createRollout(cloud.shared,3);
   const bootstrap=bootstrapLib.createBootstrap({
     core,migration,engine,rollout,sharedTransport:cloud.shared,storage,cryptoObject,
@@ -88,6 +100,17 @@ function makeDevice(seed,cloud){
   return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},get local(){return local;},get meta(){return meta;},get session(){return session;}};
 }
 async function wait(){await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));}
+function largeSample(){
+  const initial=sample();
+  for(let i=2;i<=401;i++){
+    initial.data.customers.push({id:'c'+i,name:'Customer '+i,phone:'09'+String(i).padStart(9,'0'),note:'sample customer data '.repeat(5),_u:10});
+    initial.data.policies.push({id:'p'+i,customerId:'c'+i,number:'P-'+i,premium:12000000,commission:1200000,_u:10});
+    initial.data.order.push('c'+i);
+  }
+  initial.data.files.push({id:'large-photo',name:'unrelated-image.jpg',img:'data:image/jpeg;base64,'+'A'.repeat(260000),_u:10});
+  initial.updatedAt=Date.now();
+  return initial;
+}
 async function change(device,mutate){
   const state=clone(device.local);mutate(state.data,state.settings);
   const clock=core.createPersistentClock(device.storage,device.deviceId);
@@ -124,4 +147,27 @@ test('three-device migration, record journal delivery, and cursor-based offline 
   const after=JSON.parse(b.storage.getItem('bb_sync_v3_cursors'));
   assert.ok(after[a.deviceId]>before[a.deviceId]);
   for(const d of devices)d.bootstrap.stop();
+});
+
+test('three-device single-record sync uses peer streams and stays below 2 percent of a full snapshot',async()=>{
+  const initial=largeSample(),cloud=fakeFirebase(initial);
+  const a=makeDevice(11,cloud,initial),b=makeDevice(12,cloud,initial),c=makeDevice(13,cloud,initial),devices=[a,b,c];
+  for(const device of devices)await device.bootstrap.registerReady('sync-v3-r9-bandwidth');
+  for(const device of devices)await device.bootstrap.pauseDevice();
+  for(const device of devices)assert.equal((await device.bootstrap.activate()).status,'active');
+  assert.equal(cloud.metrics.streams,6,'each of three devices must subscribe to only its two peers');
+  const streamCounts={};
+  cloud.metrics.streamPaths.forEach(path=>{const source=path.split('/').pop();streamCounts[source]=(streamCounts[source]||0)+1;});
+  assert.deepEqual(Object.values(streamCounts).sort(),[2,2,2]);
+  cloud.resetMetrics();
+  const fullBytes=Buffer.byteLength(JSON.stringify({v:2,updatedAt:initial.updatedAt,payload:initial}),'utf8');
+  await change(a,data=>{data.customers[249].name='Changed once on reference device';});
+  await wait();
+  assert.equal(b.local.data.customers[249].name,'Changed once on reference device');
+  assert.equal(c.local.data.customers[249].name,'Changed once on reference device');
+  assert.equal(cloud.metrics.requests.length,5,'one local record change should be one ETag read, one conditional write, one journal write, and one record fetch per peer');
+  assert.ok(cloud.metrics.requests.every(request=>!request.path.endsWith('/state')&&!request.path.endsWith('/v3')),'steady-state sync must not read or write the full-state migration paths');
+  assert.equal(cloud.metrics.requests.some(request=>JSON.stringify(request.body||'').includes('large-photo')),false,'an unrelated embedded file must not be uploaded');
+  assert.ok(cloud.metrics.up+cloud.metrics.down<fullBytes*0.02,'single-record synchronization must stay below 2% of the legacy full snapshot');
+  for(const device of devices)device.bootstrap.stop();
 });

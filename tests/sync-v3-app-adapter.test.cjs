@@ -73,10 +73,11 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const html=fs.readFileSync(require('node:path').join(__dirname,'../docs/index.html'),'utf8');
   const sw=fs.readFileSync(require('node:path').join(__dirname,'../docs/service-worker.js'),'utf8');
   const adapter=html.indexOf('<script src="./sync-v3-app-adapter.js"></script>');
+  const master=html.indexOf('<script src="./sync-v3-master.js"></script>');
   const app=html.indexOf('<script src="./sync-v3-app.js"></script>');
-  assert.ok(adapter>=0&&app>adapter,'adapter must load before the app integration');
+  assert.ok(master>0&&adapter>master&&app>adapter,'master safety helper, adapter, and app must load in dependency order');
   assert.match(sw,/\.\/sync-v3-app-adapter\.js/,'adapter must be cached for offline app startup');
-  assert.match(sw,/CACHE_NAME\s*=\s*'bimehban-pro-enterprise-v22-sync-v3-recovery-compact-r8'/,'PWA cache must refresh after sync integration changes');
+  assert.match(sw,/CACHE_NAME\s*=\s*'bimehban-pro-enterprise-v23-sync-v3-master-low-bandwidth-r9'/,'PWA cache must refresh after sync integration changes');
   const scripts=[...html.matchAll(/<script src="(\.\/sync-v3-[^"]+\.js)"><\/script>/g)].map(x=>x[1]);
   scripts.forEach(src=>assert.ok(sw.includes(src.replace('./',"'./")),'missing PWA shell entry: '+src));
 });

@@ -54,3 +54,44 @@ test('conflicts are rendered with safe text nodes and require an explicit local-
   assert.match(source,/V3\.clock\.observe\(resolved\.envelope\)/);
   assert.doesNotMatch(source,/host\.innerHTML/);
 });
+
+test('legacy save wrapper returns the real persistence result to V3 safety checks',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  assert.ok(html.includes('var _fbSaveWrapped = save;\nsave = function () { fbTrackSettings(); fbTrackMaps(); return _fbSaveWrapped(); };'));
+});
+test('master publish and cloud adoption are guarded, validated, and backed up before replacement',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const publish=html.slice(html.indexOf('function fbPublishLocalMaster'),html.indexOf('function fbInitialConnectSync'));
+  const adopt=html.slice(html.indexOf('function fbAdoptCloud'),html.indexOf('function fbReplaceCloudFromFile'));
+  assert.ok(publish.includes('FB.v3Active || FB.v3Paused'));
+  assert.ok(publish.includes('BBSyncV3Master.prepare'));
+  assert.ok(publish.indexOf('fbDownloadJson(bundle')<publish.indexOf("fbDbFetch('PUT'"),'backup bundle must be triggered before master cloud write');
+  assert.ok(publish.includes('BBSyncV3Master.replaceCloud('));
+  assert.ok(publish.includes('write:function(document,etag){return fbDbFetch(\'PUT\',token,document,etag);}'));
+  assert.ok(adopt.includes('BBSyncV3Master.validate'));
+  assert.ok(adopt.indexOf('fbDownloadJson(localBackup')<adopt.indexOf('fbApplyPayloadToDevice'));
+});
+test('master action is visible and dispatches to the guarded local-master workflow',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  assert.ok(html.includes('data-x="fbmasterlocal"'));
+  assert.ok(html.includes("case 'fbmasterlocal': fbPublishLocalMaster(); break;"));
+});
+
+test('cloud-to-device replacement verifies local persistence and restores old data on failure',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const apply=html.slice(html.indexOf('function fbApplyPayloadToDevice'),html.indexOf('function fbAdoptCloud'));
+  assert.ok(apply.includes("if (_save() === false) throw new Error("));
+  assert.ok(apply.indexOf('var oldData = clone(ST.data)')<apply.indexOf('ST.data = Object.assign'));
+  assert.ok(apply.indexOf('ST.data = oldData; ST.settings = oldSettings;')>apply.indexOf('catch (err)'));
+  assert.ok(apply.includes('try { _save(); } catch (_) {}'));
+});
+test('both master replacement entry points pass the migration validator to the ETag-safe writer',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const file=html.slice(html.indexOf('function fbReplaceCloudData'),html.indexOf('function fbPublishLocalMaster'));
+  const local=html.slice(html.indexOf('function fbPublishLocalMaster'),html.indexOf('function fbInitialConnectSync'));
+  assert.ok(file.includes('prepared:prepared,migration:BBSyncV3Migration'));
+  assert.ok(file.includes('BBSyncV3Master.replaceCloud('));
+  assert.ok(local.includes('prepared:prepared,migration:BBSyncV3Migration'));
+  assert.ok(file.includes('await confirmD('));
+  assert.ok(local.includes('await confirmD('));
+});
