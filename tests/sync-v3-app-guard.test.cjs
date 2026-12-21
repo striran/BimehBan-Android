@@ -95,3 +95,14 @@ test('both master replacement entry points pass the migration validator to the E
   assert.ok(file.includes('await confirmD('));
   assert.ok(local.includes('await confirmD('));
 });
+
+test('file-based cloud replacement rejects incomplete backups before asking to overwrite Firebase',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const read=html.slice(html.indexOf('function fbReplaceCloudFromFile'),html.indexOf('function fbReplaceCloudData'));
+  assert.ok(read.includes("backup.app !== 'bimehban'"));
+  assert.ok(read.includes("XCOLS.forEach(function (name)"));
+  assert.ok(read.includes("if (!Array.isArray(data[name]))"));
+  assert.ok(read.indexOf("XCOLS.forEach(function (name)")<read.indexOf("confirmD({"));
+  assert.ok(read.includes('data.order'));
+  assert.ok(read.includes('data.tomb'));
+});
