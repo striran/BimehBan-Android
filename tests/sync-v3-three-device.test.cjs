@@ -161,7 +161,7 @@ test('three-device single-record sync uses peer streams and stays below 2 percen
   assert.deepEqual(Object.values(streamCounts).sort(),[2,2,2]);
   cloud.resetMetrics();
   const fullBytes=Buffer.byteLength(JSON.stringify({v:2,updatedAt:initial.updatedAt,payload:initial}),'utf8');
-  await change(a,data=>{data.customers[250].name='Changed once on reference device';});
+  await change(a,data=>{data.customers[249].name='Changed once on reference device';});
   await wait();
   assert.equal(b.local.data.customers[249].name,'Changed once on reference device');
   assert.equal(c.local.data.customers[249].name,'Changed once on reference device');
