@@ -42,7 +42,7 @@ test('legacy sync still accepts a strictly newer remote record',()=>{
   const local={id:'policy-private',_u:123,value:'old'};
   const remote={id:'policy-private',_u:124,value:'new'};
   const x=runMerge(local,remote);
-  assert.equal(x.result.conflicts.length,0);
+  assert.equal(x.result.conflicts,undefined);
   assert.equal(x.result.ch,true);
   assert.equal(x.data.policies[0].value,'new');
 });
