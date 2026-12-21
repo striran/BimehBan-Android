@@ -102,8 +102,8 @@ test('manual master adoption locks sync before its confirmation dialog',()=>{
   const adopt=extractFunction(html,'function fbAdoptCloud()');
   assert.ok(adopt.indexOf("xs('bb_fb_master_adopt_required'")<adopt.indexOf('confirmD('));
   assert.ok(adopt.indexOf('FB.busy = true; XS.busy = true;')<adopt.indexOf('confirmD('));
-  assert.match(adopt,/clearMasterHold:\\s*true/);
-  assert.match(adopt,/fbMasterShapeReport\\(got\\.data, validationError\\)/);
+  assert.match(adopt,/clearMasterHold:\s*true/);
+  assert.match(adopt,/fbMasterShapeReport\(got\.data, validationError\)/);
 });
 
 test('master structure diagnostic contains only collection shapes and counts, not customer records',()=>{
