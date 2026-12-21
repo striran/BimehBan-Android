@@ -6,7 +6,8 @@ const migration=require('../docs/sync-v3-migration.js');
 const engine=require('../docs/sync-v3-engine.js');
 const bootstrapLib=require('../docs/sync-v3-bootstrap.js');
 function sample(){return {schema:2,data:{customers:[{id:'c1',name:'A'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark'},settingsMeta:{theme:1},mapMeta:{logos:{},tint:{}}};}
-function setup(local,existing){
+function setup(local,existing,opts){
+  opts=opts||{};
   const legacy=sample(),v3=existing||null,reads={state:0,v3:0,writes:0};
   const shared={request:async(path,method,body,etag)=>{
     if(path==='state'){reads.state++;return {data:{v:2,payload:legacy},etag:'state-etag'};}
@@ -14,7 +15,7 @@ function setup(local,existing){
     if(path==='v3'&&method==='PUT'){reads.writes++;return {ok:true};}
     throw new Error('unexpected path');
   }};
-  const readiness=[];let commonHash=null;const rollout={status:async()=>({canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash,readyIds:['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc']}),registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
+  const readiness=[];let commonHash=null;const rollout={status:async()=>{if(opts.statusError)throw opts.statusError;return {canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash,readyIds:['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc']};},registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
   const values={};const storage={getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=v;}};
   let meta=null,started=false,applied=null;
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
@@ -98,4 +99,13 @@ test('repeated activation reuses the existing live session',async()=>{
   const first=await x.bootstrap.activate(),second=await x.bootstrap.activate();
   assert.equal(first.status,'active');assert.equal(second.status,'active');
   assert.equal(first.session,second.session);
+});
+
+test('diagnostics still return local fingerprints when Firebase readiness cannot be fetched',async()=>{
+  const x=setup(sample(),null,{statusError:new TypeError('Failed to fetch')});
+  const report=await x.bootstrap.diagnose();
+  assert.equal(report.appVersion,'sync-v3-2026.12.21-r5');
+  assert.equal(report.sections.customers.count,1);
+  assert.equal(report.readiness,null);
+  assert.match(report.readinessError,/Failed to fetch/);
 });
