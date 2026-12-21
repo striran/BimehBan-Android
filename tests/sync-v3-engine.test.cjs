@@ -217,3 +217,22 @@ test('conflict keys distinguish different peer devices with identical logical cl
   assert.equal(second.meta.conflicts.length,2);
   assert.notEqual(second.meta.conflicts[0].key,second.meta.conflicts[1].key);
 });
+
+test('pendingOperations recovers every unacknowledged local revision and omits acknowledged or remote records',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].name='Offline pending';
+  x.state.settings.theme='local theme';
+  x.state.data.order=['c1','c2'];
+  x.state.data.customers.push({id:'c2',name:'New local'});
+  const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  const pending=engine.pendingOperations(tracked.meta,'phone');
+  assert.deepEqual(pending.map(op=>op.path).sort(),tracked.operations.map(op=>op.path).sort());
+  assert.ok(pending.some(op=>op.path==='records/customers/c2'),'new local records without a base version must be recovered');
+  const first=pending[0],envelope=engine.resolveOperation(tracked.meta,first);
+  const acknowledged=engine.acknowledge(tracked.meta,first,envelope);
+  const afterAck=engine.pendingOperations(acknowledged,'phone');
+  assert.equal(afterAck.some(op=>op.path===first.path),false,'acknowledged revisions must not be re-enqueued');
+  const withRemote=JSON.parse(JSON.stringify(acknowledged));
+  withRemote.records.policies.p1=core.stamp({id:'p1',customerId:'c1',label:'remote'},999,'other-device');
+  assert.equal(engine.pendingOperations(withRemote,'phone').some(op=>op.path==='records/policies/p1'),false);
+});
