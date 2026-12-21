@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v28-sync-v3-firebase-empty-fields-r13';
+const CACHE_NAME = 'bimehban-pro-enterprise-v29-sync-v3-persistent-event-log-r14';
 const APP_SHELL = [
   './',
   './index.html',
@@ -20,7 +20,8 @@ const APP_SHELL = [
   './sync-v3-rollout.js',
   './sync-v3-bootstrap.js',
   './sync-v3-app-adapter.js',
-  './sync-v3-app.js'
+  './sync-v3-app.js',
+  './sync-v3-event-log.js'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
