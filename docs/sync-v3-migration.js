@@ -33,6 +33,11 @@
       rows.forEach(function (row) {
         if (!row || typeof row.id!=='string' || !row.id) throw new Error('Record without a stable id in '+name+'.');
         if (own(out.records[name],row.id)) throw new Error('Duplicate record id '+row.id+' in '+name+'.');
+        var defaults=name==='customers'?['fields','interactions','notesLog']:(name==='policies'?['fields','installments']:[]);
+        defaults.forEach(function(field){
+          if(row[field]==null)row[field]=[];
+          if(!Array.isArray(row[field]))throw new Error('Record field '+field+' must be an array in '+name+'.');
+        });
         var clock=Math.max(1,Math.floor(Number(row._u)||0));
         out.records[name][row.id]=envelope(row,clock);
         out.order[name].push(row.id);
@@ -152,7 +157,14 @@
       assertObject(snapshot.records[name],'Records '+name);
       Object.keys(snapshot.records[name]).forEach(function(id){
         var entry=snapshot.records[name][id];assertEnvelope(entry,'records/'+name+'/'+id);
-        if(entry.deleted===false)assertObject(entry.value,'Record value '+name+'/'+id);
+        if(entry.deleted===false){
+          assertObject(entry.value,'Record value '+name+'/'+id);
+          var defaults=name==='customers'?['fields','interactions','notesLog']:(name==='policies'?['fields','installments']:[]);
+          defaults.forEach(function(field){
+            if(entry.value[field]==null)put(entry.value,field,[]);
+            if(!Array.isArray(entry.value[field]))throw new Error('فیلد «'+field+'» در رکورد «'+id+'» معتبر نیست؛ مهاجرت متوقف شد.');
+          });
+        }
       });
     });
     snapshot.order=snapshot.order||{};
