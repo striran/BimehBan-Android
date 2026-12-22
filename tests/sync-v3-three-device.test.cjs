@@ -173,6 +173,18 @@ test('new customer creation synchronizes both the customer record and customer o
     data.order.unshift('c-new');
   });
   await wait();
+  console.log('new-customer-sync-debug',JSON.stringify({
+    cloudCustomer:cloud.read('bimehban/shared/v3/records/customers/c-new'),
+    cloudOrder:cloud.read('bimehban/shared/v3/order/customers'),
+    cloudCustomOrder:cloud.read('bimehban/shared/v3/order/customerOrder'),
+    devices:devices.map(device=>({
+      id:device.deviceId.slice(-6),
+      customers:device.local.data.customers.map(row=>row.id),
+      customOrder:device.local.data.order,
+      pending:device.outbox.list(),
+      errors:device.session&&device.session.isStopped()
+    }))
+  }));
   for(const device of devices){
     assert.ok(device.local.data.customers.some(row=>row.id==='c-new'),'customer record must reach every device');
     assert.equal(device.local.data.customers[0].id,'c1','storage order must remain stable');
