@@ -27,6 +27,7 @@ function setup(extra){
   const sessionOptions={transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,
     getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;},onError:e=>errors.push(String(e&&e.message||e))};
   if(extra&&typeof extra.beforeRemoteApply==='function')sessionOptions.beforeRemoteApply=extra.beforeRemoteApply;
+  if(extra&&typeof extra.observeRemote==='function')sessionOptions.observeRemote=extra.observeRemote;
   const session=sessionLib.createSession(sessionOptions);
   return {session,streams,sent,errors,getMeta:()=>current,setMeta:m=>{current=m;},getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
 }
@@ -57,6 +58,30 @@ test('session applies remote customer changes to state without local re-upload',
   assert.equal(x.sent.length,0);
   x.session.stop();
 });
+test('peer journal revisions advance the local logical clock before pre-apply tracking',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const receiver='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const clock=core.createClock(receiver,10),observed=[];
+  const remote=core.stamp({id:'c1',name:'Peer revision'},200,source);
+  const x=setup({
+    observeRemote:envelope=>{observed.push(envelope.version.clock);clock.observe(envelope);},
+    beforeRemoteApply:async()=>{
+      const next=clock.next({id:'local-edit',name:'Local edit'});
+      assert.ok(next.version.clock>remote.version.clock,'local tracking must allocate a clock newer than the just-received peer revision');
+    }
+  });
+  x.session.start();
+  x.setRemote(remote);
+  const stream=x.streams.find(item=>item.path==='changesV2/'+source);
+  const key='-O012345678901234567';
+  stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:remote.version}}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(observed,[200]);
+  assert.ok(clock.current()>200);
+  assert.equal(x.getState().data.customers[0].name,'Peer revision');
+  x.session.stop();
+});
+
 test('session tracks a new local customer before a peer event can replace app state',async()=>{
   let x;
   x=setup({beforeRemoteApply:async()=>{

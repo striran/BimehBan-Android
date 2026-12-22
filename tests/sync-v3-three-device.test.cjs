@@ -26,11 +26,15 @@ function fakeCrypto(seed){
 function fakeStorage(){const values={};return {getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=String(v);},removeItem:k=>{delete values[k];},dump:()=>clone(values)};}
 function fakeFirebase(initial){
   const root={bimehban:{shared:{state:{payload:clone(initial)},v3Ready:{devices:{}},v3:null}}};
-  const rev=new Map(),subscribers=new Set();
+  const rev=new Map(),subscribers=new Set(),staleReadQueues=new Map();
   const metrics={up:0,down:0,requests:[],streams:0,streamPaths:[],streamDown:0};
   let pushSequence=0;
   function bytes(value){return Buffer.byteLength(JSON.stringify(value===undefined?null:value),'utf8');}
   function resetMetrics(){metrics.up=0;metrics.down=0;metrics.requests=[];metrics.streams=0;metrics.streamPaths=[];metrics.streamDown=0;}
+  function staleReads(path,count,value){
+    if(typeof path!=='string'||!Number.isSafeInteger(count)||count<1)throw new Error('Invalid stale-read fixture.');
+    staleReadQueues.set(path,{remaining:count,value:clone(value)});
+  }
   function parts(path){return path.split('/').filter(Boolean);}
   function get(path){let n=root;for(const p of parts(path)){if(n===null||n===undefined)return null;n=n[p];}return n===undefined?null:n;}
   function set(path,value){const ps=parts(path);let n=root;for(let i=0;i<ps.length-1;i++){if(!n[ps[i]]||typeof n[ps[i]]!=='object')n[ps[i]]={};n=n[ps[i]];}if(value===null)delete n[ps[ps.length-1]];else n[ps[ps.length-1]]=clone(value);}
@@ -52,7 +56,13 @@ function fakeFirebase(initial){
         const full=prefix+(path?'/'+path:'');
         metrics.up+=Buffer.byteLength(full,'utf8')+(body===undefined?0:bytes(body));
         metrics.requests.push({path:full,method:method,body:clone(body)});
-        if(method==='GET'){const data=clone(get(full));metrics.down+=bytes(data);return {data:data,etag:tag(full)};}
+        if(method==='GET'){
+          const stale=staleReadQueues.get(full);
+          let data;
+          if(stale&&stale.remaining>0){data=clone(stale.value);stale.remaining--;if(!stale.remaining)staleReadQueues.delete(full);}
+          else data=clone(get(full));
+          metrics.down+=bytes(data);return {data:data,etag:tag(full)};
+        }
         if(method==='PUT'){
           if(etag&&etag!==tag(full))return {conflict:true};
           set(full,body);rev.set(full,(rev.get(full)||0)+1);
@@ -91,9 +101,10 @@ function fakeFirebase(initial){
       }
     };
   }
-  return {shared:transport('bimehban/shared'),v3:transport('bimehban/shared/v3'),read:path=>clone(get(path)),root,metrics,resetMetrics};
+  return {shared:transport('bimehban/shared'),v3:transport('bimehban/shared/v3'),read:path=>clone(get(path)),root,metrics,resetMetrics,staleReads};
 }
-function makeDevice(seed,cloud,initial){
+function makeDevice(seed,cloud,initial,options){
+  options=options||{};
   const storage=fakeStorage(),cryptoObject=fakeCrypto(seed),deviceId=core.getDeviceId(storage,cryptoObject),source=initial||sample();
   let local={data:clone(source.data),settings:clone(source.settings)},meta=null,session=null,clock=null;
   const outbox=outboxLib.createOutbox(storage),sender=senderLib.createSender(cloud.v3,core),rollout=rolloutLib.createRollout(cloud.shared,3);
@@ -103,10 +114,18 @@ function makeDevice(seed,cloud,initial){
     applyRemoteState:s=>{local=clone(s);},
     createSession:ctx=>{
       clock=ctx.clock;
+      const persistTrackedLocal=()=>{
+        const tracked=engine.trackData(local.data,meta,clock,local.settings);
+        meta=tracked.meta;storage.setItem('bb_sync_v3_meta',JSON.stringify(meta));
+        outbox.reconcile(engine.pendingOperations(meta,ctx.deviceId));
+      };
       session=sessionLib.createSession({transport:cloud.v3,core,engine,events,keyedEvents:keyed,outbox,sender,
         deviceId:ctx.deviceId,sources:ctx.meta.rolloutDevices,cursorStore:storage,
         getMeta:()=>meta,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},
-        applyRemoteState:s=>{local=clone(s);}
+        observeRemote:envelope=>clock.observe(envelope),
+        beforeRemoteApply:options.autoTrackAfterApply?async()=>{persistTrackedLocal();}:undefined,
+        applyRemoteState:s=>{local=clone(s);},
+        afterApply:options.autoTrackAfterApply?async()=>{persistTrackedLocal();if(outbox.list().length)await session.flush();}:undefined
       });
       return session;
     }
@@ -181,9 +200,59 @@ test('new customer creation synchronizes both the customer record and customer o
   const storedCustomer=cloud.read('bimehban/shared/v3/records/customers/c-new');
   const storedOrder=cloud.read('bimehban/shared/v3/order/customers');
   assert.equal(storedCustomer.version.device,a.deviceId);
-  assert.equal(storedOrder.version.device,a.deviceId);
-  assert.deepEqual(storedOrder.value,['c1','c-new']);
+  assert.equal(storedOrder.version.device,'legacy','an appended record does not need a collection-order rewrite');
+  assert.deepEqual(storedOrder.value,['c1'],'a newly appended record is materialized without an unnecessary collection-order write');
   assert.deepEqual(cloud.read('bimehban/shared/v3/order/customerOrder').value,['c-new','c1']);
+  for(const device of devices)device.bootstrap.stop();
+});
+
+test('three-device customer creation survives a stale order read and the order pointer later reconciles',async()=>{
+  const cloud=fakeFirebase(sample()),deviceOptions={autoTrackAfterApply:true},a=makeDevice(31,cloud,undefined,deviceOptions),b=makeDevice(32,cloud,undefined,deviceOptions),c=makeDevice(33,cloud,undefined,deviceOptions);
+  const devices=[a,b,c];
+  for(const device of devices)await device.bootstrap.registerReady('sync-v3-stale-order-race');
+  for(const device of devices)await device.bootstrap.pauseDevice();
+  for(const device of devices)assert.equal((await device.bootstrap.activate()).status,'active');
+  const previousOrder=cloud.read('bimehban/shared/v3/order/customers');
+  assert.ok(previousOrder&&previousOrder.version,'initial customer-order envelope must exist');
+  // One old read is consumed by the sender's ETag preflight. The next eight
+  // simulate four stale reads on each receiver after the journal POST is visible.
+  cloud.staleReads('bimehban/shared/v3/order/customers',9,previousOrder);
+  await change(a,data=>{
+    data.customers.unshift({id:'c-stale-race',name:'Customer while order read is stale'});
+    data.order.unshift('c-stale-race');
+  });
+  await new Promise(resolve=>setTimeout(resolve,1500));
+  for(const device of [b,c]){
+    assert.ok(device.local.data.customers.some(row=>row.id==='c-stale-race'),
+      'the independent customer record must arrive even while order/customers is temporarily stale');
+    assert.equal(device.session.getDeferredJournal(a.deviceId).length,1,
+      'the stale order journal pointer must be preserved separately');
+  }
+  const committedOrder=cloud.read('bimehban/shared/v3/order/customers');
+  assert.ok(committedOrder.version.clock>previousOrder.version.clock);
+  assert.deepEqual(committedOrder.value,['c-stale-race','c1']);
+  const committedCustomerOrder=cloud.read('bimehban/shared/v3/order/customerOrder');
+  assert.deepEqual(committedCustomerOrder.value,['c-stale-race','c1'],'custom customer order must also be committed independently');
+  await new Promise(resolve=>setTimeout(resolve,5500));
+  for(const device of [b,c]){
+    assert.equal(device.session.getDeferredJournal(a.deviceId).length,0,
+      'deferred order pointer must clear after the committed record becomes readable');
+    assert.equal(device.local.data.order[0],'c-stale-race','customerOrder should materialize from the independently committed path; cloud='+JSON.stringify(committedCustomerOrder)+' local='+JSON.stringify(device.local.data.order)+' meta='+JSON.stringify(device.meta.order.customerOrder));
+    assert.ok(device.local.data.customers.some(row=>row.id==='c-stale-race'));
+  }
+  // Reverse direction as well: the spouse device creates a customer and the
+  // other two devices must receive it without requiring a full-state transfer.
+  await change(b,data=>{
+    data.customers.push({id:'c-from-b',name:'Customer from device B'});
+    data.order.unshift('c-from-b');
+  });
+  await new Promise(resolve=>setTimeout(resolve,300));
+  for(const device of [a,c]){
+    assert.ok(device.local.data.customers.some(row=>row.id==='c-from-b'),
+      'a customer created on the spouse/source device must reach the other peers');
+    assert.equal(device.local.data.order[0],'c-from-b',
+      'the custom customer order must reach the other peers');
+  }
   for(const device of devices)device.bootstrap.stop();
 });
 

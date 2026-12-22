@@ -249,6 +249,7 @@
             sources:ctx.meta.rolloutDevices,cursorStore:localStorage,
             getMeta:function(){return V3.meta;},
             setMeta:function(meta){return persistMeta(meta);},
+            observeRemote:function(envelope){if(V3.clock)V3.clock.observe(envelope);},
             beforeRemoteApply:async function(){
               await trackLocal(true);
               // Include any save queued while the IndexedDB write above was pending.
@@ -358,7 +359,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r52');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r53');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
