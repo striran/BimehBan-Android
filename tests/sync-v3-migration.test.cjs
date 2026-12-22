@@ -98,6 +98,24 @@ test('v3 normalizer restores values omitted by Firebase without guessing missing
   assert.deepEqual(m.fromV3(normalized,source).data,source.data);
 });
 
+test('migration seeds and restores empty schema-default arrays on customers and policies',()=>{
+  const source=sample();
+  const snapshot=m.toV3(source);
+  assert.deepEqual(snapshot.records.customers.c1.value.fields,[]);
+  assert.deepEqual(snapshot.records.customers.c1.value.interactions,[]);
+  assert.deepEqual(snapshot.records.customers.c1.value.notesLog,[]);
+  assert.deepEqual(snapshot.records.policies.p1.value.fields,[]);
+  assert.deepEqual(snapshot.records.policies.p1.value.installments,[]);
+  snapshot.meta.migration='legacy-v2';
+  ['fields','interactions','notesLog'].forEach(key=>delete snapshot.records.customers.c1.value[key]);
+  ['fields','installments'].forEach(key=>delete snapshot.records.policies.p1.value[key]);
+  const normalized=m.normalizeV3Snapshot(snapshot);
+  assert.deepEqual(normalized.records.customers.c1.value.fields,[]);
+  assert.deepEqual(normalized.records.customers.c1.value.interactions,[]);
+  assert.deepEqual(normalized.records.customers.c1.value.notesLog,[]);
+  assert.deepEqual(normalized.records.policies.p1.value.fields,[]);
+  assert.deepEqual(normalized.records.policies.p1.value.installments,[]);
+});
 test('v3 normalizer rejects a live record envelope whose value is missing',()=>{
   const snapshot=m.toV3(sample());snapshot.meta.migration='legacy-v2';
   delete snapshot.records.customers.c1.value;
