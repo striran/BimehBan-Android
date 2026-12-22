@@ -166,9 +166,55 @@ test('cloud normalizer restores omitted empty Firebase fields in memory and pres
   assert.deepEqual(Array.from(output.data.views),[]);
   assert.deepEqual(Object.keys(output.data.logos),[]);
   assert.deepEqual(Object.keys(output.data.tint),[]);
-  assert.deepEqual(output.data.customers,[{id:'c1'}]);
-  assert.deepEqual(output.data.policies,[{id:'p1'}]);
+  assert.equal(output.data.customers[0].id,'c1');
+  assert.equal(output.data.policies[0].id,'p1');
   assert.deepEqual(output.data.campaigns,[{id:'cmp1'}]);
   assert.equal(input.data.rem,undefined,'source cloud payload must not be mutated');
   assert.throws(()=>normalize({settings:{},data:{customers:'not-an-array'}}),/customers/);
+});
+
+
+test('cloud normalizer restores Firebase-omitted nested empty arrays without mutating cloud rows',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const start=html.indexOf('function fbNormalizeCloudPayload');
+  const end=html.indexOf('function fbApplyPayloadToDevice',start);
+  assert.ok(start>=0&&end>start,'cloud normalizer must exist');
+  const source=html.slice(start,end).trim();
+  const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
+  const emptyD=()=>({customers:[],policies:[],types:[],rem:[],views:[],order:[],logos:{},tint:{},campaigns:[],claims:[],files:[],tomb:{}});
+  const normalize=vm.runInNewContext('('+source+')',{clone,emptyD});
+  const sourcePolicy={id:'p1',number:'POL-1',installments:[{id:'i1',amount:100,paid:false}]};
+  const input={schema:2,settings:{theme:'dark'},data:{
+    customers:[{id:'c1',name:'مشتری',fields:[]}],
+    policies:[sourcePolicy,{id:'p2',number:'POL-2'}],
+    types:[{id:'t1',name:'ثالث'}],
+    rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}
+  }};
+  const output=normalize(input);
+  assert.deepEqual(Array.from(output.data.policies[1].installments),[]);
+  assert.deepEqual(Array.from(output.data.policies[1].fields),[]);
+  assert.deepEqual(Array.from(output.data.policies[0].installments),sourcePolicy.installments);
+  assert.deepEqual(Array.from(output.data.policies[0].fields),[]);
+  assert.deepEqual(Array.from(output.data.customers[0].interactions),[]);
+  assert.deepEqual(Array.from(output.data.customers[0].notesLog),[]);
+  assert.deepEqual(Array.from(output.data.types[0].docs),[]);
+  assert.equal(input.data.policies[1].installments,undefined,'source Firebase payload must remain untouched');
+  assert.equal(input.data.customers[0].interactions,undefined,'source customer row must remain untouched');
+  assert.throws(()=>normalize({settings:{},data:{customers:[],policies:[{id:'p',installments:'not-an-array'}]}}),/installments/);
+  assert.throws(()=>normalize({settings:{},data:{customers:[{id:'c',fields:{}}]}}),/fields/);
+  assert.throws(()=>normalize({settings:{},data:{types:[{id:'t',docs:{}}]}}),/docs/);
+});
+
+test('installment SMS preview tolerates rows where Firebase omitted an empty installments array',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const fn=html.slice(html.indexOf('function sampleCtx(inst)'),html.indexOf('function tplPreview'));
+  assert.ok(fn.includes('Array.isArray(x.installments)'));
+  const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
+  const context={
+    D:()=>({customers:[],policies:[{id:'p1'}]}),near:()=>null,cust:()=>null,
+    ctxInst:()=>null,ctxRenew:()=>null,addY:()=> '2026-01-01',today:()=> '2025-01-01',
+    fj:x=>x,addM:()=> '2025-02-01',agentName:()=> 'نمایندگی'
+  };
+  const sample=vm.runInNewContext('('+fn+')',context);
+  assert.equal(sample(true).name,'مشتری گرامی');
 });

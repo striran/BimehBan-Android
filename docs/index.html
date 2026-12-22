@@ -2549,7 +2549,10 @@ function sampleCtx(inst) {
   if (inst) {
     var pi = null, ii = null;
     D().policies.forEach(function (x) {
-      if (!pi && x.installments.length) { pi = x; ii = x.installments.filter(function (y) { return !y.paid; })[0] || x.installments[0]; }
+      // Firebase omits empty nested arrays as well as top-level collections.
+      // Keep this preview safe even if an old/local row has no installments field.
+      var installments = Array.isArray(x.installments) ? x.installments : [];
+      if (!pi && installments.length) { pi = x; ii = installments.filter(function (y) { return !y.paid; })[0] || installments[0]; }
     });
     if (pi && ii) return ctxInst(cust(pi.customerId), pi, ii);
     return { name: 'مشتری گرامی', type: 'درمان تکمیلی', end: fj(addY(today(), 1)), num: 'د-۱۴۰۵-۱۲۳۴۵', co: 'بیمه ایران', ag: agentName(), no: '۳', amt: '۱٬۴۸۳٬۰۰۰', idate: fj(addM(today(), 1)), left: '۴٬۴۵۰٬۰۰۰' };
@@ -5211,7 +5214,7 @@ function fbMasterShapeReport(document, validationError) {
   return {
     app: 'bimehban-pro',
     diagnostic: 'cloud-master-structure-only',
-    build: 'sync-v3-2026.12.22-r15',
+    build: 'sync-v3-2026.12.22-r16',
     capturedAt: new Date().toISOString(),
     validationError: String(validationError && (validationError.message || validationError) || 'unknown'),
     documentKeys: document && typeof document === 'object' ? Object.keys(document) : [],
@@ -5280,6 +5283,24 @@ function fbNormalizeCloudPayload(source) {
   });
   if (normalized.data.order == null) normalized.data.order = [];
   if (!Array.isArray(normalized.data.order)) throw new Error('ترتیب مشتریان در نسخه ابری معتبر نیست.');
+
+  // Realtime Database also drops empty arrays nested inside records. Restore
+  // only absent/null schema arrays on the private clone so every client sees
+  // the same canonical row shape before hashing, merging, or rendering.
+  function restoreRowArrays(collection, fields) {
+    normalized.data[collection].forEach(function (row, index) {
+      if (!row || typeof row !== 'object' || Array.isArray(row))
+        throw new Error('رکورد شماره ' + (index + 1) + ' در «' + collection + '» معتبر نیست.');
+      fields.forEach(function (field) {
+        if (row[field] == null) row[field] = [];
+        if (!Array.isArray(row[field]))
+          throw new Error('فیلد «' + field + '» در رکورد «' + collection + '» معتبر نیست؛ همگام‌سازی متوقف شد.');
+      });
+    });
+  }
+  restoreRowArrays('customers', ['fields','interactions','notesLog']);
+  restoreRowArrays('policies', ['fields','installments']);
+  restoreRowArrays('types', ['docs']);
   return normalized;
 }
 function fbApplyPayloadToDevice(payload, options) {
