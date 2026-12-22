@@ -15,7 +15,7 @@ test('a paused device can refresh its rollout version without resuming legacy sy
   const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
   assert.match(register,/if\(FB\.v3Active\)return fail/);
   assert.doesNotMatch(register,/FB\.v3Paused/);
-  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r53'\)/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.23-r54'\)/);
 });
 
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
@@ -335,4 +335,18 @@ test('manual and reconnect flush requests share one in-flight incremental send',
   assert.match(block,/flushPromise\.then\(function\(result\)\{flushPromise=null/);
   const reconnect=source.slice(source.indexOf('async function flushAfterReconnect()'),source.indexOf("root.addEventListener('online'",source.indexOf('async function flushAfterReconnect()')));
   assert.ok(reconnect.includes('await flushNow()'),'reconnect handling should share the same guarded flush operation');
+});
+
+
+test('Firebase refresh-token calls are shared across parallel peer streams and time-bounded',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const start=html.indexOf('function fbGetToken(force)');
+  const end=html.indexOf('function fbDbUrl',start);
+  assert.ok(start>=0&&end>start,'Firebase token helper must exist');
+  const block=html.slice(start,end);
+  assert.match(block,/if\s*\(FB\.tokenPromise\)\s*return FB\.tokenPromise/);
+  assert.match(block,/FB\.tokenPromise\s*=\s*request\.then/);
+  assert.match(block,/AbortController/);
+  assert.match(block,/۲۰ ثانیه/);
+  assert.match(block,/syncNetworkError\s*=\s*true/);
 });
