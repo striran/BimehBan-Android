@@ -15,11 +15,50 @@
   function sharedSettings(settings){
     var out={};Object.keys(settings||{}).forEach(function(key){if(DEVICE_PRESENTATION_SETTINGS.indexOf(key)<0)out[key]=settings[key];});return out;
   }
+  // Realtime Database omits empty arrays at every depth. Normalize known app
+  // row arrays on a private copy so local state and the raw legacy cloud payload
+  // produce the same fingerprint and the seeded v3 records keep the full schema.
+  var NESTED_ARRAY_FIELDS={
+    customers:['fields','interactions','notesLog'],
+    policies:['fields','installments'],
+    types:['docs']
+  };
+  function normalizeState(state,collections){
+    if(!state||!state.data||typeof state.data!=='object'||Array.isArray(state.data)||
+       !state.settings||typeof state.settings!=='object'||Array.isArray(state.settings))
+      throw new Error('ساختار اطلاعات مرجع برای بررسی مهاجرت کامل نیست.');
+    var normalized=Object.assign({},state),data=Object.assign({},state.data);
+    collections.forEach(function(name){
+      if(data[name]==null)data[name]=[];
+      if(!Array.isArray(data[name]))throw new Error('فهرست «'+name+'» در نسخه مرجع معتبر نیست.');
+      var nested=NESTED_ARRAY_FIELDS[name]||[];
+      data[name]=data[name].map(function(row,index){
+        if(!row||typeof row!=='object'||Array.isArray(row))
+          throw new Error('رکورد شماره '+(index+1)+' در «'+name+'» معتبر نیست.');
+        var copy=Object.assign({},row);
+        nested.forEach(function(field){
+          if(copy[field]==null)copy[field]=[];
+          if(!Array.isArray(copy[field]))
+            throw new Error('فیلد «'+field+'» در رکورد «'+name+'» معتبر نیست؛ مهاجرت متوقف شد.');
+        });
+        return copy;
+      });
+    });
+    if(data.order==null)data.order=[];
+    if(!Array.isArray(data.order))throw new Error('ترتیب مشتریان در نسخه مرجع معتبر نیست.');
+    ['logos','tint','tomb'].forEach(function(name){
+      if(data[name]==null)data[name]={};
+      if(!data[name]||typeof data[name]!=='object'||Array.isArray(data[name]))
+        throw new Error('نقشه «'+name+'» در نسخه مرجع معتبر نیست.');
+    });
+    normalized.data=data;
+    return normalized;
+  }
   function view(state,collections){
-    state=state||{};var data=state.data||{},out={data:{},settings:sharedSettings(state.settings)};
-    collections.forEach(function(name){out.data[name]=Array.isArray(data[name])?data[name]:[];});
-    out.data.order=Array.isArray(data.order)?data.order:[];
-    out.data.logos=data.logos||{};out.data.tint=data.tint||{};out.data.tomb=data.tomb||{};
+    var normalized=normalizeState(state,collections),data=normalized.data,out={data:{},settings:sharedSettings(normalized.settings)};
+    collections.forEach(function(name){out.data[name]=data[name];});
+    out.data.order=data.order;
+    out.data.logos=data.logos;out.data.tint=data.tint;out.data.tomb=data.tomb;
     return out;
   }
   function createBootstrap(options){
@@ -125,7 +164,7 @@
         seeded=await migration.ensureSeeded(async function(){
           var got=await shared.request('state','GET');
           if(!got||!got.data||!got.data.payload)throw new Error('Legacy Firebase state is missing or invalid; migration stopped without changing local data.');
-          return got.data.payload;
+          return normalizeState(got.data.payload,engine.COLLECTIONS);
         },async function(){
           if(firstRead){firstRead=false;return current;}
           return shared.request('v3','GET');
