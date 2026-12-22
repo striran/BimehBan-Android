@@ -103,24 +103,26 @@
       }
       var keys=Object.keys(settings).sort();
       for(var k=0;k<keys.length;k++)settingHashes[keys[k]]=await digest(settings[keys[k]]);
-      var deletedRecords=[],metaSnapshot=typeof options.getMeta==='function'?(options.getMeta()||{}):{};
+      var deletedRecords=[],tombstoneRefs=[],metaSnapshot=typeof options.getMeta==='function'?(options.getMeta()||{}):{};
       engine.COLLECTIONS.forEach(function(collection){
         var bucket=metaSnapshot.records&&metaSnapshot.records[collection]||{};
         Object.keys(bucket).forEach(function(recordId){
           var envelope=bucket[recordId];
           if(envelope&&envelope.deleted===true){
-            deletedRecords.push({
-              collection:collection,idHash:null,
+            tombstoneRefs.push({
+              collection:collection,recordId:recordId,
               clock:Number(envelope.version&&envelope.version.clock)||0,
               device:String(envelope.version&&envelope.version.device||'').slice(-6)
             });
           }
         });
       });
-      for(var ti=0;ti<deletedRecords.length;ti++){
-        var entry=deletedRecords[ti],bucket=metaSnapshot.records&&metaSnapshot.records[entry.collection]||{};
-        var rawId=Object.keys(bucket).find(function(recordId){var e=bucket[recordId];return e&&e.deleted===true&&(Number(e.version&&e.version.clock)||0)===entry.clock&&String(e.version&&e.version.device||'').slice(-6)===entry.device&&entry.idHash===null;});
-        if(rawId!==undefined)entry.idHash=await digest(String(rawId));
+      for(var ti=0;ti<tombstoneRefs.length;ti++){
+        var entry=tombstoneRefs[ti];
+        deletedRecords.push({
+          collection:entry.collection,idHash:await digest(String(entry.recordId)),
+          clock:entry.clock,device:entry.device
+        });
       }
       deletedRecords.sort(function(a,b){return a.collection.localeCompare(b.collection)||a.idHash.localeCompare(b.idHash);});
       var readiness=null,readinessError=null;
