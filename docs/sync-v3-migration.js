@@ -159,30 +159,32 @@
     COLLECTIONS.forEach(function(name){
       var entry=snapshot.order[name];
       if(!entry)throw new Error('ترتیب مجموعهٔ «'+name+'» در نسخه ابری موجود نیست؛ مهاجرت متوقف شد.');
+      if(entry.deleted===false&&!own(entry,'value'))put(entry,'value',[]);
       assertEnvelope(entry,'order/'+name);
       if(entry.deleted!==true){
-        if(!own(entry,'value'))put(entry,'value',[]);
         if(!Array.isArray(entry.value))throw new Error('ترتیب مجموعهٔ «'+name+'» در نسخه ابری معتبر نیست.');
       }
     });
     var customerOrder=snapshot.order.customerOrder;
     if(!customerOrder)throw new Error('ترتیب مشتریان در نسخه ابری موجود نیست؛ مهاجرت متوقف شد.');
+    if(customerOrder.deleted===false&&!own(customerOrder,'value'))put(customerOrder,'value',[]);
     assertEnvelope(customerOrder,'order/customerOrder');
     if(customerOrder.deleted!==true){
-      if(!own(customerOrder,'value'))put(customerOrder,'value',[]);
       if(!Array.isArray(customerOrder.value))throw new Error('ترتیب مشتریان در نسخه ابری معتبر نیست.');
     }
     Object.keys(snapshot.settings||{}).forEach(function(key){
-      var entry=snapshot.settings[key];assertEnvelope(entry,'settings/'+key);
-      if(entry.deleted===false&&!own(entry,'value'))put(entry,'value',null);
+      var entry=snapshot.settings[key];
+      if(entry&&entry.deleted===false&&!own(entry,'value'))put(entry,'value',null);
+      assertEnvelope(entry,'settings/'+key);
     });
     snapshot.maps=snapshot.maps||{};
     MAPS.forEach(function(name){
       if(snapshot.maps[name]==null)snapshot.maps[name]={};
       assertObject(snapshot.maps[name],'Map '+name);
       Object.keys(snapshot.maps[name]).forEach(function(key){
-        var entry=snapshot.maps[name][key];assertEnvelope(entry,'maps/'+name+'/'+key);
-        if(entry.deleted===false&&!own(entry,'value'))put(entry,'value',null);
+        var entry=snapshot.maps[name][key];
+        if(entry&&entry.deleted===false&&!own(entry,'value'))put(entry,'value',null);
+        assertEnvelope(entry,'maps/'+name+'/'+key);
       });
     });
     snapshot.tombstones=snapshot.tombstones||{};
