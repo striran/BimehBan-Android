@@ -174,7 +174,7 @@
       if(stopped||started)return;
       started=true;report('connecting');
       sources.filter(function(source){return source!==deviceId;}).forEach(function(source){
-        var legacyQuery='orderBy=%22$key%22&startAt=%22'+eventKey(Number(cursors[source]||0)+1)+'%22';
+        var legacyQuery='orderBy=%22$key%22&startAt=%22'+eventKey(Number(cursors[source]||0)+1)+'%22&endAt=%229999999999999999%22';
         streams[source]=transport.superviseStream('changes/'+source,{
           onData:function(event){blocked[source+':legacy']=false;enqueue(source,event,'legacy');},
           onError:function(error){if(options.onError)options.onError(error);}
