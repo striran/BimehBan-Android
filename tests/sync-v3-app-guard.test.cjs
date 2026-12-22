@@ -244,3 +244,12 @@ test('customer creation and edit call the follow-up helper through its exported 
   assert.match(html,/window\.syncCustomerFollow\(nc\);/);
   assert.doesNotMatch(html,/(?<!window\.)syncCustomerFollow\((?:c|nc)\);/);
 });
+
+test('local tracking is serialized and reconciles stale outbox entries from persisted metadata',()=>{
+  const track=source.slice(source.indexOf('var trackLocalQueue='),source.indexOf('function showDiagnosticReport'));
+  assert.ok(track.includes('trackLocalQueue.then(run,run)'));
+  assert.ok(track.includes('await persistMeta(result.meta)'));
+  assert.ok(track.includes('V3.outbox.reconcile(pending)'));
+  assert.ok(track.indexOf('persistMeta(result.meta)')<track.indexOf('V3.outbox.reconcile(pending)'));
+  assert.match(source,/V3\.outbox\.reconcile\(BBSyncV3Engine\.pendingOperations\(ctx\.meta,ctx\.deviceId\)\)/);
+});
