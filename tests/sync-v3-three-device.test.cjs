@@ -200,7 +200,7 @@ test('new customer creation synchronizes both the customer record and customer o
   const storedCustomer=cloud.read('bimehban/shared/v3/records/customers/c-new');
   const storedOrder=cloud.read('bimehban/shared/v3/order/customers');
   assert.equal(storedCustomer.version.device,a.deviceId);
-  assert.equal(storedOrder.version.device,a.deviceId);
+  assert.equal(storedOrder.version.device,'legacy','an appended record does not need a collection-order rewrite');
   assert.deepEqual(storedOrder.value,['c1'],'a newly appended record is materialized without an unnecessary collection-order write');
   assert.deepEqual(cloud.read('bimehban/shared/v3/order/customerOrder').value,['c-new','c1']);
   for(const device of devices)device.bootstrap.stop();
