@@ -8,16 +8,36 @@
   function sameVersion(a,b){return !!a&&!!b&&Number(a.clock)===Number(b.clock)&&String(a.device)===String(b.device);}
   function wireEnvelope(envelope){var out=clone(envelope);delete out.localHash;return out;}
   function eventKey(version){return String(Number(version.clock)).padStart(16,'0');}
+  // Concurrent windows of the same installed app share one device ID. If they
+  // allocate the same logical clock for different record paths, disambiguate
+  // only the journal key; the record envelope/version remains unchanged.
+  function pathHash(value){
+    var a=2166136261,b=0x9e3779b9,s=String(value);
+    for(var i=0;i<s.length;i++){
+      var c=s.charCodeAt(i);
+      a=Math.imul(a^c,16777619)>>>0;
+      b=Math.imul(b^c,2246822519)>>>0;
+    }
+    return ('00000000'+a.toString(16)).slice(-8)+('00000000'+b.toString(16)).slice(-8);
+  }
+  function sameJournalItem(existing,event){
+    return !!existing&&existing.path===event.path&&sameVersion(existing.version,event.version);
+  }
   async function writeJournal(transport,path,envelope){
-    var eventPath='changes/'+envelope.version.device+'/'+eventKey(envelope.version);
+    var base='changes/'+envelope.version.device+'/'+eventKey(envelope.version);
     var event={path:path,version:clone(envelope.version)};
-    var written=await transport.request(eventPath,'PUT',event,'null_etag');
-    if(written&&written.conflict){
-      var existing=await transport.request(eventPath,'GET');
-      if(!existing||!existing.data||existing.data.path!==path||!sameVersion(existing.data.version,envelope.version))
+    var written=await transport.request(base,'PUT',event,'null_etag');
+    if(!written||!written.conflict)return base;
+    var existing=await transport.request(base,'GET');
+    if(sameJournalItem(existing&&existing.data,event))return base;
+    var unique=base+'-'+pathHash(path);
+    var retry=await transport.request(unique,'PUT',event,'null_etag');
+    if(retry&&retry.conflict){
+      var duplicate=await transport.request(unique,'GET');
+      if(!sameJournalItem(duplicate&&duplicate.data,event))
         throw new Error('Journal event key collision; the record write is retained in the outbox.');
     }
-    return eventPath;
+    return unique;
   }
   function createSender(transport,core){
     if(!transport||typeof transport.request!=='function'||!core||typeof core.validEnvelope!=='function')throw new Error('Firebase transport and sync core are required.');
@@ -45,5 +65,5 @@
     }
     return {send:send};
   }
-  return {createSender:createSender,wireEnvelope:wireEnvelope,eventKey:eventKey,writeJournal:writeJournal};
+  return {createSender:createSender,wireEnvelope:wireEnvelope,eventKey:eventKey,pathHash:pathHash,writeJournal:writeJournal};
 });
