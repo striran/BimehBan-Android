@@ -74,11 +74,13 @@ function fakeFirebase(initial){
         const full=prefix+(path?'/'+path:'');
         metrics.streams++;metrics.streamPaths.push(full);
         metrics.up+=Buffer.byteLength(full+String(opts&&opts.query||''),'utf8');
-        let start='';
+        let start='',end='\\uffff';
         const match=String(opts&&opts.query||'').match(/startAt=%22([^%]+)%22/);
+        const endMatch=String(opts&&opts.query||'').match(/endAt=%22([^%]+)%22/);
         if(match)start=decodeURIComponent(match[1]);
+        if(endMatch)end=decodeURIComponent(endMatch[1]);
         const data=get(full),filtered={};
-        if(data&&typeof data==='object')Object.keys(data).sort().forEach(k=>{if(k>=start)filtered[k]=clone(data[k]);});
+        if(data&&typeof data==='object')Object.keys(data).sort().forEach(k=>{if(k>=start&&k<=end)filtered[k]=clone(data[k]);});
         const initialEvent={event:'put',data:{path:'/',data:Object.keys(filtered).length?filtered:null}};
         metrics.down+=bytes(initialEvent);metrics.streamDown+=bytes(initialEvent);
         handlers.onData(initialEvent);
