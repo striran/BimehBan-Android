@@ -5557,6 +5557,15 @@ function fbPublishLocalMaster() {
   });
 }
 function fbInitialConnectSync() {
+  if (FB.v3Active || localStorage.getItem('bb_sync_v3_active') === 'true') {
+    if (typeof window.bbV3Activate === 'function') return window.bbV3Activate();
+    xstat('نسخه افزایشی در حال راه‌اندازی است؛ همگام‌سازی قدیمی اجرا نشد.');
+    return Promise.resolve();
+  }
+  if (FB.v3Paused || localStorage.getItem('bb_sync_v3_paused') === 'true') {
+    xstat('همگام‌سازی قدیمی در مرحله مهاجرت متوقف است.');
+    return Promise.resolve();
+  }
   return fbGetToken(false).then(function (token) {
     return fbDbFetch('GET', token, null, null).then(function (got) {
       if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
@@ -5628,6 +5637,18 @@ function fbMergePayload(remote) {
   return { changed: changed, push: push };
 }
 function fbSync(force) {
+  // All legacy timers, reconnect callbacks, and the Sync Now button call this
+  // closure-local function. Never let them fall back to a full-state write once
+  // incremental sync is active or migration has paused legacy writes.
+  if (FB.v3Active || localStorage.getItem('bb_sync_v3_active') === 'true') {
+    if (typeof window.bbV3FlushNow === 'function') return window.bbV3FlushNow();
+    xstat('نسخه افزایشی در حال راه‌اندازی است؛ همگام‌سازی قدیمی اجرا نشد.');
+    return Promise.resolve();
+  }
+  if (FB.v3Paused || localStorage.getItem('bb_sync_v3_paused') === 'true') {
+    xstat('همگام‌سازی قدیمی در مرحله مهاجرت متوقف است.');
+    return Promise.resolve();
+  }
   if (xl('bb_fb_master_adopt_required', null)) {
     xstat('همگام‌سازی این دستگاه موقتاً متوقف است؛ ابتدا نسخه مرجع را از ابر دریافت کنید.');
     return Promise.resolve();
