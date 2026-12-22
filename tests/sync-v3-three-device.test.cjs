@@ -74,7 +74,7 @@ function fakeFirebase(initial){
         const full=prefix+(path?'/'+path:'');
         metrics.streams++;metrics.streamPaths.push(full);
         metrics.up+=Buffer.byteLength(full+String(opts&&opts.query||''),'utf8');
-        let start='',end='\\uffff';
+        let start='',end='\uffff';
         const match=String(opts&&opts.query||'').match(/startAt=%22([^%]+)%22/);
         const endMatch=String(opts&&opts.query||'').match(/endAt=%22([^%]+)%22/);
         if(match)start=decodeURIComponent(match[1]);
