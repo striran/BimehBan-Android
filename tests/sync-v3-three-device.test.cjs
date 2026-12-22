@@ -103,7 +103,8 @@ function fakeFirebase(initial){
   }
   return {shared:transport('bimehban/shared'),v3:transport('bimehban/shared/v3'),read:path=>clone(get(path)),root,metrics,resetMetrics,staleReads};
 }
-function makeDevice(seed,cloud,initial){
+function makeDevice(seed,cloud,initial,options){
+  options=options||{};
   const storage=fakeStorage(),cryptoObject=fakeCrypto(seed),deviceId=core.getDeviceId(storage,cryptoObject),source=initial||sample();
   let local={data:clone(source.data),settings:clone(source.settings)},meta=null,session=null,clock=null;
   const outbox=outboxLib.createOutbox(storage),sender=senderLib.createSender(cloud.v3,core),rollout=rolloutLib.createRollout(cloud.shared,3);
@@ -113,10 +114,18 @@ function makeDevice(seed,cloud,initial){
     applyRemoteState:s=>{local=clone(s);},
     createSession:ctx=>{
       clock=ctx.clock;
+      const persistTrackedLocal=()=>{
+        const tracked=engine.trackData(local.data,meta,clock,local.settings);
+        meta=tracked.meta;storage.setItem('bb_sync_v3_meta',JSON.stringify(meta));
+        outbox.reconcile(engine.pendingOperations(meta,ctx.deviceId));
+      };
       session=sessionLib.createSession({transport:cloud.v3,core,engine,events,keyedEvents:keyed,outbox,sender,
         deviceId:ctx.deviceId,sources:ctx.meta.rolloutDevices,cursorStore:storage,
         getMeta:()=>meta,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},
-        applyRemoteState:s=>{local=clone(s);}
+        observeRemote:envelope=>clock.observe(envelope),
+        beforeRemoteApply:options.autoTrackAfterApply?async()=>{persistTrackedLocal();}:undefined,
+        applyRemoteState:s=>{local=clone(s);},
+        afterApply:options.autoTrackAfterApply?async()=>{persistTrackedLocal();if(outbox.list().length)await session.flush();}:undefined
       });
       return session;
     }
@@ -198,7 +207,7 @@ test('new customer creation synchronizes both the customer record and customer o
 });
 
 test('three-device customer creation survives a stale order read and the order pointer later reconciles',async()=>{
-  const cloud=fakeFirebase(sample()),a=makeDevice(31,cloud),b=makeDevice(32,cloud),c=makeDevice(33,cloud);
+  const cloud=fakeFirebase(sample()),deviceOptions={autoTrackAfterApply:true},a=makeDevice(31,cloud,undefined,deviceOptions),b=makeDevice(32,cloud,undefined,deviceOptions),c=makeDevice(33,cloud,undefined,deviceOptions);
   const devices=[a,b,c];
   for(const device of devices)await device.bootstrap.registerReady('sync-v3-stale-order-race');
   for(const device of devices)await device.bootstrap.pauseDevice();
