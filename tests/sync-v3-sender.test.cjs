@@ -14,7 +14,7 @@ function transportWith(remote,putResult){
       const name='-O'+String(pushSequence).padStart(18,'0');lastPushName=name;
       return {data:{name:name},etag:'journal-etag'};
     }
-    return putResult||{data:null,etag:'etag-2'};
+    return putResult||{data:body,etag:'etag-2'};
   }};
 }
 
@@ -73,6 +73,18 @@ test('ETag race is returned as conflict rather than overwritten',async()=>{
   assert.equal(tr.calls.length,2);
 });
 
+test('journal is not published when Firebase does not confirm the requested record revision',async()=>{
+  const base=core.stamp({id:'c1',name:'A'},10,'wife');
+  const wanted=core.stamp({id:'c1',name:'B'},11,'phone',base.version);
+  const stale=core.stamp({id:'c1',name:'A'},10,'wife');
+  const tr=transportWith(base,{data:stale,etag:'etag-stale'}),s=sender.createSender(tr,core);
+  await assert.rejects(
+    ()=>s.send('order/customers',wanted),
+    /record write was not confirmed; journal was not published/
+  );
+  assert.deepEqual(tr.calls.map(x=>x.method),['GET','PUT']);
+  assert.equal(tr.calls.some(x=>x.method==='POST'),false);
+});
 test('missing record ETag stops the write safely',async()=>{
   const tr={request:async()=>({data:null,etag:null})},s=sender.createSender(tr,core);
   await assert.rejects(()=>s.send('records/customers/c1',core.stamp({id:'c1'},1,'phone')),/ETag/);
