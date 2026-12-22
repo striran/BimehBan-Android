@@ -358,7 +358,7 @@
       return r;
     }catch(e){return fail(e);}
   }
-  var activationPromise=null;
+  var activationPromise=null,flushPromise=null;
   function activate(){
     if(activationPromise)return activationPromise;
     activationPromise=(async function(){
@@ -437,7 +437,14 @@
     };root.fbReplaceCloudFromFile=fbReplaceCloudFromFile;
   }
   var oldSave=save,oldXsync=xsync;
-  xsync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldXsync.apply(this,arguments);};root.xsync=xsync;
+  xsync=function(){
+    if(FB.v3Active){
+      if(typeof root.bbV3FlushNow==='function')return root.bbV3FlushNow();
+      return Promise.resolve();
+    }
+    if(FB.v3Paused)return Promise.resolve();
+    return oldXsync.apply(this,arguments);
+  };root.xsync=xsync;
   save=function(){
     if(FB.v3Active){
       try{if(typeof root.bbV3TrackLegacyChanges!=='function')throw new Error('تابع ردیابی تغییرات برنامه در دسترس نیست.');root.bbV3TrackLegacyChanges();}catch(e){status('ردیابی تغییرات ناموفق بود؛ همگام‌سازی اجرا نشد: '+errorMessage(e));return false;}
@@ -449,26 +456,30 @@
   };root.save=save;
   FB.v3Active=localStorage.getItem('bb_sync_v3_active')==='true';
   FB.v3Paused=localStorage.getItem('bb_sync_v3_paused')==='true';
-  async function flushNow(){
-    if(!FB.v3Active&&localStorage.getItem('bb_sync_v3_active')!=='true')return {status:'inactive'};
+  function flushNow(){
+    if(!FB.v3Active&&localStorage.getItem('bb_sync_v3_active')!=='true')return Promise.resolve({status:'inactive'});
     if(!navigator.onLine){
       status('اینترنت قطع است؛ تغییرات محلی حفظ شدند و پس از اتصال دوباره ارسال می‌شوند.');
-      return {status:'offline'};
+      return Promise.resolve({status:'offline'});
     }
-    try{
-      if(!V3.session){
-        var started=await activate();
-        if(started&&started.status==='error')return started;
-      }
-      if(!V3.session)throw new Error('نشست همگام‌سازی افزایشی هنوز آماده نیست؛ اطلاعات محلی حفظ شد.');
-      await trackLocal(true);
-      return await V3.session.flush();
-    }catch(error){return fail(error);}
+    if(flushPromise)return flushPromise;
+    flushPromise=(async function(){
+      try{
+        if(!V3.session){
+          var started=await activate();
+          if(started&&started.status==='error')return started;
+        }
+        if(!V3.session)throw new Error('نشست همگام‌سازی افزایشی هنوز آماده نیست؛ اطلاعات محلی حفظ شد.');
+        await trackLocal(true);
+        return await V3.session.flush();
+      }catch(error){return fail(error);}
+    })();
+    return flushPromise.then(function(result){flushPromise=null;return result;},function(error){flushPromise=null;throw error;});
   }
   root.bbV3FlushNow=flushNow;
   async function flushAfterReconnect(){
     if(!FB.v3Active||!V3.session)return;
-    try{await trackLocal(true);await V3.session.flush();}
+    try{await flushNow();}
     catch(error){status('بازیابی صف تغییرات انجام نشد؛ داده محلی حفظ شد: '+errorMessage(error));}
   }
   root.addEventListener('online',flushAfterReconnect);
