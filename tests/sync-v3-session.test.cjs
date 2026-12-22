@@ -34,8 +34,8 @@ test('session subscribes only to the two peer journals and stops every stream',(
   assert.ok(!x.streams.some(s=>s.path==='changes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),'a device must not subscribe to its own journal');
   assert.ok(x.streams.some(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'));
   assert.ok(x.streams.some(s=>s.path==='changes/cccccccccccccccccccccccccccccccc'));
-  assert.ok(x.streams.some(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/journal'));
-  assert.ok(x.streams.some(s=>s.path==='changes/cccccccccccccccccccccccccccccccc/journal'));
+  assert.ok(x.streams.some(s=>s.path==='changesV2/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'));
+  assert.ok(x.streams.some(s=>s.path==='changesV2/cccccccccccccccccccccccccccccccc'));
   assert.ok(x.streams.every(s=>s.opts.query.includes('orderBy=%22$key%22')));
   x.session.stop();
   assert.equal(x.streams.every(s=>s.stopped),true);
