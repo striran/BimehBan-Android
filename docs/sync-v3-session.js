@@ -330,10 +330,14 @@
         var task=kind==='journal'?processJournalStreamEvent(source,event):processLegacyStreamEvent(source,event);
         return Promise.resolve(task).then(function(){
           retryAttempts[blockedKey]=0;
+          delete processingErrors[blockedKey];
           if(retryTimers[blockedKey]){clearTimer(retryTimers[blockedKey]);delete retryTimers[blockedKey];}
         });
       }).catch(function(error){
-        blocked[blockedKey]=true;if(options.onStatus)report('error',error);if(options.onError)options.onError(error);
+        blocked[blockedKey]=true;processingErrors[blockedKey]=error;
+        if(kind==='journal'&&retryableNetworkError(error)){journalStreamUp[source]=false;scheduleJournalPoll(source,error,options.journalPollFirstDelay||1200);}
+        if(options.onStatus)report('error',error);
+        if(options.onError&&!streamErrorLogged[blockedKey]){streamErrorLogged[blockedKey]=true;options.onError(error);}
         var stream=kind==='journal'?journalStreams[source]:streams[source];
         var fatal=/Invalid|Unexpected|Unknown|Nested|missing or invalid|do not match/i.test(error&&error.message||'');
         if(stream&&fatal){
