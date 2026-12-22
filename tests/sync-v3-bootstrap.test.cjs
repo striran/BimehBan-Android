@@ -8,11 +8,11 @@ const bootstrapLib=require('../docs/sync-v3-bootstrap.js');
 function sample(){return {schema:2,data:{customers:[{id:'c1',name:'A'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark'},settingsMeta:{theme:1},mapMeta:{logos:{},tint:{}}};}
 function setup(local,existing,opts){
   opts=opts||{};
-  const legacy=sample(),v3=existing||null,reads={state:0,v3:0,writes:0};
+  const legacy=opts.legacy||sample(),v3=existing||null,reads={state:0,v3:0,writes:0},seeded=[];
   const shared={request:async(path,method,body,etag)=>{
     if(path==='state'){reads.state++;return {data:{v:2,payload:legacy},etag:'state-etag'};}
     if(path==='v3'&&method==='GET'){reads.v3++;return {data:v3,etag:v3?'v3-etag':'null_etag'};}
-    if(path==='v3'&&method==='PUT'){reads.writes++;return {ok:true};}
+    if(path==='v3'&&method==='PUT'){reads.writes++;seeded.push(body);return {ok:true};}
     throw new Error('unexpected path');
   }};
   const readiness=[];let commonHash=null;const rollout={status:async()=>{if(opts.statusError)throw opts.statusError;return {canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash,readyIds:['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc']};},registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
@@ -21,7 +21,7 @@ function setup(local,existing,opts){
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
     cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},
     getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},applyRemoteState:state=>{applied=state;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
-  return {bootstrap,reads,readiness,getMeta:()=>meta,getApplied:()=>applied,isStarted:()=>started};
+  return {bootstrap,reads,readiness,getMeta:()=>meta,getApplied:()=>applied,getSeeded:()=>seeded[0],isStarted:()=>started};
 }
 test('bootstrap migrates only after rollout gate and starts v3 session after exact local verification',async()=>{
   const x=setup(sample());await x.bootstrap.registerReady('3.0');
@@ -94,6 +94,46 @@ test('diagnostic report contains per-section hashes and setting keys but no raw 
   assert.equal(Object.prototype.hasOwnProperty.call(report.settings,'theme'),false);
   assert.ok(report.settings.agency===undefined);
 });
+
+test('bootstrap normalizes Firebase-omitted nested empty arrays before verification and v3 seeding',async()=>{
+  const local=sample();
+  local.data.customers[0].fields=[{id:'f1',label:'Code',value:'X'}];
+  local.data.customers[0].interactions=[];
+  local.data.customers[0].notesLog=[];
+  local.data.policies=[{id:'p1',fields:[],installments:[]}];
+  local.data.types=[{id:'t1',docs:[]}];
+  const legacy=JSON.parse(JSON.stringify(local));
+  delete legacy.data.customers[0].interactions;
+  delete legacy.data.customers[0].notesLog;
+  delete legacy.data.policies[0].fields;
+  delete legacy.data.policies[0].installments;
+  delete legacy.data.types[0].docs;
+  const x=setup(local,null,{legacy});
+  await x.bootstrap.registerReady('3.0');
+  const result=await x.bootstrap.activate();
+  assert.equal(result.status,'active');
+  assert.equal(x.reads.writes,1);
+  const seeded=x.getSeeded();
+  assert.deepEqual(seeded.records.customers.c1.value.fields,[{id:'f1',label:'Code',value:'X'}]);
+  assert.deepEqual(seeded.records.customers.c1.value.interactions,[]);
+  assert.deepEqual(seeded.records.customers.c1.value.notesLog,[]);
+  assert.deepEqual(seeded.records.policies.p1.value.fields,[]);
+  assert.deepEqual(seeded.records.policies.p1.value.installments,[]);
+  assert.deepEqual(seeded.records.types.t1.value.docs,[]);
+});
+
+test('bootstrap rejects malformed nested arrays in legacy cloud data without seeding',async()=>{
+  const local=sample();
+  local.data.customers[0].fields=[];
+  const legacy=sample();
+  legacy.data.customers[0].fields='not-an-array';
+  const x=setup(local,null,{legacy});
+  await x.bootstrap.registerReady('3.0');
+  await assert.rejects(()=>x.bootstrap.activate(),/مهاجرت متوقف شد/);
+  assert.equal(x.reads.writes,0);
+  assert.equal(x.isStarted(),false);
+});
+
 test('repeated activation reuses the existing live session',async()=>{
   const x=setup(sample());await x.bootstrap.registerReady('3.0');
   const first=await x.bootstrap.activate(),second=await x.bootstrap.activate();
