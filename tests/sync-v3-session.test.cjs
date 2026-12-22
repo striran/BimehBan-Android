@@ -158,8 +158,8 @@ test('journal record that is briefly behind is fetched again before cursor advan
     {data:old,etag:'old-etag'},
     {data:remote,etag:'current-etag'}
   ]});
-  const stream=x.streams.find(s=>s.path==='changesV2/'+source);
   x.session.start();
+  const stream=x.streams.find(s=>s.path==='changesV2/'+source);
   stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:remote.version}}});
   await new Promise(resolve=>setTimeout(resolve,180));
   assert.equal(x.getState().data.customers[0].name,'Current record');
@@ -177,8 +177,8 @@ test('persistent journal-record version mismatch is reported with compact versio
   const x=setup({journalCursor:{[source]:previous},requestSequence:[
     {data:old,etag:'old-1'},{data:old,etag:'old-2'},{data:old,etag:'old-3'},{data:old,etag:'old-4'}
   ]});
-  const stream=x.streams.find(s=>s.path==='changesV2/'+source);
   x.session.start();
+  const stream=x.streams.find(s=>s.path==='changesV2/'+source);
   stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:expected.version}}});
   await new Promise(resolve=>setTimeout(resolve,1250));
   assert.equal(x.getState(),null,'a stale record must not be applied as the newer journal revision');
