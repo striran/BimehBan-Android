@@ -310,6 +310,11 @@
       });
       lines.push('R|'+(recordGroups.join(';')||'empty'));
       lines.push('W|'+Object.keys(report.settings||{}).sort().map(function(key){return key+':'+report.settings[key];}).join(';'));
+      var conflictItems=V3.meta&&Array.isArray(V3.meta.conflicts)?V3.meta.conflicts:[];
+      var equivalentCount=conflictItems.filter(function(item){return item&&BBSyncV3Core.sameContent(item.local,item.remote);}).length;
+      var scopeCounts={};
+      conflictItems.forEach(function(item){var scope=String(item&&item.scope||'unknown');scopeCounts[scope]=(scopeCounts[scope]||0)+1;});
+      lines.push('K|total='+conflictItems.length+';equivalent='+equivalentCount+';different='+(conflictItems.length-equivalentCount)+';scope='+Object.keys(scopeCounts).sort().map(function(key){return key+':'+scopeCounts[key];}).join(','));
       if(report.readiness){
         var ready=report.readiness;
         lines.push('T|expected='+ready.expected+';ready='+ready.readyCount+';distinct='+ready.stateHashCount);
@@ -324,7 +329,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r20');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r41');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
