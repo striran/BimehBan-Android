@@ -175,13 +175,15 @@ test('new customer creation synchronizes both the customer record and customer o
   await wait();
   for(const device of devices){
     assert.ok(device.local.data.customers.some(row=>row.id==='c-new'),'customer record must reach every device');
-    assert.equal(device.local.data.customers[0].id,'c-new','customer ordering metadata must reach every device');
+    assert.equal(device.local.data.customers[0].id,'c1','storage order must remain stable');
+    assert.equal(device.local.data.order[0],'c-new','custom customer order must reach every device');
   }
   const storedCustomer=cloud.read('bimehban/shared/v3/records/customers/c-new');
   const storedOrder=cloud.read('bimehban/shared/v3/order/customers');
   assert.equal(storedCustomer.version.device,a.deviceId);
   assert.equal(storedOrder.version.device,a.deviceId);
-  assert.deepEqual(storedOrder.value,['c-new','c1']);
+  assert.deepEqual(storedOrder.value,['c1','c-new']);
+  assert.deepEqual(cloud.read('bimehban/shared/v3/order/customerOrder').value,['c-new','c1']);
   for(const device of devices)device.bootstrap.stop();
 });
 
