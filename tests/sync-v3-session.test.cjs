@@ -18,15 +18,17 @@ function setup(extra){
   const outbox=outboxLib.createOutbox(storage);
   const sources=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];meta.rolloutDevices=sources;
   let remoteEnvelope=null,fetchCount=0;
-  const transport={request:async(path)=>{fetchCount++;return {data:remoteEnvelope,etag:'record-etag'};},superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,stop(){this.stopped=true;},reconnectNow(){}};streams.push(s);return s;}};
+  const requestSequence=extra&&Array.isArray(extra.requestSequence)?extra.requestSequence.slice():[];
+  const errors=[];
+  const transport={request:async(path)=>{fetchCount++;if(requestSequence.length)return requestSequence.shift();return {data:remoteEnvelope,etag:'record-etag'};},superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,stop(){this.stopped=true;},reconnectNow(){}};streams.push(s);return s;}};
   const sent=[];
   const sender={send:async(path,e)=>{sent.push(path);return {ok:true};}};
   let current=meta,appliedState=null;
   const sessionOptions={transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,
-    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}};
+    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;},onError:e=>errors.push(String(e&&e.message||e))};
   if(extra&&typeof extra.beforeRemoteApply==='function')sessionOptions.beforeRemoteApply=extra.beforeRemoteApply;
   const session=sessionLib.createSession(sessionOptions);
-  return {session,streams,sent,getMeta:()=>current,setMeta:m=>{current=m;},getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
+  return {session,streams,sent,errors,getMeta:()=>current,setMeta:m=>{current=m;},getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
 }
 test('session subscribes only to the two peer journals and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
@@ -144,5 +146,44 @@ test('session receives Firebase-generated journal keys independently of legacy c
   assert.equal(x.getState().data.customers[0].name,'Remote from journal stream');
   assert.equal(x.getFetchCount(),1);
   assert.equal(x.session.getJournalCursors()[source],key);
+  x.session.stop();
+});
+
+test('journal record that is briefly behind is fetched again before cursor advances',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const previous='-O012345678901234566',key='-O012345678901234567';
+  const old=core.stamp({id:'c1',name:'Old replica'},19,source);
+  const remote=core.stamp({id:'c1',name:'Current record'},20,source);
+  const x=setup({journalCursor:{[source]:previous},requestSequence:[
+    {data:old,etag:'old-etag'},
+    {data:remote,etag:'current-etag'}
+  ]});
+  const stream=x.streams.find(s=>s.path==='changesV2/'+source);
+  x.session.start();
+  stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:remote.version}}});
+  await new Promise(resolve=>setTimeout(resolve,180));
+  assert.equal(x.getState().data.customers[0].name,'Current record');
+  assert.equal(x.getFetchCount(),2);
+  assert.deepEqual(x.errors,[]);
+  assert.equal(x.session.getJournalCursors()[source],key);
+  x.session.stop();
+});
+
+test('persistent journal-record version mismatch is reported with compact versions and cursor is preserved',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const previous='-O012345678901234566',key='-O012345678901234567';
+  const old=core.stamp({id:'c1',name:'Older record'},19,source);
+  const expected=core.stamp({id:'c1',name:'Journal version'},20,source);
+  const x=setup({journalCursor:{[source]:previous},requestSequence:[
+    {data:old,etag:'old-1'},{data:old,etag:'old-2'},{data:old,etag:'old-3'},{data:old,etag:'old-4'}
+  ]});
+  const stream=x.streams.find(s=>s.path==='changesV2/'+source);
+  x.session.start();
+  stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:expected.version}}});
+  await new Promise(resolve=>setTimeout(resolve,1250));
+  assert.equal(x.getState(),null,'a stale record must not be applied as the newer journal revision');
+  assert.equal(x.getFetchCount(),4);
+  assert.equal(x.session.getJournalCursors()[source],previous,'the event cursor must not pass an unverified record');
+  assert.ok(x.errors.some(message=>message.includes('event 20@bbbbbb')&&message.includes('record 19@bbbbbb')));
   x.session.stop();
 });
