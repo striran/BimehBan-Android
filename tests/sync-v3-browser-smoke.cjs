@@ -61,6 +61,7 @@ const {chromium}=require('playwright');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>typeof window.save==='function'&&typeof window.bbV3TrackLegacyChanges==='function',{timeout:10000});
     assert.equal(await page.locator('[data-x="syncnow"]').count(),1,'manual Sync Now control must exist');
+    await page.waitForFunction(()=>typeof window.bbV3SyncRequest==='function'&&typeof window.bbV3FlushNow==='function',{timeout:10000});
     await page.evaluate(()=>{
       window.__bbV3FlushCalls=0;
       window.bbV3FlushNow=()=>{window.__bbV3FlushCalls++;return Promise.resolve({status:'drained'});};
