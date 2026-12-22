@@ -294,6 +294,32 @@ test('journal polling fallback receives a missing customer while the live journa
   x.session.stop();
 });
 
+test('session diagnostics show unread peer journal pointers and pending outbox without changing cursors',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const previous='-O012345678901234566',key='-O012345678901234567';
+  const remote=core.stamp({id:'c-diag',name:'Diagnostic customer'},31,source);
+  const x=setup({
+    journalCursor:{[source]:previous},
+    pollJournalData:{[key]:{path:'records/customers/c-diag',version:remote.version}}
+  });
+  const local=core.stamp({id:'local-pending',name:'Local pending'},32,'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+  x.outbox.enqueue('records/customers/local-pending',local.version);
+  const before=x.session.getJournalCursors()[source];
+  const report=await x.session.diagnose();
+  const peer=report.sources.find(item=>item.source===source);
+  assert.ok(peer,'diagnostics should include each other device');
+  assert.equal(peer.journalCursor,previous,'the diagnostic read must not advance the durable journal cursor');
+  assert.equal(peer.unreadEvents.length,1,'an unread Firebase journal pointer should be visible');
+  assert.equal(peer.unreadEvents[0].path,'records/customers/c-diag');
+  assert.equal(peer.unreadEvents[0].version.clock,31);
+  assert.equal(report.outbox.length,1,'pending local work should be included');
+  assert.equal(report.outbox[0].path,'records/customers/local-pending');
+  assert.equal(x.session.getJournalCursors()[source],before);
+  assert.ok(x.requestCalls.some(call=>call.path==='changesV2/'+source&&call.query.includes('limitToFirst=50')&&call.query.includes('startAt=%22'+previous+'%22')),
+    'peer journal inspection must be cursor-based and bounded');
+  assert.ok(x.requestCalls.some(call=>call.path==='changesV2/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'&&call.query.includes('limitToLast=25')),
+    'the diagnostic should inspect the local device journal tail');
+});
 test('outbox automatically retries a retained local change after a transient network failure',async()=>{
   let sends=0;
   const source='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
