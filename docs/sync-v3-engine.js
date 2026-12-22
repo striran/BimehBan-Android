@@ -9,7 +9,7 @@
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
   function put(o,k,v){Object.defineProperty(o,k,{value:v,enumerable:true,writable:true,configurable:true});}
   function hash(value){
-    var s=JSON.stringify(value,function(k,v){return k==='_u'?undefined:v;});
+    var s=JSON.stringify(value===undefined?null:value,function(k,v){return k==='_u'?undefined:v;});
     var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;
     return h+':'+s.length;
   }
