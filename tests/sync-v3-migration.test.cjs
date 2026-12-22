@@ -78,6 +78,32 @@ test('Firebase-omitted empty maps and tombstones do not invalidate a complete v3
   assert.deepEqual(restored.data.tomb,{});
 });
 
+test('v3 normalizer restores values omitted by Firebase without guessing missing records',()=>{
+  const source=sample();source.settings.nullSetting=null;source.data.logos={};source.data.tint={};source.data.tomb={};
+  const snapshot=m.toV3(source);snapshot.meta.migration='legacy-v2';
+  const firebaseValue=JSON.parse(JSON.stringify(snapshot));
+  m.COLLECTIONS.forEach(name=>{
+    if(Object.keys(firebaseValue.records[name]||{}).length===0)delete firebaseValue.records[name];
+    if(firebaseValue.order[name]&&!firebaseValue.order[name].deleted&&firebaseValue.order[name].value.length===0)delete firebaseValue.order[name].value;
+  });
+  if(firebaseValue.order.customerOrder.value.length===0)delete firebaseValue.order.customerOrder.value;
+  delete firebaseValue.maps;delete firebaseValue.tombstones;
+  delete firebaseValue.settings.nullSetting.value;
+  const normalized=m.normalizeV3Snapshot(firebaseValue);
+  assert.deepEqual(normalized.order.policies.value,[]);
+  assert.deepEqual(normalized.order.customerOrder.value,source.data.order);
+  assert.deepEqual(normalized.records.policies,{});
+  assert.equal(normalized.settings.nullSetting.value,null);
+  assert.deepEqual(normalized.maps.logos,{});assert.deepEqual(normalized.tombstones,{});
+  assert.deepEqual(m.fromV3(normalized,source).data,source.data);
+});
+
+test('v3 normalizer rejects a live record envelope whose value is missing',()=>{
+  const snapshot=m.toV3(sample());snapshot.meta.migration='legacy-v2';
+  delete snapshot.records.customers.c1.value;
+  assert.throws(()=>m.normalizeV3Snapshot(snapshot),/Invalid v3 envelope|Record value/);
+});
+
 test('optional v3 containers reject malformed non-object values and required nodes stay mandatory',()=>{
   const source=sample(),valid=m.toV3(source);valid.meta.migration='legacy-v2';
   const badMaps=JSON.parse(JSON.stringify(valid));badMaps.maps=[];
