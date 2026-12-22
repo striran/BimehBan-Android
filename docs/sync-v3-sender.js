@@ -7,46 +7,19 @@
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
   function sameVersion(a,b){return !!a&&!!b&&Number(a.clock)===Number(b.clock)&&String(a.device)===String(b.device);}
   function wireEnvelope(envelope){var out=clone(envelope);delete out.localHash;return out;}
-  function eventKey(sequence){return String(Number(sequence)).padStart(16,'0');}
-  function sameJournalItem(existing,event){
-    return !!existing&&existing.path===event.path&&sameVersion(existing.version,event.version);
+  function validPushKey(key){return typeof key==='string'&&/^[A-Za-z0-9_-]{20}$/.test(key);}
+  // POST creates one unique, time-ordered Firebase child and the journal item
+  // in the same server operation. It avoids client-clock collisions and the
+  // gap/reordering window that exists between reserving and writing a counter.
+  async function writeJournal(transport,path,envelope){
+    var journalPath='changes/'+envelope.version.device+'/journal';
+    var event={path:path,version:clone(envelope.version)};
+    var result=await transport.request(journalPath,'POST',event);
+    var key=result&&result.data&&result.data.name;
+    if(!validPushKey(key))throw new Error('Firebase did not return a valid journal event key; the record write is retained in the outbox.');
+    return journalPath+'/'+key;
   }
-  async function allocateJournalSequence(transport,device,floor){
-    var sequencePath='changes/_sequence/'+device;
-    for(var attempt=0;attempt<12;attempt++){
-      var current=await transport.request(sequencePath,'GET');
-      if(!current||!current.etag)throw new Error('Firebase did not return an ETag for the journal sequence; the record write is retained in the outbox.');
-      var previous=current.data==null?0:Number(current.data);
-      if(!Number.isSafeInteger(previous)||previous<0)throw new Error('The Firebase journal sequence is invalid; the record write is retained in the outbox.');
-      var next=Math.max(previous,Math.floor(Number(floor)||0)+1);
-      if(!Number.isSafeInteger(next)||next<1)throw new Error('The journal sequence is exhausted; the record write is retained in the outbox.');
-      var written=await transport.request(sequencePath,'PUT',next,current.etag);
-      if(written&&written.conflict)continue;
-      return next;
-    }
-    throw new Error('Could not reserve a unique journal sequence after concurrent updates; the record write is retained in the outbox.');
-  }
-  async function writeJournal(transport,path,envelope,options){
-    options=options||{};
-    var initial=0;
-    if(typeof options.getInitialSequence==='function'){
-      try{initial=Number(options.getInitialSequence())||0;}catch(_){}
-    }
-    var floor=Math.max(Number(envelope.version.clock)||0,initial);
-    for(var attempt=0;attempt<6;attempt++){
-      var sequence=await allocateJournalSequence(transport,envelope.version.device,floor);
-      var eventPath='changes/'+envelope.version.device+'/'+eventKey(sequence);
-      var event={path:path,version:clone(envelope.version)};
-      var written=await transport.request(eventPath,'PUT',event,'null_etag');
-      if(!written||!written.conflict)return eventPath;
-      var existing=await transport.request(eventPath,'GET');
-      if(sameJournalItem(existing&&existing.data,event))return eventPath;
-      floor=sequence;
-    }
-    throw new Error('The reserved journal sequence was unexpectedly occupied; the record write is retained in the outbox.');
-  }
-  function createSender(transport,core,options){
-    options=options||{};
+  function createSender(transport,core){
     if(!transport||typeof transport.request!=='function'||!core||typeof core.validEnvelope!=='function')throw new Error('Firebase transport and sync core are required.');
     async function send(path,envelope){
       if(typeof path!=='string'||!path||!core.validEnvelope(envelope))throw new Error('Invalid record write.');
@@ -56,7 +29,7 @@
       if(remote!==null&&remote!==undefined){
         if(!core.validEnvelope(remote))throw new Error('Remote record envelope is invalid; write stopped safely.');
         if(sameVersion(envelope.version,remote.version)){
-          if(core.compare(envelope,remote)===0){await writeJournal(transport,path,envelope,options);return {ok:true,alreadyPresent:true};}
+          if(core.compare(envelope,remote)===0){await writeJournal(transport,path,envelope);return {ok:true,alreadyPresent:true};}
           return {conflict:true,reason:'same-version-different-content',remote:clone(remote)};
         }
         if(!envelope.baseVersion||!sameVersion(envelope.baseVersion,remote.version)){
@@ -67,10 +40,10 @@
       }
       var result=await transport.request(path,'PUT',wireEnvelope(envelope),current.etag);
       if(result&&result.conflict)return {conflict:true,reason:'etag-race'};
-      await writeJournal(transport,path,envelope,options);
+      await writeJournal(transport,path,envelope);
       return {ok:true};
     }
     return {send:send};
   }
-  return {createSender:createSender,wireEnvelope:wireEnvelope,eventKey:eventKey,writeJournal:writeJournal,allocateJournalSequence:allocateJournalSequence};
+  return {createSender:createSender,wireEnvelope:wireEnvelope,writeJournal:writeJournal,validPushKey:validPushKey};
 });
