@@ -23,14 +23,47 @@
       var detail=document.createElement('div');detail.textContent='نسخه این دستگاه: '+String(item.local&&item.local.version&&item.local.version.clock||'—')+' | نسخه دیگر: '+String(item.remote&&item.remote.version&&item.remote.version.clock||'—');detail.style.cssText='font-size:.7rem;color:var(--tx3);margin-bottom:8px';card.appendChild(detail);
       function preview(envelope){
         if(!envelope)return 'داده‌ای موجود نیست';if(envelope.deleted)return 'این نسخه رکورد را حذف کرده است';
-        var value=envelope.value;if(!value||typeof value!=='object')return String(value).slice(0,160);
-        return Object.keys(value).filter(function(key){return !/(^img$|image|photo|signature|base64)/i.test(key);}).slice(0,4).map(function(key){
-          var part=value[key];if(part&&typeof part==='object')part=JSON.stringify(part);return key+': '+String(part).slice(0,42);
-        }).join(' · ').slice(0,180)||'محتوای رکورد';
+        var value=envelope.value;if(!value||typeof value!=='object')return String(value).slice(0,500);
+        return Object.keys(value).filter(function(key){return !/(^img$|image|photo|signature|base64)/i.test(key);}).slice(0,12).map(function(key){
+          var part=value[key];if(part&&typeof part==='object')part=JSON.stringify(part);return key+': '+String(part).slice(0,100);
+        }).join(' · ').slice(0,900)||'محتوای رکورد';
       }
+      var localVersion=item.local&&item.local.version||{},remoteVersion=item.remote&&item.remote.version||{};
+      var detailsText=[
+        'گزارش تعارض همگام‌سازی',
+        'رکورد: '+String(name||item.id||'تغییر'),
+        'مسیر: '+String(item.scope||'—'),
+        'شناسه رکورد: '+String(item.id||'—'),
+        'نسخه این دستگاه: '+String(localVersion.clock||'—')+' | شناسه دستگاه: '+String(localVersion.device||'—'),
+        'نسخه دستگاه دیگر: '+String(remoteVersion.clock||'—')+' | شناسه دستگاه: '+String(remoteVersion.device||'—'),
+        'جزئیات نسخه این دستگاه: '+preview(item.local),
+        'جزئیات نسخه دستگاه دیگر: '+preview(item.remote)
+      ].join('\n');
       [['نسخه این دستگاه',item.local],['نسخه دستگاه دیگر',item.remote]].forEach(function(entry){
         var line=document.createElement('div');line.textContent=entry[0]+': '+preview(entry[1]);line.style.cssText='font-size:.7rem;line-height:1.7;color:var(--tx2);margin:3px 0';card.appendChild(line);
       });
+      var detailsArea=document.createElement('textarea');
+      detailsArea.value=detailsText;detailsArea.readOnly=true;detailsArea.rows=6;detailsArea.spellcheck=false;
+      detailsArea.setAttribute('aria-label','متن قابل کپی جزئیات تعارض');
+      detailsArea.style.cssText='display:block;width:100%;min-height:112px;box-sizing:border-box;resize:vertical;direction:rtl;text-align:right;white-space:pre-wrap;overflow:auto;padding:9px;margin:9px 0 7px;border-radius:9px;border:1px solid var(--line);background:var(--bg2,var(--sf));color:var(--tx);font:12px/1.8 ui-monospace,monospace;';
+      var copyRow=document.createElement('div');copyRow.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0 8px;';
+      var copyButton=document.createElement('button');copyButton.type='button';copyButton.className='btn btn-g btn-sm';copyButton.textContent='کپی جزئیات تعارض';
+      var copyFeedback=document.createElement('span');copyFeedback.setAttribute('aria-live','polite');copyFeedback.style.cssText='font-size:.7rem;color:var(--tx2);';
+      copyButton.addEventListener('click',async function(){
+        var copied=false;
+        try{
+          if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(detailsText);copied=true;}
+        }catch(_){}
+        if(!copied){
+          try{
+            detailsArea.focus();detailsArea.select();detailsArea.setSelectionRange(0,detailsArea.value.length);
+            copied=!!document.execCommand('copy');
+          }catch(_){}
+        }
+        copyFeedback.textContent=copied?'جزئیات تعارض کپی شد.':'متن انتخاب شده است؛ از گزینه «کپی» گوشی استفاده کنید.';
+      });
+      copyRow.appendChild(copyButton);copyRow.appendChild(copyFeedback);
+      card.appendChild(detailsArea);card.appendChild(copyRow);
       var actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
       [['local','نگه‌داشتن نسخه این دستگاه'],['remote','پذیرفتن نسخه دیگر دستگاه']].forEach(function(choice){
         var button=document.createElement('button');button.type='button';button.className='btn btn-g btn-sm';button.textContent=choice[1];
