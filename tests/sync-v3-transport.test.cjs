@@ -243,3 +243,26 @@ test('idle live streams are aborted and enter bounded recovery instead of remain
   assert.ok(timers.some(item=>item.delay===100),'the stream should reconnect with bounded backoff');
   manager.stop();
 });
+
+
+test('stalled Firebase REST requests time out and are classified as retryable network failures',async()=>{
+  let signal=null;
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com',
+    getToken:async()=>'token',
+    requestTimeoutMs:15,
+    fetch:async(url,init)=>new Promise((resolve,reject)=>{
+      signal=init.signal;
+      signal.addEventListener('abort',()=>{
+        const error=new Error('The operation was aborted');
+        error.name='AbortError';
+        reject(error);
+      },{once:true});
+    })
+  });
+  await assert.rejects(
+    ()=>tr.request('records/customers/c1','GET'),
+    error=>error&&error.syncNetworkError===true&&/did not respond within 15ms/.test(error.message)
+  );
+  assert.ok(signal&&signal.aborted,'the request AbortController must be triggered at the timeout');
+});
