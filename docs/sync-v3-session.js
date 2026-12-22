@@ -90,7 +90,7 @@
       journalPollTimers[source]=scheduleTimer(function(){
         delete journalPollTimers[source];
         if(stopped||journalStreamUp[source])return;
-        var cursor=String(journalCursors[source]||''),query='orderBy=%22$key%22';
+        var cursor=String(journalCursors[source]||''),query='orderBy=%22$key%22&limitToFirst=50';
         if(cursor)query+='&startAt=%22'+cursor+'%22';
         Promise.resolve().then(function(){return transport.request('changesV2/'+source,'GET',undefined,undefined,query);}).then(async function(result){
           if(stopped||journalStreamUp[source])return;
@@ -105,7 +105,7 @@
               return;
             }
           }
-          if(!stopped&&!journalStreamUp[source])scheduleJournalPoll(source,null,options.journalPollInterval||30000);
+          if(!stopped&&!journalStreamUp[source])scheduleJournalPoll(source,null,data&&Object.keys(data).length>=50?250:(options.journalPollInterval||30000));
         }).catch(function(pollError){
           if(stopped||journalStreamUp[source])return;
           if(!journalPollErrorLogged[source]&&options.onError){journalPollErrorLogged[source]=true;options.onError(pollError);}
