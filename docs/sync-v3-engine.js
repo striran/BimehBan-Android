@@ -176,7 +176,7 @@
     meta.conflicts.splice(index,1);
     return {meta:meta,envelope:envelope,operation:operation};
   }
-  function reconcileEquivalentConflicts(metadata,device,core){
+  function reconcileEquivalentConflicts(metadata,device,core,outbox){
     if(!core||typeof core.sameContent!=='function'||typeof core.compare!=='function')
       throw new Error('Sync core content comparison is required.');
     var meta=ensureMeta(metadata),pending=meta.conflicts.slice(),resolved=[],operations=[],remoteApplied=false;
@@ -185,7 +185,7 @@
       var choice=core.compare(conflict.local,conflict.remote)>=0?'local':'remote';
       var key=conflict.key;
       if(!key)return;
-      var result=resolveConflict(meta,key,choice,device,core,null);
+      var result=resolveConflict(meta,key,choice,device,core,outbox||null);
       if(result.operation)operations.push(result.operation);
       if(choice==='remote')remoteApplied=true;
       resolved.push({scope:conflict.scope,id:conflict.id,choice:choice});
