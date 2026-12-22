@@ -14,6 +14,11 @@ function seeded(){
   const v3=migration.toV3(sample());
   return {v3,meta:engine.seedMeta(v3),state:sample()};
 }
+test('hash utility safely handles an undefined JSON value from a missing optional field',()=>{
+  assert.doesNotThrow(()=>engine.hash(undefined));
+  assert.equal(engine.hash(undefined),engine.hash(null));
+});
+
 test('seeded v3 state produces no false local changes',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
   const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
