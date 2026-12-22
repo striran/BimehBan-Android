@@ -8,11 +8,11 @@ const bootstrapLib=require('../docs/sync-v3-bootstrap.js');
 function sample(){return {schema:2,data:{customers:[{id:'c1',name:'A'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark'},settingsMeta:{theme:1},mapMeta:{logos:{},tint:{}}};}
 function setup(local,existing,opts){
   opts=opts||{};
-  const legacy=opts.legacy||sample(),v3=existing||null,reads={state:0,v3:0,writes:0},seeded=[];
+  const legacy=opts.legacy||sample();let v3=existing||null,setMetaError=opts.setMetaError||null;const reads={state:0,v3:0,writes:0},seeded=[];
   const shared={request:async(path,method,body,etag)=>{
     if(path==='state'){reads.state++;return {data:{v:2,payload:legacy},etag:'state-etag'};}
     if(path==='v3'&&method==='GET'){reads.v3++;return {data:v3,etag:v3?'v3-etag':'null_etag'};}
-    if(path==='v3'&&method==='PUT'){reads.writes++;seeded.push(body);return {ok:true};}
+    if(path==='v3'&&method==='PUT'){reads.writes++;seeded.push(body);v3=body;return {ok:true};}
     throw new Error('unexpected path');
   }};
   const readiness=[];let commonHash=null;const rollout={status:async()=>{if(opts.statusError)throw opts.statusError;return {canMigrate:true,expected:3,readyCount:3,pausedCount:3,commonStateHash:commonHash,readyIds:['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc']};},registerReady:async(id,version,hash)=>{readiness.push({id,version,hash});commonHash=hash;},setPaused:async()=>{}};
@@ -21,7 +21,7 @@ function setup(local,existing,opts){
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
     cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},
     getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},applyRemoteState:state=>{applied=state;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
-  return {bootstrap,reads,readiness,getMeta:()=>meta,getApplied:()=>applied,getSeeded:()=>seeded[0],isStarted:()=>started};
+  return {bootstrap,reads,readiness,storage,getMeta:()=>meta,getApplied:()=>applied,getSeeded:()=>seeded[0],setMetaError:error=>{setMetaError=error;},isStarted:()=>started};
 }
 test('bootstrap migrates only after rollout gate and starts v3 session after exact local verification',async()=>{
   const x=setup(sample());await x.bootstrap.registerReady('3.0');
@@ -30,6 +30,21 @@ test('bootstrap migrates only after rollout gate and starts v3 session after exa
   assert.equal(x.isStarted(),true);assert.ok(x.getMeta().records.customers.c1);
   assert.ok(Array.isArray(x.getApplied().data.customers));assert.equal(x.getApplied().data.data,undefined);assert.equal(x.getApplied().settings.theme,'dark');
 });
+
+test('failed local metadata commit leaves activation off and safely retries an already-seeded cloud snapshot',async()=>{
+  const x=setup(sample(),null,{setMetaError:new Error('local metadata quota')});
+  await x.bootstrap.registerReady('3.0');
+  await assert.rejects(()=>x.bootstrap.activate(),/local metadata quota/);
+  assert.equal(x.reads.writes,1,'the legacy snapshot is seeded once before the local metadata commit');
+  assert.equal(x.storage.getItem('bb_sync_v3_active'),null,'a failed metadata commit must not mark this device active');
+  assert.equal(x.isStarted(),false);
+  x.setMetaError(null);
+  const retry=await x.bootstrap.activate();
+  assert.equal(retry.status,'active');
+  assert.equal(x.reads.writes,1,'retry must reuse the already-seeded cloud snapshot, not rewrite it');
+  assert.equal(x.isStarted(),true);
+});
+
 test('existing v3 marker avoids downloading legacy state again',async()=>{
   const existing=migration.toV3(sample());existing.meta.migration='legacy-v2';
   const x=setup(sample(),existing);await x.bootstrap.registerReady('3.0');existing.meta.rolloutStateHash=x.readiness[0].hash;existing.meta.rolloutDevices=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];
