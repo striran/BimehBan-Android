@@ -32,12 +32,21 @@
     function url(path, token, extra) {
       return base + '/' + encodePath(path) + '.json?auth=' + encodeURIComponent(token) + (extra ? '&' + extra : '');
     }
-    function request(path, method, body, etag) {
-      return Promise.resolve(getToken()).then(function (token) {
+    function contextualError(error, stage) {
+      var message=error&&error.message?error.message:String(error||'network error');
+      var wrapped=new Error(stage+': '+message);
+      wrapped.name=error&&error.name?error.name:'Error';
+      if(error&&error.code)wrapped.code=error.code;
+      if(error)wrapped.cause=error;
+      wrapped.syncNetworkError=!!(error&&error.name==='TypeError') || /Failed to fetch|network error|NetworkError|offline|timeout|timed out/i.test(message);
+      return wrapped;
+    }
+    function request(path, method, body, etag, extra) {
+      return Promise.resolve().then(getToken).then(function (token) {
         var headers = { 'Content-Type': 'application/json' };
         if (method === 'GET') headers['X-Firebase-ETag'] = 'true';
         if (etag) headers['if-match'] = etag;
-        var target = url(path, token), payload = body === undefined ? undefined : JSON.stringify(body);
+        var target = url(path, token, extra), payload = body === undefined ? undefined : JSON.stringify(body);
         traffic('up', byteLength(target) + (payload ? byteLength(payload) : 0));
         return fetcher(target, { method: method || 'GET', headers: headers, body: payload, cache: 'no-store' }).then(function (response) {
           return response.text().then(function (raw) {
@@ -48,16 +57,17 @@
             if (!response.ok) throw new Error('Firebase HTTP ' + response.status + (data && data.error ? ': ' + data.error : ''));
             return { data: data, etag: response.headers && response.headers.get('ETag') };
           });
-        });
+        }).catch(function(error){throw contextualError(error,'Firebase RTDB '+(method||'GET')+' '+path);});
       });
     }
     function openStream(path, handlers, signal, extra) {
       handlers = handlers || {};
-      return Promise.resolve(getToken()).then(function (token) {
+      return Promise.resolve().then(getToken).then(function (token) {
         var target = url(path, token, extra);
         traffic('up', byteLength(target));
         return fetcher(target, { method: 'GET', headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal: signal }).then(function (response) {
           if (!response.ok || !response.body || !response.body.getReader) throw new Error('Firebase stream unavailable (HTTP ' + response.status + ').');
+          if (handlers.onOpen) handlers.onOpen();
           var reader = response.body.getReader(), decoder = new TextDecoder(), buffer = '';
           function pump() {
             return reader.read().then(function (part) {
@@ -91,13 +101,16 @@
           }
           return pump();
         });
-      }).catch(function (err) { if (handlers.onError) handlers.onError(err); else throw err; });
+      }).catch(function (err) { var wrapped=contextualError(err,'Firebase RTDB stream '+path); if (handlers.onError) handlers.onError(wrapped); else throw wrapped; });
     }
     function superviseStream(path, handlers, opts) {
     handlers = handlers || {}; opts = opts || {};
-    var stopped=false, timer=null, controller=null, attempt=0, generation=0;
+    var stopped=false, timer=null, stableTimer=null, controller=null, attempt=0, generation=0;
     var schedule=opts.setTimeout || setTimeout, unschedule=opts.clearTimeout || clearTimeout;
+    var now=opts.now || Date.now;
     var base=Math.max(100,Number(opts.baseDelay)||1000), max=Math.max(base,Number(opts.maxDelay)||30000);
+    var stableAfter=Math.max(1000,Number(opts.stableAfter)||30000);
+    function clearStable(){if(stableTimer!==null){unschedule(stableTimer);stableTimer=null;}}
     function plan() {
       if (stopped || timer!==null) return;
       var delay=Math.min(max,base*Math.pow(2,Math.min(attempt,10)));
@@ -106,14 +119,37 @@
     }
     function start() {
       if (stopped) return;
-      var gen=++generation;
+      var gen=++generation,openedAt=0;
       controller=typeof AbortController==='function' ? new AbortController() : null;
       var current=controller;
       openStream(path,{
-        onData:function(event){if(stopped || gen!==generation)return;attempt=0;if(handlers.onData)handlers.onData(event);},
-        onClose:function(){if(stopped || gen!==generation)return;if(controller===current)controller=null;plan();},
+        onOpen:function(){
+          if(stopped||gen!==generation)return;
+          openedAt=now();
+          if(handlers.onOpen)handlers.onOpen();
+          clearStable();
+          stableTimer=schedule(function(){
+            stableTimer=null;
+            if(!stopped&&gen===generation&&controller===current)attempt=0;
+          },stableAfter);
+        },
+        onData:function(event){
+          if(stopped || gen!==generation)return;
+          if(openedAt&&now()-openedAt>=stableAfter){attempt=0;clearStable();}
+          if(handlers.onData)handlers.onData(event);
+        },
+        onClose:function(){
+          if(stopped || gen!==generation)return;
+          if(openedAt&&now()-openedAt>=stableAfter)attempt=0;
+          clearStable();
+          if(controller===current)controller=null;
+          if(handlers.onClose)handlers.onClose();
+          plan();
+        },
         onError:function(err){
           if(stopped || gen!==generation)return;
+          if(openedAt&&now()-openedAt>=stableAfter)attempt=0;
+          clearStable();
           if (handlers.onError) handlers.onError(err);
           if (/cancel/i.test(err && err.message || '')) { stop(); return; }
           if (/auth_revoked/i.test(err && err.message || '')) {
@@ -125,7 +161,9 @@
           plan();
         }
       },current?current.signal:undefined,opts.query).catch(function(err){
-        if (stopped) return;
+        if (stopped||gen!==generation) return;
+        if(openedAt&&now()-openedAt>=stableAfter)attempt=0;
+        clearStable();
         if (handlers.onError) handlers.onError(err);
         plan();
       });
@@ -133,6 +171,7 @@
     function reconnectAfter(delay) {
       if (stopped) return;
       if (timer!==null) { unschedule(timer); timer=null; }
+      clearStable();
       generation++;
       if (controller) { try { controller.abort(); } catch (_) {} controller=null; }
       var wait=Math.max(100,Number(delay)||base);
@@ -140,11 +179,12 @@
     }
     function stop() {
       stopped=true; generation++;
+      clearStable();
       if (timer!==null) { unschedule(timer); timer=null; }
       if (controller) { try { controller.abort(); } catch (_) {} controller=null; }
     }
     start();
-    return {stop:stop,reconnectNow:function(){if(stopped)return;if(timer!==null){unschedule(timer);timer=null;}if(controller){try{controller.abort();}catch(_){ }controller=null;}start();},reconnectAfter:reconnectAfter,isStopped:function(){return stopped;}};
+    return {stop:stop,reconnectNow:function(){if(stopped)return;if(timer!==null){unschedule(timer);timer=null;}clearStable();if(controller){try{controller.abort();}catch(_){ }controller=null;}start();},reconnectAfter:reconnectAfter,isStopped:function(){return stopped;}};
   }
   return { request: request, openStream: openStream, superviseStream: superviseStream };
   }
