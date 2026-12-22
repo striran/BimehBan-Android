@@ -74,6 +74,7 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const sw=fs.readFileSync(require('node:path').join(__dirname,'../docs/service-worker.js'),'utf8');
   const syncApp=fs.readFileSync(require('node:path').join(__dirname,'../docs/sync-v3-app.js'),'utf8');
   assert.match(syncApp,/کپی گزارش همه تعارض‌ها/,'all-conflicts copy action must be present in sync UI');
+  assert.match(syncApp,/note\\|notes\\|memo/,'free-text note fields must be redacted from conflict reports');
   const adapter=html.indexOf('<script src="./sync-v3-app-adapter.js"></script>');
   const master=html.indexOf('<script src="./sync-v3-master.js"></script>');
   const storage=html.indexOf('<script src="./sync-v3-storage.js"></script>');
