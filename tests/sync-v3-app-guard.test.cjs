@@ -43,7 +43,18 @@ test('remote app rendering does not track local state before new metadata is com
   const apply=section.match(/applyRemoteState:async function\(state\)\{([\s\S]*?)\n          \},/);
   assert.ok(apply,'session remote apply callback must exist');
   assert.doesNotMatch(apply[1],/trackLocal\(/,'tracking must wait until the updated metadata has been saved');
-  assert.match(section,/afterApply:function\(\)\{if\(FB\.v3Active\)\{try\{trackLocal\(\);\}/);
+  assert.match(section,/afterApply:async function\(\)\{if\(FB\.v3Active\)\{try\{await trackLocal\(\);\}/);
+});
+
+
+test('large sync metadata is committed to IndexedDB rather than consuming localStorage quota',()=>{
+  assert.match(source,/BBSyncV3Storage\.createMetaStore/);
+  assert.match(source,/async function persistMeta\(meta\)[\s\S]*?await V3\.metaStore\.set\(meta,'meta'\)/);
+  assert.match(source,/async function ensureMetaStore\(\)[\s\S]*?localStorage\.removeItem\('bb_sync_v3_meta'\)/);
+  assert.doesNotMatch(source,/localStorage\.setItem\('bb_sync_v3_meta'/);
+  const bootstrap=fs.readFileSync(path.join(__dirname,'../docs/sync-v3-bootstrap.js'),'utf8');
+  assert.match(bootstrap,/async function startSession\(meta,status\)[\s\S]*?await options\.setMeta\(meta\)/);
+  assert.match(bootstrap,/core\.createClock\(id\(\),Math\.max\(savedClock,Number\(clocks\[id\(\)\]\)\|\|0\)\)/);
 });
 
 test('conflicts are rendered with safe text nodes and require an explicit local-or-remote choice',()=>{
