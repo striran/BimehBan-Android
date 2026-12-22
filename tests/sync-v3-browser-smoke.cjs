@@ -37,6 +37,7 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('[data-bbevent-panel]').count(),1,'persistent event log panel is missing');
     assert.equal(await page.locator('[data-bbevent-action="copy"]').count(),1,'copy full log control is missing');
     assert.equal(await page.locator('[data-bbevent-action="download"]').count(),1,'download log control is missing');
+    assert.equal(await page.evaluate(()=>typeof window.bbV3TrackLegacyChanges),'function','legacy change tracker bridge must be exported to the v3 module');
     await page.evaluate(()=>{
       window.toast('آزمایش ثبت خطای ماندگار',{type:'bad'});
       window.xstat('آزمایش خطای داخلی همگام‌سازی',true,'نمونه مسیر فنی برای آزمون','آزمون توابع داخلی');
@@ -56,8 +57,14 @@ const {chromium}=require('playwright');
     assert.ok(persistedLog.includes('آزمایش وضعیت ماندگار همگام‌سازی'),'sync status messages must be logged');
     assert.ok(persistedLog.includes('نمونه مسیر فنی برای آزمون'),'technical error details must persist after reload');
     assert.ok(persistedLog.includes('آزمون توابع داخلی'),'internal error source must persist after reload');
+    await page.evaluate(()=>localStorage.setItem('bb_sync_v3_active','true'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>typeof window.save==='function'&&typeof window.bbV3TrackLegacyChanges==='function',{timeout:10000});
+    const v3Save=await page.evaluate(()=>({ok:window.save(),snapshot:JSON.parse(localStorage.getItem('bimehban6')||'null')}));
+    assert.equal(v3Save.ok,true,'v3 save wrapper must not fail with a cross-IIFE xtrack reference error');
+    assert.ok(v3Save.snapshot&&v3Save.snapshot.data&&Array.isArray(v3Save.snapshot.data.customers),'v3 save must persist the SPA data snapshot locally');
     assert.deepEqual(errors,[],'browser raised JavaScript errors: '+errors.join('; '));
-    console.log('Browser smoke passed: SPA booted, v3 and master modules loaded, master/rollout controls rendered, no page errors.');
+    console.log('Browser smoke passed: SPA booted, v3 save bridge persisted local state, and no page errors were raised.');
   }finally{
     if(browser)await browser.close();
     server.kill();
