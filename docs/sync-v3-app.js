@@ -393,9 +393,21 @@
   });
   root.addEventListener('hashchange',renderConflicts);
   var oldSync=fbSync;
-  fbSync=function(force){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldSync.apply(this,arguments);};root.fbSync=fbSync;
+  fbSync=function(force){
+    if(FB.v3Active){
+      if(typeof root.bbV3FlushNow==='function')return root.bbV3FlushNow();
+      status('نسخه افزایشی در حال راه‌اندازی است؛ همگام‌سازی قدیمی اجرا نشد.');
+      return Promise.resolve();
+    }
+    if(FB.v3Paused)return Promise.resolve();
+    return oldSync.apply(this,arguments);
+  };root.fbSync=fbSync;
   var oldInitial=fbInitialConnectSync;
-  fbInitialConnectSync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldInitial.apply(this,arguments);};root.fbInitialConnectSync=fbInitialConnectSync;
+  fbInitialConnectSync=function(){
+    if(FB.v3Active)return activate();
+    if(FB.v3Paused)return Promise.resolve();
+    return oldInitial.apply(this,arguments);
+  };root.fbInitialConnectSync=fbInitialConnectSync;
   var oldConnect=fbConnect;
   fbConnect=function(){
     var args=arguments;
