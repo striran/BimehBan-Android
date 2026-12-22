@@ -40,6 +40,15 @@
       }
       var result=await transport.request(path,'PUT',wireEnvelope(envelope),current.etag);
       if(result&&result.conflict)return {conflict:true,reason:'etag-race'};
+      // Firebase must echo the exact logical revision it accepted before a
+      // journal pointer is published. Without this check a successful-looking
+      // write response could create an event whose record is not yet readable
+      // at that revision on a peer device.
+      var committed=result&&result.data;
+      if(!core.validEnvelope(committed)||!sameVersion(committed.version,envelope.version)||
+         !!committed.deleted!==!!envelope.deleted){
+        throw new Error('Firebase record write was not confirmed; journal was not published and the outbox item remains pending.');
+      }
       await writeJournal(transport,path,envelope);
       return {ok:true};
     }
