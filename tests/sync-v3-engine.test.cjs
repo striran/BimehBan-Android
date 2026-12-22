@@ -24,6 +24,18 @@ test('seeded v3 state produces no false local changes',()=>{
   const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
   assert.equal(result.operations.length,0);
 });
+test('empty arrays restored by app migration do not enqueue false local record edits',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  delete x.meta.records.customers.c1.value.fields;
+  delete x.meta.records.customers.c1.value.interactions;
+  delete x.meta.records.customers.c1.value.notesLog;
+  delete x.meta.records.policies.p1.value.fields;
+  delete x.meta.records.policies.p1.value.installments;
+  x.state.data.customers[0].fields=[];x.state.data.customers[0].interactions=[];x.state.data.customers[0].notesLog=[];
+  x.state.data.policies[0].fields=[];x.state.data.policies[0].installments=[];
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.equal(result.operations.length,0);
+});
 test('editing one customer queues only that record and does not include unrelated files',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
   x.state.data.customers[0].name='Changed';
