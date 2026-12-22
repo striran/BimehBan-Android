@@ -204,7 +204,13 @@
         migrate:function(){migrate();},
         rebuildTracking:function(){xrebuild();},
         rawSave:function(){if(_save()===false)throw new Error('ذخیره محلی وضعیت همگام‌سازی ممکن نشد؛ تغییرات اعمال‌شده بازگردانی شد.');},
-        applyUi:function(){apply();if(typeof xrender==='function')xrender();else render();}
+        applyUi:function(){
+          apply();
+          // Keep the live conflict-review controls mounted while Settings is visible.
+          // Sync status updates refresh the panel in place; other screens still rerender normally.
+          if(document.getElementById('xset'))return;
+          if(typeof xrender==='function')xrender();else render();
+        }
       });
       V3.outbox=BBSyncV3Outbox.createOutbox(localStorage);
       V3.sender=BBSyncV3Sender.createSender(V3.transport,BBSyncV3Core);
@@ -352,7 +358,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r46');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r48');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
