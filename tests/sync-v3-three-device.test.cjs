@@ -57,8 +57,10 @@ function fakeFirebase(initial){
           if(etag&&etag!==tag(full))return {conflict:true};
           set(full,body);rev.set(full,(rev.get(full)||0)+1);
           if(full.includes('/changes/')||full.includes('/changesV2/'))notify(full,body);
-          metrics.down+=bytes({ok:true});
-          return {ok:true,etag:tag(full)};
+          metrics.down+=bytes(body);
+          // Firebase Realtime Database REST PUT responds with the stored JSON
+          // value, allowing the sender to confirm its revision before journaling.
+          return {data:clone(body),etag:tag(full)};
         }
         if(method==='POST'){
           pushSequence++;
