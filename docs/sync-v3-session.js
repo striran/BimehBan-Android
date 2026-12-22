@@ -181,7 +181,7 @@
         },Object.assign({},options.reconnect||{},{query:legacyQuery}));
         var journalQuery='orderBy=%22$key%22';
         if(journalCursors[source])journalQuery+='&startAt=%22'+journalCursors[source]+'%22';
-        journalStreams[source]=transport.superviseStream('changes/'+source+'/journal',{
+        journalStreams[source]=transport.superviseStream('changesV2/'+source,{
           onData:function(event){blocked[source+':journal']=false;enqueue(source,event,'journal');},
           onError:function(error){if(options.onError)options.onError(error);}
         },Object.assign({},options.reconnect||{},{query:journalQuery}));
