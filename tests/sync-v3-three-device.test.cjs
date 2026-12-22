@@ -240,6 +240,19 @@ test('three-device customer creation survives a stale order read and the order p
     assert.equal(device.local.data.order[0],'c-stale-race','customerOrder should materialize from the independently committed path; cloud='+JSON.stringify(committedCustomerOrder)+' local='+JSON.stringify(device.local.data.order)+' meta='+JSON.stringify(device.meta.order.customerOrder));
     assert.ok(device.local.data.customers.some(row=>row.id==='c-stale-race'));
   }
+  // Reverse direction as well: the spouse device creates a customer and the
+  // other two devices must receive it without requiring a full-state transfer.
+  await change(b,data=>{
+    data.customers.push({id:'c-from-b',name:'Customer from device B'});
+    data.order.unshift('c-from-b');
+  });
+  await new Promise(resolve=>setTimeout(resolve,300));
+  for(const device of [a,c]){
+    assert.ok(device.local.data.customers.some(row=>row.id==='c-from-b'),
+      'a customer created on the spouse/source device must reach the other peers');
+    assert.equal(device.local.data.order[0],'c-from-b',
+      'the custom customer order must reach the other peers');
+  }
   for(const device of devices)device.bootstrap.stop();
 });
 
