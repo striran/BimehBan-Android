@@ -28,6 +28,14 @@
   }
   function addOp(ops,path,envelope){ops.push({path:path,version:clone(envelope.version)});}
   function baseOf(envelope){return envelope&&(envelope.baseVersion||envelope.version);}
+  function materializedIds(records,order){
+    var out=[],seen=Object.create(null);
+    function add(id){var envelope=records&&records[id];if(envelope&&!envelope.deleted&&envelope.value&&!seen[id]){seen[id]=1;out.push(id);}}
+    (Array.isArray(order)?order:[]).forEach(add);
+    Object.keys(records||{}).sort().forEach(add);
+    return out;
+  }
+  function sameIds(a,b){return a.length===b.length&&a.every(function(id,index){return id===b[index];});}
   function markRemoteCommitted(records,event,core){
     if(!event||!event.data||typeof event.data.path!=='string')return;
     var incoming={},path=event.data.path,data=event.data.data;
@@ -97,7 +105,15 @@
     meta.settings=trackKeyed(settings||{},meta.settings,'settings',clock,ops,true);
     MAPS.forEach(function(name){meta.maps[name]=trackKeyed(data[name]||{},meta.maps[name],'maps/'+name,clock,ops,true);});
     var orders={};
-    COLLECTIONS.forEach(function(name){orders[name]=(data[name]||[]).map(function(r){return r.id;});});
+    COLLECTIONS.forEach(function(name){
+      var actual=(data[name]||[]).map(function(r){return r.id;}),previous=meta.order[name];
+      var explicit=previous&&!previous.deleted&&Array.isArray(previous.value)?previous.value:[];
+      // Records missing from the explicit order are deliberately appended by
+      // materializeData. Do not mistake that derived append for a user's reorder
+      // when a peer's customer record arrives before its separate order event.
+      var defaultOrder=materializedIds(meta.records[name],explicit);
+      orders[name]=sameIds(actual,defaultOrder)?explicit:actual;
+    });
     orders.customerOrder=Array.isArray(data.order)?data.order:[];
     meta.order=trackKeyed(orders,meta.order,'order',clock,ops,true);
     return {meta:meta,operations:ops};
