@@ -29,11 +29,31 @@ test('an edit newer than a tombstone restores a record intentionally', () => {
   assert.equal(m.records.x.value.name, 'restored');
 });
 
-test('concurrent equal-clock changes resolve deterministically by device id', () => {
+test('concurrent equal-clock changes with different content become an explicit conflict', () => {
   const a = core.stamp({id:'x',v:'a'}, 12, 'alpha');
   const b = core.stamp({id:'x',v:'b'}, 12, 'beta');
-  assert.equal(core.compare(a,b), -1);
-  assert.equal(core.mergeMaps({x:a},{x:b}).records.x.value.v, 'b');
+  const merged = core.mergeMaps({x:a},{x:b});
+  assert.equal(core.compare(a,b), -1, 'comparison remains deterministic for ordering');
+  assert.equal(merged.conflicts.length, 1, 'divergent concurrent content must not be silently selected');
+  assert.deepEqual(merged.records.x, a, 'the local copy remains untouched until an explicit choice');
+  assert.equal(Object.keys(merged.toRemote).length, 0);
+  assert.equal(Object.keys(merged.toLocal).length, 0);
+});
+test('same-clock active record and tombstone from different devices are an explicit conflict',()=>{
+  const local=core.tombstone(22,'phone',{clock:21,device:'phone'});
+  const remote=core.stamp({id:'x',name:'Active copy'},22,'spouse',{clock:21,device:'spouse'});
+  const merged=core.mergeMaps({x:local},{x:remote});
+  assert.equal(merged.conflicts.length,1);
+  assert.equal(merged.records.x.deleted,true,'the local tombstone is preserved pending user choice');
+  assert.equal(Object.keys(merged.toRemote).length,0);
+  assert.equal(Object.keys(merged.toLocal).length,0);
+});
+test('same-clock revisions with identical business content across devices are not conflicts',()=>{
+  const a=core.stamp({id:'x',v:'same'},12,'alpha');
+  const b=core.stamp({id:'x',v:'same'},12,'beta');
+  const merged=core.mergeMaps({x:a},{x:b});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(core.sameContent(a,b),true);
 });
 
 test('applying the same event twice is idempotent', () => {

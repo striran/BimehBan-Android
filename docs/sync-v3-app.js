@@ -331,7 +331,12 @@
   }
   async function diagnose(){
     try{
-      var b=await ensureRuntime(),report=await b.diagnose(),sections=report.sections||{},records=report.records||{};
+      var b=await ensureRuntime();
+      // This explicit diagnostic action performs one read-only customer snapshot
+      // check so already-advanced journal cursors cannot hide an equal-clock conflict.
+      var customerCheck=V3.session&&typeof V3.session.reconcileCustomerConflicts==='function'
+        ?await V3.session.reconcileCustomerConflicts():{status:'inactive',checked:0,found:0,added:0};
+      var report=await b.diagnose(),sections=report.sections||{},records=report.records||{};
       var sessionReport=V3.session&&typeof V3.session.diagnose==='function'?await V3.session.diagnose():null;
       var shortNames={customers:'C',policies:'P',types:'T',rem:'R',views:'V',campaigns:'M',claims:'H',files:'F',order:'O',logos:'L',tint:'I',tomb:'D'};
       var lines=['BB-SYNC|'+report.appVersion+'|device='+report.device];
@@ -346,6 +351,7 @@
       var scopeCounts={};
       conflictItems.forEach(function(item){var scope=String(item&&item.scope||'unknown');scopeCounts[scope]=(scopeCounts[scope]||0)+1;});
       lines.push('K|total='+conflictItems.length+';equivalent='+equivalentCount+';different='+(conflictItems.length-equivalentCount)+';scope='+Object.keys(scopeCounts).sort().map(function(key){return key+':'+scopeCounts[key];}).join(','));
+      lines.push('G|customerCloud='+String(customerCheck.status||'unavailable')+';checked='+(Number(customerCheck.checked)||0)+';found='+(Number(customerCheck.found)||0)+';added='+(Number(customerCheck.added)||0));
       var tombstones=report.deletedRecords||[];
       lines.push('X|deleted='+tombstones.length);
       tombstones.forEach(function(item){
