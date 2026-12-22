@@ -153,37 +153,9 @@
   }
 
   function installWrappers() {
-    if (typeof window.toast === 'function' && !window.toast.__bbEventLogWrapped) {
-      var originalToast = window.toast;
-      var wrappedToast = function (message, options) {
-        try {
-          var opts = options || {};
-          var raw = plain(message);
-          var level = opts.type === 'bad' ? 'error' :
-            opts.type === 'warn' ? 'warning' :
-            opts.type === 'info' ? 'info' :
-            inferLevel(raw, false) === 'warning' ? 'warning' : 'success';
-          record(level, raw, 'اعلان برنامه');
-        } catch (_) {}
-        return originalToast.apply(this, arguments);
-      };
-      wrappedToast.__bbEventLogWrapped = true;
-      window.toast = wrappedToast;
-    }
-
-    if (typeof window.xstat === 'function' && !window.xstat.__bbEventLogWrapped) {
-      var originalStatus = window.xstat;
-      var wrappedStatus = function (message, bad) {
-        try {
-          var raw = plain(message);
-          record(inferLevel(raw, !!bad), raw, 'وضعیت همگام‌سازی');
-        } catch (_) {}
-        return originalStatus.apply(this, arguments);
-      };
-      wrappedStatus.__bbEventLogWrapped = true;
-      window.xstat = wrappedStatus;
-    }
-
+    // toast() and xstat() are closure-scoped inside the main SPA IIFE. They
+    // now write to this logger directly; wrapping window properties would miss
+    // internal calls and make the on-screen report appear empty.
     if (typeof window.xafter === 'function' && !window.xafter.__bbEventLogWrapped) {
       var originalAfter = window.xafter;
       var wrappedAfter = function () {
@@ -225,7 +197,7 @@
     var entries = readEntries();
     var lines = [
       'بیمه‌بان پرو - گزارش پیام‌ها و خطاها',
-      'نسخه ثبت رویداد: r14',
+      'نسخه ثبت رویداد: r15',
       'زمان تهیه گزارش: ' + timeText(Date.now()),
       'تعداد رویدادها: ' + entries.length,
       '----------------------------------------'
@@ -352,7 +324,7 @@
     record: record,
     exportText: exportText,
     render: renderPanel,
-    version: 'r14'
+    version: 'r15'
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
