@@ -30,7 +30,7 @@
     async function publish(meta){
       var state=engine.materializeData(meta,core);
       await options.applyRemoteState(state,meta);
-      options.setMeta(meta);
+      await options.setMeta(meta);
       if(typeof options.afterApply==='function')await options.afterApply(meta);
     }
     async function reconcileSenderConflict(op,result){
@@ -68,7 +68,7 @@
           throw new Error('Journal event is newer than its record; retrying safely.');
         var encodedPath='/'+item.path.split('/').map(encodeURIComponent).join('/');
         var applied=engine.applyRemoteV3Event(options.getMeta(),{event:'put',data:{path:encodedPath,data:envelope}},core,events,keyed,outbox);
-        if(applied.remoteApplied||applied.conflicts.length)await publish(applied.meta);else options.setMeta(applied.meta);
+        if(applied.remoteApplied||applied.conflicts.length)await publish(applied.meta);else await options.setMeta(applied.meta);
         if(applied.conflicts.length&&options.onConflict)options.onConflict(applied.meta.conflicts);
         if(applied.operations.length)flush();
       }
