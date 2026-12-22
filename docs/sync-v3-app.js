@@ -342,7 +342,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r45');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r46');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
@@ -358,17 +358,22 @@
       return r;
     }catch(e){return fail(e);}
   }
-  async function activate(){
-    try{
-      var b=await ensureRuntime(),r=await b.activate();
-      if(r.status==='active'){
-        FB.v3Active=true;setPaused(false);
-        try{await trackLocal();}catch(e){status('نسخه فعال شد؛ صف تغییرات برای تلاش مجدد نگه داشته شد: '+errorMessage(e));}
-        status('همگام‌سازی افزایشی فعال است؛ فقط تغییرات ثبت‌شده منتقل می‌شوند.');
-      }else if(r.status==='waiting-for-devices')status('برای فعال‌سازی، هر سه دستگاه باید آماده و همگام‌سازی قدیمی آن‌ها متوقف باشد.');
-      else if(r.status==='data-mismatch')status('اطلاعات دستگاه‌ها یکسان نیست؛ مهاجرت انجام نشد و اطلاعات قبلی حفظ شد.');
-      return r;
-    }catch(e){return fail(e);}
+  var activationPromise=null;
+  function activate(){
+    if(activationPromise)return activationPromise;
+    activationPromise=(async function(){
+      try{
+        var b=await ensureRuntime(),r=await b.activate();
+        if(r.status==='active'){
+          FB.v3Active=true;setPaused(false);
+          try{await trackLocal();}catch(e){status('نسخه فعال شد؛ صف تغییرات برای تلاش مجدد نگه داشته شد: '+errorMessage(e));}
+          status('همگام‌سازی افزایشی فعال است؛ فقط تغییرات ثبت‌شده منتقل می‌شوند.');
+        }else if(r.status==='waiting-for-devices')status('برای فعال‌سازی، هر سه دستگاه باید آماده و همگام‌سازی قدیمی آن‌ها متوقف باشد.');
+        else if(r.status==='data-mismatch')status('اطلاعات دستگاه‌ها یکسان نیست؛ مهاجرت انجام نشد و اطلاعات قبلی حفظ شد.');
+        return r;
+      }catch(e){return fail(e);}
+    })();
+    return activationPromise.then(function(result){activationPromise=null;return result;},function(error){activationPromise=null;throw error;});
   }
   async function resume(){
     if(FB.v3Active)return fail(new Error('نسخه افزایشی فعال است؛ بازگشت خودکار به همگام‌سازی قدیمی مجاز نیست.'));
@@ -432,6 +437,23 @@
   };root.save=save;
   FB.v3Active=localStorage.getItem('bb_sync_v3_active')==='true';
   FB.v3Paused=localStorage.getItem('bb_sync_v3_paused')==='true';
+  async function flushNow(){
+    if(!FB.v3Active&&localStorage.getItem('bb_sync_v3_active')!=='true')return {status:'inactive'};
+    if(!navigator.onLine){
+      status('اینترنت قطع است؛ تغییرات محلی حفظ شدند و پس از اتصال دوباره ارسال می‌شوند.');
+      return {status:'offline'};
+    }
+    try{
+      if(!V3.session){
+        var started=await activate();
+        if(started&&started.status==='error')return started;
+      }
+      if(!V3.session)throw new Error('نشست همگام‌سازی افزایشی هنوز آماده نیست؛ اطلاعات محلی حفظ شد.');
+      await trackLocal(true);
+      return await V3.session.flush();
+    }catch(error){return fail(error);}
+  }
+  root.bbV3FlushNow=flushNow;
   async function flushAfterReconnect(){
     if(!FB.v3Active||!V3.session)return;
     try{await trackLocal(true);await V3.session.flush();}
