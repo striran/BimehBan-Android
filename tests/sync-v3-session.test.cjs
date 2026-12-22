@@ -19,17 +19,23 @@ function setup(extra){
   const sources=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];meta.rolloutDevices=sources;
   let remoteEnvelope=null,fetchCount=0;
   const requestSequence=extra&&Array.isArray(extra.requestSequence)?extra.requestSequence.slice():[];
-  const errors=[];
-  const transport={request:async(path)=>{fetchCount++;if(requestSequence.length)return requestSequence.shift();return {data:remoteEnvelope,etag:'record-etag'};},superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,reconnectDelay:null,reconnectNowCount:0,stop(){this.stopped=true;},reconnectNow(){this.reconnectNowCount++;},reconnectAfter(delay){this.reconnectDelay=delay;}};streams.push(s);return s;}};
+  const requestCalls=[],errors=[];
+  const transport={request:async(path,method,body,etag,query)=>{
+    fetchCount++;requestCalls.push({path,method,query});
+    if(String(path).indexOf('changesV2/')===0)return {data:extra&&extra.pollJournalData||null,etag:'journal-etag'};
+    if(requestSequence.length)return requestSequence.shift();
+    return {data:remoteEnvelope,etag:'record-etag'};
+  },superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,reconnectDelay:null,reconnectNowCount:0,stop(){this.stopped=true;},reconnectNow(){this.reconnectNowCount++;},reconnectAfter(delay){this.reconnectDelay=delay;}};streams.push(s);return s;}};
   const sent=[];
-  const sender={send:async(path,e)=>{sent.push(path);return {ok:true};}};
+  const sender={send:async(path,e)=>{sent.push(path);return extra&&typeof extra.send==='function'?extra.send(path,e):{ok:true};}};
   let current=meta,appliedState=null;
   const sessionOptions={transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,
     getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;},onError:e=>errors.push(String(e&&e.message||e))};
+  ['journalPollFirstDelay','journalPollInterval','flushRetryBaseDelay','setTimeout','clearTimeout'].forEach(key=>{if(extra&&extra[key]!==undefined)sessionOptions[key]=extra[key];});
   if(extra&&typeof extra.beforeRemoteApply==='function')sessionOptions.beforeRemoteApply=extra.beforeRemoteApply;
   if(extra&&typeof extra.observeRemote==='function')sessionOptions.observeRemote=extra.observeRemote;
   const session=sessionLib.createSession(sessionOptions);
-  return {session,streams,sent,errors,getMeta:()=>current,setMeta:m=>{current=m;},getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
+  return {session,streams,sent,errors,outbox,requestCalls,getMeta:()=>current,setMeta:m=>{current=m;},getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
 }
 test('session subscribes only to the two peer journals and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
@@ -256,5 +262,54 @@ test('stale order journal event is deferred while a later customer record event 
   assert.equal(x.session.getDeferredJournal(source).length,0,'the saved pointer is removed only after its current record is successfully applied');
   assert.ok(x.getState().data.customers.some(row=>row.id==='c2'));
   assert.equal(x.session.getJournalCursors()[source],keyLater);
+  x.session.stop();
+});
+
+
+test('journal polling fallback receives a missing customer while the live journal stream is offline',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const previous='-O012345678901234566',key='-O012345678901234567';
+  const remote=core.stamp({id:'c-polled',name:'Recovered through journal polling'},30,source);
+  const x=setup({
+    journalCursor:{[source]:previous},
+    pollJournalData:{[key]:{path:'records/customers/c-polled',version:remote.version}},
+    journalPollFirstDelay:10,
+    journalPollInterval:60000
+  });
+  x.setRemote(remote);
+  x.session.start();
+  const stream=x.streams.find(item=>item.path==='changesV2/'+source);
+  stream.handlers.onError(new TypeError('Failed to fetch'));
+  await new Promise(resolve=>setTimeout(resolve,80));
+  assert.ok(x.getState().data.customers.some(row=>row.id==='c-polled'),
+    'the incremental pull fallback should apply the journaled customer');
+  assert.equal(x.session.getJournalCursors()[source],key,
+    'the journal cursor should advance only after the record has been applied');
+  const poll=x.requestCalls.find(call=>call.path==='changesV2/'+source);
+  assert.ok(poll,'a small GET of the peer journal should be used while SSE is unavailable');
+  assert.ok(poll.query.includes('startAt=%22'+previous+'%22'),
+    'polling must resume from the durable journal cursor rather than reading a full snapshot');
+  x.session.stop();
+});
+
+test('outbox automatically retries a retained local change after a transient network failure',async()=>{
+  let sends=0;
+  const source='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const x=setup({
+    flushRetryBaseDelay:10,
+    send:async()=>{sends++;if(sends===1)throw new TypeError('Failed to fetch');return {ok:true};}
+  });
+  x.session.start();
+  const meta=x.getMeta(),state=engine.materializeData(meta,core),clock=core.createClock(source,100);
+  state.data.customers[0].name='Retried local edit';
+  const tracked=engine.trackData(state.data,meta,clock,state.settings);
+  x.setMeta(tracked.meta);
+  tracked.operations.forEach(op=>x.outbox.enqueue(op.path,op.version));
+  const first=await x.session.flush();
+  assert.equal(first.status,'error');
+  assert.equal(x.outbox.list().length,1,'failed send must remain in the durable outbox');
+  await new Promise(resolve=>setTimeout(resolve,80));
+  assert.equal(sends,2,'the app should retry the send automatically without a manual Sync Now action');
+  assert.equal(x.outbox.list().length,0,'only the acknowledged operation should leave the outbox');
   x.session.stop();
 });
