@@ -115,7 +115,7 @@
     }
     function scheduleFlushRetry(error){
       if(stopped||flushRetryTimer!==null||!retryableNetworkError(error))return;
-      if(!outbox.list().length)return;
+      if(typeof outbox.list==='function'&&!outbox.list().length)return;
       flushRetryAttempt=Math.min(flushRetryAttempt+1,8);
       var delay=Math.min(300000,(Number(options.flushRetryBaseDelay)||4000)*Math.pow(2,flushRetryAttempt-1));
       flushRetryTimer=scheduleTimer(function(){flushRetryTimer=null;if(!stopped)flush();},delay);
