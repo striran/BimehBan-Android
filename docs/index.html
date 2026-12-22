@@ -5082,7 +5082,7 @@ function xsync(force, mode) {
 
 /* ---- Firebase Authentication + complete-state cloud sync ---- */
 var FB_EXPECTED_UID = 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2';
-var FB = { token: null, tokenUntil: 0, busy: false, applying: false, settingsSnapshot: null, mapSnapshot: null };
+var FB = { token: null, tokenUntil: 0, tokenPromise: null, busy: false, applying: false, settingsSnapshot: null, mapSnapshot: null };
 function fbConfig() { var q = xl('bb_fb_setup', {}); try { return q.config ? JSON.parse(q.config) : null; } catch (e) { return null; } }
 function fbAuthSaved() { return xl('bb_fb_auth', null); }
 function fbApiError(j, fallback) {
@@ -5116,20 +5116,53 @@ function fbConnect(cfg, email, password) {
 }
 function fbGetToken(force) {
   if (!force && FB.token && Date.now() < FB.tokenUntil) return Promise.resolve(FB.token);
+  // All four peer streams can request a token at the same time. Share one refresh
+  // request so they cannot race while rotating and saving the long-lived refresh token.
+  if (FB.tokenPromise) return FB.tokenPromise;
   var a = fbAuthSaved(), c = fbConfig();
   if (!a || !a.refreshToken || !c || !c.apiKey) return Promise.reject(new Error('ابتدا با حساب Firebase اتصال امن را برقرار کنید.'));
   var tokenUrl = 'https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(c.apiKey);
   var tokenBody = 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refreshToken);
-  return fetch(tokenUrl, {
-    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenBody
-  }).then(function (r) { bbTrafficAdd('up', bbTrafficBytes(tokenUrl) + bbTrafficBytes(tokenBody)); return r.text().then(function (raw) { bbTrafficAdd('down', bbTrafficBytes(raw)); var j = null; try { j = raw ? JSON.parse(raw) : null; } catch (e) {} if (!r.ok) throw fbApiError(j, 'تمدید نشست Firebase ناموفق بود'); return j; }); })
-    .then(function (j) {
-      var token = j.id_token, refresh = j.refresh_token || a.refreshToken;
-      if (!token) throw new Error('Firebase توکن ورود معتبر برنگرداند.');
-      a.refreshToken = refresh; xs('bb_fb_auth', a);
-      FB.token = token; FB.tokenUntil = Date.now() + Math.max(60, (+j.expires_in || 3600) - 60) * 1000;
-      return token;
+  var controller = typeof AbortController === 'function' ? new AbortController() : null;
+  var timeout = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+  var request = fetch(tokenUrl, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenBody,
+    signal: controller ? controller.signal : undefined
+  }).then(function (r) {
+    bbTrafficAdd('up', bbTrafficBytes(tokenUrl) + bbTrafficBytes(tokenBody));
+    return r.text().then(function (raw) {
+      bbTrafficAdd('down', bbTrafficBytes(raw));
+      var j = null; try { j = raw ? JSON.parse(raw) : null; } catch (e) {}
+      if (!r.ok) throw fbApiError(j, 'تمدید نشست Firebase ناموفق بود');
+      return j;
     });
+  }).catch(function (error) {
+    if (error && error.name === 'AbortError') {
+      var timeoutError = new Error('درخواست تمدید نشست Firebase پس از ۲۰ ثانیه پاسخ نداد؛ اتصال اینترنت بررسی و دوباره تلاش می‌شود.');
+      timeoutError.syncNetworkError = true;
+      throw timeoutError;
+    }
+    if (error && error.name === 'TypeError') error.syncNetworkError = true;
+    throw error;
+  }).then(function (j) {
+    var token = j.id_token, refresh = j.refresh_token || a.refreshToken;
+    if (!token) throw new Error('Firebase توکن ورود معتبر برنگرداند.');
+    a.refreshToken = refresh; xs('bb_fb_auth', a);
+    FB.token = token; FB.tokenUntil = Date.now() + Math.max(60, (+j.expires_in || 3600) - 60) * 1000;
+    return token;
+  }).then(function (token) {
+    if (timeout !== null) clearTimeout(timeout);
+    return token;
+  }, function (error) {
+    if (timeout !== null) clearTimeout(timeout);
+    throw error;
+  });
+  FB.tokenPromise = request.then(function (token) {
+    FB.tokenPromise = null; return token;
+  }, function (error) {
+    FB.tokenPromise = null; throw error;
+  });
+  return FB.tokenPromise;
 }
 function fbDbUrl(token) {
   var c = fbConfig();
