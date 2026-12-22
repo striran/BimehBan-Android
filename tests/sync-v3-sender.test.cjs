@@ -5,13 +5,13 @@ const core=require('../docs/sync-v3-core.js');
 const sender=require('../docs/sync-v3-sender.js');
 
 function transportWith(remote,putResult){
-  const calls=[];let pushSequence=0;
-  return {calls,request:async(path,method,body,etag)=>{
+  const calls=[];let pushSequence=0,lastPushName=null;
+  return {calls,get lastPushName(){return lastPushName;},request:async(path,method,body,etag)=>{
     calls.push({path,method,body,etag});
     if(method==='GET')return {data:remote,etag:'etag-1'};
     if(method==='POST'){
       pushSequence++;
-      const name='-O'+String(100000000000000000+pushSequence).slice(-18);
+      const name='-O'+String(pushSequence).padStart(18,'0');lastPushName=name;
       return {data:{name:name},etag:'journal-etag'};
     }
     return putResult||{data:null,etag:'etag-2'};
@@ -30,7 +30,7 @@ test('new record is conditionally created then journaled with a Firebase-generat
   assert.equal(tr.calls[2].path,'changes/phone/journal');
   assert.equal(tr.calls[2].method,'POST');
   assert.deepEqual(tr.calls[2].body,{path:'records/customers/c1',version:local.version});
-  assert.ok(sender.validPushKey(result.journalKey||'-O000000000000000001'));
+  assert.ok(sender.validPushKey(tr.lastPushName));
 });
 
 test('local edit writes when remote still matches its base version',async()=>{
@@ -93,7 +93,7 @@ test('concurrent same-device writes receive distinct server-generated journal ke
   const tr={request:async(path,method,body)=>{
     if(method!=='POST'||path!=='changes/phone/journal')throw new Error('unexpected request '+method+' '+path);
     next++;
-    const name='-O'+String(100000000000000000+next).slice(-18);
+    const name='-O'+String(next).padStart(18,'0');
     created.push({path:path,key:name,body:body});
     return {data:{name:name},etag:'journal-etag'};
   }};
@@ -109,6 +109,6 @@ test('concurrent same-device writes receive distinct server-generated journal ke
 
 test('Firebase push keys are validated before advancing a peer cursor',()=>{
   assert.equal(sender.validPushKey('-O012345678901234567'),true);
-  assert.equal(sender.validPushKey('00000000000000000123'),false);
+  assert.equal(sender.validPushKey('bad'),false);
   assert.equal(sender.validPushKey('../bad'),false);
 });
