@@ -134,6 +134,7 @@ test('session accepts a path-suffixed event at the current cursor clock',async()
   x.setRemote(remote);
   x.session.start();
   const stream=x.streams.find(s=>s.path==='changes/'+source);
+  assert.ok(stream.opts.query.includes('startAt=%22'+sessionLib.eventKey(20)+'%22'),'peer replay must include the current cursor clock');
   stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:remote.version}}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getState().data.customers[0].name,'Remote same-clock suffix');
