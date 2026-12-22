@@ -28,6 +28,7 @@ function fakeFirebase(initial){
   const root={bimehban:{shared:{state:{payload:clone(initial)},v3Ready:{devices:{}},v3:null}}};
   const rev=new Map(),subscribers=new Set();
   const metrics={up:0,down:0,requests:[],streams:0,streamPaths:[],streamDown:0};
+  let pushSequence=0;
   function bytes(value){return Buffer.byteLength(JSON.stringify(value===undefined?null:value),'utf8');}
   function resetMetrics(){metrics.up=0;metrics.down=0;metrics.requests=[];metrics.streams=0;metrics.streamPaths=[];metrics.streamDown=0;}
   function parts(path){return path.split('/').filter(Boolean);}
@@ -59,13 +60,21 @@ function fakeFirebase(initial){
           metrics.down+=bytes({ok:true});
           return {ok:true,etag:tag(full)};
         }
+        if(method==='POST'){
+          pushSequence++;
+          const name='-O'+String(pushSequence).padStart(18,'0'),child=full+'/'+name;
+          set(child,body);rev.set(child,(rev.get(child)||0)+1);
+          if(full.includes('/changes/'))notify(child,body);
+          metrics.down+=bytes({name:name});
+          return {data:{name:name},etag:tag(child)};
+        }
         throw new Error('Unsupported fake Firebase method '+method);
       },
       superviseStream(path,handlers,opts){
         const full=prefix+(path?'/'+path:'');
         metrics.streams++;metrics.streamPaths.push(full);
         metrics.up+=Buffer.byteLength(full+String(opts&&opts.query||''),'utf8');
-        let start='0000000000000000';
+        let start='';
         const match=String(opts&&opts.query||'').match(/startAt=%22([^%]+)%22/);
         if(match)start=decodeURIComponent(match[1]);
         const data=get(full),filtered={};
@@ -155,10 +164,11 @@ test('three-device single-record sync uses peer streams and stays below 2 percen
   for(const device of devices)await device.bootstrap.registerReady('sync-v3-r9-bandwidth');
   for(const device of devices)await device.bootstrap.pauseDevice();
   for(const device of devices)assert.equal((await device.bootstrap.activate()).status,'active');
-  assert.equal(cloud.metrics.streams,6,'each of three devices must subscribe to only its two peers');
-  const streamCounts={};
-  cloud.metrics.streamPaths.forEach(path=>{const source=path.split('/').pop();streamCounts[source]=(streamCounts[source]||0)+1;});
-  assert.deepEqual(Object.values(streamCounts).sort(),[2,2,2]);
+  assert.equal(cloud.metrics.streams,12,'each device opens legacy and POST-journal streams for its two peers');
+  const legacyStreams=cloud.metrics.streamPaths.filter(path=>/\\/changes\\/[a-f0-9]{32}$/.test(path));
+  const journalStreams=cloud.metrics.streamPaths.filter(path=>/\\/changes\\/[a-f0-9]{32}\\/journal$/.test(path));
+  assert.equal(legacyStreams.length,6);
+  assert.equal(journalStreams.length,6);
   cloud.resetMetrics();
   const fullBytes=Buffer.byteLength(JSON.stringify({v:2,updatedAt:initial.updatedAt,payload:initial}),'utf8');
   await change(a,data=>{data.customers[249].name='Changed once on reference device';});
