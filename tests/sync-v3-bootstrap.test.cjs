@@ -20,7 +20,7 @@ function setup(local,existing,opts){
   let meta=null,started=false,applied=null;
   const bootstrap=bootstrapLib.createBootstrap({core,migration,engine,rollout,sharedTransport:shared,storage,
     cryptoObject:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i+1;return b;},subtle:{digest:async(a,b)=>{let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)>>>0;const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=(h>>>((i%4)*8))&255;return out.buffer;}}},
-    getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;},applyRemoteState:state=>{applied=state;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
+    getLocalState:()=>local,getMeta:()=>meta,setMeta:async m=>{if(setMetaError)throw setMetaError;meta=m;},applyRemoteState:state=>{applied=state;},createSession:()=>({start(){started=true;},stop(){started=false;}})});
   return {bootstrap,reads,readiness,storage,getMeta:()=>meta,getApplied:()=>applied,getSeeded:()=>seeded[0],setMetaError:error=>{setMetaError=error;},isStarted:()=>started};
 }
 test('bootstrap migrates only after rollout gate and starts v3 session after exact local verification',async()=>{
