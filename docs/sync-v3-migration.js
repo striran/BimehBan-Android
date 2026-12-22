@@ -140,6 +140,59 @@
       isObjectNode(data.records) && isObjectNode(data.order) && isObjectNode(data.settings) &&
       isOptionalObjectNode(data.maps) && isOptionalObjectNode(data.tombstones);
   }
+  function normalizeV3Snapshot(source) {
+    if (!isCompleteV3(source)) throw new Error('ساختار نسخه مهاجرت‌شدهٔ ابری کامل نیست؛ هیچ داده‌ای تغییر نکرد.');
+    // Realtime Database drops empty object children and empty array-valued properties,
+    // including the `value: []` inside a live order envelope. Rebuild only values
+    // whose type is fixed by the v3 schema; never guess missing record contents.
+    var snapshot=clone(source);
+    snapshot.records=snapshot.records||{};
+    COLLECTIONS.forEach(function(name){
+      if(snapshot.records[name]==null)snapshot.records[name]={};
+      assertObject(snapshot.records[name],'Records '+name);
+      Object.keys(snapshot.records[name]).forEach(function(id){
+        var entry=snapshot.records[name][id];assertEnvelope(entry,'records/'+name+'/'+id);
+        if(entry.deleted===false)assertObject(entry.value,'Record value '+name+'/'+id);
+      });
+    });
+    snapshot.order=snapshot.order||{};
+    COLLECTIONS.forEach(function(name){
+      var entry=snapshot.order[name];
+      if(!entry)throw new Error('ترتیب مجموعهٔ «'+name+'» در نسخه ابری موجود نیست؛ مهاجرت متوقف شد.');
+      assertEnvelope(entry,'order/'+name);
+      if(entry.deleted!==true){
+        if(!own(entry,'value'))put(entry,'value',[]);
+        if(!Array.isArray(entry.value))throw new Error('ترتیب مجموعهٔ «'+name+'» در نسخه ابری معتبر نیست.');
+      }
+    });
+    var customerOrder=snapshot.order.customerOrder;
+    if(!customerOrder)throw new Error('ترتیب مشتریان در نسخه ابری موجود نیست؛ مهاجرت متوقف شد.');
+    assertEnvelope(customerOrder,'order/customerOrder');
+    if(customerOrder.deleted!==true){
+      if(!own(customerOrder,'value'))put(customerOrder,'value',[]);
+      if(!Array.isArray(customerOrder.value))throw new Error('ترتیب مشتریان در نسخه ابری معتبر نیست.');
+    }
+    Object.keys(snapshot.settings||{}).forEach(function(key){
+      var entry=snapshot.settings[key];assertEnvelope(entry,'settings/'+key);
+      if(entry.deleted===false&&!own(entry,'value'))put(entry,'value',null);
+    });
+    snapshot.maps=snapshot.maps||{};
+    MAPS.forEach(function(name){
+      if(snapshot.maps[name]==null)snapshot.maps[name]={};
+      assertObject(snapshot.maps[name],'Map '+name);
+      Object.keys(snapshot.maps[name]).forEach(function(key){
+        var entry=snapshot.maps[name][key];assertEnvelope(entry,'maps/'+name+'/'+key);
+        if(entry.deleted===false&&!own(entry,'value'))put(entry,'value',null);
+      });
+    });
+    snapshot.tombstones=snapshot.tombstones||{};
+    assertObject(snapshot.tombstones,'Tombstones');
+    Object.keys(snapshot.tombstones).forEach(function(key){
+      var entry=snapshot.tombstones[key];assertEnvelope(entry,'tombstones/'+key);
+      if(entry.deleted!==true)throw new Error('نشانگر حذف رکورد «'+key+'» در نسخه ابری معتبر نیست.');
+    });
+    return snapshot;
+  }
   async function seedIfEmpty(legacyPayload, readV3, writeV3) {
     if (typeof readV3!=='function' || typeof writeV3!=='function') throw new Error('Migration read/write adapters are required.');
     var current=await readV3();
@@ -180,5 +233,5 @@
     if(!written||written.ok===false)throw new Error('The v3 migration write was not confirmed.');
     return {status:'seeded',snapshot:candidate};
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),toV3:toV3,fromV3:fromV3,seedIfEmpty:seedIfEmpty,ensureSeeded:ensureSeeded,isCompleteV3:isCompleteV3,assertMigrationSize:assertMigrationSize};
+  return {COLLECTIONS:COLLECTIONS.slice(),toV3:toV3,fromV3:fromV3,seedIfEmpty:seedIfEmpty,ensureSeeded:ensureSeeded,isCompleteV3:isCompleteV3,normalizeV3Snapshot:normalizeV3Snapshot,assertMigrationSize:assertMigrationSize};
 });
