@@ -4,6 +4,8 @@ const assert=require('node:assert/strict');
 const migration=require('../docs/sync-v3-migration.js');
 const core=require('../docs/sync-v3-core.js');
 const engine=require('../docs/sync-v3-engine.js');
+const events=require('../docs/sync-v3-events.js');
+const keyed=require('../docs/sync-v3-keyed-events.js');
 function sample(){
   return {schema:2,data:{customers:[{id:'c1',name:'A',_u:10}],policies:[{id:'p1',customerId:'c1'}],
     types:[{id:'t1',name:'Type'}],rem:[],views:[],campaigns:[],claims:[],files:[{id:'f1',img:'data:image/png;base64,AAAA'}],
@@ -24,6 +26,19 @@ test('seeded v3 state produces no false local changes',()=>{
   const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
   assert.equal(result.operations.length,0);
 });
+test('receiving a new customer does not create a false collection-order edit before its peer order event',()=>{
+  const x=seeded();
+  const remote=core.stamp({id:'c2',name:'Remote customer',_u:20},101,'peer-device');
+  const applied=engine.applyRemoteV3Event(x.meta,{event:'put',data:{path:'/records/customers/c2',data:remote}},core,events,keyed);
+  assert.equal(applied.remoteApplied,true);
+  const state=engine.materializeData(applied.meta,core);
+  assert.deepEqual(state.data.customers.map(row=>row.id),['c1','c2']);
+  const tracked=engine.trackData(state.data,applied.meta,core.createClock('phone',100),state.settings);
+  assert.equal(tracked.operations.some(operation=>operation.path==='order/customers'),false,
+    'the appended record is already implied by materialization and must not be re-published as a local reorder');
+  assert.equal(tracked.operations.some(operation=>operation.path==='records/customers/c2'),false);
+});
+
 test('empty arrays restored by app migration do not enqueue false local record edits',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
   delete x.meta.records.customers.c1.value.fields;
