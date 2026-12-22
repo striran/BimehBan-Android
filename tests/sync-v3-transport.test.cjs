@@ -213,3 +213,33 @@ test('stream backoff is not reset by the initial Firebase put event before a qui
   manager.stop();
   assert.equal(timers.length,0);
 });
+
+
+test('idle live streams are aborted and enter bounded recovery instead of remaining silently stuck',async()=>{
+  const timers=[];let nextId=0,signal=null,errors=[];
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com',
+    getToken:async()=>'token',
+    fetch:async(url,init)=>{
+      signal=init.signal;
+      return {ok:true,status:200,body:{getReader:()=>({read:()=>new Promise((resolve,reject)=>{
+        signal.addEventListener('abort',()=>{const error=new Error('The operation was aborted');error.name='AbortError';reject(error);},{once:true});
+      })})}};
+    }
+  });
+  const manager=tr.superviseStream('/changes/device',{onError:error=>errors.push(error)},{ 
+    baseDelay:100,maxDelay:1000,stableAfter:100000,
+    setTimeout:(fn,delay)=>{const item={id:++nextId,fn,delay};timers.push(item);return item.id;},
+    clearTimeout:id=>{const i=timers.findIndex(x=>x.id===id);if(i>=0)timers.splice(i,1);}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(signal,'stream request should open');
+  const watchdog=timers.find(item=>item.delay===90000);
+  assert.ok(watchdog,'stream should have an idle watchdog');
+  watchdog.fn();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(signal.aborted,true,'idle watchdog should abort a dead stream');
+  assert.equal(errors.length,1,'idle timeout should be surfaced to the session');
+  assert.ok(timers.some(item=>item.delay===100),'the stream should reconnect with bounded backoff');
+  manager.stop();
+});
