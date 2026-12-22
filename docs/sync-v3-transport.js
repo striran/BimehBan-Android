@@ -85,6 +85,7 @@
                 return;
               }
               traffic('down', part.value && part.value.byteLength || 0);
+              if(part.value&&part.value.byteLength&&handlers.onActivity)handlers.onActivity();
               buffer += decoder.decode(part.value, { stream: true });
               var blocks = buffer.split(/\r?\n\r?\n/); buffer = blocks.pop();
               blocks.forEach(function (block) {
@@ -105,12 +106,23 @@
     }
     function superviseStream(path, handlers, opts) {
     handlers = handlers || {}; opts = opts || {};
-    var stopped=false, timer=null, stableTimer=null, controller=null, attempt=0, generation=0;
+    var stopped=false, timer=null, stableTimer=null, idleTimer=null, controller=null, attempt=0, generation=0;
     var schedule=opts.setTimeout || setTimeout, unschedule=opts.clearTimeout || clearTimeout;
     var now=opts.now || Date.now;
     var base=Math.max(100,Number(opts.baseDelay)||1000), max=Math.max(base,Number(opts.maxDelay)||30000);
     var stableAfter=Math.max(1000,Number(opts.stableAfter)||30000);
+    var idleTimeout=Math.max(10000,Number(opts.idleTimeout)||90000);
     function clearStable(){if(stableTimer!==null){unschedule(stableTimer);stableTimer=null;}}
+    function clearIdle(){if(idleTimer!==null){unschedule(idleTimer);idleTimer=null;}}
+    function armIdle(gen,current){
+      clearIdle();
+      if(!idleTimeout)return;
+      idleTimer=schedule(function(){
+        idleTimer=null;
+        if(stopped||gen!==generation||controller!==current)return;
+        try{if(current)current.abort();}catch(_){}
+      },idleTimeout);
+    }
     function plan() {
       if (stopped || timer!==null) return;
       var delay=Math.min(max,base*Math.pow(2,Math.min(attempt,10)));
@@ -127,12 +139,14 @@
           if(stopped||gen!==generation)return;
           openedAt=now();
           if(handlers.onOpen)handlers.onOpen();
+          armIdle(gen,current);
           clearStable();
           stableTimer=schedule(function(){
             stableTimer=null;
             if(!stopped&&gen===generation&&controller===current)attempt=0;
           },stableAfter);
         },
+        onActivity:function(){if(stopped||gen!==generation)return;armIdle(gen,current);},
         onData:function(event){
           if(stopped || gen!==generation)return;
           if(openedAt&&now()-openedAt>=stableAfter){attempt=0;clearStable();}
@@ -141,7 +155,7 @@
         onClose:function(){
           if(stopped || gen!==generation)return;
           if(openedAt&&now()-openedAt>=stableAfter)attempt=0;
-          clearStable();
+          clearStable();clearIdle();
           if(controller===current)controller=null;
           if(handlers.onClose)handlers.onClose();
           plan();
@@ -149,7 +163,7 @@
         onError:function(err){
           if(stopped || gen!==generation)return;
           if(openedAt&&now()-openedAt>=stableAfter)attempt=0;
-          clearStable();
+          clearStable();clearIdle();
           if (handlers.onError) handlers.onError(err);
           if (/cancel/i.test(err && err.message || '')) { stop(); return; }
           if (/auth_revoked/i.test(err && err.message || '')) {
@@ -163,7 +177,7 @@
       },current?current.signal:undefined,opts.query).catch(function(err){
         if (stopped||gen!==generation) return;
         if(openedAt&&now()-openedAt>=stableAfter)attempt=0;
-        clearStable();
+        clearStable();clearIdle();
         if (handlers.onError) handlers.onError(err);
         plan();
       });
@@ -171,7 +185,7 @@
     function reconnectAfter(delay) {
       if (stopped) return;
       if (timer!==null) { unschedule(timer); timer=null; }
-      clearStable();
+      clearStable();clearIdle();
       generation++;
       if (controller) { try { controller.abort(); } catch (_) {} controller=null; }
       var wait=Math.max(100,Number(delay)||base);
@@ -179,12 +193,12 @@
     }
     function stop() {
       stopped=true; generation++;
-      clearStable();
+      clearStable();clearIdle();
       if (timer!==null) { unschedule(timer); timer=null; }
       if (controller) { try { controller.abort(); } catch (_) {} controller=null; }
     }
     start();
-    return {stop:stop,reconnectNow:function(){if(stopped)return;if(timer!==null){unschedule(timer);timer=null;}clearStable();if(controller){try{controller.abort();}catch(_){ }controller=null;}start();},reconnectAfter:reconnectAfter,isStopped:function(){return stopped;}};
+    return {stop:stop,reconnectNow:function(){if(stopped)return;if(timer!==null){unschedule(timer);timer=null;}clearStable();clearIdle();if(controller){try{controller.abort();}catch(_){ }controller=null;}start();},reconnectAfter:reconnectAfter,isStopped:function(){return stopped;}};
   }
   return { request: request, openStream: openStream, superviseStream: superviseStream };
   }
