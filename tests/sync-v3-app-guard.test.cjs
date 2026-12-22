@@ -22,7 +22,7 @@ test('v3 local saves verify persistence and never queue an unpersisted edit',()=
   const block=source.match(/save=function\(\)\{([\s\S]*?)\n  \};root\.save=save;/);
   assert.ok(block,'v3 save wrapper must exist');
   assert.match(block[1],/root\.bbV3TrackLegacyChanges\(\)/);
-  assert.doesNotMatch(block[1],/\\bxtrack\\(/);
+  assert.doesNotMatch(block[1],/\bxtrack\(/);
   assert.match(block[1],/catch\(e\)[\s\S]*?return false;/);
   assert.match(block[1],/if\(_save\(\)===false\)[\s\S]*?return false;/);
   assert.ok(block[1].indexOf('_save()')<block[1].indexOf('trackLocal()'));
