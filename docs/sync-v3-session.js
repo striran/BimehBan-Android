@@ -204,8 +204,8 @@
         var key;try{key=decodeURIComponent(parts[0]);}catch(_){throw new Error('Invalid journal event key.');}
         if(data!==null)entries.push([key,data]);
       }
-      var current=String(journalCursors[source]||''),maxKey=current,latest=Object.create(null);
-      var hadDeferred=deferredFor(source).length>0;
+      var current=String(journalCursors[source]||''),maxKey=current,latest=Object.create(null),deferredPaths=Object.create(null);
+      deferredFor(source).forEach(function(entry){deferredPaths[entry.item.path]=true;});
       entries.forEach(function(entry){
         var key=entry[0],item=entry[1];
         if(!validPushKey(key)||!item||typeof item.path!=='string'||!item.version||item.version.device!==source||
@@ -233,7 +233,8 @@
         }
       }
       if(maxKey>current)persistJournalCursor(source,maxKey);
-      if(hadDeferred)await retryDeferred(source);
+      var updatedDeferredPath=paths.some(function(path){return !!deferredPaths[path];});
+      if(updatedDeferredPath)await retryDeferred(source);
       if(deferredFor(source).length)scheduleDeferredRetry(source);
     }
     async function reconcileSenderConflict(op,result){
