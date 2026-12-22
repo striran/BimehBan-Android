@@ -150,6 +150,20 @@ test('diagnostic report contains per-section hashes and setting keys but no raw 
   assert.ok(report.settings.agency===undefined);
 });
 
+test('diagnostics show deleted record IDs only as hashes',async()=>{
+  const local=sample();
+  const x=setup(local);
+  await x.bootstrap.registerReady('3.0');
+  await x.bootstrap.activate();
+  const privateId='PRIVATE-DELETED-CUSTOMER-ID';
+  x.getMeta().records.customers[privateId]=core.tombstone(99,'dddddddddddddddddddddddddddddddd');
+  const report=await x.bootstrap.diagnose();
+  const deleted=report.deletedRecords.find(item=>item.collection==='customers');
+  assert.ok(deleted,'the tombstone should appear in diagnostics');
+  assert.match(deleted.idHash,/^[a-f0-9]{12}$/,'the customer ID should be represented by a compact hash');
+  assert.equal(deleted.clock,99);
+  assert.equal(JSON.stringify(report).includes(privateId),false,'the raw customer ID must never appear in diagnostics');
+});
 test('bootstrap normalizes Firebase-omitted nested empty arrays before verification and v3 seeding',async()=>{
   const local=sample();
   local.data.customers[0].fields=[{id:'f1',label:'Code',value:'X'}];
@@ -199,7 +213,7 @@ test('repeated activation reuses the existing live session',async()=>{
 test('diagnostics still return local fingerprints when Firebase readiness cannot be fetched',async()=>{
   const x=setup(sample(),null,{statusError:new TypeError('Failed to fetch')});
   const report=await x.bootstrap.diagnose();
-  assert.equal(report.appVersion,'sync-v3-2026.12.23-r54');
+  assert.equal(report.appVersion,'sync-v3-2026.12.23-r55');
   assert.equal(report.sections.customers.count,1);
   assert.equal(report.readiness,null);
   assert.match(report.readinessError,/Failed to fetch/);

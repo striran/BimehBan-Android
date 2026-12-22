@@ -332,6 +332,7 @@
   async function diagnose(){
     try{
       var b=await ensureRuntime(),report=await b.diagnose(),sections=report.sections||{},records=report.records||{};
+      var sessionReport=V3.session&&typeof V3.session.diagnose==='function'?await V3.session.diagnose():null;
       var shortNames={customers:'C',policies:'P',types:'T',rem:'R',views:'V',campaigns:'M',claims:'H',files:'F',order:'O',logos:'L',tint:'I',tomb:'D'};
       var lines=['BB-SYNC|'+report.appVersion+'|device='+report.device];
       lines.push('S|'+Object.keys(sections).map(function(name){var x=sections[name];return (shortNames[name]||name)+'='+x.count+':'+x.hash;}).join(';'));
@@ -345,11 +346,53 @@
       var scopeCounts={};
       conflictItems.forEach(function(item){var scope=String(item&&item.scope||'unknown');scopeCounts[scope]=(scopeCounts[scope]||0)+1;});
       lines.push('K|total='+conflictItems.length+';equivalent='+equivalentCount+';different='+(conflictItems.length-equivalentCount)+';scope='+Object.keys(scopeCounts).sort().map(function(key){return key+':'+scopeCounts[key];}).join(','));
+      var tombstones=report.deletedRecords||[];
+      lines.push('X|deleted='+tombstones.length);
+      tombstones.forEach(function(item){
+        lines.push('X|'+(shortNames[item.collection]||item.collection)+':'+item.idHash+'@'+item.clock+';device='+item.device);
+      });
       if(report.readiness){
         var ready=report.readiness;
         lines.push('T|expected='+ready.expected+';ready='+ready.readyCount+';distinct='+ready.stateHashCount);
         (ready.devices||[]).forEach(function(d){lines.push('D|'+d.device+';'+d.appVersion+';'+d.hash+';paused='+(d.paused?1:0));});
       }else lines.push('T|cloud=unavailable;'+String(report.readinessError||'unknown').slice(0,100));
+      async function eventDetails(prefix,source,item){
+        var parts=String(item&&item.path||'').split('/').filter(Boolean),scope='',recordId='';
+        if(parts[0]==='records'){scope=parts[1]||'records';recordId=parts.slice(2).join('/');}
+        else {scope=parts[0]||'unknown';recordId=parts.slice(1).join('/');}
+        var bytes=new TextEncoder().encode(JSON.stringify(String(recordId||'')));
+        var raw=await window.crypto.subtle.digest('SHA-256',bytes),arr=new Uint8Array(raw),hash='';
+        for(var i=0;i<arr.length;i++)hash+=arr[i].toString(16).padStart(2,'0');
+        var label=shortNames[scope]||scope.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,16)||'unknown';
+        var version=item&&item.version||{};
+        return prefix+'|src='+String(source||'').slice(-6)+';key='+String(item&&item.key||'')+';scope='+label+';id='+hash.slice(0,12)+';clock='+(Number(version.clock)||0);
+      }
+      if(sessionReport){
+        var queued=sessionReport.outbox||[],peerReports=sessionReport.sources||[];
+        lines.push('Q|started='+(sessionReport.started?1:0)+';stopped='+(sessionReport.stopped?1:0)+';flushing='+(sessionReport.flushing?1:0)+';outbox='+queued.length);
+        for(var pi=0;pi<peerReports.length;pi++){
+          var peer=peerReports[pi],deferred=peer.deferred||[],unread=peer.unreadEvents||[];
+          lines.push('P|src='+String(peer.source||'').slice(-6)+';legacy='+String(peer.legacyCursor||0)+';cursor='+(peer.journalCursor||'-')+
+            ';stream='+(peer.journalStreamUp?1:0)+';streamStopped='+(peer.journalStreamStopped?1:0)+
+            ';poll='+(peer.journalPollScheduled?1:0)+';pollTry='+(peer.journalPollAttempts||0)+
+            ';pollErr='+(peer.journalPollError||'-')+';blocked='+(peer.journalBlocked?1:0)+
+            ';procErr='+(peer.processingError||'-')+';deferred='+deferred.length+
+            ';unread='+unread.length+';peekErr='+(peer.peekError||'-'));
+          for(var ui=0;ui<Math.min(unread.length,25);ui++)lines.push(await eventDetails('E',peer.source,unread[ui]));
+          for(var di=0;di<Math.min(deferred.length,25);di++){
+            var entry=deferred[di],detail=await eventDetails('F',peer.source,{key:entry.key,path:entry.item&&entry.item.path,version:entry.item&&entry.item.version});
+            lines.push(detail);
+          }
+          if(unread.length>25)lines.push('E|src='+String(peer.source||'').slice(-6)+';truncated='+(unread.length-25));
+          if(deferred.length>25)lines.push('F|src='+String(peer.source||'').slice(-6)+';truncated='+(deferred.length-25));
+        }
+        lines.push('J|own='+((sessionReport.ownJournal||[]).length)+';peekErr='+(sessionReport.ownJournalError||'-'));
+        var ownEvents=sessionReport.ownJournal||[];
+        for(var oi=0;oi<Math.min(ownEvents.length,25);oi++)lines.push(await eventDetails('E',report.device,ownEvents[oi]));
+        if(ownEvents.length>25)lines.push('E|src=self;truncated='+(ownEvents.length-25));
+        for(var qi=0;qi<Math.min(queued.length,25);qi++)lines.push(await eventDetails('O',report.device,queued[qi]));
+        if(queued.length>25)lines.push('O|truncated='+(queued.length-25));
+      }else lines.push('Q|session=not-running');
       showDiagnosticReport(lines.join('\n'));
       status('گزارش فشرده آماده شد؛ فقط همین متن را از دکمه کپی بردارید.');
       return report;
@@ -359,7 +402,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.23-r54');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.23-r55');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
