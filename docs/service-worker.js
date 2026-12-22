@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v51-confirm-record-write';
+const CACHE_NAME = 'bimehban-pro-enterprise-v52-deferred-journal';
 const APP_SHELL = [
   './',
   './index.html',

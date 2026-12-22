@@ -169,14 +169,13 @@ test('journal record that is briefly behind is fetched again before cursor advan
   x.session.stop();
 });
 
-test('persistent journal-record version mismatch is reported with compact versions and cursor is preserved',async()=>{
+test('persistent journal-record mismatch is durably deferred without blocking the journal cursor',async()=>{
   const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
   const previous='-O012345678901234566',key='-O012345678901234567';
-  const old=core.stamp({id:'c1',name:'Older record'},19,source);
+  const old=core.stamp({id:'c1',name:'Older record'},19,'cccccccccccccccccccccccccccccccc');
   const expected=core.stamp({id:'c1',name:'Journal version'},20,source);
   const x=setup({journalCursor:{[source]:previous},requestSequence:[
-    {data:old,etag:'old-1'},{data:old,etag:'old-2'},{data:old,etag:'old-3'},{data:old,etag:'old-4'},
-    {data:old,etag:'old-5'},{data:old,etag:'old-6'},{data:old,etag:'old-7'},{data:old,etag:'old-8'}
+    {data:old,etag:'old-1'},{data:old,etag:'old-2'},{data:old,etag:'old-3'},{data:old,etag:'old-4'}
   ]});
   x.session.start();
   const stream=x.streams.find(s=>s.path==='changesV2/'+source);
@@ -185,14 +184,52 @@ test('persistent journal-record version mismatch is reported with compact versio
   await new Promise(resolve=>setTimeout(resolve,1250));
   assert.equal(x.getState(),null,'a stale record must not be applied as the newer journal revision');
   assert.equal(x.getFetchCount(),4);
-  assert.equal(x.session.getJournalCursors()[source],previous,'the event cursor must not pass an unverified record');
-  assert.ok(x.errors.some(message=>message.includes('event 20@bbbbbb')&&message.includes('record 19@bbbbbb')));
-  assert.equal(stream.reconnectDelay,5000,'the first processing failure must wait before replay');
-  assert.equal(stream.reconnectNowCount,0,'a failed journal item must never trigger immediate reconnect');
-  stream.handlers.onData(event);
+  assert.equal(x.session.getJournalCursors()[source],key,'the journal cursor advances only after the stale pointer is durably deferred');
+  assert.deepEqual(x.session.getDeferredJournal(source),[{key:key,item:{path:'records/customers/c1',version:expected.version}}]);
+  assert.deepEqual(x.errors,[],'a deferred stale record is visible as a warning/status, not a stream-stopping error');
+  assert.equal(stream.reconnectDelay,null,'a stale record must not force a replay of the whole journal');
+  assert.equal(stream.reconnectNowCount,0);
+  x.session.stop();
+});
+
+test('stale order journal event is deferred while a later customer record event is applied',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const previous='-O012345678901234566';
+  const keyOrder='-O012345678901234567';
+  const keyCustomer='-O012345678901234568';
+  const other='cccccccccccccccccccccccccccccccc';
+  const oldOrder=core.stamp(['c1'],19,other);
+  const expectedOrder=core.stamp(['c1','c2'],20,source);
+  const newCustomer=core.stamp({id:'c2',name:'Customer from journal'},21,source);
+  const x=setup({journalCursor:{[source]:previous},requestSequence:[
+    {data:oldOrder,etag:'old-1'},{data:oldOrder,etag:'old-2'},{data:oldOrder,etag:'old-3'},{data:oldOrder,etag:'old-4'},
+    {data:newCustomer,etag:'customer'}
+  ]});
+  x.session.start();
+  const stream=x.streams.find(s=>s.path==='changesV2/'+source);
+  stream.handlers.onData({event:'put',data:{path:'/',data:{
+    [keyOrder]:{path:'order/customers',version:expectedOrder.version},
+    [keyCustomer]:{path:'records/customers/c2',version:newCustomer.version}
+  }}});
   await new Promise(resolve=>setTimeout(resolve,1250));
-  assert.equal(x.getFetchCount(),8);
-  assert.equal(stream.reconnectDelay,10000,'repeated failure must increase the cooldown');
-  assert.equal(x.session.getJournalCursors()[source],previous,'the cursor remains unchanged after repeated failure');
+  assert.ok(x.getState().data.customers.some(row=>row.id==='c2'),'the independent customer record must arrive despite the stale order pointer');
+  assert.equal(x.session.getJournalCursors()[source],keyCustomer);
+  assert.equal(x.session.getDeferredJournal(source).length,1);
+  assert.deepEqual(x.errors,[]);
+  const unrelatedCustomer=core.stamp({id:'c3',name:'Unrelated later customer'},22,source);
+  x.setRemote(unrelatedCustomer);
+  const fetchesBeforeUnrelated=x.getFetchCount();
+  const keyUnrelated='-O012345678901234569';
+  stream.handlers.onData({event:'put',data:{path:'/'+keyUnrelated,data:{path:'records/customers/c3',version:unrelatedCustomer.version}}});
+  await new Promise(resolve=>setTimeout(resolve,80));
+  assert.equal(x.getFetchCount(),fetchesBeforeUnrelated+1,'unrelated journal events must not trigger extra reads of deferred paths');
+  assert.equal(x.session.getDeferredJournal(source).length,1,'the deferred order pointer stays pending');
+  x.setRemote(expectedOrder);
+  const keyLater='-O012345678901234570';
+  stream.handlers.onData({event:'put',data:{path:'/'+keyLater,data:{path:'order/customers',version:expectedOrder.version}}});
+  await new Promise(resolve=>setTimeout(resolve,80));
+  assert.equal(x.session.getDeferredJournal(source).length,0,'the saved pointer is removed only after its current record is successfully applied');
+  assert.ok(x.getState().data.customers.some(row=>row.id==='c2'));
+  assert.equal(x.session.getJournalCursors()[source],keyLater);
   x.session.stop();
 });
