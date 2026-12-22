@@ -38,7 +38,7 @@
         'نسخه دستگاه دیگر: '+String(remoteVersion.clock||'—')+' | شناسه دستگاه: '+String(remoteVersion.device||'—'),
         'جزئیات نسخه این دستگاه: '+preview(item.local),
         'جزئیات نسخه دستگاه دیگر: '+preview(item.remote)
-      ].join('\\n');
+      ].join('\n');
       [['نسخه این دستگاه',item.local],['نسخه دستگاه دیگر',item.remote]].forEach(function(entry){
         var line=document.createElement('div');line.textContent=entry[0]+': '+preview(entry[1]);line.style.cssText='font-size:.7rem;line-height:1.7;color:var(--tx2);margin:3px 0';card.appendChild(line);
       });
