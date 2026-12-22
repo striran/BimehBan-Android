@@ -126,9 +126,19 @@
     if(bytes>12000000)throw new Error('Migration snapshot exceeds the 12 MB safety limit; no Firebase write was attempted.');
     return bytes;
   }
+  function isObjectNode(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+  function isOptionalObjectNode(value) {
+    // Realtime Database omits empty objects; an absent optional container means it was empty.
+    return value == null || isObjectNode(value);
+  }
   function isCompleteV3(data) {
-    return !!data && !!data.meta && data.meta.schema===3 && data.meta.migration==='legacy-v2' &&
-      !!data.records && !!data.order && !!data.settings && !!data.maps && !!data.tombstones;
+    // maps and tombstones can be absent after a Firebase round-trip when they contain no children.
+    // The engine normalizes those two containers to empty maps before materializing or tracking.
+    return isObjectNode(data) && isObjectNode(data.meta) && data.meta.schema===3 && data.meta.migration==='legacy-v2' &&
+      isObjectNode(data.records) && isObjectNode(data.order) && isObjectNode(data.settings) &&
+      isOptionalObjectNode(data.maps) && isOptionalObjectNode(data.tombstones);
   }
   async function seedIfEmpty(legacyPayload, readV3, writeV3) {
     if (typeof readV3!=='function' || typeof writeV3!=='function') throw new Error('Migration read/write adapters are required.');
