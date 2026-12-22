@@ -106,7 +106,7 @@
       var readiness=null,readinessError=null;
       try{readiness=await rollout.status();}catch(error){readinessError=String(error&&error.message||error||'Firebase connection unavailable');}
       var registered=(readiness&&readiness.readyIds||[]).map(function(deviceId){return {device:String(deviceId).slice(-6),appVersion:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].appVersion)||''),hash:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].stateHash)||'').slice(0,12),paused:!!(readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].paused)};});
-      return {appVersion:'sync-v3-2026.12.21-r9',device:id().slice(-6),sections:sections,records:recordDetails,settings:settingHashes,readiness:readiness?{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}:null,readinessError:readinessError};
+      return {appVersion:'sync-v3-2026.12.22-r20',device:id().slice(-6),sections:sections,records:recordDetails,settings:settingHashes,readiness:readiness?{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}:null,readinessError:readinessError};
     }
     async function registerReady(appVersion){
       var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);
@@ -179,7 +179,8 @@
         if(options.onStatus)options.onStatus('data-mismatch');
         return {status:'data-mismatch',reason:'migration-fingerprint'};
       }
-      var meta=engine.seedMeta(seeded.snapshot),expected=engine.materializeData(meta,core);
+      var normalizedSnapshot=migration.normalizeV3Snapshot(seeded.snapshot);
+      var meta=engine.seedMeta(normalizedSnapshot),expected=engine.materializeData(meta,core);
       await options.applyRemoteState({data:expected.data,settings:expected.settings},meta);
       return startSession(meta,seeded.status);
     }
