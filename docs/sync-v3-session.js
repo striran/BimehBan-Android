@@ -5,7 +5,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   function eventKey(clock){return String(Number(clock)).padStart(16,'0');}
-  function matchesEventKey(key,clock){var base=eventKey(clock);return key===base||new RegExp('^'+base+'-[a-f0-9]{16}$').test(String(key));}
+  function validEventSequence(key){return /^\\d{16}$/.test(String(key))&&Number.isSafeInteger(Number(key))&&Number(key)>0;}
   function createSession(options){
     options=options||{};
     var transport=options.transport,core=options.core,engine=options.engine,events=options.events,keyed=options.keyedEvents;
@@ -60,9 +60,9 @@
     }
     async function processEntry(source,key,item){
       if(!item||typeof item.path!=='string'||!item.version||item.version.device!==source)throw new Error('Invalid change journal entry.');
-      var clock=Number(item.version.clock);
-      if(!Number.isSafeInteger(clock)||clock<1||!matchesEventKey(key,clock))throw new Error('Journal key and logical clock do not match.');
-      if(clock<Number(cursors[source]||0))return;
+      var sequence=Number(key),clock=Number(item.version.clock);
+      if(!validEventSequence(key)||!Number.isSafeInteger(clock)||clock<1)throw new Error('Journal sequence or record version is invalid.');
+      if(sequence<=Number(cursors[source]||0))return;
       if(source!==deviceId){
         var fetched=await transport.request(item.path,'GET'),envelope=fetched&&fetched.data;
         if(!core.validEnvelope(envelope))throw new Error('Journal points to a missing or invalid record: '+item.path);
@@ -89,18 +89,18 @@
         var key;try{key=decodeURIComponent(parts[0]);}catch(_){throw new Error('Invalid journal event key.');}
         if(data!==null)entries.push([key,data]);
       }
-      var current=Number(cursors[source]||0),maxClock=current,latest=Object.create(null);
+      var current=Number(cursors[source]||0),maxSequence=current,latest=Object.create(null);
       entries.forEach(function(entry){
-        var key=entry[0],item=entry[1],clock=Number(item&&item.version&&item.version.clock);
-        if(!item||typeof item.path!=='string'||!item.version||item.version.device!==source||!Number.isSafeInteger(clock)||clock<1||!matchesEventKey(key,clock))
-          throw new Error('Invalid change journal entry or mismatched clock key.');
-        if(clock<current)return;
-        maxClock=Math.max(maxClock,clock);
-        if(source!==deviceId&&(!latest[item.path]||clock>=latest[item.path].clock))latest[item.path]={key:key,item:item,clock:clock};
+        var key=entry[0],item=entry[1],sequence=Number(key),clock=Number(item&&item.version&&item.version.clock);
+        if(!validEventSequence(key)||!item||typeof item.path!=='string'||!item.version||item.version.device!==source||!Number.isSafeInteger(clock)||clock<1)
+          throw new Error('Invalid change journal entry or mismatched sequence key.');
+        if(sequence<=current)return;
+        maxSequence=Math.max(maxSequence,sequence);
+        if(source!==deviceId&&(!latest[item.path]||sequence>latest[item.path].sequence))latest[item.path]={key:key,item:item,sequence:sequence};
       });
-      var paths=Object.keys(latest).sort(function(a,b){return latest[a].clock-latest[b].clock;});
+      var paths=Object.keys(latest).sort(function(a,b){return latest[a].sequence-latest[b].sequence;});
       for(var i=0;i<paths.length;i++){var selected=latest[paths[i]];await processEntry(source,selected.key,selected.item);}
-      if(maxClock>current)persistCursor(source,maxClock);
+      if(maxSequence>current)persistCursor(source,maxSequence);
     }
     function enqueue(source,event){
       if(blocked[source])return;
@@ -114,8 +114,8 @@
       if(stopped||started)return;
       started=true;report('connecting');
       sources.filter(function(source){return source!==deviceId;}).forEach(function(source){
-        // Inclusive replay of the current clock allows suffixed journal entries to arrive after the base key.
-        var query='orderBy=%22$key%22&startAt=%22'+eventKey(Number(cursors[source]||0))+'%22';
+        // Journal keys are atomically allocated monotonically per device, independently of record clocks.
+        var query='orderBy=%22$key%22&startAt=%22'+eventKey(Number(cursors[source]||0)+1)+'%22';
         streams[source]=transport.superviseStream('changes/'+source,{
           onData:function(event){blocked[source]=false;enqueue(source,event);},
           onError:function(error){if(options.onError)options.onError(error);}
