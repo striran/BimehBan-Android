@@ -127,17 +127,18 @@ test('idle session performs no full-state reads or record fetches',async()=>{
   assert.equal(x.streams.length,2);x.session.stop();
 });
 
-test('session accepts a path-suffixed event at the current cursor clock',async()=>{
-  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',key=sessionLib.eventKey(20)+'-0123456789abcdef';
+test('session uses journal sequence keys independently of record logical clocks',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',sequence=21,key=sessionLib.eventKey(sequence);
   const x=setup({cursor:{[source]:20}});
-  const remote=core.stamp({id:'c1',name:'Remote same-clock suffix'},20,source);
+  const remote=core.stamp({id:'c1',name:'Remote journal sequence'},20,source);
   x.setRemote(remote);
   x.session.start();
   const stream=x.streams.find(s=>s.path==='changes/'+source);
-  assert.ok(stream.opts.query.includes('startAt=%22'+sessionLib.eventKey(20)+'%22'),'peer replay must include the current cursor clock');
+  assert.ok(stream.opts.query.includes('startAt=%22'+sessionLib.eventKey(21)+'%22'),'peer replay begins after the last journal sequence');
   stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:remote.version}}});
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(x.getState().data.customers[0].name,'Remote same-clock suffix');
+  assert.equal(x.getState().data.customers[0].name,'Remote journal sequence');
   assert.equal(x.getFetchCount(),1);
+  assert.equal(x.session.getCursors()[source],21);
   x.session.stop();
 });
