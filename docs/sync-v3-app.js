@@ -204,7 +204,7 @@
   }
   async function diagnose(){
     try{
-      var report=await ensureRuntime().diagnose(),sections=report.sections||{},records=report.records||{};
+      var b=await ensureRuntime(),report=await b.diagnose(),sections=report.sections||{},records=report.records||{};
       var shortNames={customers:'C',policies:'P',types:'T',rem:'R',views:'V',campaigns:'M',claims:'H',files:'F',order:'O',logos:'L',tint:'I',tomb:'D'};
       var lines=['BB-SYNC|'+report.appVersion+'|device='+report.device];
       lines.push('S|'+Object.keys(sections).map(function(name){var x=sections[name];return (shortNames[name]||name)+'='+x.count+':'+x.hash;}).join(';'));
@@ -226,7 +226,7 @@
   async function register(){
     if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
     try{
-      var b=ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r9');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.21-r9');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
@@ -235,7 +235,7 @@
     if(FB.busy||XS.busy)return fail(new Error('یک همگام‌سازی قدیمی هنوز در حال اجراست؛ پس از پایان آن دوباره توقف را بزنید.'));
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ توقف نسخه قدیمی دیگر کاربرد ندارد.'));
     try{
-      var b=ensureRuntime(),r=await b.pauseDevice();
+      var b=await ensureRuntime(),r=await b.pauseDevice();
       if(r.status==='waiting-for-pause'||r.status==='all-paused')setPaused(true);
       status(r.status==='all-paused'?'هر سه دستگاه آماده مهاجرت هستند. اکنون می‌توانید فعال‌سازی را اجرا کنید.':
         r.status==='waiting-for-pause'?'این دستگاه متوقف شد؛ منتظر توقف دو دستگاه دیگر هستیم.':'هنوز هر سه دستگاه آماده و دارای اطلاعات یکسان نیستند.');
@@ -244,10 +244,10 @@
   }
   async function activate(){
     try{
-      var b=ensureRuntime(),r=await b.activate();
+      var b=await ensureRuntime(),r=await b.activate();
       if(r.status==='active'){
         FB.v3Active=true;setPaused(false);
-        try{trackLocal();}catch(e){status('نسخه فعال شد؛ صف تغییرات برای تلاش مجدد نگه داشته شد: '+errorMessage(e));}
+        try{await trackLocal();}catch(e){status('نسخه فعال شد؛ صف تغییرات برای تلاش مجدد نگه داشته شد: '+errorMessage(e));}
         status('همگام‌سازی افزایشی فعال است؛ فقط تغییرات ثبت‌شده منتقل می‌شوند.');
       }else if(r.status==='waiting-for-devices')status('برای فعال‌سازی، هر سه دستگاه باید آماده و همگام‌سازی قدیمی آن‌ها متوقف باشد.');
       else if(r.status==='data-mismatch')status('اطلاعات دستگاه‌ها یکسان نیست؛ مهاجرت انجام نشد و اطلاعات قبلی حفظ شد.');
@@ -257,7 +257,7 @@
   async function resume(){
     if(FB.v3Active)return fail(new Error('نسخه افزایشی فعال است؛ بازگشت خودکار به همگام‌سازی قدیمی مجاز نیست.'));
     try{
-      var b=ensureRuntime(),s=await b.resumeDevice();setPaused(false);
+      var b=await ensureRuntime(),s=await b.resumeDevice();setPaused(false);
       status('توقف لغو شد؛ همگام‌سازی قبلی دوباره قابل استفاده است.');
       if(typeof fbSync==='function')fbSync(true);
       return s;
@@ -309,16 +309,16 @@
     if(FB.v3Active){
       try{xtrack();}catch(e){status('ردیابی تغییرات ناموفق بود؛ همگام‌سازی اجرا نشد: '+errorMessage(e));return false;}
       if(_save()===false){status('ذخیره محلی تأیید نشد؛ برای جلوگیری از ناهماهنگی، ارسال انجام نشد.');return false;}
-      if(!FB.applying){try{trackLocal();}catch(e){status('اطلاعات محلی ذخیره شد؛ ثبت صف همگام‌سازی برای تلاش بعدی باقی ماند. '+errorMessage(e));}}
+      if(!FB.applying){trackLocal().catch(function(e){status('اطلاعات محلی ذخیره شد؛ ثبت صف همگام‌سازی برای تلاش بعدی باقی ماند. '+errorMessage(e));});}
       return true;
     }
     return oldSave.apply(this,arguments);
   };root.save=save;
   FB.v3Active=localStorage.getItem('bb_sync_v3_active')==='true';
   FB.v3Paused=localStorage.getItem('bb_sync_v3_paused')==='true';
-  function flushAfterReconnect(){
+  async function flushAfterReconnect(){
     if(!FB.v3Active||!V3.session)return;
-    try{trackLocal(true);V3.session.flush();}
+    try{await trackLocal(true);await V3.session.flush();}
     catch(error){status('بازیابی صف تغییرات انجام نشد؛ داده محلی حفظ شد: '+errorMessage(error));}
   }
   root.addEventListener('online',flushAfterReconnect);
