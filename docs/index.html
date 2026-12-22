@@ -1923,6 +1923,13 @@ function commBars() {
 /* ---------- toast / modal / drawer ---------- */
 function toast(msg, o) {
   o = o || {};
+  // Record messages at the closure-scoped source used by the SPA.
+  try {
+    if (window.BBEventLog && typeof window.BBEventLog.record === 'function') {
+      var eventLevel = o.type === 'bad' ? 'error' : o.type === 'warn' ? 'warning' : o.type === 'info' ? 'info' : 'success';
+      window.BBEventLog.record(eventLevel, msg, 'اعلان برنامه');
+    }
+  } catch (_) {}
   var box = $('#tst');
   if (box.children.length >= 3) box.removeChild(box.firstChild);
   var el = document.createElement('div');
@@ -5006,10 +5013,18 @@ function xdec(c, s) {
     .then(function (p) { return JSON.parse(new TextDecoder().decode(p)); });
 }
 function xurl(c) { return c.url.replace(/\/+$/, '') + '/bimehban/' + encodeURIComponent(c.id) + '.json'; }
-function xstat(t, bad) {
+function xstat(t, bad, details, source) {
   XS.st = t; XS.bad = !!bad;
   var e = $('#stx'); if (e) { e.textContent = t; e.className = bad ? 'sync-status sync-status-error' : 'sync-status'; }
   var g = $('#xsst'); if (g) { g.textContent = t; g.className = bad ? 'xbad' : 'xok'; }
+  // Internal calls use this closure-scoped function, so logging must happen here.
+  try {
+    if (window.BBEventLog && typeof window.BBEventLog.record === 'function') {
+      var message = String(t == null ? '' : t);
+      var level = bad ? 'error' : (/خطا|ناموفق|توقف|تعارض|ناسازگار|ناقص|رد شد|معتبر نیست/i.test(message) ? 'warning' : 'info');
+      window.BBEventLog.record(level, message, source || 'وضعیت همگام‌سازی', details || '');
+    }
+  } catch (_) {}
 }
 function xsync(force, mode) {
   var c = xl(XK.sync, null);
@@ -5196,7 +5211,7 @@ function fbMasterShapeReport(document, validationError) {
   return {
     app: 'bimehban-pro',
     diagnostic: 'cloud-master-structure-only',
-    build: 'sync-v3-2026.12.22-r14',
+    build: 'sync-v3-2026.12.22-r15',
     capturedAt: new Date().toISOString(),
     validationError: String(validationError && (validationError.message || validationError) || 'unknown'),
     documentKeys: document && typeof document === 'object' ? Object.keys(document) : [],
@@ -5273,20 +5288,37 @@ function fbApplyPayloadToDevice(payload, options) {
   if (window.BBSyncV3Master && window.BBSyncV3Migration) BBSyncV3Master.validate(payload, BBSyncV3Migration);
   var oldData = clone(ST.data), oldSettings = clone(ST.settings);
   var oldSM = xl('bb_fb_settings_meta', {}), oldMM = xl('bb_fb_map_meta', {});
+  var applyPhase = 'آماده‌سازی جایگزینی محلی';
   try {
+    applyPhase = 'قرار دادن اطلاعات نسخه مرجع در حافظه برنامه';
     FB.applying = true;
     ST.data = Object.assign(emptyD(), clone(payload.data));
     ST.data.tomb = ST.data.tomb || {};
     ST.settings = Object.assign(defS(), clone(payload.settings));
-    if (options.skipMigrate !== true) migrate();
+    if (options.skipMigrate !== true) { applyPhase = 'تکمیل ساختار اطلاعات قدیمی'; migrate(); }
+    applyPhase = 'ثبت فراداده همگام‌سازی';
     xs('bb_fb_settings_meta', clone(payload.settingsMeta || {}));
     xs('bb_fb_map_meta', clone(payload.mapMeta || {}));
     FB.settingsSnapshot = JSON.stringify(ST.settings);
     FB.mapSnapshot = JSON.stringify({ logos: clone(ST.data.logos || {}), tint: clone(ST.data.tint || {}) });
     FB.applying = false;
-    xrebuild(); if (_save() === false) throw new Error('ذخیره نسخه دریافت‌شده روی این دستگاه تأیید نشد؛ پشتیبان حفظ شد و عملیات محلی بازگردانی می‌شود.'); apply(); xrender(); XS.dirty = false;
+    applyPhase = 'بازسازی شاخص‌های محلی';
+    xrebuild();
+    applyPhase = 'ذخیره اطلاعات جایگزین‌شده روی گوشی';
+    if (_save() === false) throw new Error('ذخیره نسخه دریافت‌شده روی این دستگاه تأیید نشد؛ پشتیبان حفظ شد و عملیات محلی بازگردانی می‌شود.');
+    applyPhase = 'اعمال تنظیمات ظاهری برنامه';
+    apply();
+    applyPhase = 'تازه‌سازی صفحه باز برنامه';
+    xrender();
+    XS.dirty = false;
     if (options.clearMasterHold === true) { try { localStorage.removeItem('bb_fb_master_adopt_required'); } catch (_) {} }
   } catch (err) {
+    try {
+      if (window.BBEventLog && typeof window.BBEventLog.record === 'function') {
+        window.BBEventLog.record('error', err && err.message || String(err), 'اعمال نسخه مرجع روی گوشی',
+          'مرحله دقیق: ' + applyPhase + '\n' + (err && err.stack ? err.stack : 'مسیر فنی در دسترس نبود'));
+      }
+    } catch (_) {}
     ST.data = oldData; ST.settings = oldSettings;
     xs('bb_fb_settings_meta', oldSM); xs('bb_fb_map_meta', oldMM);
     FB.settingsSnapshot = JSON.stringify(ST.settings);
@@ -5295,6 +5327,7 @@ function fbApplyPayloadToDevice(payload, options) {
   }
 }
 function fbAdoptCloud() {
+  var adoptionPhase = 'آغاز دریافت نسخه مرجع';
   if (FB.busy || XS.busy) {
     toast('همگام‌سازی دیگری هنوز در حال پایان است؛ پس از چند لحظه دوباره «دریافت نسخه مرجع» را بزنید.', { type: 'warn' });
     return;
@@ -5307,6 +5340,7 @@ function fbAdoptCloud() {
   // timer from racing the deliberate master adoption workflow.
   xs('bb_fb_master_adopt_required', { at: Date.now(), reason: 'manual-master-adoption' });
   FB.busy = true; XS.busy = true;
+  adoptionPhase = 'انتظار برای تأیید آغاز دریافت';
   confirmD({
     title: 'دریافت نسخه مرجع از فضای ابری',
     icon: 'download',
@@ -5317,25 +5351,31 @@ function fbAdoptCloud() {
       xstat('همگام‌سازی این دستگاه موقتاً متوقف است؛ نسخه مرجع هنوز دریافت نشده است.');
       return;
     }
+    adoptionPhase = 'خواندن نسخه مرجع از Firebase';
     xstat('در حال دریافت و اعتبارسنجی نسخه مرجع…');
     return fbGetToken(false).then(function (token) {
       return fbDbFetch('GET', token, null, null).then(function (got) {
         if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
         if (!got.data || !got.data.payload) throw new Error('هنوز نسخه معتبری در فضای ابری وجود ندارد.');
         var normalizedCloudPayload;
+        adoptionPhase = 'نرمال‌سازی و اعتبارسنجی ساختار نسخه ابر';
         try {
           normalizedCloudPayload = fbNormalizeCloudPayload(got.data.payload);
           if (!window.BBSyncV3Master || !window.BBSyncV3Migration) throw new Error('اعتبارسنج نسخه مرجع در این نسخه بارگذاری نشده است.');
           BBSyncV3Master.validate(normalizedCloudPayload, BBSyncV3Migration);
         } catch (validationError) {
+          xstat('خطای اعتبارسنجی نسخه ابر: ' + (validationError.message || validationError), 1,
+            validationError && validationError.stack ? validationError.stack : '', 'اعتبارسنجی نسخه ابر');
           fbDownloadJson(
             fbMasterShapeReport(got.data, validationError),
             'bimehban-cloud-structure-diagnostic-' + today() + '.json'
           );
           throw new Error((validationError.message || validationError) + '؛ گزارش ساختار نسخه ابر نیز دانلود شد. هیچ اطلاعاتی جایگزین نشد.');
         }
+        adoptionPhase = 'ساخت و دانلود پشتیبان محلی گوشی';
         var localBackup = { app: 'bimehban', v: 6, at: new Date().toISOString(), settings: clone(ST.settings), data: clone(ST.data) };
         fbDownloadJson(localBackup, 'bimehban-before-master-adopt-' + today() + '.json');
+        adoptionPhase = 'انتظار برای تأیید دریافت فایل پشتیبان';
         return confirmD({
           title: 'پشتیبان این دستگاه دانلود شد؟',
           icon: 'shield',
@@ -5346,15 +5386,21 @@ function fbAdoptCloud() {
             xstat('نسخه مرجع جایگزین نشد؛ همگام‌سازی خودکار همچنان برای حفظ اطلاعات متوقف است.');
             return;
           }
+          adoptionPhase = 'اعمال و ذخیره نسخه مرجع روی این گوشی';
           fbApplyPayloadToDevice(normalizedCloudPayload, { skipMigrate: true, clearMasterHold: true });
+          adoptionPhase = 'تکمیل عملیات دریافت نسخه مرجع';
           xstat('نسخه مرجع دریافت و جایگزین شد ✓');
           toast('نسخه مرجع نصب شد؛ پشتیبان قبلی همین دستگاه نیز دانلود شد.');
         });
       });
     });
   }).catch(function (err) {
-    xstat('خطا: ' + (err.message || err), 1);
-    toast(err.message || 'دریافت نسخه مرجع ناموفق بود', { type: 'bad' });
+    var adoptionMessage = err && err.message ? err.message : String(err || 'خطای نامشخص');
+    var adoptionDetails = 'مرحله عملیات: ' + adoptionPhase + '\n' +
+      (err && err.name ? 'نوع خطا: ' + err.name + '\n' : '') +
+      (err && err.stack ? err.stack : 'مسیر فنی در دسترس نبود');
+    xstat('خطا: ' + adoptionMessage, 1, adoptionDetails, 'دریافت نسخه مرجع');
+    toast(adoptionMessage || 'دریافت نسخه مرجع ناموفق بود', { type: 'bad' });
   }).then(function () {
     FB.busy = false; XS.busy = false;
   }, function (err) {
