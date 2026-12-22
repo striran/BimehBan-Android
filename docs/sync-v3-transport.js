@@ -28,6 +28,7 @@
     var getToken = options.getToken;
     var fetcher = options.fetch || (typeof fetch === 'function' ? fetch : null);
     var traffic = options.onTraffic || function () {};
+    var requestTimeoutMs=Math.max(10,Number(options.requestTimeoutMs)||20000);
     if (!base || typeof getToken !== 'function' || typeof fetcher !== 'function') throw new Error('Database URL, token provider and fetch are required.');
     function url(path, token, extra) {
       return base + '/' + encodePath(path) + '.json?auth=' + encodeURIComponent(token) + (extra ? '&' + extra : '');
@@ -48,7 +49,7 @@
         if (etag) headers['if-match'] = etag;
         var target = url(path, token, extra), payload = body === undefined ? undefined : JSON.stringify(body);
         var controller=typeof AbortController==='function'?new AbortController():null,timedOut=false;
-        var timeout=controller?setTimeout(function(){timedOut=true;controller.abort();},20000):null;
+        var timeout=controller?setTimeout(function(){timedOut=true;controller.abort();},requestTimeoutMs):null;
         traffic('up', byteLength(target) + (payload ? byteLength(payload) : 0));
         var requestOptions={method:method||'GET',headers:headers,body:payload,cache:'no-store'};
         if(controller)requestOptions.signal=controller.signal;
