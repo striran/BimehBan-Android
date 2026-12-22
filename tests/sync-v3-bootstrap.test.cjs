@@ -51,6 +51,18 @@ test('existing v3 marker avoids downloading legacy state again',async()=>{
   const result=await x.bootstrap.activate();
   assert.equal(result.status,'active');assert.equal(x.reads.state,0);assert.equal(x.reads.writes,0);
 });
+
+test('bootstrap safely adopts v3 snapshots whose empty maps and tombstones were omitted by Firebase',async()=>{
+  const local=sample();local.data.logos={};local.data.tint={};local.data.tomb={};
+  const existing=migration.toV3(local);existing.meta.migration='legacy-v2';
+  delete existing.maps;delete existing.tombstones;
+  const x=setup(local,existing);await x.bootstrap.registerReady('3.0');
+  existing.meta.rolloutStateHash=x.readiness[0].hash;
+  existing.meta.rolloutDevices=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];
+  const result=await x.bootstrap.activate();
+  assert.equal(result.status,'active');assert.equal(x.reads.state,0);assert.equal(x.reads.writes,0);
+  assert.deepEqual(x.getApplied().data.logos,{});assert.deepEqual(x.getApplied().data.tint,{});
+});
 test('bootstrap refuses activation if a device local state differs from migrated v3',async()=>{
   const local=sample();local.data.customers[0].name='Different local data';
   const x=setup(local);await x.bootstrap.registerReady('3.0');
