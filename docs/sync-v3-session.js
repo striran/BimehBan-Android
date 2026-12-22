@@ -108,6 +108,9 @@
       if(!item||typeof item.path!=='string'||!item.version||item.version.device!==source||!Number.isSafeInteger(clock)||clock<1)
         throw new Error('Invalid change journal entry.');
       var envelope=await readJournalRecord(source,item);
+      // Advance the local Lamport clock before local edits are tracked in the pre-apply hook.
+      // Otherwise a device that receives a newer peer revision can keep producing lower clocks.
+      if(typeof options.observeRemote==='function')options.observeRemote(envelope);
       // Flush every local edit into durable metadata immediately before merging a peer event.
       // Otherwise publishing a snapshot built from older metadata could replace a just-saved local row.
       if(typeof options.beforeRemoteApply==='function')await options.beforeRemoteApply(item.path,envelope,item);
@@ -239,6 +242,7 @@
     }
     async function reconcileSenderConflict(op,result){
       if(!result.remote)return;
+      if(typeof options.observeRemote==='function')options.observeRemote(result.remote);
       var path='/'+op.path.split('/').map(encodeURIComponent).join('/');
       var event={event:'put',data:{path:path,data:result.remote}},applied=engine.applyRemoteV3Event(options.getMeta(),event,core,events,keyed,outbox);
       await publish(applied.meta);
