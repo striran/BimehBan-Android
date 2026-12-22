@@ -40,7 +40,7 @@ test('remote app rendering does not track local state before new metadata is com
   const sessionStart=source.indexOf('V3.session=BBSyncV3Session.createSession({');
   assert.ok(sessionStart>=0,'v3 session setup must exist');
   const section=source.slice(sessionStart,source.indexOf('return V3.session;',sessionStart));
-  const apply=section.match(/applyRemoteState:async function\(state\)\{([\s\S]*?)\n          \},/);
+  const apply=section.match(/applyRemoteState:async function\(state\)\{([\s\S]*?)\n\s*\},/);
   assert.ok(apply,'session remote apply callback must exist');
   assert.doesNotMatch(apply[1],/trackLocal\(/,'tracking must wait until the updated metadata has been saved');
   assert.match(section,/afterApply:async function\(\)\{if\(FB\.v3Active\)\{try\{await trackLocal\(\);\}/);
