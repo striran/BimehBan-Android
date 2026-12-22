@@ -1740,7 +1740,7 @@ function load() {
   save(); return true;
 }
 function save() { try { var snapshot = JSON.stringify(ST); localStorage.setItem(KEY, snapshot); return localStorage.getItem(KEY) === snapshot; } catch (e) { return false; } }
-function commit() { save(); render(); }
+function commit() { var persisted = save(); render(); return persisted !== false; }
 function D() { return ST.data; }
 function cust(id) { return D().customers.filter(function (c) { return c.id === id; })[0]; }
 function typ(id) { return D().types.filter(function (t) { return t.id === id; })[0]; }
@@ -4716,15 +4716,26 @@ function onSubmit(e) {
     var fields = (ui.cfld || []).filter(function (x) { return x.label.trim(); })
       .map(function (x) { return { id: x.id || uid(), label: x.label.trim(), value: x.value, show: !!x.show }; });
     var id = f.getAttribute('data-id');
+    var previousCustomerState = clone(ST.data);
     if (id) {
       var c = cust(id);
       if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.address = f.address.value.trim(); c.plate = f.plate.value.trim(); c.followDate = f.followDate.value.trim() ? pj(f.followDate.value) : ''; c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields; window.syncCustomerFollow(c); }
-      commit(); closeTop(); toast('تغییرات ذخیره شد ✓');
+      if (commit() === false) {
+        ST.data = previousCustomerState; xrebuild(); render();
+        toast('ذخیره مشتری تأیید نشد؛ اطلاعات قبلی حفظ شد. دوباره پس از بررسی فضای ذخیره‌سازی تلاش کنید.', { type: 'bad' });
+        return;
+      }
+      closeTop(); toast('تغییرات ذخیره شد ✓');
     } else {
       var nc = { id: uid(), name: nm, phone: ph, national: nt, city: f.city.value.trim(), address: f.address.value.trim(), plate: f.plate.value.trim(), followDate: f.followDate.value.trim() ? pj(f.followDate.value) : '', note: f.note.value.trim(), platform: f.platform.value, createdAt: today(), fields: fields };
       D().customers.push(nc); window.syncCustomerFollow(nc); D().order.unshift(nc.id);
       var ap = f.addp && f.addp.checked;
-      commit(); closeTop(); toast('«' + esc(nm) + '» اضافه شد ✓');
+      if (commit() === false) {
+        ST.data = previousCustomerState; xrebuild(); render();
+        toast('ثبت مشتری در حافظه گوشی تأیید نشد؛ اطلاعات قبلی حفظ شد و پیام موفقیت نمایش داده نشد.', { type: 'bad' });
+        return;
+      }
+      closeTop(); toast('«' + esc(nm) + '» اضافه شد ✓');
       if (ap) polForm(null, nc.id);
     }
   } else if (f.id === 'fp') {
@@ -4942,6 +4953,8 @@ function xtrack() {
   Object.keys(d.tomb).forEach(function (k) { if (now - d.tomb[k] > 9e9) delete d.tomb[k]; });
   XS.init = true;
 }
+// Explicit bridge for the separately loaded incremental-sync module.
+window.bbV3TrackLegacyChanges = function () { xtrack(); };
 function xrebuild() {
   XS.h = {};
   XCOLS.forEach(function (c) { (ST.data[c] = ST.data[c] || []).forEach(function (r) { XS.h[c + ':' + r.id] = xhash(c, r); }); });

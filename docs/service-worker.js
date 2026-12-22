@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v44-preserve-local-before-remote';
+const CACHE_NAME = 'bimehban-pro-enterprise-v45-tracker-bridge-safe-customer-save';
 const APP_SHELL = [
   './',
   './index.html',

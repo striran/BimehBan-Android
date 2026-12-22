@@ -342,7 +342,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r44');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r45');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
@@ -423,7 +423,7 @@
   xsync=function(){if(FB.v3Active||FB.v3Paused)return Promise.resolve();return oldXsync.apply(this,arguments);};root.xsync=xsync;
   save=function(){
     if(FB.v3Active){
-      try{xtrack();}catch(e){status('ردیابی تغییرات ناموفق بود؛ همگام‌سازی اجرا نشد: '+errorMessage(e));return false;}
+      try{if(typeof root.bbV3TrackLegacyChanges!=='function')throw new Error('تابع ردیابی تغییرات برنامه در دسترس نیست.');root.bbV3TrackLegacyChanges();}catch(e){status('ردیابی تغییرات ناموفق بود؛ همگام‌سازی اجرا نشد: '+errorMessage(e));return false;}
       if(_save()===false){status('ذخیره محلی تأیید نشد؛ برای جلوگیری از ناهماهنگی، ارسال انجام نشد.');return false;}
       if(!FB.applying){trackLocal().catch(function(e){status('اطلاعات محلی ذخیره شد؛ ثبت صف همگام‌سازی برای تلاش بعدی باقی ماند. '+errorMessage(e));});}
       return true;
