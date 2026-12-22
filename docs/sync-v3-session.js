@@ -5,7 +5,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   function eventKey(clock){return String(Number(clock)).padStart(16,'0');}
-  function validEventSequence(key){return /^\\d{16}$/.test(String(key))&&Number.isSafeInteger(Number(key))&&Number(key)>0;}
+  function validEventSequence(key){return /^\d{16}$/.test(String(key))&&Number.isSafeInteger(Number(key))&&Number(key)>0;}
   function createSession(options){
     options=options||{};
     var transport=options.transport,core=options.core,engine=options.engine,events=options.events,keyed=options.keyedEvents;
