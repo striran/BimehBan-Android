@@ -147,3 +147,24 @@ test('failed network attempts still count outbound payload bytes',async()=>{
   assert.equal(traffic[0].direction,'up');
   assert.ok(traffic[0].bytes>0);
 });
+
+test('supervised streams defer a retry for an explicit cooldown without opening immediately',async()=>{
+  const timers=[];let nextId=0,opens=0;
+  const tr=transportLib.createTransport({databaseURL:'https://demo-default-rtdb.firebaseio.com',getToken:async()=>'token',
+    fetch:async()=>{opens++;return {ok:true,status:200,body:{getReader:()=>({read:()=>new Promise(()=>{})})}};}});
+  const manager=tr.superviseStream('/v3/changes/device',{},{ 
+    setTimeout:(fn,delay)=>{const item={id:++nextId,fn,delay};timers.push(item);return item.id;},
+    clearTimeout:id=>{const i=timers.findIndex(x=>x.id===id);if(i>=0)timers.splice(i,1);}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,1);
+  manager.reconnectAfter(45000);
+  assert.equal(timers.length,1);
+  assert.equal(timers[0].delay,45000);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,1,'the old stream is not reopened immediately');
+  const retry=timers.shift();retry.fn();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,2,'the stream reopens only after the cooldown');
+  manager.stop();
+});
