@@ -5557,12 +5557,12 @@ function fbPublishLocalMaster() {
   });
 }
 function fbInitialConnectSync() {
-  if (FB.v3Active || localStorage.getItem('bb_sync_v3_active') === 'true') {
+  if (FB.v3Active || (typeof localStorage !== 'undefined' && localStorage.getItem('bb_sync_v3_active') === 'true')) {
     if (typeof window.bbV3Activate === 'function') return window.bbV3Activate();
     xstat('نسخه افزایشی در حال راه‌اندازی است؛ همگام‌سازی قدیمی اجرا نشد.');
     return Promise.resolve();
   }
-  if (FB.v3Paused || localStorage.getItem('bb_sync_v3_paused') === 'true') {
+  if (FB.v3Paused || (typeof localStorage !== 'undefined' && localStorage.getItem('bb_sync_v3_paused') === 'true')) {
     xstat('همگام‌سازی قدیمی در مرحله مهاجرت متوقف است.');
     return Promise.resolve();
   }
@@ -5640,12 +5640,12 @@ function fbSync(force) {
   // All legacy timers, reconnect callbacks, and the Sync Now button call this
   // closure-local function. Never let them fall back to a full-state write once
   // incremental sync is active or migration has paused legacy writes.
-  if (FB.v3Active || localStorage.getItem('bb_sync_v3_active') === 'true') {
+  if (FB.v3Active || (typeof localStorage !== 'undefined' && localStorage.getItem('bb_sync_v3_active') === 'true')) {
     if (typeof window.bbV3FlushNow === 'function') return window.bbV3FlushNow();
     xstat('نسخه افزایشی در حال راه‌اندازی است؛ همگام‌سازی قدیمی اجرا نشد.');
     return Promise.resolve();
   }
-  if (FB.v3Paused || localStorage.getItem('bb_sync_v3_paused') === 'true') {
+  if (FB.v3Paused || (typeof localStorage !== 'undefined' && localStorage.getItem('bb_sync_v3_paused') === 'true')) {
     xstat('همگام‌سازی قدیمی در مرحله مهاجرت متوقف است.');
     return Promise.resolve();
   }
