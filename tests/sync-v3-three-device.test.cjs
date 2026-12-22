@@ -100,7 +100,7 @@ function makeDevice(seed,cloud,initial){
   });
   return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},get local(){return local;},get meta(){return meta;},get session(){return session;},get clock(){return clock;}};
 }
-async function wait(){await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));}
+async function wait(){for(let i=0;i<12;i++)await new Promise(resolve=>setImmediate(resolve));}
 function largeSample(){
   const initial=sample();
   for(let i=2;i<=401;i++){
