@@ -23,7 +23,7 @@
       return String(value).slice(0,320);
     }
     function sensitiveField(key){
-      return /(phone|mobile|tel|address|postal|zip|national|meli|email|bank|account|card|iban|sheba|passport|birth|dob|plate|pelak|vin|تلفن|موبایل|نشانی|آدرس|کد.?ملی|شماره.?کارت|حساب.?بانک)/i.test(String(key));
+      return /(phone|mobile|tel|address|postal|zip|national|meli|email|bank|account|card|iban|sheba|passport|birth|dob|plate|pelak|vin|note|notes|memo|comment|description|free.?text|fields|interactions|installments|number|تلفن|موبایل|نشانی|آدرس|یادداشت|توضیحات|کد.?ملی|شماره.?کارت|حساب.?بانک)/i.test(String(key));
     }
     function conflictFullText(item,index){
       var local=item.local||{},remote=item.remote||{},lv=local.value&&typeof local.value==='object'?local.value:{},rv=remote.value&&typeof remote.value==='object'?remote.value:{};
@@ -53,7 +53,7 @@
       if(!keys.length)lines.push('فیلد قابل نمایش ندارد.');
       return lines.join('\n');
     }
-    var allReport=['گزارش کامل تعارض‌های همگام‌سازی','تعداد تعارض‌ها: '+items.length,'زمان گزارش: '+new Date().toISOString(),'مقادیر تماس، نشانی، شناسه‌های ملی و مالی پنهان شده‌اند؛ تصویرها و داده‌های حجیم پیوست نمی‌شوند.',''].concat(items.map(conflictFullText.bind(null))).join('\n\n');
+    var allReport=['گزارش کامل تعارض‌های همگام‌سازی','تعداد تعارض‌ها: '+items.length,'زمان گزارش: '+new Date().toISOString(),'مقادیر تماس، نشانی، یادداشت‌ها، فیلدهای سفارشی، اقساط، شناسه‌های ملی و مالی پنهان شده‌اند؛ تصویرها و داده‌های حجیم پیوست نمی‌شوند.',''].concat(items.map(conflictFullText.bind(null))).join('\n\n');
     var bulkPanel=document.createElement('div');bulkPanel.style.cssText='border:1px solid var(--wnT);border-radius:11px;padding:10px;margin:9px 0 12px;background:var(--sf2);';
     var bulkButton=document.createElement('button');bulkButton.type='button';bulkButton.className='btn btn-g';bulkButton.textContent='کپی گزارش همه تعارض‌ها ('+items.length+')';
     bulkButton.style.cssText='width:100%;min-height:44px;font-weight:800;';
@@ -205,6 +205,18 @@
         getLocalState:function(){return V3.appAdapter.getLocalState();},
         getMeta:function(){return V3.meta;},
         setMeta:function(meta){return persistMeta(meta);},
+        prepareMeta:async function(meta,deviceId){
+          var reconciled=BBSyncV3Engine.reconcileEquivalentConflicts(meta,deviceId,BBSyncV3Core);
+          if(reconciled.remoteApplied){
+            var state=BBSyncV3Engine.materializeData(reconciled.meta,BBSyncV3Core);
+            V3.applying=true;FB.applying=true;
+            try{V3.appAdapter.applyRemoteState(state);}
+            finally{FB.applying=false;V3.applying=false;}
+          }
+          if(reconciled.resolved.length&&typeof toast==='function')
+            toast(reconciled.resolved.length+' تعارض ناشی از فیلدهای خالیِ پیش‌فرض به‌صورت امن یکسان‌سازی شد؛ محتوای واقعی متفاوت خودکار انتخاب نمی‌شود.',{type:'success'});
+          return reconciled.meta;
+        },
         applyRemoteState:async function(state){
           V3.applying=true;FB.applying=true;
           try{V3.appAdapter.applyRemoteState(state);}
