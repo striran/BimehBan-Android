@@ -426,6 +426,46 @@
     }
     function getCursors(){return JSON.parse(JSON.stringify(cursors));}
     function getJournalCursors(){return JSON.parse(JSON.stringify(journalCursors));}
+    async function reconcileCustomerConflicts(){
+      var currentMeta=options.getMeta()||{},localRecords=currentMeta.records&&currentMeta.records.customers||{};
+      var localIds=Object.keys(localRecords);
+      if(!localIds.length)return {status:'no-local-customers',checked:0,found:0,added:0};
+      var response;
+      try{response=await transport.request('records/customers','GET');}
+      catch(error){return {status:errorClass(error),checked:0,found:0,added:0};}
+      var remoteRecords=response&&response.data;
+      if(remoteRecords===null||remoteRecords===undefined)return {status:'empty-cloud',checked:0,found:0,added:0};
+      if(!remoteRecords||typeof remoteRecords!=='object'||Array.isArray(remoteRecords))
+        return {status:'invalid-cloud',checked:0,found:0,added:0};
+      var nextMeta=JSON.parse(JSON.stringify(currentMeta)),conflicts=Array.isArray(nextMeta.conflicts)?nextMeta.conflicts:[];
+      var checked=0,found=0,added=0;
+      localIds.forEach(function(id){
+        var local=localRecords[id],remote=remoteRecords[id];
+        if(!core.validEnvelope(local)||!core.validEnvelope(remote))return;
+        checked++;
+        var lv=local.version||{},rv=remote.version||{};
+        var sameClock=Number(lv.clock)===Number(rv.clock);
+        var sameDevice=String(lv.device||'')===String(rv.device||'');
+        if(!sameClock||sameDevice||core.sameContent(local,remote))return;
+        found++;
+        var scope='records/customers';
+        var key=scope+':'+id+':'+Number(lv.clock)+':'+String(lv.device)+':'+Number(rv.clock)+':'+String(rv.device);
+        if(conflicts.some(function(item){return item&&item.key===key;}))return;
+        conflicts.push({
+          scope:scope,collection:'customers',id:id,
+          local:JSON.parse(JSON.stringify(local)),remote:JSON.parse(JSON.stringify(remote)),
+          baseVersion:JSON.parse(JSON.stringify(local.baseVersion||remote.baseVersion||null)),
+          key:key
+        });
+        added++;
+      });
+      if(added){
+        nextMeta.conflicts=conflicts;
+        await options.setMeta(nextMeta);
+        if(options.onConflict)options.onConflict(nextMeta.conflicts);
+      }
+      return {status:'ok',checked:checked,found:found,added:added};
+    }
     async function diagnose(){
       async function inspect(source){
         var cursor=String(journalCursors[source]||''),peek=[],peekError='';
@@ -474,6 +514,7 @@
       };
     }
     return {start:start,stop:stop,flush:flush,getCursors:getCursors,getJournalCursors:getJournalCursors,diagnose:diagnose,
+      reconcileCustomerConflicts:reconcileCustomerConflicts,
       getDeferredJournal:function(source){return JSON.parse(JSON.stringify(deferredFor(source)));},isStopped:function(){return stopped;}};
   }
   return {createSession:createSession,eventKey:eventKey,validPushKey:validPushKey};
