@@ -287,7 +287,8 @@ test('closure-local manual, reconnect, visibility and timer sync never use legac
   assert.ok(legacy.indexOf("localStorage.getItem('bb_sync_v3_active')")<legacy.indexOf('fbGetToken(false)'));
   assert.ok(legacy.includes('window.bbV3FlushNow()'));
   assert.ok(legacy.includes("localStorage.getItem('bb_sync_v3_paused')"));
-  assert.ok(html.includes("case 'syncnow': fbSync(true)"),'manual Sync Now must pass through the guarded closure-local function');
+  assert.match(html,/window\.bbV3SyncRequest\s*=\s*function\(force\)\s*\{\s*return fbSync\(!!force\);\s*\}/);
+  assert.ok(html.includes("case 'syncnow': (window.bbV3SyncRequest ? window.bbV3SyncRequest(true) : fbSync(true))"),'manual Sync Now must pass through the guarded closure-local function');
 });
 
 test('manual incremental flush serializes activation, persists local changes, and drains only the v3 session',()=>{
