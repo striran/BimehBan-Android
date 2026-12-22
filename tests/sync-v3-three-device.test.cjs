@@ -167,8 +167,8 @@ test('three-device single-record sync uses peer streams and stays below 2 percen
   for(const device of devices)await device.bootstrap.pauseDevice();
   for(const device of devices)assert.equal((await device.bootstrap.activate()).status,'active');
   assert.equal(cloud.metrics.streams,12,'each device opens legacy and POST-journal streams for its two peers');
-  const legacyStreams=cloud.metrics.streamPaths.filter(path=>/\\/changes\\/[a-f0-9]{32}$/.test(path));
-  const journalStreams=cloud.metrics.streamPaths.filter(path=>/\\/changes\\/[a-f0-9]{32}\\/journal$/.test(path));
+  const legacyStreams=cloud.metrics.streamPaths.filter(path=>/\/changes\/[a-f0-9]{32}$/.test(path));
+  const journalStreams=cloud.metrics.streamPaths.filter(path=>/\/changes\/[a-f0-9]{32}\/journal$/.test(path));
   assert.equal(legacyStreams.length,6);
   assert.equal(journalStreams.length,6);
   cloud.resetMetrics();
