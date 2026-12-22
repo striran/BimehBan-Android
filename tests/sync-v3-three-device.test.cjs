@@ -64,7 +64,7 @@ function fakeFirebase(initial){
           pushSequence++;
           const name='-O'+String(pushSequence).padStart(18,'0'),child=full+'/'+name;
           set(child,body);rev.set(child,(rev.get(child)||0)+1);
-          if(full.includes('/changes/'))notify(child,body);
+          if(full.includes('/changes/')||full.includes('/changesV2/'))notify(child,body);
           metrics.down+=bytes({name:name});
           return {data:{name:name},etag:tag(child)};
         }
@@ -168,7 +168,7 @@ test('three-device single-record sync uses peer streams and stays below 2 percen
   for(const device of devices)assert.equal((await device.bootstrap.activate()).status,'active');
   assert.equal(cloud.metrics.streams,12,'each device opens legacy and POST-journal streams for its two peers');
   const legacyStreams=cloud.metrics.streamPaths.filter(path=>/\/changes\/[a-f0-9]{32}$/.test(path));
-  const journalStreams=cloud.metrics.streamPaths.filter(path=>/\/changes\/[a-f0-9]{32}\/journal$/.test(path));
+  const journalStreams=cloud.metrics.streamPaths.filter(path=>/\/changesV2\/[a-f0-9]{32}$/.test(path));
   assert.equal(legacyStreams.length,6);
   assert.equal(journalStreams.length,6);
   cloud.resetMetrics();
