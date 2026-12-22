@@ -56,7 +56,7 @@ function fakeFirebase(initial){
         if(method==='PUT'){
           if(etag&&etag!==tag(full))return {conflict:true};
           set(full,body);rev.set(full,(rev.get(full)||0)+1);
-          if(full.includes('/changes/'))notify(full,body);
+          if(full.includes('/changes/')||full.includes('/changesV2/'))notify(full,body);
           metrics.down+=bytes({ok:true});
           return {ok:true,etag:tag(full)};
         }
