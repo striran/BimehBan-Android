@@ -126,7 +126,10 @@ test('saved conflict caused only by empty default arrays is reconciled to the ne
     key:'records/customers:c1:101:phone:99:pc',scope:'records/customers',collection:'customers',id:'c1',
     local,remote,baseVersion:base.version
   }];
-  const result=engine.reconcileEquivalentConflicts(x.meta,'phone',core);
+  const store={value:null,getItem(){return this.value;},setItem(key,value){this.value=value;}};
+  const outbox=require('../docs/sync-v3-outbox.js').createOutbox(store);
+  const result=engine.reconcileEquivalentConflicts(x.meta,'phone',core,outbox);
+  assert.equal(outbox.list().length,1);
   assert.equal(result.resolved.length,1);
   assert.equal(result.remoteApplied,false);
   assert.equal(result.meta.conflicts.length,0);
@@ -143,7 +146,11 @@ test('saved equivalent conflict adopts the newer remote value without creating a
     key:'records/customers:c1:99:pc:101:phone',scope:'records/customers',collection:'customers',id:'c1',
     local,remote,baseVersion:base.version
   }];
-  const result=engine.reconcileEquivalentConflicts(x.meta,'pc',core);
+  const store={value:null,getItem(){return this.value;},setItem(key,value){this.value=value;}};
+  const outbox=require('../docs/sync-v3-outbox.js').createOutbox(store);
+  outbox.enqueue('records/customers/c1',local.version);
+  const result=engine.reconcileEquivalentConflicts(x.meta,'pc',core,outbox);
+  assert.equal(outbox.list().length,0,'adopting the equivalent newer remote revision removes its stale local queued write');
   assert.equal(result.resolved.length,1);
   assert.equal(result.remoteApplied,true);
   assert.equal(result.operations.length,0);
