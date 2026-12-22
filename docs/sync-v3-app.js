@@ -351,6 +351,9 @@
       tombstones.forEach(function(item){
         lines.push('X|'+(shortNames[item.collection]||item.collection)+':'+item.idHash+'@'+item.clock+';device='+item.device);
       });
+      (report.customerVersions||[]).forEach(function(item){
+        lines.push('V|C:'+item.idHash+'@'+item.clock+';device='+item.device+';deleted='+(item.deleted?1:0)+';base='+item.baseClock+';baseDevice='+(item.baseDevice||'-'));
+      });
       if(report.readiness){
         var ready=report.readiness;
         lines.push('T|expected='+ready.expected+';ready='+ready.readyCount+';distinct='+ready.stateHashCount);
