@@ -162,6 +162,29 @@ test('three-device migration, record journal delivery, and cursor-based offline 
   for(const d of devices)d.bootstrap.stop();
 });
 
+test('new customer creation synchronizes both the customer record and customer ordering to all three devices',async()=>{
+  const cloud=fakeFirebase(sample()),a=makeDevice(21,cloud),b=makeDevice(22,cloud),c=makeDevice(23,cloud);
+  const devices=[a,b,c];
+  for(const device of devices)await device.bootstrap.registerReady('sync-v3-new-customer');
+  for(const device of devices)await device.bootstrap.pauseDevice();
+  for(const device of devices)assert.equal((await device.bootstrap.activate()).status,'active');
+  await change(a,data=>{
+    data.customers.push({id:'c-new',name:'New customer from A'});
+    data.order.unshift('c-new');
+  });
+  await wait();
+  for(const device of devices){
+    assert.ok(device.local.data.customers.some(row=>row.id==='c-new'),'customer record must reach every device');
+    assert.equal(device.local.data.customers[0].id,'c-new','customer ordering metadata must reach every device');
+  }
+  const storedCustomer=cloud.read('bimehban/shared/v3/records/customers/c-new');
+  const storedOrder=cloud.read('bimehban/shared/v3/order/customers');
+  assert.equal(storedCustomer.version.device,a.deviceId);
+  assert.equal(storedOrder.version.device,a.deviceId);
+  assert.deepEqual(storedOrder.value,['c-new','c1']);
+  for(const device of devices)device.bootstrap.stop();
+});
+
 test('three-device single-record sync uses peer streams and stays below 2 percent of a full snapshot',async()=>{
   const initial=largeSample(),cloud=fakeFirebase(initial);
   const a=makeDevice(11,cloud,initial),b=makeDevice(12,cloud,initial),c=makeDevice(13,cloud,initial),devices=[a,b,c];
