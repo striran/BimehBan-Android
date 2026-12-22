@@ -34,6 +34,7 @@ test('bootstrap migrates only after rollout gate and starts v3 session after exa
 test('bootstrap prepares saved metadata before committing it and starting the session',async()=>{
   let preparedDevice=null;
   const x=setup(sample(),null,{prepareMeta:async(meta,deviceId)=>{preparedDevice=deviceId;meta.preparedFor=deviceId;return meta;}});
+  await x.bootstrap.registerReady('3.0');
   await x.bootstrap.activate();
   assert.match(preparedDevice,/^[a-f0-9]{32}$/);
   assert.equal(x.getMeta().preparedFor,preparedDevice);
