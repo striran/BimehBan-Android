@@ -346,6 +346,11 @@
       var scopeCounts={};
       conflictItems.forEach(function(item){var scope=String(item&&item.scope||'unknown');scopeCounts[scope]=(scopeCounts[scope]||0)+1;});
       lines.push('K|total='+conflictItems.length+';equivalent='+equivalentCount+';different='+(conflictItems.length-equivalentCount)+';scope='+Object.keys(scopeCounts).sort().map(function(key){return key+':'+scopeCounts[key];}).join(','));
+      var tombstones=report.deletedRecords||[];
+      lines.push('X|deleted='+tombstones.length);
+      tombstones.forEach(function(item){
+        lines.push('X|'+(shortNames[item.collection]||item.collection)+':'+item.idHash+'@'+item.clock+';device='+item.device);
+      });
       if(report.readiness){
         var ready=report.readiness;
         lines.push('T|expected='+ready.expected+';ready='+ready.readyCount+';distinct='+ready.stateHashCount);
