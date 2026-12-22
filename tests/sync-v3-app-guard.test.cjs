@@ -311,3 +311,24 @@ test('the exported sync wrappers forward active requests to the incremental sess
   assert.match(block,/fbSync=function\(force\)\{[\s\S]*?if\(FB\.v3Active\)[\s\S]*?root\.bbV3FlushNow\(\)[\s\S]*?if\(FB\.v3Paused\)return Promise\.resolve\(\)[\s\S]*?oldSync\.apply/);
   assert.match(block,/fbInitialConnectSync=function\(\)\{\s*if\(FB\.v3Active\)return activate\(\);\s*if\(FB\.v3Paused\)return Promise\.resolve\(\)/);
 });
+
+test('automatic online/visibility/timer sync wrapper forwards active requests to v3 flush',()=>{
+  const start=source.indexOf('var oldSave=save,oldXsync=xsync;');
+  const end=source.indexOf('save=function(){',start);
+  assert.ok(start>=0&&end>start,'automatic sync wrapper must exist');
+  const block=source.slice(start,end);
+  assert.match(block,/xsync=function\(\)\{[\s\S]*?if\(FB\.v3Active\)[\s\S]*?root\.bbV3FlushNow\(\)[\s\S]*?if\(FB\.v3Paused\)[\s\S]*?oldXsync\.apply/);
+  assert.match(block,/root\.xsync=xsync/);
+});
+
+test('manual and reconnect flush requests share one in-flight incremental send',()=>{
+  assert.match(source,/var activationPromise=null,flushPromise=null/);
+  const start=source.indexOf('function flushNow()');
+  const end=source.indexOf('root.bbV3FlushNow=flushNow;',start);
+  assert.ok(start>=0&&end>start);
+  const block=source.slice(start,end);
+  assert.match(block,/if\(flushPromise\)return flushPromise/);
+  assert.match(block,/flushPromise\.then\(function\(result\)\{flushPromise=null/);
+  const reconnect=source.slice(source.indexOf('async function flushAfterReconnect()'),source.indexOf("root.addEventListener('online'",source.indexOf('async function flushAfterReconnect()')));
+  assert.ok(reconnect.includes('await flushNow()'),'reconnect handling should share the same guarded flush operation');
+});
