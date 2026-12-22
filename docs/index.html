@@ -5295,7 +5295,8 @@ function fbApplyPayloadToDevice(payload, options) {
     ST.data = Object.assign(emptyD(), clone(payload.data));
     ST.data.tomb = ST.data.tomb || {};
     ST.settings = Object.assign(defS(), clone(payload.settings));
-    if (options.skipMigrate !== true) { applyPhase = 'تکمیل ساختار اطلاعات قدیمی'; migrate(); }
+    applyPhase = options.skipMigrate === true ? 'تکمیل ساختار اطلاعات قدیمی رد شد؛ استفاده از نسخه اعتبارسنجی‌شده' : 'تکمیل ساختار اطلاعات قدیمی';
+    if (options.skipMigrate !== true) migrate();
     applyPhase = 'ثبت فراداده همگام‌سازی';
     xs('bb_fb_settings_meta', clone(payload.settingsMeta || {}));
     xs('bb_fb_map_meta', clone(payload.mapMeta || {}));
