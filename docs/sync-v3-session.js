@@ -22,16 +22,27 @@
     var streams=Object.create(null),journalStreams=Object.create(null),chains=Object.create(null),blocked=Object.create(null);
     var stopped=false,started=false,flushing=false,flushAgain=false;
     var retryAttempts=Object.create(null),retryTimers=Object.create(null);
+    var deferredRetryAttempts=Object.create(null),deferredRetryTimers=Object.create(null);
     var cursorKey=options.cursorKey||'bb_sync_v3_cursors',journalCursorKey=options.journalCursorKey||'bb_sync_v3_journal_cursors';
-    var cursors={},journalCursors={};
+    var journalDeferredKey=options.journalDeferredKey||'bb_sync_v3_journal_deferred';
+    var MAX_JOURNAL_DEFERRED=500;
+    var cursors={},journalCursors={},journalDeferred={};
     try{
       var saved=cursorStore.getItem(cursorKey);if(saved)cursors=JSON.parse(saved)||{};
       var journalSaved=cursorStore.getItem(journalCursorKey);if(journalSaved)journalCursors=JSON.parse(journalSaved)||{};
+      var deferredSaved=cursorStore.getItem(journalDeferredKey);if(deferredSaved)journalDeferred=JSON.parse(deferredSaved)||{};
+      if(!journalDeferred||typeof journalDeferred!=='object'||Array.isArray(journalDeferred))throw new Error('Deferred journal queue is not an object.');
     }catch(e){throw new Error('Cannot safely read incremental sync cursors: '+e.message);}
     var max=engine.maxClocks(options.getMeta());
     sources.forEach(function(source){
       if(!Number.isSafeInteger(Number(cursors[source]))||Number(cursors[source])<0)cursors[source]=Number(max[source])||0;
       if(typeof journalCursors[source]!=='string')journalCursors[source]='';
+      if(!Array.isArray(journalDeferred[source]))journalDeferred[source]=[];
+      journalDeferred[source].forEach(function(entry){
+        if(!entry||!validPushKey(entry.key)||!entry.item||typeof entry.item.path!=='string'||!entry.item.version||
+           entry.item.version.device!==source||!Number.isSafeInteger(Number(entry.item.version.clock))||Number(entry.item.version.clock)<1)
+          throw new Error('Saved deferred journal item is invalid; sync stopped safely.');
+      });
     });
     function persistCursor(source,value){
       var next=Object.assign({},cursors);next[source]=value;
@@ -40,6 +51,20 @@
     function persistJournalCursor(source,value){
       var next=Object.assign({},journalCursors);next[source]=value;
       cursorStore.setItem(journalCursorKey,JSON.stringify(next));journalCursors=next;
+    }
+    function deferredFor(source){return Array.isArray(journalDeferred[source])?journalDeferred[source]:[];}
+    function persistDeferred(source,list){
+      var next=Object.assign({},journalDeferred);
+      if(list&&list.length)next[source]=list;else delete next[source];
+      cursorStore.setItem(journalDeferredKey,JSON.stringify(next));journalDeferred=next;
+    }
+    function rememberDeferred(source,key,item){
+      var list=deferredFor(source);
+      if(list.some(function(entry){return entry.key===key;}))return;
+      if(list.length>=MAX_JOURNAL_DEFERRED)throw new Error('Deferred journal queue is full; the journal cursor was preserved.');
+      var next=list.concat([{key:key,item:JSON.parse(JSON.stringify(item))}]);
+      next.sort(function(a,b){return a.key<b.key?-1:a.key>b.key?1:0;});
+      persistDeferred(source,next);
     }
     function report(status,detail){if(options.onStatus)options.onStatus(status,detail);}
     async function publish(meta){
@@ -73,7 +98,10 @@
         if(valid&&compareVersions(envelope.version,item.version)>=0)return envelope;
       }
       if(!valid)throw new Error('Journal record is missing or invalid after retry: '+shortRecordPath(item.path)+'; event '+shortVersion(item.version)+'.');
-      throw new Error('Journal event is newer than its record after 4 reads (event '+shortVersion(item.version)+', record '+shortVersion(envelope.version)+', '+shortRecordPath(item.path)+'); cursor محفوظ نماند و دریافت دوباره امتحان می‌شود.');
+      var behind=new Error('Journal event is newer than its record after 4 reads (event '+shortVersion(item.version)+', record '+shortVersion(envelope.version)+', '+shortRecordPath(item.path)+'); رویداد در صف بررسی مجدد نگهداری می‌شود.');
+      behind.code='BB_SYNC_JOURNAL_RECORD_BEHIND';behind.path=item.path;
+      behind.expectedVersion=item.version;behind.actualVersion=envelope.version;
+      throw behind;
     }
     async function applyRemoteItem(source,item){
       var clock=Number(item&&item.version&&item.version.clock);
@@ -124,6 +152,41 @@
       for(var i=0;i<paths.length;i++){var selected=latest[paths[i]];await processLegacyEntry(source,selected.key,selected.item);}
       if(maxClock>current)persistCursor(source,maxClock);
     }
+    function scheduleDeferredRetry(source){
+      if(stopped||deferredRetryTimers[source]||!deferredFor(source).length)return;
+      var attempt=Math.min((deferredRetryAttempts[source]||0)+1,7);
+      deferredRetryAttempts[source]=attempt;
+      var delay=Math.min(300000,5000*Math.pow(2,attempt-1));
+      deferredRetryTimers[source]=setTimeout(function(){
+        delete deferredRetryTimers[source];
+        if(stopped)return;
+        chains[source]=(chains[source]||Promise.resolve()).then(function(){return retryDeferred(source);}).catch(function(error){
+          if(options.onError)options.onError(error);
+          scheduleDeferredRetry(source);
+        });
+      },delay);
+    }
+    async function retryDeferred(source){
+      var pending=deferredFor(source).slice();
+      if(!pending.length){deferredRetryAttempts[source]=0;return;}
+      var remaining=[];
+      for(var i=0;i<pending.length;i++){
+        try{await applyRemoteItem(source,pending[i].item);}
+        catch(error){
+          remaining.push(pending[i]);
+          if(!error||error.code!=='BB_SYNC_JOURNAL_RECORD_BEHIND'){
+            if(options.onError)options.onError(error);
+          }
+        }
+      }
+      persistDeferred(source,remaining);
+      if(remaining.length)scheduleDeferredRetry(source);
+      else{
+        deferredRetryAttempts[source]=0;
+        if(deferredRetryTimers[source]){clearTimeout(deferredRetryTimers[source]);delete deferredRetryTimers[source];}
+        report('تغییر معلق با موفقیت دریافت شد.');
+      }
+    }
     async function processJournalEntry(source,key,item){
       if(!validPushKey(key)||!item||typeof item.path!=='string'||!item.version||item.version.device!==source)
         throw new Error('Invalid Firebase journal event key or payload.');
@@ -142,6 +205,7 @@
         if(data!==null)entries.push([key,data]);
       }
       var current=String(journalCursors[source]||''),maxKey=current,latest=Object.create(null);
+      var hadDeferred=deferredFor(source).length>0;
       entries.forEach(function(entry){
         var key=entry[0],item=entry[1];
         if(!validPushKey(key)||!item||typeof item.path!=='string'||!item.version||item.version.device!==source||
@@ -154,8 +218,23 @@
       var paths=Object.keys(latest).sort(function(a,b){
         return latest[a].key<latest[b].key?-1:latest[a].key>latest[b].key?1:0;
       });
-      for(var i=0;i<paths.length;i++){var selected=latest[paths[i]];await processJournalEntry(source,selected.key,selected.item);}
+      for(var i=0;i<paths.length;i++){
+        var selected=latest[paths[i]];
+        try{await processJournalEntry(source,selected.key,selected.item);}
+        catch(error){
+          if(error&&error.code==='BB_SYNC_JOURNAL_RECORD_BEHIND'){
+            // Persist the exact pointer before advancing the main cursor. A stale
+            // path must not block unrelated records in this peer's journal.
+            rememberDeferred(source,selected.key,selected.item);
+            report('یک تغییر قدیمی در صف بررسی مجدد نگهداری شد؛ دریافت سایر تغییرات ادامه دارد.');
+            continue;
+          }
+          throw error;
+        }
+      }
       if(maxKey>current)persistJournalCursor(source,maxKey);
+      if(hadDeferred)await retryDeferred(source);
+      if(deferredFor(source).length)scheduleDeferredRetry(source);
     }
     async function reconcileSenderConflict(op,result){
       if(!result.remote)return;
@@ -236,12 +315,14 @@
           onData:function(event){blocked[source+':journal']=false;enqueue(source,event,'journal');},
           onError:function(error){if(options.onError)options.onError(error);}
         },Object.assign({},options.reconnect||{},{query:journalQuery}));
+        if(deferredFor(source).length)scheduleDeferredRetry(source);
       });
       flush();
     }
     function stop(){
       stopped=true;
       Object.keys(retryTimers).forEach(function(key){clearTimeout(retryTimers[key]);delete retryTimers[key];});
+      Object.keys(deferredRetryTimers).forEach(function(source){clearTimeout(deferredRetryTimers[source]);delete deferredRetryTimers[source];});
       Object.keys(streams).forEach(function(source){streams[source].stop();});
       Object.keys(journalStreams).forEach(function(source){journalStreams[source].stop();});
       streams=Object.create(null);journalStreams=Object.create(null);
@@ -249,7 +330,8 @@
     }
     function getCursors(){return JSON.parse(JSON.stringify(cursors));}
     function getJournalCursors(){return JSON.parse(JSON.stringify(journalCursors));}
-    return {start:start,stop:stop,flush:flush,getCursors:getCursors,getJournalCursors:getJournalCursors,isStopped:function(){return stopped;}};
+    return {start:start,stop:stop,flush:flush,getCursors:getCursors,getJournalCursors:getJournalCursors,
+      getDeferredJournal:function(source){return JSON.parse(JSON.stringify(deferredFor(source)));},isStopped:function(){return stopped;}};
   }
   return {createSession:createSession,eventKey:eventKey,validPushKey:validPushKey};
 });
