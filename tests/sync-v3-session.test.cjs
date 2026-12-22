@@ -289,6 +289,8 @@ test('journal polling fallback receives a missing customer while the live journa
   assert.ok(poll,'a small GET of the peer journal should be used while SSE is unavailable');
   assert.ok(poll.query.includes('startAt=%22'+previous+'%22'),
     'polling must resume from the durable journal cursor rather than reading a full snapshot');
+  assert.ok(poll.query.includes('limitToFirst=50'),
+    'the fallback should use bounded pages to cap bandwidth after long offline periods');
   x.session.stop();
 });
 
