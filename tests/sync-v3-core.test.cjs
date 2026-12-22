@@ -87,7 +87,11 @@ test('missing and empty optional customer arrays are semantically identical duri
   const merged=core.mergeMaps({c1:local},{c1:remote});
   assert.equal(merged.conflicts.length,0);
   assert.equal(merged.toRemote.c1.version.clock,20);
+  assert.deepEqual(merged.toRemote.c1.baseVersion,remote.version,'the newer equivalent version must rebase on the peer revision');
   assert.equal(merged.toLocal.c1,undefined);
+  const reverse=core.mergeMaps({c1:remote},{c1:local});
+  assert.equal(reverse.conflicts.length,0);
+  assert.deepEqual(reverse.toLocal.c1.baseVersion,local.version,'the receiver marks the accepted remote revision as its new base');
 });
 test('meaningful field differences still conflict even when schema defaults are empty',()=>{
   const base=core.stamp({id:'c1',name:'A'},10,'legacy');
