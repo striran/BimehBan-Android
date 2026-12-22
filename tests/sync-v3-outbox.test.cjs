@@ -59,3 +59,25 @@ test('outbox sends journal entries in logical-clock order, not path order',async
   assert.equal(result.status,'drained');
   assert.deepEqual(sent,[['z-record',1],['a-record',2],['m-record',3]]);
 });
+
+test('outbox reconciliation replaces stale entries with the authoritative pending metadata',()=>{
+  const storage=memoryStorage(),a=outbox.createOutbox(storage);
+  a.enqueue('records/customers/c1',v(9));
+  a.enqueue('records/policies/p1',v(3));
+  a.reconcile([
+    {path:'records/customers/c1',version:v(8)},
+    {path:'records/types/t1',version:v(4)}
+  ]);
+  assert.deepEqual(a.list().map(x=>[x.path,x.version]),[
+    ['records/types/t1',v(4)],
+    ['records/customers/c1',v(8)]
+  ]);
+  const restored=outbox.createOutbox(storage);
+  assert.deepEqual(restored.list().map(x=>[x.path,x.version]),a.list().map(x=>[x.path,x.version]));
+});
+test('outbox reconciliation validates its full snapshot before replacing existing queued changes',()=>{
+  const a=outbox.createOutbox(memoryStorage());
+  a.enqueue('records/customers/c1',v(2));
+  assert.throws(()=>a.reconcile([{path:'',version:v(3)}]),/Pending operation/);
+  assert.deepEqual(a.list().map(x=>[x.path,x.version]),[['records/customers/c1',v(2)]]);
+});
