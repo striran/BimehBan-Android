@@ -78,6 +78,8 @@
         if(data&&typeof data==='object'&&!Array.isArray(data))Object.keys(data).sort().forEach(function(key){entries.push([key,data[key]]);});
       }else{
         var parts=path.split('/').filter(Boolean);
+        // The parent legacy listener also observes nested POST journal writes; those are handled by the dedicated child stream.
+        if(parts[0]==='journal'||parts[0]==='_sequence')return;
         if(parts.length!==1)throw new Error('Unexpected nested legacy journal event.');
         var key;try{key=decodeURIComponent(parts[0]);}catch(_){throw new Error('Invalid legacy journal event key.');}
         if(data!==null)entries.push([key,data]);
