@@ -168,3 +168,101 @@ test('supervised streams defer a retry for an explicit cooldown without opening 
   assert.equal(opens,2,'the stream reopens only after the cooldown');
   manager.stop();
 });
+
+
+test('request supports incremental journal cursor query parameters',async()=>{
+  let target='';
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com/v3',
+    getToken:async()=>'token',
+    fetch:async(url)=>{target=url;return {ok:true,status:200,headers:{get:()=> 'e'},text:async()=> 'null'};}
+  });
+  await tr.request('changesV2/device','GET',undefined,undefined,'orderBy=%22$key%22&startAt=%22-O012345678901234567%22');
+  assert.ok(target.includes('orderBy=%22$key%22'));
+  assert.ok(target.includes('startAt=%22-O012345678901234567%22'));
+});
+
+test('stream backoff is not reset by the initial Firebase put event before a quick disconnect',async()=>{
+  const timers=[];let nextId=0,opens=0,onOpenCount=0;
+  const bytes=new TextEncoder().encode('event: put\\ndata: {"path":"/","data":null}\\n\\n');
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com',
+    getToken:async()=>'token',
+    fetch:async()=>{
+      opens++;let delivered=false;
+      return {ok:true,status:200,body:{getReader:()=>({read:async()=>{
+        if(!delivered){delivered=true;return {done:false,value:bytes};}
+        return {done:true};
+      }})}};
+    }
+  });
+  const manager=tr.superviseStream('/changes/device',{onOpen:()=>onOpenCount++},{ 
+    baseDelay:100,maxDelay:1000,stableAfter:100000,
+    setTimeout:(fn,delay)=>{const item={id:++nextId,fn,delay};timers.push(item);return item.id;},
+    clearTimeout:id=>{const i=timers.findIndex(x=>x.id===id);if(i>=0)timers.splice(i,1);}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,1);
+  assert.equal(onOpenCount,1);
+  assert.equal(timers[0].delay,100);
+  const first=timers.shift();first.fn();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,2);
+  assert.equal(onOpenCount,2);
+  assert.equal(timers[0].delay,200,'the initial put event must not reset the reconnect backoff');
+  manager.stop();
+  assert.equal(timers.length,0);
+});
+
+
+test('idle live streams are aborted and enter bounded recovery instead of remaining silently stuck',async()=>{
+  const timers=[];let nextId=0,signal=null,errors=[];
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com',
+    getToken:async()=>'token',
+    fetch:async(url,init)=>{
+      signal=init.signal;
+      return {ok:true,status:200,body:{getReader:()=>({read:()=>new Promise((resolve,reject)=>{
+        signal.addEventListener('abort',()=>{const error=new Error('The operation was aborted');error.name='AbortError';reject(error);},{once:true});
+      })})}};
+    }
+  });
+  const manager=tr.superviseStream('/changes/device',{onError:error=>errors.push(error)},{ 
+    baseDelay:100,maxDelay:1000,stableAfter:100000,
+    setTimeout:(fn,delay)=>{const item={id:++nextId,fn,delay};timers.push(item);return item.id;},
+    clearTimeout:id=>{const i=timers.findIndex(x=>x.id===id);if(i>=0)timers.splice(i,1);}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(signal,'stream request should open');
+  const watchdog=timers.find(item=>item.delay===90000);
+  assert.ok(watchdog,'stream should have an idle watchdog');
+  watchdog.fn();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(signal.aborted,true,'idle watchdog should abort a dead stream');
+  assert.equal(errors.length,1,'idle timeout should be surfaced to the session');
+  assert.ok(timers.some(item=>item.delay===100),'the stream should reconnect with bounded backoff');
+  manager.stop();
+});
+
+
+test('stalled Firebase REST requests time out and are classified as retryable network failures',async()=>{
+  let signal=null;
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com',
+    getToken:async()=>'token',
+    requestTimeoutMs:15,
+    fetch:async(url,init)=>new Promise((resolve,reject)=>{
+      signal=init.signal;
+      signal.addEventListener('abort',()=>{
+        const error=new Error('The operation was aborted');
+        error.name='AbortError';
+        reject(error);
+      },{once:true});
+    })
+  });
+  await assert.rejects(
+    ()=>tr.request('records/customers/c1','GET'),
+    error=>error&&error.syncNetworkError===true&&/did not respond within 15ms/.test(error.message)
+  );
+  assert.ok(signal&&signal.aborted,'the request AbortController must be triggered at the timeout');
+});
