@@ -42,7 +42,7 @@
       return wrapped;
     }
     function request(path, method, body, etag, extra) {
-      return Promise.resolve().then(getToken).then(function (token) {
+      return Promise.resolve().then(getToken).catch(function(error){throw contextualError(error,'Firebase token for '+(method||'GET')+' '+path);}).then(function (token) {
         var headers = { 'Content-Type': 'application/json' };
         if (method === 'GET') headers['X-Firebase-ETag'] = 'true';
         if (etag) headers['if-match'] = etag;
@@ -62,7 +62,7 @@
     }
     function openStream(path, handlers, signal, extra) {
       handlers = handlers || {};
-      return Promise.resolve().then(getToken).then(function (token) {
+      return Promise.resolve().then(getToken).catch(function(error){throw contextualError(error,'Firebase token for stream '+path);}).then(function (token) {
         var target = url(path, token, extra);
         traffic('up', byteLength(target));
         return fetcher(target, { method: 'GET', headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal: signal }).then(function (response) {
@@ -101,8 +101,8 @@
             });
           }
           return pump();
-        });
-      }).catch(function (err) { var wrapped=contextualError(err,'Firebase RTDB stream '+path); if (handlers.onError) handlers.onError(wrapped); else throw wrapped; });
+        }).catch(function(error){throw contextualError(error,'Firebase RTDB stream '+path);});
+      }).catch(function (err) { if (handlers.onError) handlers.onError(err); else throw err; });
     }
     function superviseStream(path, handlers, opts) {
     handlers = handlers || {}; opts = opts || {};
