@@ -64,6 +64,29 @@ test('migration never overwrites a non-empty unmarked v3 path',async()=>{
   await assert.rejects(()=>m.seedIfEmpty(sample(),async()=>({data:{partial:true},etag:'e1'}),async()=>{writes++;return {ok:true};}),/refusing to overwrite/);
   assert.equal(writes,0);
 });
+
+test('Firebase-omitted empty maps and tombstones do not invalidate a complete v3 snapshot',()=>{
+  const source=sample();source.data.logos={};source.data.tint={};source.data.tomb={};
+  const snapshot=m.toV3(source);snapshot.meta.migration='legacy-v2';
+  const firebaseValue=JSON.parse(JSON.stringify(snapshot));
+  // Realtime Database drops empty object nodes when persisting JSON.
+  delete firebaseValue.maps;delete firebaseValue.tombstones;
+  assert.equal(m.isCompleteV3(firebaseValue),true);
+  const restored=m.fromV3(firebaseValue,source);
+  assert.deepEqual(restored.data.logos,{});
+  assert.deepEqual(restored.data.tint,{});
+  assert.deepEqual(restored.data.tomb,{});
+});
+
+test('optional v3 containers reject malformed non-object values and required nodes stay mandatory',()=>{
+  const source=sample(),valid=m.toV3(source);valid.meta.migration='legacy-v2';
+  const badMaps=JSON.parse(JSON.stringify(valid));badMaps.maps=[];
+  const badTombstones=JSON.parse(JSON.stringify(valid));badTombstones.tombstones=[];
+  const missingRecords=JSON.parse(JSON.stringify(valid));delete missingRecords.records;
+  assert.equal(m.isCompleteV3(badMaps),false);
+  assert.equal(m.isCompleteV3(badTombstones),false);
+  assert.equal(m.isCompleteV3(missingRecords),false);
+});
 test('concurrent migration winner is adopted after conditional write conflict',async()=>{
   const winner=m.toV3(sample()); winner.meta.migration='legacy-v2';
   let reads=0,writes=0;
