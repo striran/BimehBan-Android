@@ -54,7 +54,7 @@ test('large sync metadata is committed to IndexedDB rather than consuming localS
   assert.doesNotMatch(source,/localStorage\.setItem\('bb_sync_v3_meta'/);
   const bootstrap=fs.readFileSync(path.join(__dirname,'../docs/sync-v3-bootstrap.js'),'utf8');
   assert.match(bootstrap,/async function startSession\(meta,status\)[\s\S]*?await options\.setMeta\(meta\)/);
-  assert.match(bootstrap,/core\.createClock\(id\(\),Math\.max\(savedClock,Number\(clocks\[id\(\)\]\)\|\|0\)\)/);
+  assert.match(bootstrap,/observedClock=Object\.keys\(clocks\)\.reduce[\s\S]*?core\.createClock\(id\(\),Math\.max\(savedClock,observedClock\)\)/);
 });
 
 test('conflicts are rendered with safe text nodes and require an explicit local-or-remote choice',()=>{
