@@ -78,7 +78,7 @@
       if(/BB_SYNC_JOURNAL_RECORD_BEHIND|newer than its record/i.test(message))return 'record-behind';
       if(/Failed to fetch|network error|NetworkError|offline|timeout|timed out|HTTP (408|429|5[0-9][0-9])/i.test(message)||error&&error.name==='TypeError')return 'network';
       if(/Invalid|Unexpected|Unknown|Nested|do not match/i.test(message))return 'invalid-journal';
-      var httpStatus=message.match(/Firebase HTTP (\\d{3})/i);
+      var httpStatus=message.match(/Firebase HTTP (\d{3})/i);
       if(httpStatus)return 'http-'+httpStatus[1];
       if(/HTTP 404/i.test(message))return 'not-found';
       return message?(error&&error.name==='TypeError'?'network':'other'):'';
