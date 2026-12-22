@@ -104,6 +104,21 @@
       var keys=Object.keys(settings).sort();
       for(var k=0;k<keys.length;k++)settingHashes[keys[k]]=await digest(settings[keys[k]]);
       var deletedRecords=[],tombstoneRefs=[],metaSnapshot=typeof options.getMeta==='function'?(options.getMeta()||{}):{};
+      var customerVersions=[],customerBucket=metaSnapshot.records&&metaSnapshot.records.customers||{};
+      var customerIds=Object.keys(customerBucket);
+      for(var ci=0;ci<customerIds.length;ci++){
+        var customerId=customerIds[ci],customerEnvelope=customerBucket[customerId],customerVersion=customerEnvelope&&customerEnvelope.version||{},customerBase=customerEnvelope&&customerEnvelope.baseVersion||{};
+        if(!customerEnvelope||!customerVersion)continue;
+        customerVersions.push({
+          idHash:await digest(String(customerId)),
+          clock:Number(customerVersion.clock)||0,
+          device:String(customerVersion.device||'').slice(-6),
+          deleted:customerEnvelope.deleted===true,
+          baseClock:Number(customerBase.clock)||0,
+          baseDevice:String(customerBase.device||'').slice(-6)
+        });
+      }
+      customerVersions.sort(function(a,b){return a.idHash.localeCompare(b.idHash);});
       engine.COLLECTIONS.forEach(function(collection){
         var bucket=metaSnapshot.records&&metaSnapshot.records[collection]||{};
         Object.keys(bucket).forEach(function(recordId){
@@ -128,7 +143,7 @@
       var readiness=null,readinessError=null;
       try{readiness=await rollout.status();}catch(error){readinessError=String(error&&error.message||error||'Firebase connection unavailable');}
       var registered=(readiness&&readiness.readyIds||[]).map(function(deviceId){return {device:String(deviceId).slice(-6),appVersion:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].appVersion)||''),hash:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].stateHash)||'').slice(0,12),paused:!!(readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].paused)};});
-      return {appVersion:'sync-v3-2026.12.23-r55',device:id().slice(-6),sections:sections,records:recordDetails,deletedRecords:deletedRecords,settings:settingHashes,readiness:readiness?{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}:null,readinessError:readinessError};
+      return {appVersion:'sync-v3-2026.12.23-r56',device:id().slice(-6),sections:sections,records:recordDetails,deletedRecords:deletedRecords,customerVersions:customerVersions,settings:settingHashes,readiness:readiness?{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}:null,readinessError:readinessError};
     }
     async function registerReady(appVersion){
       var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);

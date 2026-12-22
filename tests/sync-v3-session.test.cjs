@@ -22,7 +22,7 @@ function setup(extra){
   const requestCalls=[],errors=[];
   const transport={request:async(path,method,body,etag,query)=>{
     fetchCount++;requestCalls.push({path,method,query});
-    if(String(path).indexOf('changesV2/')===0)return {data:extra&&extra.pollJournalData||null,etag:'journal-etag'};
+    if(String(path).indexOf('changesV2/')===0){if(extra&&extra.journalReadError)throw extra.journalReadError;return {data:extra&&extra.pollJournalData||null,etag:'journal-etag'};}
     if(requestSequence.length)return requestSequence.shift();
     return {data:remoteEnvelope,etag:'record-etag'};
   },superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,reconnectDelay:null,reconnectNowCount:0,stop(){this.stopped=true;},reconnectNow(){this.reconnectNowCount++;},reconnectAfter(delay){this.reconnectDelay=delay;}};streams.push(s);return s;}};
@@ -294,6 +294,12 @@ test('journal polling fallback receives a missing customer while the live journa
   x.session.stop();
 });
 
+test('diagnostic report identifies Firebase HTTP errors instead of collapsing them into other',async()=>{
+  const x=setup({journalReadError:new Error('Firebase RTDB GET changesV2/peer: Firebase HTTP 400: Index not defined')});
+  const report=await x.session.diagnose();
+  assert.ok(report.sources.every(item=>item.peekError==='http-400'));
+  assert.equal(report.ownJournalError,'http-400');
+});
 test('session diagnostics show unread peer journal pointers and pending outbox without changing cursors',async()=>{
   const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
   const previous='-O012345678901234566',key='-O012345678901234567';

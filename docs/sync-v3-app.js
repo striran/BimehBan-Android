@@ -351,6 +351,9 @@
       tombstones.forEach(function(item){
         lines.push('X|'+(shortNames[item.collection]||item.collection)+':'+item.idHash+'@'+item.clock+';device='+item.device);
       });
+      (report.customerVersions||[]).forEach(function(item){
+        lines.push('V|C:'+item.idHash+'@'+item.clock+';device='+item.device+';deleted='+(item.deleted?1:0)+';base='+item.baseClock+';baseDevice='+(item.baseDevice||'-'));
+      });
       if(report.readiness){
         var ready=report.readiness;
         lines.push('T|expected='+ready.expected+';ready='+ready.readyCount+';distinct='+ready.stateHashCount);
@@ -402,7 +405,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.23-r55');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.23-r56');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
