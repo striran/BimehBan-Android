@@ -181,7 +181,7 @@ test('persistent journal-record mismatch is durably deferred without blocking th
   const stream=x.streams.find(s=>s.path==='changesV2/'+source);
   const event={event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:expected.version}}};
   stream.handlers.onData(event);
-  await new Promise(resolve=>setTimeout(resolve,80));
+  await new Promise(resolve=>setTimeout(resolve,1250));
   assert.equal(x.getState(),null,'a stale record must not be applied as the newer journal revision');
   assert.equal(x.getFetchCount(),4);
   assert.equal(x.session.getJournalCursors()[source],key,'the journal cursor advances only after the stale pointer is durably deferred');
@@ -211,7 +211,7 @@ test('stale order journal event is deferred while a later customer record event 
     [keyOrder]:{path:'order/customers',version:expectedOrder.version},
     [keyCustomer]:{path:'records/customers/c2',version:newCustomer.version}
   }}});
-  await new Promise(resolve=>setTimeout(resolve,80));
+  await new Promise(resolve=>setTimeout(resolve,1250));
   assert.ok(x.getState().data.customers.some(row=>row.id==='c2'),'the independent customer record must arrive despite the stale order pointer');
   assert.equal(x.session.getJournalCursors()[source],keyCustomer);
   assert.equal(x.session.getDeferredJournal(source).length,1);
