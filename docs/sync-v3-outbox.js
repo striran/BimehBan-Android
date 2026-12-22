@@ -23,6 +23,26 @@
       persist();return list();
     }
     function list(){return clone(items);}
+    function reconcile(operations){
+      if(!Array.isArray(operations))throw new Error('Pending operations must be an array.');
+      var byPath=Object.create(null);
+      operations.forEach(function(operation){
+        if(!operation||typeof operation.path!=='string'||!operation.path||!validVersion(operation.version))
+          throw new Error('Pending operation path and version are required.');
+        var previous=byPath[operation.path];
+        if(!previous||cmp(operation.version,previous.version)>0){
+          byPath[operation.path]={path:operation.path,version:clone(operation.version),queuedAt:Date.now()};
+        }
+      });
+      var next=Object.keys(byPath).map(function(path){
+        var candidate=byPath[path],existing=items.find(function(item){return item.path===path&&cmp(item.version,candidate.version)===0;});
+        if(existing)candidate.queuedAt=existing.queuedAt;
+        return candidate;
+      });
+      var previousItems=items;items=next;
+      try{persist();}catch(error){items=previousItems;throw error;}
+      return list();
+    }
     function remove(path,version){
       var before=items.length;
       items=items.filter(function(x){return !(x.path===path&&(!version||cmp(x.version,version)===0));});
@@ -49,7 +69,7 @@
         return {status:'drained'};
       }finally{busy=false;}
     }
-    return {enqueue:enqueue,list:list,remove:remove,drain:drain};
+    return {enqueue:enqueue,list:list,remove:remove,reconcile:reconcile,drain:drain};
   }
   return {createOutbox:createOutbox};
 });
