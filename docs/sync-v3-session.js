@@ -47,17 +47,41 @@
       await options.setMeta(meta);
       if(typeof options.afterApply==='function')await options.afterApply(meta);
     }
+    function compareVersions(a,b){
+      var ac=Number(a&&a.clock)||0,bc=Number(b&&b.clock)||0;
+      if(ac!==bc)return ac<bc?-1:1;
+      var ad=String(a&&a.device||''),bd=String(b&&b.device||'');
+      return ad===bd?0:(ad<bd?-1:1);
+    }
+    function shortVersion(v){
+      return String(Number(v&&v.clock)||0)+'@'+String(v&&v.device||'').slice(-6);
+    }
+    function shortRecordPath(path){
+      var parts=String(path||'').split('/');
+      return parts.slice(0,2).join('/')+'/[شناسه پنهان]';
+    }
+    async function readJournalRecord(source,item){
+      // A journal notification may become visible just before its record read on a slow connection.
+      // Retry a bounded number of times, but never advance the cursor while the record is older.
+      var delays=[0,100,300,700],fetched=null,envelope=null,valid=false;
+      for(var attempt=0;attempt<delays.length;attempt++){
+        if(delays[attempt])await new Promise(function(resolve){setTimeout(resolve,delays[attempt]);});
+        fetched=await transport.request(item.path,'GET');
+        envelope=fetched&&fetched.data;
+        valid=core.validEnvelope(envelope);
+        if(valid&&compareVersions(envelope.version,item.version)>=0)return envelope;
+      }
+      if(!valid)throw new Error('Journal record is missing or invalid after retry: '+shortRecordPath(item.path)+'; event '+shortVersion(item.version)+'.');
+      throw new Error('Journal event is newer than its record after 4 reads (event '+shortVersion(item.version)+', record '+shortVersion(envelope.version)+', '+shortRecordPath(item.path)+'); cursor محفوظ نماند و دریافت دوباره امتحان می‌شود.');
+    }
     async function applyRemoteItem(source,item){
       var clock=Number(item&&item.version&&item.version.clock);
       if(!item||typeof item.path!=='string'||!item.version||item.version.device!==source||!Number.isSafeInteger(clock)||clock<1)
         throw new Error('Invalid change journal entry.');
-      var fetched=await transport.request(item.path,'GET'),envelope=fetched&&fetched.data;
-      if(!core.validEnvelope(envelope))throw new Error('Journal points to a missing or invalid record: '+item.path);
+      var envelope=await readJournalRecord(source,item);
       // Flush every local edit into durable metadata immediately before merging a peer event.
       // Otherwise publishing a snapshot built from older metadata could replace a just-saved local row.
       if(typeof options.beforeRemoteApply==='function')await options.beforeRemoteApply(item.path,envelope,item);
-      if(Number(envelope.version.clock)<clock||(Number(envelope.version.clock)===clock&&String(envelope.version.device)<source))
-        throw new Error('Journal event is newer than its record; retrying safely.');
       var encodedPath='/'+item.path.split('/').map(encodeURIComponent).join('/');
       var applied=engine.applyRemoteV3Event(options.getMeta(),{event:'put',data:{path:encodedPath,data:envelope}},core,events,keyed,outbox);
       if(applied.remoteApplied||applied.conflicts.length)await publish(applied.meta);else await options.setMeta(applied.meta);
