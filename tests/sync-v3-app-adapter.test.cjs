@@ -83,7 +83,7 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   assert.match(sw,/\.\/sync-v3-storage\.js/,'IndexedDB metadata storage must be cached for offline app startup');
   const eventLog=html.indexOf('<script src="./sync-v3-event-log.js"></script>');
   assert.ok(eventLog>app,'persistent event logger must load after the app runtime');
-  assert.match(sw,/CACHE_NAME\s*=\s*'bimehban-pro-enterprise-v39-bulk-conflict-report'/,'PWA cache must refresh after bulk conflict report UI changes');
+  assert.match(sw,/CACHE_NAME\s*=\s*'bimehban-pro-enterprise-v40-default-conflict-fix'/,'PWA cache must refresh after bulk conflict report UI changes');
   const scripts=[...html.matchAll(/<script src="(\.\/sync-v3-[^"]+\.js)"><\/script>/g)].map(x=>x[1]);
   scripts.forEach(src=>assert.ok(sw.includes(src.replace('./',"'./")),'missing PWA shell entry: '+src));
 });
