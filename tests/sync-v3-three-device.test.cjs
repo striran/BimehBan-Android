@@ -222,11 +222,13 @@ test('three-device customer creation survives a stale order read and the order p
   const committedOrder=cloud.read('bimehban/shared/v3/order/customers');
   assert.ok(committedOrder.version.clock>previousOrder.version.clock);
   assert.deepEqual(committedOrder.value,['c-stale-race','c1']);
+  const committedCustomerOrder=cloud.read('bimehban/shared/v3/order/customerOrder');
+  assert.deepEqual(committedCustomerOrder.value,['c-stale-race','c1'],'custom customer order must also be committed independently');
   await new Promise(resolve=>setTimeout(resolve,5500));
   for(const device of [b,c]){
     assert.equal(device.session.getDeferredJournal(a.deviceId).length,0,
       'deferred order pointer must clear after the committed record becomes readable');
-    assert.equal(device.local.data.order[0],'c-stale-race');
+    assert.equal(device.local.data.order[0],'c-stale-race','customerOrder should materialize from the independently committed path; cloud='+JSON.stringify(committedCustomerOrder)+' local='+JSON.stringify(device.local.data.order)+' meta='+JSON.stringify(device.meta.order.customerOrder));
     assert.ok(device.local.data.customers.some(row=>row.id==='c-stale-race'));
   }
   for(const device of devices)device.bootstrap.stop();
