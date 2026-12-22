@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v32-sync-v3-legacy-nested-fingerprint-r17';
+const CACHE_NAME = 'bimehban-pro-enterprise-v33-sync-v3-indexeddb-metadata-r18';
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const APP_SHELL = [
   './sync-v3-session.js',
   './sync-v3-rollout.js',
   './sync-v3-bootstrap.js',
+  './sync-v3-storage.js',
   './sync-v3-app-adapter.js',
   './sync-v3-app.js',
   './sync-v3-event-log.js'
