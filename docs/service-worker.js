@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v34-sync-v3-empty-node-fix-r19';
+const CACHE_NAME = 'bimehban-pro-enterprise-v35-sync-v3-envelope-normalization-r20';
 const APP_SHELL = [
   './',
   './index.html',
