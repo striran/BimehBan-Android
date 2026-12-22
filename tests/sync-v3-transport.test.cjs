@@ -168,3 +168,48 @@ test('supervised streams defer a retry for an explicit cooldown without opening 
   assert.equal(opens,2,'the stream reopens only after the cooldown');
   manager.stop();
 });
+
+
+test('request supports incremental journal cursor query parameters',async()=>{
+  let target='';
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com/v3',
+    getToken:async()=>'token',
+    fetch:async(url)=>{target=url;return {ok:true,status:200,headers:{get:()=> 'e'},text:async()=> 'null'};}
+  });
+  await tr.request('changesV2/device','GET',undefined,undefined,'orderBy=%22$key%22&startAt=%22-O012345678901234567%22');
+  assert.ok(target.includes('orderBy=%22$key%22'));
+  assert.ok(target.includes('startAt=%22-O012345678901234567%22'));
+});
+
+test('stream backoff is not reset by the initial Firebase put event before a quick disconnect',async()=>{
+  const timers=[];let nextId=0,opens=0,onOpenCount=0;
+  const bytes=new TextEncoder().encode('event: put\\ndata: {"path":"/","data":null}\\n\\n');
+  const tr=transportLib.createTransport({
+    databaseURL:'https://demo-default-rtdb.firebaseio.com',
+    getToken:async()=>'token',
+    fetch:async()=>{
+      opens++;let delivered=false;
+      return {ok:true,status:200,body:{getReader:()=>({read:async()=>{
+        if(!delivered){delivered=true;return {done:false,value:bytes};}
+        return {done:true};
+      }})}};
+    }
+  });
+  const manager=tr.superviseStream('/changes/device',{onOpen:()=>onOpenCount++},{ 
+    baseDelay:100,maxDelay:1000,stableAfter:100000,
+    setTimeout:(fn,delay)=>{const item={id:++nextId,fn,delay};timers.push(item);return item.id;},
+    clearTimeout:id=>{const i=timers.findIndex(x=>x.id===id);if(i>=0)timers.splice(i,1);}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,1);
+  assert.equal(onOpenCount,1);
+  assert.equal(timers[0].delay,100);
+  const first=timers.shift();first.fn();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(opens,2);
+  assert.equal(onOpenCount,2);
+  assert.equal(timers[0].delay,200,'the initial put event must not reset the reconnect backoff');
+  manager.stop();
+  assert.equal(timers.length,0);
+});
