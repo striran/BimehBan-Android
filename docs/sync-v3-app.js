@@ -213,7 +213,7 @@
         }
       });
       V3.outbox=BBSyncV3Outbox.createOutbox(localStorage);
-      V3.sender=BBSyncV3Sender.createSender(V3.transport,BBSyncV3Core);
+      V3.sender=BBSyncV3Sender.createSender(V3.transport,BBSyncV3Core,{getInitialSequence:function(){return V3.clock&&typeof V3.clock.current==='function'?V3.clock.current():0;}});
       V3.rollout=BBSyncV3Rollout.createRollout(V3.shared,3);
       V3.bootstrap=BBSyncV3Bootstrap.createBootstrap({
         core:BBSyncV3Core,migration:BBSyncV3Migration,engine:BBSyncV3Engine,rollout:V3.rollout,
