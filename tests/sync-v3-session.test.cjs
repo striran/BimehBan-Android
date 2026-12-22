@@ -302,6 +302,7 @@ test('outbox automatically retries a retained local change after a transient net
     send:async()=>{sends++;if(sends===1)throw new TypeError('Failed to fetch');return {ok:true};}
   });
   x.session.start();
+  await new Promise(resolve=>setImmediate(resolve));
   const meta=x.getMeta(),state=engine.materializeData(meta,core),clock=core.createClock(source,100);
   state.data.customers[0].name='Retried local edit';
   const tracked=engine.trackData(state.data,meta,clock,state.settings);
