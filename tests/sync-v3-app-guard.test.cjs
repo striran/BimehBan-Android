@@ -297,11 +297,11 @@ test('closure-local manual, reconnect, visibility and timer sync never use legac
 
 test('manual incremental flush serializes activation, persists local changes, and drains only the v3 session',()=>{
   assert.match(source,/var activationPromise=null(?:,flushPromise=null)?;[\s\S]*?if\(activationPromise\)return activationPromise/);
-  const start=source.indexOf('async function flushNow()');
+  const start=source.indexOf('function flushNow()');
   const end=source.indexOf('root.bbV3FlushNow=flushNow;',start);
   assert.ok(start>=0&&end>start,'v3 flush bridge must be exported');
   const block=source.slice(start,end);
-  assert.match(block,/if\(!navigator\.onLine\)[\s\S]*?return \{status:'offline'\}/);
+  assert.match(block,/if\(!navigator\.onLine\)[\s\S]*?return Promise\.resolve\(\{status:'offline'\}\)/);
   assert.ok(block.indexOf('await activate()')<block.indexOf('await trackLocal(true)'));
   assert.ok(block.indexOf('await trackLocal(true)')<block.indexOf('await V3.session.flush()'));
   assert.doesNotMatch(block,/fbSync\(|xsync\(/);
