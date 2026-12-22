@@ -48,7 +48,7 @@
         var result=await outbox.drain(
           function(op){return engine.resolveOperation(options.getMeta(),op);},
           function(path,envelope){return sender.send(path,envelope);},
-          function(op,envelope){options.setMeta(engine.acknowledge(options.getMeta(),op,envelope));},
+          async function(op,envelope){await options.setMeta(engine.acknowledge(options.getMeta(),op,envelope));},
           function(op,envelope,detail){return reconcileSenderConflict(op,detail);}
         );
         finalStatus=result.status;report(result.status,result);
