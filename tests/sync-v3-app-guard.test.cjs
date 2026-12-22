@@ -15,7 +15,7 @@ test('a paused device can refresh its rollout version without resuming legacy sy
   const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
   assert.match(register,/if\(FB\.v3Active\)return fail/);
   assert.doesNotMatch(register,/FB\.v3Paused/);
-  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r43'\)/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r44'\)/);
 });
 
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
@@ -48,6 +48,7 @@ test('remote app rendering does not track local state before new metadata is com
   const sessionStart=source.indexOf('V3.session=BBSyncV3Session.createSession({');
   assert.ok(sessionStart>=0,'v3 session setup must exist');
   const section=source.slice(sessionStart,source.indexOf('return V3.session;',sessionStart));
+  assert.match(section,/beforeRemoteApply:async function\\(\\)\\{[\\s\\S]*?await trackLocal\\(true\\)[\\s\\S]*?observed=trackLocalQueue[\\s\\S]*?observed===trackLocalQueue/,'remote journal entries must wait for all queued local tracking');
   const apply=section.match(/applyRemoteState:async function\(state\)\{([\s\S]*?)\n\s*\},/);
   assert.ok(apply,'session remote apply callback must exist');
   assert.doesNotMatch(apply[1],/trackLocal\(/,'tracking must wait until the updated metadata has been saved');
