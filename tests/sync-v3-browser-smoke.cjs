@@ -17,7 +17,17 @@ const {chromium}=require('playwright');
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&typeof window.bbV3Register==='function',{timeout:15000});
+    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    const indexedDbResult=await page.evaluate(async()=>{
+      const store=window.BBSyncV3Storage.createMetaStore({indexedDB:window.indexedDB,databaseName:'BimehBanProSyncBrowserSmoke'});
+      const value={records:{customers:{c1:{value:{name:'آزمایش',photo:'x'.repeat(150000)}}}},settings:{},maps:{},order:{}};
+      await store.set(value,'meta');
+      const read=await store.get('meta');
+      await store.remove('meta');
+      store.close();
+      return !!read&&read.records.customers.c1.value.photo.length===150000;
+    });
+    assert.equal(indexedDbResult,true,'large sync metadata must round-trip through browser IndexedDB');
     assert.equal(await page.locator('#app').count(),1,'main app root is missing');
     assert.equal(await page.locator('[data-x="v3ready"]').count(),1,'incremental sync readiness control is missing');
     assert.equal(await page.locator('[data-x="v3pause"]').count(),1,'legacy pause control is missing');
