@@ -62,12 +62,19 @@ const {chromium}=require('playwright');
     await page.waitForFunction(()=>typeof window.save==='function'&&typeof window.bbV3TrackLegacyChanges==='function',{timeout:10000});
     assert.equal(await page.locator('[data-x="syncnow"]').count(),1,'manual Sync Now control must exist');
     await page.waitForFunction(()=>typeof window.bbV3SyncRequest==='function'&&typeof window.bbV3FlushNow==='function',{timeout:10000});
-    await page.evaluate(()=>{
+    const gateProbe=await page.evaluate(async()=>{
+      const activeBefore=localStorage.getItem('bb_sync_v3_active');
+      const request=window.bbV3SyncRequest;
       window.__bbV3FlushCalls=0;
       window.bbV3FlushNow=()=>{window.__bbV3FlushCalls++;return Promise.resolve({status:'drained'});};
+      let result=null,error=null;
+      try{result=await request(true);}catch(e){error=String(e&&e.message||e);}
+      return {activeBefore,activeAfter:localStorage.getItem('bb_sync_v3_active'),requestType:typeof request,
+        flushType:typeof window.bbV3FlushNow,calls:window.__bbV3FlushCalls,
+        requestSource:String(request).slice(0,260),error,resultStatus:result&&result.status,
+        fbActive:window.FB?window.FB.v3Active:null};
     });
-    await page.evaluate(()=>window.bbV3SyncRequest(true));
-    assert.equal(await page.evaluate(()=>window.__bbV3FlushCalls),1,'the guarded manual Sync Now request must route to the v3 flush bridge instead of legacy full-state sync');
+    assert.equal(gateProbe.calls,1,'guarded Sync Now probe: '+JSON.stringify(gateProbe));
     const beforeOnline=await page.evaluate(()=>window.__bbV3FlushCalls);
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     assert.equal(await page.evaluate(()=>window.__bbV3FlushCalls),beforeOnline+1,'legacy online reconnect callback must also route through v3 incremental flush');
