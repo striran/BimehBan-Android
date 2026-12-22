@@ -93,6 +93,23 @@ test('missing and empty optional customer arrays are semantically identical duri
   assert.equal(reverse.conflicts.length,0);
   assert.deepEqual(reverse.toLocal.c1.baseVersion,local.version,'the receiver marks the accepted remote revision as its new base');
 });
+test('internal _u timestamps and object key order do not create content conflicts',()=>{
+  const base=core.stamp({id:'c1',name:'A'},10,'legacy');
+  const local=core.stamp({id:'c1',name:'A',city:'Dezful',_u:100,fields:[]},20,'phone',base.version);
+  const remote=core.stamp({city:'Dezful',_u:200,name:'A',id:'c1'},11,'pc',base.version);
+  assert.equal(core.sameContent(local,remote),true);
+  const merged=core.mergeMaps({c1:local},{c1:remote});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(merged.toRemote.c1.version.clock,20);
+  assert.deepEqual(merged.toRemote.c1.baseVersion,remote.version);
+});
+test('real business values still conflict when only metadata and empty defaults are ignored',()=>{
+  const base=core.stamp({id:'c1',name:'A'},10,'legacy');
+  const local=core.stamp({id:'c1',name:'A',_u:100,fields:[]},20,'phone',base.version);
+  const remote=core.stamp({id:'c1',name:'B',_u:200},11,'pc',base.version);
+  const merged=core.mergeMaps({c1:local},{c1:remote});
+  assert.equal(merged.conflicts.length,1);
+});
 test('meaningful field differences still conflict even when schema defaults are empty',()=>{
   const base=core.stamp({id:'c1',name:'A'},10,'legacy');
   const local=core.stamp({id:'c1',name:'A',fields:[]},20,'phone',base.version);
