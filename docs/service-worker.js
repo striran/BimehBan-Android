@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v50-reconnect-backoff';
+const CACHE_NAME = 'bimehban-pro-enterprise-v51-confirm-record-write';
 const APP_SHELL = [
   './',
   './index.html',
