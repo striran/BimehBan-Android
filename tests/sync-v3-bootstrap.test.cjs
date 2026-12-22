@@ -164,6 +164,22 @@ test('diagnostics show deleted record IDs only as hashes',async()=>{
   assert.equal(deleted.clock,99);
   assert.equal(JSON.stringify(report).includes(privateId),false,'the raw customer ID must never appear in diagnostics');
 });
+test('diagnostics expose hashed live customer and tombstone version metadata without raw IDs',async()=>{
+  const x=setup(sample());
+  await x.bootstrap.registerReady('3.0');
+  await x.bootstrap.activate();
+  const privateId='PRIVATE-DELETED-CUSTOMER-ID';
+  x.getMeta().records.customers[privateId]=core.tombstone(99,'dddddddddddddddddddddddddddddddd');
+  const report=await x.bootstrap.diagnose();
+  const live=report.customerVersions.find(item=>item.idHash&&item.deleted===false);
+  const deleted=report.customerVersions.find(item=>item.deleted===true);
+  assert.ok(live,'the active customer version should be reported');
+  assert.match(live.idHash,/^[a-f0-9]{12}$/);
+  assert.ok(live.clock>0);
+  assert.equal(deleted.clock,99);
+  assert.equal(deleted.deleted,true);
+  assert.equal(JSON.stringify(report).includes(privateId),false,'the raw customer ID must stay hidden');
+});
 test('bootstrap normalizes Firebase-omitted nested empty arrays before verification and v3 seeding',async()=>{
   const local=sample();
   local.data.customers[0].fields=[{id:'f1',label:'Code',value:'X'}];
