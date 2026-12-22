@@ -27,7 +27,7 @@ test('new record is conditionally created then journaled with a Firebase-generat
   assert.equal(tr.calls[1].etag,'etag-1');
   assert.equal(tr.calls[1].method,'PUT');
   assert.equal(Object.hasOwn(tr.calls[1].body,'localHash'),false);
-  assert.equal(tr.calls[2].path,'changes/phone/journal');
+  assert.equal(tr.calls[2].path,'changesV2/phone');
   assert.equal(tr.calls[2].method,'POST');
   assert.deepEqual(tr.calls[2].body,{path:'records/customers/c1',version:local.version});
   assert.ok(sender.validPushKey(tr.lastPushName));
@@ -41,7 +41,7 @@ test('local edit writes when remote still matches its base version',async()=>{
   const result=await s.send('records/customers/c1',local);
   assert.equal(result.ok,true);
   assert.equal(tr.calls[1].method,'PUT');
-  assert.equal(tr.calls[2].path,'changes/phone/journal');
+  assert.equal(tr.calls[2].path,'changesV2/phone');
   assert.equal(tr.calls[2].body.path,'records/customers/c1');
 });
 
@@ -60,7 +60,7 @@ test('retry after lost acknowledgement recognizes an already-present revision an
   const result=await s.send('records/customers/c1',local);
   assert.deepEqual(result,{ok:true,alreadyPresent:true});
   assert.equal(tr.calls.length,2);
-  assert.equal(tr.calls[1].path,'changes/phone/journal');
+  assert.equal(tr.calls[1].path,'changesV2/phone');
   assert.equal(tr.calls[1].method,'POST');
 });
 
@@ -85,13 +85,13 @@ test('local-only edit chain can be uploaded after create-then-edit while offline
   const result=await s.send('records/customers/c1',edited);
   assert.equal(result.ok,true);
   assert.equal(tr.calls[1].method,'PUT');
-  assert.equal(tr.calls[2].path,'changes/phone/journal');
+  assert.equal(tr.calls[2].path,'changesV2/phone');
 });
 
 test('concurrent same-device writes receive distinct server-generated journal keys',async()=>{
   let next=0;const created=[];
   const tr={request:async(path,method,body)=>{
-    if(method!=='POST'||path!=='changes/phone/journal')throw new Error('unexpected request '+method+' '+path);
+    if(method!=='POST'||path!=='changesV2/phone')throw new Error('unexpected request '+method+' '+path);
     next++;
     const name='-O'+String(next).padStart(18,'0');
     created.push({path:path,key:name,body:body});
@@ -104,7 +104,7 @@ test('concurrent same-device writes receive distinct server-generated journal ke
   ]);
   assert.equal(new Set(paths).size,2);
   assert.equal(created.length,2);
-  assert.ok(paths.every(path=>path.startsWith('changes/phone/journal/')));
+  assert.ok(paths.every(path=>path.startsWith('changesV2/phone/')));
 });
 
 test('Firebase push keys are validated before advancing a peer cursor',()=>{
