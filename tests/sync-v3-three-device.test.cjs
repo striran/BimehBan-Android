@@ -201,7 +201,7 @@ test('new customer creation synchronizes both the customer record and customer o
   const storedOrder=cloud.read('bimehban/shared/v3/order/customers');
   assert.equal(storedCustomer.version.device,a.deviceId);
   assert.equal(storedOrder.version.device,a.deviceId);
-  assert.deepEqual(storedOrder.value,['c1','c-new']);
+  assert.deepEqual(storedOrder.value,['c1'],'a newly appended record is materialized without an unnecessary collection-order write');
   assert.deepEqual(cloud.read('bimehban/shared/v3/order/customerOrder').value,['c-new','c1']);
   for(const device of devices)device.bootstrap.stop();
 });
@@ -218,7 +218,7 @@ test('three-device customer creation survives a stale order read and the order p
   // simulate four stale reads on each receiver after the journal POST is visible.
   cloud.staleReads('bimehban/shared/v3/order/customers',9,previousOrder);
   await change(a,data=>{
-    data.customers.push({id:'c-stale-race',name:'Customer while order read is stale'});
+    data.customers.unshift({id:'c-stale-race',name:'Customer while order read is stale'});
     data.order.unshift('c-stale-race');
   });
   await new Promise(resolve=>setTimeout(resolve,1500));
