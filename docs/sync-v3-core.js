@@ -63,8 +63,16 @@
         conflicts.push({id:id,local:clone(l),remote:clone(r),baseVersion:clone(base)});
         return;
       }
-      if (c > 0) { merged[id] = clone(l); toRemote[id] = clone(l); }
-      else if (c < 0) { merged[id] = clone(r); toLocal[id] = clone(r); }
+      if (c > 0) {
+        merged[id] = clone(l);
+        if(contentSame&&!sameRevision)merged[id].baseVersion=clone(r.version);
+        toRemote[id] = clone(merged[id]);
+      }
+      else if (c < 0) {
+        merged[id] = clone(r);
+        if(contentSame&&!sameRevision)merged[id].baseVersion=clone(r.version);
+        toLocal[id] = clone(merged[id]);
+      }
       else merged[id] = clone(l);
     });
     return { records: merged, toRemote: toRemote, toLocal: toLocal, conflicts: conflicts };
