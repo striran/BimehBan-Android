@@ -130,13 +130,21 @@
         plan();
       });
     }
+    function reconnectAfter(delay) {
+      if (stopped) return;
+      if (timer!==null) { unschedule(timer); timer=null; }
+      generation++;
+      if (controller) { try { controller.abort(); } catch (_) {} controller=null; }
+      var wait=Math.max(100,Number(delay)||base);
+      timer=schedule(function(){timer=null;start();},wait);
+    }
     function stop() {
       stopped=true; generation++;
       if (timer!==null) { unschedule(timer); timer=null; }
       if (controller) { try { controller.abort(); } catch (_) {} controller=null; }
     }
     start();
-    return {stop:stop,reconnectNow:function(){if(stopped)return;if(timer!==null){unschedule(timer);timer=null;}if(controller){try{controller.abort();}catch(_){ }controller=null;}start();},isStopped:function(){return stopped;}};
+    return {stop:stop,reconnectNow:function(){if(stopped)return;if(timer!==null){unschedule(timer);timer=null;}if(controller){try{controller.abort();}catch(_){ }controller=null;}start();},reconnectAfter:reconnectAfter,isStopped:function(){return stopped;}};
   }
   return { request: request, openStream: openStream, superviseStream: superviseStream };
   }
