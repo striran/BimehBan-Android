@@ -27,13 +27,25 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('[data-bbevent-panel]').count(),1,'persistent event log panel is missing');
     assert.equal(await page.locator('[data-bbevent-action="copy"]').count(),1,'copy full log control is missing');
     assert.equal(await page.locator('[data-bbevent-action="download"]').count(),1,'download log control is missing');
-    await page.evaluate(()=>{window.toast('آزمایش ثبت خطای ماندگار',{type:'bad'});window.xstat('آزمایش وضعیت ماندگار همگام‌سازی');});
-    await page.waitForFunction(()=>document.querySelector('[data-bbevent-list]')?.textContent.includes('آزمایش ثبت خطای ماندگار'));
+    await page.evaluate(()=>{
+      window.toast('آزمایش ثبت خطای ماندگار',{type:'bad'});
+      window.xstat('آزمایش خطای داخلی همگام‌سازی',true,'نمونه مسیر فنی برای آزمون','آزمون توابع داخلی');
+      window.xstat('آزمایش وضعیت ماندگار همگام‌سازی');
+    });
+    await page.waitForFunction(()=>{
+      const text=document.querySelector('[data-bbevent-list]')?.textContent||'';
+      return text.includes('آزمایش ثبت خطای ماندگار')&&text.includes('آزمایش خطای داخلی همگام‌سازی');
+    });
+    const directLog=await page.evaluate(()=>window.BBEventLog.exportText());
+    assert.ok(directLog.includes('نمونه مسیر فنی برای آزمون'),'direct status errors must retain technical details');
+    assert.ok(directLog.includes('آزمون توابع داخلی'),'direct status errors must retain their source');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForSelector('[data-bbevent-panel]',{timeout:10000});
     const persistedLog=await page.locator('[data-bbevent-list]').innerText();
     assert.ok(persistedLog.includes('آزمایش ثبت خطای ماندگار'),'event log must persist after a page reload');
     assert.ok(persistedLog.includes('آزمایش وضعیت ماندگار همگام‌سازی'),'sync status messages must be logged');
+    assert.ok(persistedLog.includes('نمونه مسیر فنی برای آزمون'),'technical error details must persist after reload');
+    assert.ok(persistedLog.includes('آزمون توابع داخلی'),'internal error source must persist after reload');
     assert.deepEqual(errors,[],'browser raised JavaScript errors: '+errors.join('; '));
     console.log('Browser smoke passed: SPA booted, v3 and master modules loaded, master/rollout controls rendered, no page errors.');
   }finally{
