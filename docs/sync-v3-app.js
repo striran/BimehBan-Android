@@ -224,7 +224,8 @@
     }catch(e){return fail(e);}
   }
   async function register(){
-    if(FB.v3Active||FB.v3Paused)return fail(new Error('ابتدا توقف نسخه قبلی را لغو کنید یا از وضعیت فعال نسخه جدید خارج نشوید.'));
+    // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
+    if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
       var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r20');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');

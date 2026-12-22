@@ -11,6 +11,13 @@ test('Firebase reconnect never starts v3 migration merely because legacy sync is
   assert.doesNotMatch(source,/if\(FB\.v3Active\s*\|\|\s*FB\.v3Paused\)return activate\(/);
 });
 
+test('a paused device can refresh its rollout version without resuming legacy sync',()=>{
+  const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
+  assert.match(register,/if\(FB\.v3Active\)return fail/);
+  assert.doesNotMatch(register,/FB\.v3Paused/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r20'\)/);
+});
+
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
   const block=source.match(/save=function\(\)\{([\s\S]*?)\n  \};root\.save=save;/);
   assert.ok(block,'v3 save wrapper must exist');
