@@ -137,7 +137,7 @@ test('session receives Firebase-generated journal keys independently of legacy c
   const remote=core.stamp({id:'c1',name:'Remote from journal stream'},20,source);
   x.setRemote(remote);
   x.session.start();
-  const stream=x.streams.find(s=>s.path==='changes/'+source+'/journal');
+  const stream=x.streams.find(s=>s.path==='changesV2/'+source');
   assert.ok(stream.opts.query.includes('startAt=%22'+previous+'%22'),'peer journal replay includes the last push key to avoid a gap');
   stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:remote.version}}});
   await new Promise(resolve=>setImmediate(resolve));
