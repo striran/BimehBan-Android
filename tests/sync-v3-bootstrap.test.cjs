@@ -63,6 +63,25 @@ test('bootstrap safely adopts v3 snapshots whose empty maps and tombstones were 
   assert.equal(result.status,'active');assert.equal(x.reads.state,0);assert.equal(x.reads.writes,0);
   assert.deepEqual(x.getApplied().data.logos,{});assert.deepEqual(x.getApplied().data.tint,{});
 });
+
+test('bootstrap restores Firebase-omitted empty order values, empty record maps, and null settings before seeding',async()=>{
+  const local=sample();local.settings.nullSetting=null;
+  const existing=migration.toV3(local);existing.meta.migration='legacy-v2';
+  migration.COLLECTIONS.forEach(name=>{
+    if(Object.keys(existing.records[name]||{}).length===0)delete existing.records[name];
+    if(existing.order[name]&&!existing.order[name].deleted&&Array.isArray(existing.order[name].value)&&existing.order[name].value.length===0)delete existing.order[name].value;
+  });
+  if(existing.order.customerOrder&&existing.order.customerOrder.value.length===0)delete existing.order.customerOrder.value;
+  delete existing.maps;delete existing.tombstones;
+  delete existing.settings.nullSetting.value;
+  const x=setup(local,existing);await x.bootstrap.registerReady('3.0');
+  existing.meta.rolloutStateHash=x.readiness[0].hash;
+  existing.meta.rolloutDevices=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];
+  const result=await x.bootstrap.activate();
+  assert.equal(result.status,'active');assert.equal(x.reads.state,0);assert.equal(x.reads.writes,0);
+  assert.deepEqual(x.getApplied().data.policies,[]);assert.deepEqual(x.getApplied().data.order,['c1']);
+  assert.equal(x.getApplied().settings.nullSetting,null);
+});
 test('bootstrap refuses activation if a device local state differs from migrated v3',async()=>{
   const local=sample();local.data.customers[0].name='Different local data';
   const x=setup(local);await x.bootstrap.registerReady('3.0');
@@ -171,7 +190,7 @@ test('repeated activation reuses the existing live session',async()=>{
 test('diagnostics still return local fingerprints when Firebase readiness cannot be fetched',async()=>{
   const x=setup(sample(),null,{statusError:new TypeError('Failed to fetch')});
   const report=await x.bootstrap.diagnose();
-  assert.equal(report.appVersion,'sync-v3-2026.12.21-r9');
+  assert.equal(report.appVersion,'sync-v3-2026.12.22-r20');
   assert.equal(report.sections.customers.count,1);
   assert.equal(report.readiness,null);
   assert.match(report.readinessError,/Failed to fetch/);
