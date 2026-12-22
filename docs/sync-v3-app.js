@@ -51,9 +51,9 @@
         lines.push(label);
       });
       if(!keys.length)lines.push('فیلد قابل نمایش ندارد.');
-      return lines.join('\\n');
+      return lines.join('\n');
     }
-    var allReport=['گزارش کامل تعارض‌های همگام‌سازی','تعداد تعارض‌ها: '+items.length,'زمان گزارش: '+new Date().toISOString(),'مقادیر تماس، نشانی، شناسه‌های ملی و مالی پنهان شده‌اند؛ تصویرها و داده‌های حجیم پیوست نمی‌شوند.',''].concat(items.map(conflictFullText.bind(null))).join('\\n\\n');
+    var allReport=['گزارش کامل تعارض‌های همگام‌سازی','تعداد تعارض‌ها: '+items.length,'زمان گزارش: '+new Date().toISOString(),'مقادیر تماس، نشانی، شناسه‌های ملی و مالی پنهان شده‌اند؛ تصویرها و داده‌های حجیم پیوست نمی‌شوند.',''].concat(items.map(conflictFullText.bind(null))).join('\n\n');
     var bulkPanel=document.createElement('div');bulkPanel.style.cssText='border:1px solid var(--wnT);border-radius:11px;padding:10px;margin:9px 0 12px;background:var(--sf2);';
     var bulkButton=document.createElement('button');bulkButton.type='button';bulkButton.className='btn btn-g';bulkButton.textContent='کپی گزارش همه تعارض‌ها ('+items.length+')';
     bulkButton.style.cssText='width:100%;min-height:44px;font-weight:800;';
