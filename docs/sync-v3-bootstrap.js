@@ -103,10 +103,30 @@
       }
       var keys=Object.keys(settings).sort();
       for(var k=0;k<keys.length;k++)settingHashes[keys[k]]=await digest(settings[keys[k]]);
+      var deletedRecords=[],metaSnapshot=typeof options.getMeta==='function'?(options.getMeta()||{}):{};
+      engine.COLLECTIONS.forEach(function(collection){
+        var bucket=metaSnapshot.records&&metaSnapshot.records[collection]||{};
+        Object.keys(bucket).forEach(function(recordId){
+          var envelope=bucket[recordId];
+          if(envelope&&envelope.deleted===true){
+            deletedRecords.push({
+              collection:collection,idHash:null,
+              clock:Number(envelope.version&&envelope.version.clock)||0,
+              device:String(envelope.version&&envelope.version.device||'').slice(-6)
+            });
+          }
+        });
+      });
+      for(var ti=0;ti<deletedRecords.length;ti++){
+        var entry=deletedRecords[ti],bucket=metaSnapshot.records&&metaSnapshot.records[entry.collection]||{};
+        var rawId=Object.keys(bucket).find(function(recordId){var e=bucket[recordId];return e&&e.deleted===true&&(Number(e.version&&e.version.clock)||0)===entry.clock&&String(e.version&&e.version.device||'').slice(-6)===entry.device&&entry.idHash===null;});
+        if(rawId!==undefined)entry.idHash=await digest(String(rawId));
+      }
+      deletedRecords.sort(function(a,b){return a.collection.localeCompare(b.collection)||a.idHash.localeCompare(b.idHash);});
       var readiness=null,readinessError=null;
       try{readiness=await rollout.status();}catch(error){readinessError=String(error&&error.message||error||'Firebase connection unavailable');}
       var registered=(readiness&&readiness.readyIds||[]).map(function(deviceId){return {device:String(deviceId).slice(-6),appVersion:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].appVersion)||''),hash:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].stateHash)||'').slice(0,12),paused:!!(readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].paused)};});
-      return {appVersion:'sync-v3-2026.12.23-r55',device:id().slice(-6),sections:sections,records:recordDetails,settings:settingHashes,readiness:readiness?{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}:null,readinessError:readinessError};
+      return {appVersion:'sync-v3-2026.12.23-r55',device:id().slice(-6),sections:sections,records:recordDetails,deletedRecords:deletedRecords,settings:settingHashes,readiness:readiness?{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}:null,readinessError:readinessError};
     }
     async function registerReady(appVersion){
       var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);
