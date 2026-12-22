@@ -63,7 +63,7 @@
             return { data: data, etag: response.headers && response.headers.get('ETag') };
           });
         }).catch(function(error){
-          if(timedOut){var timeoutError=new Error('Firebase RTDB '+(method||'GET')+' '+path+' did not respond within 20 seconds.');timeoutError.syncNetworkError=true;throw timeoutError;}
+          if(timedOut){var timeoutError=new Error('Firebase RTDB '+(method||'GET')+' '+path+' did not respond within '+requestTimeoutMs+'ms.');timeoutError.syncNetworkError=true;throw timeoutError;}
           throw contextualError(error,'Firebase RTDB '+(method||'GET')+' '+path);
         });
         return operation.then(function(result){if(timeout!==null)clearTimeout(timeout);return result;},function(error){if(timeout!==null)clearTimeout(timeout);throw error;});
