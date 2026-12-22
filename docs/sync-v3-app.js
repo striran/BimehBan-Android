@@ -16,6 +16,58 @@
     host.textContent='';host.hidden=!items.length;if(!items.length)return;
     var heading=document.createElement('div');heading.textContent='تعارض‌هایی که نیاز به انتخاب شما دارند ('+items.length+')';
     heading.style.cssText='font-size:.8rem;font-weight:800;margin:10px 0 7px;color:var(--wnT)';host.appendChild(heading);
+    function reportValue(value){
+      if(value===undefined)return 'وجود ندارد';
+      if(value===null)return 'null';
+      if(typeof value==='object'){try{return JSON.stringify(value).slice(0,320);}catch(_){return '[مقدار غیرقابل نمایش]';}}
+      return String(value).slice(0,320);
+    }
+    function sensitiveField(key){
+      return /(phone|mobile|tel|address|postal|zip|national|meli|email|bank|account|card|iban|sheba|passport|birth|dob|plate|pelak|vin|تلفن|موبایل|نشانی|آدرس|کد.?ملی|شماره.?کارت|حساب.?بانک)/i.test(String(key));
+    }
+    function conflictFullText(item,index){
+      var local=item.local||{},remote=item.remote||{},lv=local.value&&typeof local.value==='object'?local.value:{},rv=remote.value&&typeof remote.value==='object'?remote.value:{};
+      var keys=Object.keys(lv).concat(Object.keys(rv)).filter(function(key,i,list){return list.indexOf(key)===i&&!/(^img$|image|photo|signature|base64|attachment)/i.test(key);}).sort();
+      var lines=[
+        'تعارض '+(index+1),
+        'رکورد: '+String((lv.name||lv.fullName||lv.title||rv.name||rv.fullName||rv.title||item.id)||'—'),
+        'مسیر: '+String(item.scope||'—'),
+        'شناسه رکورد: '+String(item.id||'—'),
+        'نسخه این دستگاه: '+String(local.version&&local.version.clock||'—')+' | دستگاه: '+String(local.version&&local.version.device||'—'),
+        'نسخه دستگاه دیگر: '+String(remote.version&&remote.version.clock||'—')+' | دستگاه: '+String(remote.version&&remote.version.device||'—'),
+        'مبنای نسخه: '+reportValue(item.baseVersion||local.baseVersion||remote.baseVersion||null),
+        'اختلاف فیلدها:'
+      ];
+      if(local.deleted||remote.deleted){
+        lines.push('وضعیت حذف: این دستگاه='+(local.deleted?'حذف':'موجود')+'؛ دستگاه دیگر='+(remote.deleted?'حذف':'موجود'));
+      }
+      keys.forEach(function(key){
+        var hasLocal=Object.prototype.hasOwnProperty.call(lv,key),hasRemote=Object.prototype.hasOwnProperty.call(rv,key);
+        var same=hasLocal===hasRemote&&reportValue(lv[key])===reportValue(rv[key]);
+        var label=key+': '+(same?'یکسان':'متفاوت');
+        if(sensitiveField(key)){label+='؛ مقدارها برای حفظ حریم خصوصی پنهان شدند.';}
+        else if(!same){label+='؛ این دستگاه=['+(hasLocal?reportValue(lv[key]):'وجود ندارد')+']؛ دستگاه دیگر=['+(hasRemote?reportValue(rv[key]):'وجود ندارد')+']';}
+        else {label+='؛ مقدار=['+(hasLocal?reportValue(lv[key]):'وجود ندارد')+']';}
+        lines.push(label);
+      });
+      if(!keys.length)lines.push('فیلد قابل نمایش ندارد.');
+      return lines.join('\n');
+    }
+    var allReport=['گزارش کامل تعارض‌های همگام‌سازی','تعداد تعارض‌ها: '+items.length,'زمان گزارش: '+new Date().toISOString(),'مقادیر تماس، نشانی، شناسه‌های ملی و مالی پنهان شده‌اند؛ تصویرها و داده‌های حجیم پیوست نمی‌شوند.',''].concat(items.map(conflictFullText.bind(null))).join('\n\n');
+    var bulkPanel=document.createElement('div');bulkPanel.style.cssText='border:1px solid var(--wnT);border-radius:11px;padding:10px;margin:9px 0 12px;background:var(--sf2);';
+    var bulkButton=document.createElement('button');bulkButton.type='button';bulkButton.className='btn btn-g';bulkButton.textContent='کپی گزارش همه تعارض‌ها ('+items.length+')';
+    bulkButton.style.cssText='width:100%;min-height:44px;font-weight:800;';
+    var bulkFeedback=document.createElement('div');bulkFeedback.setAttribute('aria-live','polite');bulkFeedback.style.cssText='font-size:.72rem;color:var(--tx2);margin:7px 0;';
+    var bulkArea=document.createElement('textarea');bulkArea.value=allReport;bulkArea.readOnly=true;bulkArea.rows=7;bulkArea.spellcheck=false;
+    bulkArea.setAttribute('aria-label','گزارش یکجای تمام تعارض‌ها برای کپی دستی');
+    bulkArea.style.cssText='display:block;width:100%;box-sizing:border-box;resize:vertical;direction:rtl;text-align:right;white-space:pre;overflow:auto;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--bg2,var(--sf));color:var(--tx);font:12px/1.8 ui-monospace,monospace;';
+    bulkButton.addEventListener('click',async function(){
+      var copied=false;
+      try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(allReport);copied=true;}}catch(_){}
+      if(!copied){try{bulkArea.focus();bulkArea.select();bulkArea.setSelectionRange(0,bulkArea.value.length);copied=!!document.execCommand('copy');}catch(_){}}
+      bulkFeedback.textContent=copied?'گزارش همه تعارض‌ها کپی شد؛ اینجا جای‌گذاری کنید.':'متن گزارش انتخاب شد؛ لمس طولانی کنید و «کپی» را بزنید.';
+    });
+    bulkPanel.appendChild(bulkButton);bulkPanel.appendChild(bulkFeedback);bulkPanel.appendChild(bulkArea);host.appendChild(bulkPanel);
     items.forEach(function(item){
       var card=document.createElement('div');card.style.cssText='border:1px solid var(--line);border-radius:10px;padding:9px;margin:7px 0;background:var(--sf2)';
       var value=item.local&&item.local.value||item.remote&&item.remote.value||{},name=value&&typeof value==='object'&&(value.name||value.fullName||value.title);
