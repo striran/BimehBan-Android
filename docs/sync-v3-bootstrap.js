@@ -129,7 +129,8 @@
       // The app adapter stores it in IndexedDB, not the small localStorage quota.
       await options.setMeta(meta);
       var clocks=engine.maxClocks(meta),savedClock=Number(storage.getItem('bb_sync_v3_clock'))||0;
-      clock=core.createClock(id(),Math.max(savedClock,Number(clocks[id()])||0));
+      var observedClock=Object.keys(clocks).reduce(function(max,device){return Math.max(max,Number(clocks[device])||0);},0);
+      clock=core.createClock(id(),Math.max(savedClock,observedClock));
       storage.setItem('bb_sync_v3_active','true');
       session=options.createSession({meta:meta,clock:clock,deviceId:id()});
       session.start();
