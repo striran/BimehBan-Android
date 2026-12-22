@@ -13,6 +13,7 @@ function sample(){return {schema:2,data:{customers:[{id:'c1',name:'Old'}],polici
 function setup(extra){
   const v3=migration.toV3(sample()),meta=engine.seedMeta(v3),streams=[];
   const values={},storage={getItem(k){return values[k]??null;},setItem(k,v){values[k]=v;}};
+  if(extra&&extra.cursor)values['bb_sync_v3_cursors']=JSON.stringify(extra.cursor);
   const outbox=outboxLib.createOutbox(storage);
   const sources=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];meta.rolloutDevices=sources;
   let remoteEnvelope=null,fetchCount=0;
@@ -124,4 +125,18 @@ test('idle session performs no full-state reads or record fetches',async()=>{
   const x=setup();x.session.start();await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getFetchCount(),0);assert.equal(x.sent.length,0);
   assert.equal(x.streams.length,2);x.session.stop();
+});
+
+test('session accepts a path-suffixed event at the current cursor clock',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',key=sessionLib.eventKey(20)+'-0123456789abcdef';
+  const x=setup({cursor:{[source]:20}});
+  const remote=core.stamp({id:'c1',name:'Remote same-clock suffix'},20,source);
+  x.setRemote(remote);
+  x.session.start();
+  const stream=x.streams.find(s=>s.path==='changes/'+source);
+  stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:remote.version}}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(x.getState().data.customers[0].name,'Remote same-clock suffix');
+  assert.equal(x.getFetchCount(),1);
+  x.session.stop();
 });
