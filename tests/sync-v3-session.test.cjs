@@ -23,6 +23,8 @@ function setup(extra){
   const transport={request:async(path,method,body,etag,query)=>{
     fetchCount++;requestCalls.push({path,method,query});
     if(String(path).indexOf('changesV2/')===0){if(extra&&extra.journalReadError)throw extra.journalReadError;return {data:extra&&extra.pollJournalData||null,etag:'journal-etag'};}
+    if(path==='records/customers'&&extra&&Object.prototype.hasOwnProperty.call(extra,'remoteCustomers'))
+      return {data:extra.remoteCustomers,etag:'customers-etag'};
     if(requestSequence.length)return requestSequence.shift();
     return {data:remoteEnvelope,etag:'record-etag'};
   },superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,reconnectDelay:null,reconnectNowCount:0,stop(){this.stopped=true;},reconnectNow(){this.reconnectNowCount++;},reconnectAfter(delay){this.reconnectDelay=delay;}};streams.push(s);return s;}};
@@ -294,6 +296,46 @@ test('journal polling fallback receives a missing customer while the live journa
   x.session.stop();
 });
 
+test('read-only customer snapshot check surfaces an equal-clock conflict without changing sync data or cursors',async()=>{
+  const source='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const peer='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const local=core.tombstone(72,source,{clock:71,device:source});
+  const remote=core.stamp({id:'c1',name:'Cloud active copy'},72,peer,{clock:71,device:peer});
+  const x=setup({remoteCustomers:{c1:remote}});
+  const meta=x.getMeta();
+  meta.records.customers.c1=local;
+  x.setMeta(meta);
+  const legacyBefore=x.session.getCursors();
+  const journalBefore=x.session.getJournalCursors();
+  const result=await x.session.reconcileCustomerConflicts();
+  assert.deepEqual(result,{status:'ok',checked:1,found:1,added:1});
+  const conflict=x.getMeta().conflicts[0];
+  assert.equal(conflict.scope,'records/customers');
+  assert.equal(conflict.id,'c1');
+  assert.equal(conflict.local.deleted,true);
+  assert.equal(conflict.remote.deleted,false);
+  assert.equal(conflict.local.version.clock,conflict.remote.version.clock);
+  assert.deepEqual(x.session.getCursors(),legacyBefore,'the read-only check must not move legacy cursors');
+  assert.deepEqual(x.session.getJournalCursors(),journalBefore,'the read-only check must not move journal cursors');
+  assert.equal(x.outbox.list().length,0,'the check must not queue any writes');
+  assert.equal(x.sent.length,0,'the check must never publish a selected copy');
+  assert.equal(x.getState(),null,'the check must not replace the app data');
+  assert.ok(x.requestCalls.some(call=>call.path==='records/customers'&&call.method==='GET'&&!call.query),
+    'one plain read of the customer envelope collection is sufficient');
+  x.session.stop();
+});
+test('customer snapshot check does not create a conflict when different-device revisions have identical content',async()=>{
+  const source='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const peer='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const local=core.stamp({id:'c1',name:'Same'},72,source);
+  const remote=core.stamp({id:'c1',name:'Same'},72,peer);
+  const x=setup({remoteCustomers:{c1:remote}});
+  const meta=x.getMeta();meta.records.customers.c1=local;x.setMeta(meta);
+  const result=await x.session.reconcileCustomerConflicts();
+  assert.deepEqual(result,{status:'ok',checked:1,found:0,added:0});
+  assert.equal(x.getMeta().conflicts.length,0);
+  x.session.stop();
+});
 test('diagnostic report identifies Firebase HTTP errors instead of collapsing them into other',async()=>{
   const x=setup({journalReadError:new Error('Firebase RTDB GET changesV2/peer: Firebase HTTP 400: Index not defined')});
   const report=await x.session.diagnose();
