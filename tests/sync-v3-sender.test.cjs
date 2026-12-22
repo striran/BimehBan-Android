@@ -76,3 +76,22 @@ test('journal retry is idempotent when the deterministic event already exists',a
   const result=await sender.createSender(tr,core).send('records/customers/c1',local);
   assert.equal(result.alreadyPresent,true);assert.equal(calls.length,3);
 });
+
+test('same-clock writes for different records receive a stable collision-safe journal key',async()=>{
+  const local=core.stamp({id:'c2',name:'B'},2,'phone');
+  const base='changes/phone/0000000000000002';
+  const unique=base+'-'+sender.pathHash('records/customers/c2');
+  const occupied={path:'records/customers/c1',version:{clock:2,device:'phone'}};
+  const calls=[];
+  const tr={request:async(path,method,body,etag)=>{
+    calls.push({path,method,body,etag});
+    if(path==='records/customers/c2'&&method==='GET')return {data:local,etag:'record-etag'};
+    if(path===base&&method==='PUT')return {conflict:true};
+    if(path===base&&method==='GET')return {data:occupied,etag:'base-etag'};
+    if(path===unique&&method==='PUT')return {data:null,etag:'unique-etag'};
+    throw new Error('unexpected request '+method+' '+path);
+  }};
+  const result=await sender.createSender(tr,core).send('records/customers/c2',local);
+  assert.equal(result.alreadyPresent,true);
+  assert.ok(calls.some(call=>call.path===unique&&call.method==='PUT'));
+});
