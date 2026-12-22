@@ -6,6 +6,22 @@
   'use strict';
   function json(v) { return JSON.stringify(v === undefined ? null : v); }
   function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  // These optional top-level arrays are populated by migrate() on some app
+  // versions. Missing, null, and [] all represent the same empty default.
+  function comparableValue(value) {
+    if(!value||typeof value!=='object'||Array.isArray(value))return value;
+    var copy=clone(value);
+    ['fields','interactions','notesLog','installments'].forEach(function(key){
+      if(copy[key]==null||(Array.isArray(copy[key])&&copy[key].length===0))delete copy[key];
+    });
+    return copy;
+  }
+  function sameContent(a,b) {
+    if(!a||!b)return a===b;
+    if(!!a.deleted!==!!b.deleted)return false;
+    if(a.deleted===true)return true;
+    return json(comparableValue(a.value))===json(comparableValue(b.value));
+  }
   function versionOf(e) {
     var v = e && e.version || {};
     return { clock: Math.max(0, Number(v.clock) || Number(e && e.value && e.value._u) || 0),
@@ -16,7 +32,7 @@
     if (x.clock !== y.clock) return x.clock < y.clock ? -1 : 1;
     if (x.device !== y.device) return x.device < y.device ? -1 : 1;
     if (x.deleted !== y.deleted) return x.deleted ? 1 : -1;
-    var ax = json(a && a.value), by = json(b && b.value);
+    var ax = json(comparableValue(a && a.value)), by = json(comparableValue(b && b.value));
     return ax === by ? 0 : (ax < by ? -1 : 1);
   }
   function validEnvelope(e) {
@@ -36,19 +52,27 @@
       if (!r) { merged[id] = clone(l); toRemote[id] = clone(l); return; }
       var c = compare(l, r);
       var sameRevision=Number(l.version.clock)===Number(r.version.clock)&&String(l.version.device)===String(r.version.device);
-      var base = l.baseVersion;
-      if (sameRevision && c!==0) {
+      var contentSame=sameContent(l,r),base = l.baseVersion;
+      if (sameRevision && c!==0 && !contentSame) {
         merged[id]=clone(l);
         conflicts.push({id:id,local:clone(l),remote:clone(r),baseVersion:clone(base||r.baseVersion||null)});
         return;
       }
-      if (base && (Number(l.version.clock)!==Number(base.clock) || String(l.version.device)!==String(base.device)) && (Number(base.clock)!==Number(r.version.clock) || String(base.device)!==String(r.version.device)) && c!==0) {
+      if (base && (Number(l.version.clock)!==Number(base.clock) || String(l.version.device)!==String(base.device)) && (Number(base.clock)!==Number(r.version.clock) || String(base.device)!==String(r.version.device)) && c!==0 && !contentSame) {
         merged[id] = clone(l);
         conflicts.push({id:id,local:clone(l),remote:clone(r),baseVersion:clone(base)});
         return;
       }
-      if (c > 0) { merged[id] = clone(l); toRemote[id] = clone(l); }
-      else if (c < 0) { merged[id] = clone(r); toLocal[id] = clone(r); }
+      if (c > 0) {
+        merged[id] = clone(l);
+        if(contentSame&&!sameRevision)merged[id].baseVersion=clone(r.version);
+        toRemote[id] = clone(merged[id]);
+      }
+      else if (c < 0) {
+        merged[id] = clone(r);
+        if(contentSame&&!sameRevision)merged[id].baseVersion=clone(r.version);
+        toLocal[id] = clone(merged[id]);
+      }
       else merged[id] = clone(l);
     });
     return { records: merged, toRemote: toRemote, toLocal: toLocal, conflicts: conflicts };
@@ -143,6 +167,6 @@
     });
     return out;
   }
-  return { compare: compare, mergeMaps: mergeMaps, stamp: stamp, tombstone: tombstone, createClock: createClock, createPersistentClock: createPersistentClock, getDeviceId: getDeviceId,
+  return { compare: compare, sameContent: sameContent, mergeMaps: mergeMaps, stamp: stamp, tombstone: tombstone, createClock: createClock, createPersistentClock: createPersistentClock, getDeviceId: getDeviceId,
     applyEvent: applyEvent, materialize: materialize, validEnvelope: validEnvelope, resolveConflict: resolveConflict };
 });

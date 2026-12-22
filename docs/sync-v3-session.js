@@ -39,6 +39,7 @@
       var event={event:'put',data:{path:path,data:result.remote}},applied=engine.applyRemoteV3Event(options.getMeta(),event,core,events,keyed,outbox);
       await publish(applied.meta);
       if(applied.conflicts.length&&options.onConflict)options.onConflict(applied.meta.conflicts);
+      if(applied.operations.length)flushAgain=true;
     }
     async function flush(){
       if(stopped)return {status:'stopped'};
@@ -54,7 +55,7 @@
         finalStatus=result.status;report(result.status,result);
         return result;
       }catch(error){finalStatus='error';report('error',error);if(options.onError)options.onError(error);return {status:'error',error:error};}
-      finally{flushing=false;if(flushAgain&&!stopped&&finalStatus!=='conflict'&&finalStatus!=='error'){flushAgain=false;Promise.resolve().then(flush);}else if(finalStatus==='conflict'||finalStatus==='error')flushAgain=false;}
+      finally{flushing=false;if(flushAgain&&!stopped&&finalStatus!=='error'){flushAgain=false;Promise.resolve().then(flush);}else if(finalStatus==='conflict'||finalStatus==='error')flushAgain=false;}
     }
     async function processEntry(source,key,item){
       if(!item||typeof item.path!=='string'||!item.version||item.version.device!==source)throw new Error('Invalid change journal entry.');

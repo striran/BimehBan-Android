@@ -24,6 +24,18 @@ test('seeded v3 state produces no false local changes',()=>{
   const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
   assert.equal(result.operations.length,0);
 });
+test('empty arrays restored by app migration do not enqueue false local record edits',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  delete x.meta.records.customers.c1.value.fields;
+  delete x.meta.records.customers.c1.value.interactions;
+  delete x.meta.records.customers.c1.value.notesLog;
+  delete x.meta.records.policies.p1.value.fields;
+  delete x.meta.records.policies.p1.value.installments;
+  x.state.data.customers[0].fields=[];x.state.data.customers[0].interactions=[];x.state.data.customers[0].notesLog=[];
+  x.state.data.policies[0].fields=[];x.state.data.policies[0].installments=[];
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.equal(result.operations.length,0);
+});
 test('editing one customer queues only that record and does not include unrelated files',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
   x.state.data.customers[0].name='Changed';
@@ -105,6 +117,49 @@ test('choosing local conflict content creates a new revision based on remote and
   assert.equal(resolved.operation.path,'records/customers/c1');
 });
 
+test('saved conflict caused only by empty default arrays is reconciled to the newer local revision',()=>{
+  const x=seeded(),base=x.meta.records.customers.c1;
+  const local=core.stamp({...base.value,fields:[],interactions:[],notesLog:[]},101,'phone',base.version);
+  const remote=core.stamp({...base.value},99,'pc',base.version);
+  x.meta.records.customers.c1=local;
+  x.meta.conflicts=[{
+    key:'records/customers:c1:101:phone:99:pc',scope:'records/customers',collection:'customers',id:'c1',
+    local,remote,baseVersion:base.version
+  }];
+  const store={value:null,getItem(){return this.value;},setItem(key,value){this.value=value;}};
+  const outbox=require('../docs/sync-v3-outbox.js').createOutbox(store);
+  const result=engine.reconcileEquivalentConflicts(x.meta,'phone',core,outbox);
+  assert.equal(outbox.list().length,1);
+  assert.equal(result.resolved.length,1);
+  assert.equal(result.remoteApplied,false);
+  assert.equal(result.meta.conflicts.length,0);
+  assert.equal(result.meta.records.customers.c1.version.clock,102);
+  assert.deepEqual(result.meta.records.customers.c1.baseVersion,remote.version);
+  assert.deepEqual(engine.pendingOperations(result.meta,'phone').map(x=>x.path),['records/customers/c1']);
+});
+test('saved equivalent conflict adopts the newer remote value without creating an upload',()=>{
+  const x=seeded(),base=x.meta.records.customers.c1;
+  const local=core.stamp({...base.value},99,'pc',base.version);
+  const remote=core.stamp({...base.value,fields:[],interactions:[],notesLog:[]},101,'phone',base.version);
+  x.meta.records.customers.c1=local;
+  x.meta.conflicts=[{
+    key:'records/customers:c1:99:pc:101:phone',scope:'records/customers',collection:'customers',id:'c1',
+    local,remote,baseVersion:base.version
+  }];
+  const store={value:null,getItem(){return this.value;},setItem(key,value){this.value=value;}};
+  const outbox=require('../docs/sync-v3-outbox.js').createOutbox(store);
+  outbox.enqueue('records/customers/c1',local.version);
+  const result=engine.reconcileEquivalentConflicts(x.meta,'pc',core,outbox);
+  assert.equal(outbox.list().length,0,'adopting the equivalent newer remote revision removes its stale local queued write');
+  assert.equal(result.resolved.length,1);
+  assert.equal(result.remoteApplied,true);
+  assert.equal(result.operations.length,0);
+  assert.equal(result.meta.conflicts.length,0);
+  const materialized=engine.materializeData(result.meta,core);
+  assert.deepEqual(materialized.data.customers[0].fields,[]);
+  assert.deepEqual(materialized.data.customers[0].interactions,[]);
+  assert.deepEqual(materialized.data.customers[0].notesLog,[]);
+});
 test('successful upload acknowledgement advances the base revision for future clean remote updates',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
   x.state.data.customers[0].name='Local';

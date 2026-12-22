@@ -125,6 +125,12 @@
       var s=await rollout.status();if(options.onStatus)options.onStatus('resumed',s);return s;
     }
     async function startSession(meta,status){
+      // Give the app a safe opportunity to reconcile content-equivalent conflicts
+      // already stored by an older client before the stream/outbox starts.
+      if(typeof options.prepareMeta==='function'){
+        var prepared=await options.prepareMeta(meta,id());
+        if(prepared)meta=prepared;
+      }
       // Commit the potentially large metadata snapshot before setting the active flag.
       // The app adapter stores it in IndexedDB, not the small localStorage quota.
       await options.setMeta(meta);

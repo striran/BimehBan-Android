@@ -152,7 +152,14 @@
       assertObject(snapshot.records[name],'Records '+name);
       Object.keys(snapshot.records[name]).forEach(function(id){
         var entry=snapshot.records[name][id];assertEnvelope(entry,'records/'+name+'/'+id);
-        if(entry.deleted===false)assertObject(entry.value,'Record value '+name+'/'+id);
+        if(entry.deleted===false){
+          assertObject(entry.value,'Record value '+name+'/'+id);
+          var defaults=name==='customers'?['fields','interactions','notesLog']:(name==='policies'?['fields','installments']:[]);
+          defaults.forEach(function(field){
+            if(entry.value[field]==null)put(entry.value,field,[]);
+            if(!Array.isArray(entry.value[field]))throw new Error('فیلد «'+field+'» در رکورد «'+id+'» معتبر نیست؛ مهاجرت متوقف شد.');
+          });
+        }
       });
     });
     snapshot.order=snapshot.order||{};

@@ -79,6 +79,28 @@ test('offline edit based on an older revision is surfaced as a conflict',()=>{
   assert.equal(Object.keys(merged.toRemote).length,0);
   assert.equal(Object.keys(merged.toLocal).length,0);
 });
+test('missing and empty optional customer arrays are semantically identical during merge',()=>{
+  const base=core.stamp({id:'c1',name:'A',_u:10},10,'legacy');
+  const local=core.stamp({id:'c1',name:'A',_u:10,fields:[],interactions:[],notesLog:[]},20,'phone',base.version);
+  const remote=core.stamp({id:'c1',name:'A',_u:10},11,'pc',base.version);
+  assert.equal(core.sameContent(local,remote),true);
+  const merged=core.mergeMaps({c1:local},{c1:remote});
+  assert.equal(merged.conflicts.length,0);
+  assert.equal(merged.toRemote.c1.version.clock,20);
+  assert.deepEqual(merged.toRemote.c1.baseVersion,remote.version,'the newer equivalent version must rebase on the peer revision');
+  assert.equal(merged.toLocal.c1,undefined);
+  const reverse=core.mergeMaps({c1:remote},{c1:local});
+  assert.equal(reverse.conflicts.length,0);
+  assert.deepEqual(reverse.toLocal.c1.baseVersion,local.version,'the receiver marks the accepted remote revision as its new base');
+});
+test('meaningful field differences still conflict even when schema defaults are empty',()=>{
+  const base=core.stamp({id:'c1',name:'A'},10,'legacy');
+  const local=core.stamp({id:'c1',name:'A',fields:[]},20,'phone',base.version);
+  const remote=core.stamp({id:'c1',name:'B'},11,'pc',base.version);
+  const merged=core.mergeMaps({c1:local},{c1:remote});
+  assert.equal(merged.conflicts.length,1);
+  assert.equal(merged.conflicts[0].id,'c1');
+});
 test('a local edit uploads normally when the remote still matches its base revision',()=>{
   const base=core.stamp({id:'r',name:'base'},10,'legacy');
   const local=core.stamp({id:'r',name:'offline edit'},11,'phone',base.version);
