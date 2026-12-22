@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v29-sync-v3-persistent-event-log-r14';
+const CACHE_NAME = 'bimehban-pro-enterprise-v30-sync-v3-persistent-event-log-r15';
 const APP_SHELL = [
   './',
   './index.html',
