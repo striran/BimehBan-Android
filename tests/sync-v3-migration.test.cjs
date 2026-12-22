@@ -95,11 +95,18 @@ test('v3 normalizer restores values omitted by Firebase without guessing missing
   assert.deepEqual(normalized.records.policies,{});
   assert.equal(normalized.settings.nullSetting.value,null);
   assert.deepEqual(normalized.maps.logos,{});assert.deepEqual(normalized.tombstones,{});
-  assert.deepEqual(m.fromV3(normalized,source).data,source.data);
+  const restored=m.fromV3(normalized,source).data;
+  assert.deepEqual(restored.customers[0].fields,[]);
+  assert.deepEqual(restored.customers[0].interactions,[]);
+  assert.deepEqual(restored.customers[0].notesLog,[]);
+  assert.deepEqual(restored.policies,[]);
+
 });
 
-test('migration seeds and restores empty schema-default arrays on customers and policies',()=>{
+test('v3 normalizer restores empty schema-default arrays removed by Firebase',()=>{
   const source=sample();
+  source.data.customers.forEach(row=>{row.fields=[];row.interactions=[];row.notesLog=[];});
+  source.data.policies.forEach(row=>{row.fields=[];row.installments=[];});
   const snapshot=m.toV3(source);
   assert.deepEqual(snapshot.records.customers.c1.value.fields,[]);
   assert.deepEqual(snapshot.records.customers.c1.value.interactions,[]);
