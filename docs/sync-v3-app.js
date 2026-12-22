@@ -206,7 +206,7 @@
         getMeta:function(){return V3.meta;},
         setMeta:function(meta){return persistMeta(meta);},
         prepareMeta:async function(meta,deviceId){
-          var reconciled=BBSyncV3Engine.reconcileEquivalentConflicts(meta,deviceId,BBSyncV3Core);
+          var reconciled=BBSyncV3Engine.reconcileEquivalentConflicts(meta,deviceId,BBSyncV3Core,V3.outbox);
           if(reconciled.remoteApplied){
             var state=BBSyncV3Engine.materializeData(reconciled.meta,BBSyncV3Core);
             V3.applying=true;FB.applying=true;
