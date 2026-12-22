@@ -111,7 +111,7 @@ function makeDevice(seed,cloud,initial){
       return session;
     }
   });
-  return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},get local(){return local;},get meta(){return meta;},get session(){return session;},get clock(){return clock;}};
+  return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},setLocal:s=>{local=clone(s);},get local(){return local;},get meta(){return meta;},get session(){return session;},get clock(){return clock;}};
 }
 async function wait(){for(let i=0;i<12;i++)await new Promise(resolve=>setImmediate(resolve));}
 function largeSample(){
@@ -126,7 +126,7 @@ function largeSample(){
   return initial;
 }
 async function change(device,mutate){
-  const state=clone(device.local);mutate(state.data,state.settings);
+  const state=clone(device.local);mutate(state.data,state.settings);device.setLocal(state);
   const tracked=engine.trackData(state.data,device.meta,device.clock,state.settings);
   device.setMeta(tracked.meta);
   tracked.operations.forEach(op=>device.outbox.enqueue(op.path,op.version));
@@ -173,18 +173,6 @@ test('new customer creation synchronizes both the customer record and customer o
     data.order.unshift('c-new');
   });
   await wait();
-  console.log('new-customer-sync-debug',JSON.stringify({
-    cloudCustomer:cloud.read('bimehban/shared/v3/records/customers/c-new'),
-    cloudOrder:cloud.read('bimehban/shared/v3/order/customers'),
-    cloudCustomOrder:cloud.read('bimehban/shared/v3/order/customerOrder'),
-    devices:devices.map(device=>({
-      id:device.deviceId.slice(-6),
-      customers:device.local.data.customers.map(row=>row.id),
-      customOrder:device.local.data.order,
-      pending:device.outbox.list(),
-      errors:device.session&&device.session.isStopped()
-    }))
-  }));
   for(const device of devices){
     assert.ok(device.local.data.customers.some(row=>row.id==='c-new'),'customer record must reach every device');
     assert.equal(device.local.data.customers[0].id,'c1','storage order must remain stable');
