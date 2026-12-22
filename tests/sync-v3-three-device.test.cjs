@@ -82,13 +82,14 @@ function fakeFirebase(initial){
 }
 function makeDevice(seed,cloud,initial){
   const storage=fakeStorage(),cryptoObject=fakeCrypto(seed),deviceId=core.getDeviceId(storage,cryptoObject),source=initial||sample();
-  let local={data:clone(source.data),settings:clone(source.settings)},meta=null,session=null;
+  let local={data:clone(source.data),settings:clone(source.settings)},meta=null,session=null,clock=null;
   const outbox=outboxLib.createOutbox(storage),sender=senderLib.createSender(cloud.v3,core),rollout=rolloutLib.createRollout(cloud.shared,3);
   const bootstrap=bootstrapLib.createBootstrap({
     core,migration,engine,rollout,sharedTransport:cloud.shared,storage,cryptoObject,
     getLocalState:()=>local,getMeta:()=>meta,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},
     applyRemoteState:s=>{local=clone(s);},
     createSession:ctx=>{
+      clock=ctx.clock;
       session=sessionLib.createSession({transport:cloud.v3,core,engine,events,keyedEvents:keyed,outbox,sender,
         deviceId:ctx.deviceId,sources:ctx.meta.rolloutDevices,cursorStore:storage,
         getMeta:()=>meta,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},
@@ -97,9 +98,9 @@ function makeDevice(seed,cloud,initial){
       return session;
     }
   });
-  return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},get local(){return local;},get meta(){return meta;},get session(){return session;}};
+  return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},get local(){return local;},get meta(){return meta;},get session(){return session;},get clock(){return clock;}};
 }
-async function wait(){await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));}
+async function wait(){for(let i=0;i<12;i++)await new Promise(resolve=>setImmediate(resolve));}
 function largeSample(){
   const initial=sample();
   for(let i=2;i<=401;i++){
@@ -113,8 +114,7 @@ function largeSample(){
 }
 async function change(device,mutate){
   const state=clone(device.local);mutate(state.data,state.settings);
-  const clock=core.createPersistentClock(device.storage,device.deviceId);
-  const tracked=engine.trackData(state.data,device.meta,clock,state.settings);
+  const tracked=engine.trackData(state.data,device.meta,device.clock,state.settings);
   device.setMeta(tracked.meta);
   tracked.operations.forEach(op=>device.outbox.enqueue(op.path,op.version));
   await device.session.flush();
