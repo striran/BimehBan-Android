@@ -12,7 +12,7 @@
   // in the same server operation. It avoids client-clock collisions and the
   // gap/reordering window that exists between reserving and writing a counter.
   async function writeJournal(transport,path,envelope){
-    var journalPath='changes/'+envelope.version.device+'/journal';
+    var journalPath='changesV2/'+envelope.version.device;
     var event={path:path,version:clone(envelope.version)};
     var result=await transport.request(journalPath,'POST',event);
     var key=result&&result.data&&result.data.name;
