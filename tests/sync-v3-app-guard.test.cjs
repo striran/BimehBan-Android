@@ -40,10 +40,14 @@ test('session setup requeues pending metadata before handing the session to boot
   assert.ok(start>=0&&end>start);
   assert.ok(start<end,'pending work must be requeued before session startup');
 });
-test('reconnect scans saved metadata before flushing the outbox',()=>{
-  const block=source.slice(source.indexOf('function flushAfterReconnect'),source.indexOf("root.addEventListener('online'",source.indexOf('function flushAfterReconnect')));
-  assert.ok(block.indexOf('trackLocal(true)')>=0);
-  assert.ok(block.indexOf('trackLocal(true)')<block.indexOf('V3.session.flush()'));
+test('reconnect reuses the shared guarded flush path instead of starting a second send',()=>{
+  const block=source.slice(source.indexOf('async function flushAfterReconnect'),source.indexOf("root.addEventListener('online'",source.indexOf('async function flushAfterReconnect')));
+  assert.ok(block.includes('await flushNow()'));
+  const flushStart=source.indexOf('function flushNow()');
+  const flushEnd=source.indexOf('root.bbV3FlushNow=flushNow;',flushStart);
+  const flush=source.slice(flushStart,flushEnd);
+  assert.ok(flush.indexOf('await trackLocal(true)')>=0);
+  assert.ok(flush.indexOf('await trackLocal(true)')<flush.indexOf('V3.session.flush()'));
 });
 
 test('remote app rendering does not track local state before new metadata is committed',()=>{
@@ -292,7 +296,7 @@ test('closure-local manual, reconnect, visibility and timer sync never use legac
 });
 
 test('manual incremental flush serializes activation, persists local changes, and drains only the v3 session',()=>{
-  assert.match(source,/var activationPromise=null;[\s\S]*?if\(activationPromise\)return activationPromise/);
+  assert.match(source,/var activationPromise=null(?:,flushPromise=null)?;[\s\S]*?if\(activationPromise\)return activationPromise/);
   const start=source.indexOf('async function flushNow()');
   const end=source.indexOf('root.bbV3FlushNow=flushNow;',start);
   assert.ok(start>=0&&end>start,'v3 flush bridge must be exported');
