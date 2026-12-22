@@ -33,11 +33,6 @@
       rows.forEach(function (row) {
         if (!row || typeof row.id!=='string' || !row.id) throw new Error('Record without a stable id in '+name+'.');
         if (own(out.records[name],row.id)) throw new Error('Duplicate record id '+row.id+' in '+name+'.');
-        var defaults=name==='customers'?['fields','interactions','notesLog']:(name==='policies'?['fields','installments']:[]);
-        defaults.forEach(function(field){
-          if(row[field]==null)row[field]=[];
-          if(!Array.isArray(row[field]))throw new Error('Record field '+field+' must be an array in '+name+'.');
-        });
         var clock=Math.max(1,Math.floor(Number(row._u)||0));
         out.records[name][row.id]=envelope(row,clock);
         out.order[name].push(row.id);
