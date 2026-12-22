@@ -7,39 +7,46 @@
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
   function sameVersion(a,b){return !!a&&!!b&&Number(a.clock)===Number(b.clock)&&String(a.device)===String(b.device);}
   function wireEnvelope(envelope){var out=clone(envelope);delete out.localHash;return out;}
-  function eventKey(version){return String(Number(version.clock)).padStart(16,'0');}
-  // Concurrent windows of the same installed app share one device ID. If they
-  // allocate the same logical clock for different record paths, disambiguate
-  // only the journal key; the record envelope/version remains unchanged.
-  function pathHash(value){
-    var a=2166136261,b=0x9e3779b9,s=String(value);
-    for(var i=0;i<s.length;i++){
-      var c=s.charCodeAt(i);
-      a=Math.imul(a^c,16777619)>>>0;
-      b=Math.imul(b^c,2246822519)>>>0;
-    }
-    return ('00000000'+a.toString(16)).slice(-8)+('00000000'+b.toString(16)).slice(-8);
-  }
+  function eventKey(sequence){return String(Number(sequence)).padStart(16,'0');}
   function sameJournalItem(existing,event){
     return !!existing&&existing.path===event.path&&sameVersion(existing.version,event.version);
   }
-  async function writeJournal(transport,path,envelope){
-    var base='changes/'+envelope.version.device+'/'+eventKey(envelope.version);
-    var event={path:path,version:clone(envelope.version)};
-    var written=await transport.request(base,'PUT',event,'null_etag');
-    if(!written||!written.conflict)return base;
-    var existing=await transport.request(base,'GET');
-    if(sameJournalItem(existing&&existing.data,event))return base;
-    var unique=base+'-'+pathHash(path);
-    var retry=await transport.request(unique,'PUT',event,'null_etag');
-    if(retry&&retry.conflict){
-      var duplicate=await transport.request(unique,'GET');
-      if(!sameJournalItem(duplicate&&duplicate.data,event))
-        throw new Error('Journal event key collision; the record write is retained in the outbox.');
+  async function allocateJournalSequence(transport,device,floor){
+    var sequencePath='changes/_sequence/'+device;
+    for(var attempt=0;attempt<12;attempt++){
+      var current=await transport.request(sequencePath,'GET');
+      if(!current||!current.etag)throw new Error('Firebase did not return an ETag for the journal sequence; the record write is retained in the outbox.');
+      var previous=current.data==null?0:Number(current.data);
+      if(!Number.isSafeInteger(previous)||previous<0)throw new Error('The Firebase journal sequence is invalid; the record write is retained in the outbox.');
+      var next=Math.max(previous,Math.floor(Number(floor)||0)+1);
+      if(!Number.isSafeInteger(next)||next<1)throw new Error('The journal sequence is exhausted; the record write is retained in the outbox.');
+      var written=await transport.request(sequencePath,'PUT',next,current.etag);
+      if(written&&written.conflict)continue;
+      return next;
     }
-    return unique;
+    throw new Error('Could not reserve a unique journal sequence after concurrent updates; the record write is retained in the outbox.');
   }
-  function createSender(transport,core){
+  async function writeJournal(transport,path,envelope,options){
+    options=options||{};
+    var initial=0;
+    if(typeof options.getInitialSequence==='function'){
+      try{initial=Number(options.getInitialSequence())||0;}catch(_){}
+    }
+    var floor=Math.max(Number(envelope.version.clock)||0,initial);
+    for(var attempt=0;attempt<6;attempt++){
+      var sequence=await allocateJournalSequence(transport,envelope.version.device,floor);
+      var eventPath='changes/'+envelope.version.device+'/'+eventKey(sequence);
+      var event={path:path,version:clone(envelope.version)};
+      var written=await transport.request(eventPath,'PUT',event,'null_etag');
+      if(!written||!written.conflict)return eventPath;
+      var existing=await transport.request(eventPath,'GET');
+      if(sameJournalItem(existing&&existing.data,event))return eventPath;
+      floor=sequence;
+    }
+    throw new Error('The reserved journal sequence was unexpectedly occupied; the record write is retained in the outbox.');
+  }
+  function createSender(transport,core,options){
+    options=options||{};
     if(!transport||typeof transport.request!=='function'||!core||typeof core.validEnvelope!=='function')throw new Error('Firebase transport and sync core are required.');
     async function send(path,envelope){
       if(typeof path!=='string'||!path||!core.validEnvelope(envelope))throw new Error('Invalid record write.');
@@ -49,7 +56,7 @@
       if(remote!==null&&remote!==undefined){
         if(!core.validEnvelope(remote))throw new Error('Remote record envelope is invalid; write stopped safely.');
         if(sameVersion(envelope.version,remote.version)){
-          if(core.compare(envelope,remote)===0){await writeJournal(transport,path,envelope);return {ok:true,alreadyPresent:true};}
+          if(core.compare(envelope,remote)===0){await writeJournal(transport,path,envelope,options);return {ok:true,alreadyPresent:true};}
           return {conflict:true,reason:'same-version-different-content',remote:clone(remote)};
         }
         if(!envelope.baseVersion||!sameVersion(envelope.baseVersion,remote.version)){
@@ -60,10 +67,10 @@
       }
       var result=await transport.request(path,'PUT',wireEnvelope(envelope),current.etag);
       if(result&&result.conflict)return {conflict:true,reason:'etag-race'};
-      await writeJournal(transport,path,envelope);
+      await writeJournal(transport,path,envelope,options);
       return {ok:true};
     }
     return {send:send};
   }
-  return {createSender:createSender,wireEnvelope:wireEnvelope,eventKey:eventKey,pathHash:pathHash,writeJournal:writeJournal};
+  return {createSender:createSender,wireEnvelope:wireEnvelope,eventKey:eventKey,writeJournal:writeJournal,allocateJournalSequence:allocateJournalSequence};
 });
