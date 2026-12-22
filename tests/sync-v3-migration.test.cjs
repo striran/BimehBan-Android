@@ -79,7 +79,7 @@ test('Firebase-omitted empty maps and tombstones do not invalidate a complete v3
 });
 
 test('v3 normalizer restores values omitted by Firebase without guessing missing records',()=>{
-  const source=sample();source.settings.nullSetting=null;source.data.logos={};source.data.tint={};source.data.tomb={};
+  const source=sample();source.data.policies=[];source.settings.nullSetting=null;source.data.logos={};source.data.tint={};source.data.tomb={};
   const snapshot=m.toV3(source);snapshot.meta.migration='legacy-v2';
   const firebaseValue=JSON.parse(JSON.stringify(snapshot));
   m.COLLECTIONS.forEach(name=>{
