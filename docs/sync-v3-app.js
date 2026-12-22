@@ -13,6 +13,16 @@
   function renderConflicts(){
     var host=document.getElementById('bbv3conflicts');if(!host)return;
     var meta=V3.meta||{},items=Array.isArray(meta.conflicts)?meta.conflicts:[];
+    // Status updates are frequent while the incremental session is running.
+    // Rebuilding an unchanged conflict panel on every status update destroys
+    // the user's text selection and makes the review area visibly flicker.
+    // Keep the existing DOM (and its scroll/focus state) until the conflict
+    // data itself changes. A newly-created host has no signature and renders
+    // normally, even when it contains the same conflicts as a previous host.
+    var signature;
+    try{signature=JSON.stringify(items);}catch(_){signature='unserializable:'+items.length;}
+    if(host.getAttribute('data-bbv3-conflict-signature')===signature)return;
+    host.setAttribute('data-bbv3-conflict-signature',signature);
     host.textContent='';host.hidden=!items.length;if(!items.length)return;
     var heading=document.createElement('div');heading.textContent='تعارض‌هایی که نیاز به انتخاب شما دارند ('+items.length+')';
     heading.style.cssText='font-size:.8rem;font-weight:800;margin:10px 0 7px;color:var(--wnT)';host.appendChild(heading);
