@@ -24,7 +24,7 @@
     var retryAttempts=Object.create(null),retryTimers=Object.create(null);
     var deferredRetryAttempts=Object.create(null),deferredRetryTimers=Object.create(null);
     var journalPollTimers=Object.create(null),journalPollAttempts=Object.create(null),journalStreamUp=Object.create(null);
-    var streamErrorLogged=Object.create(null),journalPollErrorLogged=Object.create(null),processingErrors=Object.create(null);
+    var streamErrorLogged=Object.create(null),journalPollErrorLogged=Object.create(null),journalPollErrors=Object.create(null),processingErrors=Object.create(null);
     var flushRetryTimer=null,flushRetryAttempt=0,onlineHandler=null;
     var scheduleTimer=options.setTimeout||setTimeout,clearTimer=options.clearTimeout||clearTimeout;
     var cursorKey=options.cursorKey||'bb_sync_v3_cursors',journalCursorKey=options.journalCursorKey||'bb_sync_v3_journal_cursors';
@@ -71,6 +71,16 @@
       persistDeferred(source,next);
     }
     function report(status,detail){if(options.onStatus)options.onStatus(status,detail);}
+    function errorClass(error){
+      var message=String(error&&error.message||error||'');
+      if(/HTTP 401|auth_revoked|unauthenticated/i.test(message))return 'authentication';
+      if(/HTTP 403|permission_denied|permission denied|not authorized/i.test(message))return 'permission-denied';
+      if(/BB_SYNC_JOURNAL_RECORD_BEHIND|newer than its record/i.test(message))return 'record-behind';
+      if(/Failed to fetch|network error|NetworkError|offline|timeout|timed out|HTTP (408|429|5[0-9][0-9])/i.test(message)||error&&error.name==='TypeError')return 'network';
+      if(/Invalid|Unexpected|Unknown|Nested|do not match/i.test(message))return 'invalid-journal';
+      if(/HTTP 404/i.test(message))return 'not-found';
+      return message?(error&&error.name==='TypeError'?'network':'other'):'';
+    }
     function retryableNetworkError(error){
       var message=String(error&&error.message||error||'');
       return !!(error&&error.syncNetworkError)||!!(error&&error.name==='TypeError')||
@@ -94,7 +104,7 @@
         if(cursor)query+='&startAt=%22'+cursor+'%22';
         Promise.resolve().then(function(){return transport.request('changesV2/'+source,'GET',undefined,undefined,query);}).then(async function(result){
           if(stopped||journalStreamUp[source])return;
-          journalPollAttempts[source]=0;
+          journalPollAttempts[source]=0;delete journalPollErrors[source];
           var data=result&&result.data;
           if(data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length){
             var blockedKey=source+':journal';blocked[blockedKey]=false;delete processingErrors[blockedKey];
@@ -108,6 +118,7 @@
           if(!stopped&&!journalStreamUp[source])scheduleJournalPoll(source,null,data&&Object.keys(data).length>=50?250:(options.journalPollInterval||30000));
         }).catch(function(pollError){
           if(stopped||journalStreamUp[source])return;
+          journalPollErrors[source]=errorClass(pollError);
           if(!journalPollErrorLogged[source]&&options.onError){journalPollErrorLogged[source]=true;options.onError(pollError);}
           scheduleJournalPoll(source,pollError);
         });
@@ -390,7 +401,7 @@
         var journalQuery='orderBy=%22$key%22';
         if(journalCursors[source])journalQuery+='&startAt=%22'+journalCursors[source]+'%22';
         journalStreams[source]=transport.superviseStream('changesV2/'+source,{
-          onOpen:function(){journalStreamUp[source]=true;streamErrorLogged[source+':journal']=false;journalPollErrorLogged[source]=false;journalPollAttempts[source]=0;clearJournalPoll(source);},
+          onOpen:function(){journalStreamUp[source]=true;streamErrorLogged[source+':journal']=false;journalPollErrorLogged[source]=false;delete journalPollErrors[source];journalPollAttempts[source]=0;clearJournalPoll(source);},
           onData:function(event){blocked[source+':journal']=false;delete processingErrors[source+':journal'];enqueue(source,event,'journal');},
           onClose:function(){journalStreamUp[source]=false;scheduleJournalPoll(source,null,options.journalPollFirstDelay||1200);},
           onError:function(error){journalStreamUp[source]=false;if(options.onError&&!streamErrorLogged[source+':journal']){streamErrorLogged[source+':journal']=true;options.onError(error);}scheduleJournalPoll(source,error,options.journalPollFirstDelay||1200);}
@@ -413,7 +424,54 @@
     }
     function getCursors(){return JSON.parse(JSON.stringify(cursors));}
     function getJournalCursors(){return JSON.parse(JSON.stringify(journalCursors));}
-    return {start:start,stop:stop,flush:flush,getCursors:getCursors,getJournalCursors:getJournalCursors,
+    async function diagnose(){
+      async function inspect(source){
+        var cursor=String(journalCursors[source]||''),peek=[],peekError='';
+        try{
+          var query='orderBy=%22$key%22&limitToFirst=50';
+          if(cursor)query+='&startAt=%22'+cursor+'%22';
+          var result=await transport.request('changesV2/'+source,'GET',undefined,undefined,query);
+          var data=result&&result.data;
+          if(data&&typeof data==='object'&&!Array.isArray(data))Object.keys(data).sort().forEach(function(key){
+            var item=data[key];
+            if(key>cursor&&validPushKey(key)&&item&&typeof item.path==='string'&&item.version&&item.version.device===source)
+              peek.push({key:key,path:item.path,version:{clock:Number(item.version.clock)||0,device:String(item.version.device||'')}});
+          });
+        }catch(error){peekError=errorClass(error);}
+        var journalStream=journalStreams[source],legacyStream=streams[source];
+        return {
+          source:source,legacyCursor:Number(cursors[source])||0,journalCursor:cursor,
+          journalStreamUp:journalStreamUp[source]===true,
+          journalStreamStopped:!!(journalStream&&journalStream.isStopped&&journalStream.isStopped()),
+          legacyStreamStopped:!!(legacyStream&&legacyStream.isStopped&&legacyStream.isStopped()),
+          journalPollScheduled:journalPollTimers[source]!==undefined,
+          journalPollAttempts:Number(journalPollAttempts[source])||0,
+          journalPollError:journalPollErrors[source]||'',
+          journalBlocked:!!blocked[source+':journal'],legacyBlocked:!!blocked[source+':legacy'],
+          processingError:errorClass(processingErrors[source+':journal']),
+          deferred:JSON.parse(JSON.stringify(deferredFor(source))),
+          unreadEvents:peek,peekError:peekError
+        };
+      }
+      var peers=await Promise.all(sources.filter(function(source){return source!==deviceId;}).map(inspect));
+      var ownJournal=[],ownJournalError='';
+      try{
+        var own=await transport.request('changesV2/'+deviceId,'GET',undefined,undefined,'orderBy=%22$key%22&limitToLast=25');
+        var ownData=own&&own.data;
+        if(ownData&&typeof ownData==='object'&&!Array.isArray(ownData))Object.keys(ownData).sort().forEach(function(key){
+          var item=ownData[key];
+          if(validPushKey(key)&&item&&typeof item.path==='string'&&item.version&&item.version.device===deviceId)
+            ownJournal.push({key:key,path:item.path,version:{clock:Number(item.version.clock)||0,device:String(item.version.device||'')}});
+        });
+      }catch(error){ownJournalError=errorClass(error);}
+      var queued=typeof outbox.list==='function'?outbox.list():[];
+      return {
+        started:started,stopped:stopped,flushing:flushing,
+        outbox:queued.map(function(item){return {path:item.path,version:item.version,queuedAt:Number(item.queuedAt)||0};}),
+        sources:peers,ownJournal:ownJournal,ownJournalError:ownJournalError
+      };
+    }
+    return {start:start,stop:stop,flush:flush,getCursors:getCursors,getJournalCursors:getJournalCursors,diagnose:diagnose,
       getDeferredJournal:function(source){return JSON.parse(JSON.stringify(deferredFor(source)));},isStopped:function(){return stopped;}};
   }
   return {createSession:createSession,eventKey:eventKey,validPushKey:validPushKey};
