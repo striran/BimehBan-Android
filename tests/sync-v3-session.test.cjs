@@ -10,7 +10,7 @@ const outboxLib=require('../docs/sync-v3-outbox.js');
 const senderLib=require('../docs/sync-v3-sender.js');
 const sessionLib=require('../docs/sync-v3-session.js');
 function sample(){return {schema:2,data:{customers:[{id:'c1',name:'Old'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark'},settingsMeta:{theme:1},mapMeta:{logos:{},tint:{}}};}
-function setup(){
+function setup(extra){
   const v3=migration.toV3(sample()),meta=engine.seedMeta(v3),streams=[];
   const values={},storage={getItem(k){return values[k]??null;},setItem(k,v){values[k]=v;}};
   const outbox=outboxLib.createOutbox(storage);
