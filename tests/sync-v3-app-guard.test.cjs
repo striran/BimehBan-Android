@@ -166,8 +166,8 @@ test('cloud normalizer restores omitted empty Firebase fields in memory and pres
   assert.deepEqual(Array.from(output.data.views),[]);
   assert.deepEqual(Object.keys(output.data.logos),[]);
   assert.deepEqual(Object.keys(output.data.tint),[]);
-  assert.deepEqual(output.data.customers,[{id:'c1'}]);
-  assert.deepEqual(output.data.policies,[{id:'p1'}]);
+  assert.deepEqual(output.data.customers,[{id:'c1',fields:[],interactions:[],notesLog:[]}]);
+  assert.deepEqual(output.data.policies,[{id:'p1',fields:[],installments:[]}]);
   assert.deepEqual(output.data.campaigns,[{id:'cmp1'}]);
   assert.equal(input.data.rem,undefined,'source cloud payload must not be mutated');
   assert.throws(()=>normalize({settings:{},data:{customers:'not-an-array'}}),/customers/);
