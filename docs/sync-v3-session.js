@@ -23,6 +23,10 @@
     var stopped=false,started=false,flushing=false,flushAgain=false;
     var retryAttempts=Object.create(null),retryTimers=Object.create(null);
     var deferredRetryAttempts=Object.create(null),deferredRetryTimers=Object.create(null);
+    var journalPollTimers=Object.create(null),journalPollAttempts=Object.create(null),journalStreamUp=Object.create(null);
+    var streamErrorLogged=Object.create(null),journalPollErrorLogged=Object.create(null),processingErrors=Object.create(null);
+    var flushRetryTimer=null,flushRetryAttempt=0,onlineHandler=null;
+    var scheduleTimer=options.setTimeout||setTimeout,clearTimer=options.clearTimeout||clearTimeout;
     var cursorKey=options.cursorKey||'bb_sync_v3_cursors',journalCursorKey=options.journalCursorKey||'bb_sync_v3_journal_cursors';
     var journalDeferredKey=options.journalDeferredKey||'bb_sync_v3_journal_deferred';
     var MAX_JOURNAL_DEFERRED=500;
@@ -67,6 +71,55 @@
       persistDeferred(source,next);
     }
     function report(status,detail){if(options.onStatus)options.onStatus(status,detail);}
+    function retryableNetworkError(error){
+      var message=String(error&&error.message||error||'');
+      return !!(error&&error.syncNetworkError)||!!(error&&error.name==='TypeError')||
+        /Failed to fetch|network error|NetworkError|offline|timeout|timed out|HTTP (401|408|429|5[0-9][0-9])/i.test(message);
+    }
+    function clearJournalPoll(source){
+      if(journalPollTimers[source]!==undefined){clearTimer(journalPollTimers[source]);delete journalPollTimers[source];}
+    }
+    function scheduleJournalPoll(source,error,delayOverride){
+      if(stopped||journalStreamUp[source]||journalPollTimers[source]!==undefined)return;
+      var delay;
+      if(delayOverride!==undefined&&delayOverride!==null)delay=Math.max(0,Number(delayOverride)||0);
+      else if(error){
+        var attempt=Math.min((journalPollAttempts[source]||0)+1,7);journalPollAttempts[source]=attempt;
+        delay=Math.min(300000,5000*Math.pow(2,attempt-1));
+      }else delay=Math.max(5000,Number(options.journalPollInterval)||30000);
+      journalPollTimers[source]=scheduleTimer(function(){
+        delete journalPollTimers[source];
+        if(stopped||journalStreamUp[source])return;
+        var cursor=String(journalCursors[source]||''),query='orderBy=%22$key%22';
+        if(cursor)query+='&startAt=%22'+cursor+'%22';
+        Promise.resolve().then(function(){return transport.request('changesV2/'+source,'GET',undefined,undefined,query);}).then(async function(result){
+          if(stopped||journalStreamUp[source])return;
+          journalPollAttempts[source]=0;
+          var data=result&&result.data;
+          if(data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length){
+            var blockedKey=source+':journal';blocked[blockedKey]=false;delete processingErrors[blockedKey];
+            await enqueue(source,{event:'put',data:{path:'/',data:data}},'journal');
+            if(blocked[blockedKey]){
+              var processingError=processingErrors[blockedKey];
+              if(retryableNetworkError(processingError)){blocked[blockedKey]=false;delete processingErrors[blockedKey];throw processingError;}
+              return;
+            }
+          }
+          if(!stopped&&!journalStreamUp[source])scheduleJournalPoll(source,null,options.journalPollInterval||30000);
+        }).catch(function(pollError){
+          if(stopped||journalStreamUp[source])return;
+          if(!journalPollErrorLogged[source]&&options.onError){journalPollErrorLogged[source]=true;options.onError(pollError);}
+          scheduleJournalPoll(source,pollError);
+        });
+      },delay);
+    }
+    function scheduleFlushRetry(error){
+      if(stopped||flushRetryTimer!==null||!retryableNetworkError(error))return;
+      if(!outbox.list().length)return;
+      flushRetryAttempt=Math.min(flushRetryAttempt+1,8);
+      var delay=Math.min(300000,(Number(options.flushRetryBaseDelay)||4000)*Math.pow(2,flushRetryAttempt-1));
+      flushRetryTimer=scheduleTimer(function(){flushRetryTimer=null;if(!stopped)flush();},delay);
+    }
     async function publish(meta){
       var state=engine.materializeData(meta,core);
       await options.applyRemoteState(state,meta);
@@ -91,7 +144,7 @@
       // Retry a bounded number of times, but never advance the cursor while the record is older.
       var delays=[0,100,300,700],fetched=null,envelope=null,valid=false;
       for(var attempt=0;attempt<delays.length;attempt++){
-        if(delays[attempt])await new Promise(function(resolve){setTimeout(resolve,delays[attempt]);});
+        if(delays[attempt])await new Promise(function(resolve){scheduleTimer(resolve,delays[attempt]);});
         fetched=await transport.request(item.path,'GET');
         envelope=fetched&&fetched.data;
         valid=core.validEnvelope(envelope);
@@ -160,7 +213,7 @@
       var attempt=Math.min((deferredRetryAttempts[source]||0)+1,7);
       deferredRetryAttempts[source]=attempt;
       var delay=Math.min(300000,5000*Math.pow(2,attempt-1));
-      deferredRetryTimers[source]=setTimeout(function(){
+      deferredRetryTimers[source]=scheduleTimer(function(){
         delete deferredRetryTimers[source];
         if(stopped)return;
         chains[source]=(chains[source]||Promise.resolve()).then(function(){return retryDeferred(source);}).catch(function(error){
@@ -186,7 +239,7 @@
       if(remaining.length)scheduleDeferredRetry(source);
       else{
         deferredRetryAttempts[source]=0;
-        if(deferredRetryTimers[source]){clearTimeout(deferredRetryTimers[source]);delete deferredRetryTimers[source];}
+        if(deferredRetryTimers[source]){clearTimer(deferredRetryTimers[source]);delete deferredRetryTimers[source];}
         report('تغییر معلق با موفقیت دریافت شد.');
       }
     }
@@ -261,8 +314,12 @@
           function(op,envelope,detail){return reconcileSenderConflict(op,detail);}
         );
         finalStatus=result.status;report(result.status,result);
+        if(result.status==='drained'){
+          flushRetryAttempt=0;
+          if(flushRetryTimer!==null){clearTimer(flushRetryTimer);flushRetryTimer=null;}
+        }
         return result;
-      }catch(error){finalStatus='error';report('error',error);if(options.onError)options.onError(error);return {status:'error',error:error};}
+      }catch(error){finalStatus='error';report('error',error);if(options.onError)options.onError(error);scheduleFlushRetry(error);return {status:'error',error:error};}
       finally{flushing=false;if(flushAgain&&!stopped&&finalStatus!=='error'){flushAgain=false;Promise.resolve().then(flush);}else if(finalStatus==='conflict'||finalStatus==='error')flushAgain=false;}
     }
     function enqueue(source,event,kind){
@@ -273,7 +330,7 @@
         var task=kind==='journal'?processJournalStreamEvent(source,event):processLegacyStreamEvent(source,event);
         return Promise.resolve(task).then(function(){
           retryAttempts[blockedKey]=0;
-          if(retryTimers[blockedKey]){clearTimeout(retryTimers[blockedKey]);delete retryTimers[blockedKey];}
+          if(retryTimers[blockedKey]){clearTimer(retryTimers[blockedKey]);delete retryTimers[blockedKey];}
         });
       }).catch(function(error){
         blocked[blockedKey]=true;if(options.onStatus)report('error',error);if(options.onError)options.onError(error);
@@ -295,8 +352,8 @@
           var fallbackAttempt=Math.min((retryAttempts[blockedKey]||0)+1,7);
           retryAttempts[blockedKey]=fallbackAttempt;
           var fallbackDelay=Math.min(300000,5000*Math.pow(2,fallbackAttempt-1));
-          if(retryTimers[blockedKey])clearTimeout(retryTimers[blockedKey]);
-          retryTimers[blockedKey]=setTimeout(function(){
+          if(retryTimers[blockedKey])clearTimer(retryTimers[blockedKey]);
+          retryTimers[blockedKey]=scheduleTimer(function(){
             delete retryTimers[blockedKey];
             if(stopped)return;
             blocked[blockedKey]=false;
@@ -304,21 +361,35 @@
           },fallbackDelay);
         }
       });
+      return chains[source];
     }
     function start(){
       if(stopped||started)return;
       started=true;report('connecting');
+      if(typeof window!=='undefined'&&window.addEventListener){
+        onlineHandler=function(){
+          if(stopped)return;
+          if(flushRetryTimer!==null){clearTimer(flushRetryTimer);flushRetryTimer=null;}
+          flushRetryAttempt=0;flush();
+          Object.keys(streams).forEach(function(source){if(streams[source]&&(!streams[source].isStopped||!streams[source].isStopped()))streams[source].reconnectNow();});
+          Object.keys(journalStreams).forEach(function(source){if(journalStreams[source]&&(!journalStreams[source].isStopped||!journalStreams[source].isStopped()))journalStreams[source].reconnectNow();});
+        };
+        window.addEventListener('online',onlineHandler);
+      }
       sources.filter(function(source){return source!==deviceId;}).forEach(function(source){
         var legacyQuery='orderBy=%22$key%22&startAt=%22'+eventKey(Number(cursors[source]||0)+1)+'%22&endAt=%229999999999999999%22';
         streams[source]=transport.superviseStream('changes/'+source,{
+          onOpen:function(){streamErrorLogged[source+':legacy']=false;},
           onData:function(event){blocked[source+':legacy']=false;enqueue(source,event,'legacy');},
-          onError:function(error){if(options.onError)options.onError(error);}
+          onError:function(error){if(options.onError&&!streamErrorLogged[source+':legacy']){streamErrorLogged[source+':legacy']=true;options.onError(error);}}
         },Object.assign({},options.reconnect||{},{query:legacyQuery}));
         var journalQuery='orderBy=%22$key%22';
         if(journalCursors[source])journalQuery+='&startAt=%22'+journalCursors[source]+'%22';
         journalStreams[source]=transport.superviseStream('changesV2/'+source,{
-          onData:function(event){blocked[source+':journal']=false;enqueue(source,event,'journal');},
-          onError:function(error){if(options.onError)options.onError(error);}
+          onOpen:function(){journalStreamUp[source]=true;streamErrorLogged[source+':journal']=false;journalPollErrorLogged[source]=false;journalPollAttempts[source]=0;clearJournalPoll(source);},
+          onData:function(event){blocked[source+':journal']=false;delete processingErrors[source+':journal'];enqueue(source,event,'journal');},
+          onClose:function(){journalStreamUp[source]=false;scheduleJournalPoll(source,null,options.journalPollFirstDelay||1200);},
+          onError:function(error){journalStreamUp[source]=false;if(options.onError&&!streamErrorLogged[source+':journal']){streamErrorLogged[source+':journal']=true;options.onError(error);}scheduleJournalPoll(source,error,options.journalPollFirstDelay||1200);}
         },Object.assign({},options.reconnect||{},{query:journalQuery}));
         if(deferredFor(source).length)scheduleDeferredRetry(source);
       });
@@ -326,8 +397,11 @@
     }
     function stop(){
       stopped=true;
-      Object.keys(retryTimers).forEach(function(key){clearTimeout(retryTimers[key]);delete retryTimers[key];});
-      Object.keys(deferredRetryTimers).forEach(function(source){clearTimeout(deferredRetryTimers[source]);delete deferredRetryTimers[source];});
+      Object.keys(retryTimers).forEach(function(key){clearTimer(retryTimers[key]);delete retryTimers[key];});
+      Object.keys(deferredRetryTimers).forEach(function(source){clearTimer(deferredRetryTimers[source]);delete deferredRetryTimers[source];});
+      Object.keys(journalPollTimers).forEach(function(source){clearJournalPoll(source);});
+      if(flushRetryTimer!==null){clearTimer(flushRetryTimer);flushRetryTimer=null;}
+      if(onlineHandler&&typeof window!=='undefined'&&window.removeEventListener)window.removeEventListener('online',onlineHandler);
       Object.keys(streams).forEach(function(source){streams[source].stop();});
       Object.keys(journalStreams).forEach(function(source){journalStreams[source].stop();});
       streams=Object.create(null);journalStreams=Object.create(null);
