@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v41-ignore-internal-time';
+const CACHE_NAME = 'bimehban-pro-enterprise-v42-customer-follow-scope';
 const APP_SHELL = [
   './',
   './index.html',

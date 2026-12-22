@@ -4718,11 +4718,11 @@ function onSubmit(e) {
     var id = f.getAttribute('data-id');
     if (id) {
       var c = cust(id);
-      if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.address = f.address.value.trim(); c.plate = f.plate.value.trim(); c.followDate = f.followDate.value.trim() ? pj(f.followDate.value) : ''; c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields; syncCustomerFollow(c); }
+      if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.address = f.address.value.trim(); c.plate = f.plate.value.trim(); c.followDate = f.followDate.value.trim() ? pj(f.followDate.value) : ''; c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields; window.syncCustomerFollow(c); }
       commit(); closeTop(); toast('تغییرات ذخیره شد ✓');
     } else {
       var nc = { id: uid(), name: nm, phone: ph, national: nt, city: f.city.value.trim(), address: f.address.value.trim(), plate: f.plate.value.trim(), followDate: f.followDate.value.trim() ? pj(f.followDate.value) : '', note: f.note.value.trim(), platform: f.platform.value, createdAt: today(), fields: fields };
-      D().customers.push(nc); syncCustomerFollow(nc); D().order.unshift(nc.id);
+      D().customers.push(nc); window.syncCustomerFollow(nc); D().order.unshift(nc.id);
       var ap = f.addp && f.addp.checked;
       commit(); closeTop(); toast('«' + esc(nm) + '» اضافه شد ✓');
       if (ap) polForm(null, nc.id);
@@ -6163,7 +6163,7 @@ try {
   var oldRem=pReminders;
   pReminders=function(){ return oldRem(); };
 
-  function syncCustomerFollow(c){
+  window.syncCustomerFollow = function(c){
     if(!c)return;
     D().rem=D().rem||[];
     if(c.followReminderId)D().rem=D().rem.filter(function(r){return r.id!==c.followReminderId;});
@@ -6173,7 +6173,7 @@ try {
       D().rem.push({id:rid,customerId:c.id,title:'تماس برای پیگیری بیمه',date:c.followDate,done:false,doneAt:null,kind:'customer-follow'});
       c.followReminderId=rid;
     }
-  }
+  };
   var oldSettings=pSettings;
   pSettings=function(){
     var h=oldSettings();
