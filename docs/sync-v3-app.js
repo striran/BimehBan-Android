@@ -249,6 +249,7 @@
             sources:ctx.meta.rolloutDevices,cursorStore:localStorage,
             getMeta:function(){return V3.meta;},
             setMeta:function(meta){return persistMeta(meta);},
+            observeRemote:function(envelope){if(V3.clock)V3.clock.observe(envelope);},
             beforeRemoteApply:async function(){
               await trackLocal(true);
               // Include any save queued while the IndexedDB write above was pending.
