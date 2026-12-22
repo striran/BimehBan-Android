@@ -5557,6 +5557,15 @@ function fbPublishLocalMaster() {
   });
 }
 function fbInitialConnectSync() {
+  if (FB.v3Active || (typeof localStorage !== 'undefined' && localStorage.getItem('bb_sync_v3_active') === 'true')) {
+    if (typeof window.bbV3Activate === 'function') return window.bbV3Activate();
+    xstat('نسخه افزایشی در حال راه‌اندازی است؛ همگام‌سازی قدیمی اجرا نشد.');
+    return Promise.resolve();
+  }
+  if (FB.v3Paused || (typeof localStorage !== 'undefined' && localStorage.getItem('bb_sync_v3_paused') === 'true')) {
+    xstat('همگام‌سازی قدیمی در مرحله مهاجرت متوقف است.');
+    return Promise.resolve();
+  }
   return fbGetToken(false).then(function (token) {
     return fbDbFetch('GET', token, null, null).then(function (got) {
       if (!got.etag) throw new Error('نسخه‌گذاری امن پایگاه‌داده در دسترس نیست.');
@@ -5628,6 +5637,18 @@ function fbMergePayload(remote) {
   return { changed: changed, push: push };
 }
 function fbSync(force) {
+  // All legacy timers, reconnect callbacks, and the Sync Now button call this
+  // closure-local function. Never let them fall back to a full-state write once
+  // incremental sync is active or migration has paused legacy writes.
+  if (FB.v3Active || (typeof localStorage !== 'undefined' && localStorage.getItem('bb_sync_v3_active') === 'true')) {
+    if (typeof window.bbV3FlushNow === 'function') return window.bbV3FlushNow();
+    xstat('نسخه افزایشی در حال راه‌اندازی است؛ همگام‌سازی قدیمی اجرا نشد.');
+    return Promise.resolve();
+  }
+  if (FB.v3Paused || (typeof localStorage !== 'undefined' && localStorage.getItem('bb_sync_v3_paused') === 'true')) {
+    xstat('همگام‌سازی قدیمی در مرحله مهاجرت متوقف است.');
+    return Promise.resolve();
+  }
   if (xl('bb_fb_master_adopt_required', null)) {
     xstat('همگام‌سازی این دستگاه موقتاً متوقف است؛ ابتدا نسخه مرجع را از ابر دریافت کنید.');
     return Promise.resolve();
@@ -5693,6 +5714,7 @@ function fbSync(force) {
     FB.busy = false; XS.busy = false; throw e;
   });
 }
+window.bbV3SyncRequest = function(force){ return fbSync(!!force); };
 function fbDisconnect() {
   FB.token = null; FB.tokenUntil = 0;
   localStorage.removeItem('bb_fb_auth');
@@ -6037,7 +6059,7 @@ document.addEventListener('click', function (e) {
     } catch (e) { toast(e.message || 'تنظیمات معتبر نیست', { type: 'bad' }); } break;
     case 'synccon': var F0 = xl('bb_fb_setup', {}); fbOpenSetup(F0); break;
     case 'syncrep': toast('دریافت جایگزین غیرفعال است؛ همگام‌سازی فقط با ادغام امن انجام می‌شود.', { type: 'info' }); break;
-    case 'syncnow': fbSync(true).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;
+    case 'syncnow': (window.bbV3SyncRequest ? window.bbV3SyncRequest(true) : fbSync(true)).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;
     case 'v3diagnose': if (window.bbV3Diagnose) bbV3Diagnose(); break;
     case 'v3ready': if (window.bbV3Register) bbV3Register(); break;
     case 'v3pause': if (window.bbV3Pause) bbV3Pause(); break;

@@ -60,11 +60,29 @@ const {chromium}=require('playwright');
     await page.evaluate(()=>localStorage.setItem('bb_sync_v3_active','true'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>typeof window.save==='function'&&typeof window.bbV3TrackLegacyChanges==='function',{timeout:10000});
+    assert.equal(await page.locator('[data-x="syncnow"]').count(),1,'manual Sync Now control must exist');
+    await page.waitForFunction(()=>typeof window.bbV3SyncRequest==='function'&&typeof window.bbV3FlushNow==='function',{timeout:10000});
+    const gateProbe=await page.evaluate(async()=>{
+      const activeBefore=localStorage.getItem('bb_sync_v3_active');
+      const request=window.bbV3SyncRequest;
+      window.__bbV3FlushCalls=0;
+      window.bbV3FlushNow=()=>{window.__bbV3FlushCalls++;return Promise.resolve({status:'drained'});};
+      let result=null,error=null;
+      try{result=await request(true);}catch(e){error=String(e&&e.message||e);}
+      return {activeBefore,activeAfter:localStorage.getItem('bb_sync_v3_active'),requestType:typeof request,
+        flushType:typeof window.bbV3FlushNow,calls:window.__bbV3FlushCalls,
+        requestSource:String(request).slice(0,260),error,resultStatus:result&&result.status,
+        fbActive:window.FB?window.FB.v3Active:null};
+    });
+    assert.equal(gateProbe.calls,1,'guarded Sync Now probe: '+JSON.stringify(gateProbe));
+    const beforeOnline=await page.evaluate(()=>window.__bbV3FlushCalls);
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    assert.equal(await page.evaluate(()=>window.__bbV3FlushCalls),beforeOnline+1,'legacy online reconnect callback must also route through v3 incremental flush');
     const v3Save=await page.evaluate(()=>({ok:window.save(),snapshot:JSON.parse(localStorage.getItem('bimehban6')||'null')}));
     assert.equal(v3Save.ok,true,'v3 save wrapper must not fail with a cross-IIFE xtrack reference error');
     assert.ok(v3Save.snapshot&&v3Save.snapshot.data&&Array.isArray(v3Save.snapshot.data.customers),'v3 save must persist the SPA data snapshot locally');
     assert.deepEqual(errors,[],'browser raised JavaScript errors: '+errors.join('; '));
-    console.log('Browser smoke passed: SPA booted, v3 save bridge persisted local state, and no page errors were raised.');
+    console.log('Browser smoke passed: v3 saves persist locally and manual/online sync route only through the incremental flush bridge.');
   }finally{
     if(browser)await browser.close();
     server.kill();

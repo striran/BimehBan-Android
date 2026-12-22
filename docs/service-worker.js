@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v45-tracker-bridge-safe-customer-save';
+const CACHE_NAME = 'bimehban-pro-enterprise-v46-v3-only-manual-auto-sync';
 const APP_SHELL = [
   './',
   './index.html',

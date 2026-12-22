@@ -15,7 +15,7 @@ test('a paused device can refresh its rollout version without resuming legacy sy
   const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
   assert.match(register,/if\(FB\.v3Active\)return fail/);
   assert.doesNotMatch(register,/FB\.v3Paused/);
-  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r45'\)/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r46'\)/);
 });
 
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
@@ -40,10 +40,14 @@ test('session setup requeues pending metadata before handing the session to boot
   assert.ok(start>=0&&end>start);
   assert.ok(start<end,'pending work must be requeued before session startup');
 });
-test('reconnect scans saved metadata before flushing the outbox',()=>{
-  const block=source.slice(source.indexOf('function flushAfterReconnect'),source.indexOf("root.addEventListener('online'",source.indexOf('function flushAfterReconnect')));
-  assert.ok(block.indexOf('trackLocal(true)')>=0);
-  assert.ok(block.indexOf('trackLocal(true)')<block.indexOf('V3.session.flush()'));
+test('reconnect reuses the shared guarded flush path instead of starting a second send',()=>{
+  const block=source.slice(source.indexOf('async function flushAfterReconnect'),source.indexOf("root.addEventListener('online'",source.indexOf('async function flushAfterReconnect')));
+  assert.ok(block.includes('await flushNow()'));
+  const flushStart=source.indexOf('function flushNow()');
+  const flushEnd=source.indexOf('root.bbV3FlushNow=flushNow;',flushStart);
+  const flush=source.slice(flushStart,flushEnd);
+  assert.ok(flush.indexOf('await trackLocal(true)')>=0);
+  assert.ok(flush.indexOf('await trackLocal(true)')<flush.indexOf('V3.session.flush()'));
 });
 
 test('remote app rendering does not track local state before new metadata is committed',()=>{
@@ -275,4 +279,60 @@ test('customer create and edit never report success when local persistence retur
   assert.equal((customer.match(/if \(commit\(\) === false\)/g)||[]).length,2,'both create and edit must check the actual persistence result');
   assert.match(customer,/ST\.data = previousCustomerState; xrebuild\(\); render\(\);/);
   assert.match(customer,/ثبت مشتری در حافظه گوشی تأیید نشد/);
+});
+
+test('closure-local manual, reconnect, visibility and timer sync never use legacy full-state sync after v3 activation',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  const initial=html.slice(html.indexOf('function fbInitialConnectSync()'),html.indexOf('function fbMergePayload'));
+  const legacy=html.slice(html.indexOf('function fbSync(force)'),html.indexOf('function fbDisconnect'));
+  assert.ok(initial.indexOf("localStorage.getItem('bb_sync_v3_active')")<initial.indexOf('fbGetToken(false)'));
+  assert.ok(initial.includes('window.bbV3Activate()'));
+  assert.ok(initial.includes("localStorage.getItem('bb_sync_v3_paused')"));
+  assert.ok(legacy.indexOf("localStorage.getItem('bb_sync_v3_active')")<legacy.indexOf('fbGetToken(false)'));
+  assert.ok(legacy.includes('window.bbV3FlushNow()'));
+  assert.ok(legacy.includes("localStorage.getItem('bb_sync_v3_paused')"));
+  assert.match(html,/window\.bbV3SyncRequest\s*=\s*function\(force\)\s*\{\s*return fbSync\(!!force\);\s*\}/);
+  assert.ok(html.includes("case 'syncnow': (window.bbV3SyncRequest ? window.bbV3SyncRequest(true) : fbSync(true))"),'manual Sync Now must pass through the guarded closure-local function');
+});
+
+test('manual incremental flush serializes activation, persists local changes, and drains only the v3 session',()=>{
+  assert.match(source,/var activationPromise=null(?:,flushPromise=null)?;[\s\S]*?if\(activationPromise\)return activationPromise/);
+  const start=source.indexOf('function flushNow()');
+  const end=source.indexOf('root.bbV3FlushNow=flushNow;',start);
+  assert.ok(start>=0&&end>start,'v3 flush bridge must be exported');
+  const block=source.slice(start,end);
+  assert.match(block,/if\(!navigator\.onLine\)[\s\S]*?return Promise\.resolve\(\{status:'offline'\}\)/);
+  assert.ok(block.indexOf('await activate()')<block.indexOf('await trackLocal(true)'));
+  assert.ok(block.indexOf('await trackLocal(true)')<block.indexOf('await V3.session.flush()'));
+  assert.doesNotMatch(block,/fbSync\(|xsync\(/);
+});
+
+test('the exported sync wrappers forward active requests to the incremental session instead of dropping them',()=>{
+  const start=source.indexOf('var oldSync=fbSync;');
+  const end=source.indexOf('var oldConnect=fbConnect;',start);
+  assert.ok(start>=0&&end>start,'exported Firebase wrappers must exist');
+  const block=source.slice(start,end);
+  assert.match(block,/fbSync=function\(force\)\{[\s\S]*?if\(FB\.v3Active\)[\s\S]*?root\.bbV3FlushNow\(\)[\s\S]*?if\(FB\.v3Paused\)return Promise\.resolve\(\)[\s\S]*?oldSync\.apply/);
+  assert.match(block,/fbInitialConnectSync=function\(\)\{\s*if\(FB\.v3Active\)return activate\(\);\s*if\(FB\.v3Paused\)return Promise\.resolve\(\)/);
+});
+
+test('automatic online/visibility/timer sync wrapper forwards active requests to v3 flush',()=>{
+  const start=source.indexOf('var oldSave=save,oldXsync=xsync;');
+  const end=source.indexOf('save=function(){',start);
+  assert.ok(start>=0&&end>start,'automatic sync wrapper must exist');
+  const block=source.slice(start,end);
+  assert.match(block,/xsync=function\(\)\{[\s\S]*?if\(FB\.v3Active\)[\s\S]*?root\.bbV3FlushNow\(\)[\s\S]*?if\(FB\.v3Paused\)[\s\S]*?oldXsync\.apply/);
+  assert.match(block,/root\.xsync=xsync/);
+});
+
+test('manual and reconnect flush requests share one in-flight incremental send',()=>{
+  assert.match(source,/var activationPromise=null,flushPromise=null/);
+  const start=source.indexOf('function flushNow()');
+  const end=source.indexOf('root.bbV3FlushNow=flushNow;',start);
+  assert.ok(start>=0&&end>start);
+  const block=source.slice(start,end);
+  assert.match(block,/if\(flushPromise\)return flushPromise/);
+  assert.match(block,/flushPromise\.then\(function\(result\)\{flushPromise=null/);
+  const reconnect=source.slice(source.indexOf('async function flushAfterReconnect()'),source.indexOf("root.addEventListener('online'",source.indexOf('async function flushAfterReconnect()')));
+  assert.ok(reconnect.includes('await flushNow()'),'reconnect handling should share the same guarded flush operation');
 });
