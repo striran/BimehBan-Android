@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v42-customer-follow-scope';
+const CACHE_NAME = 'bimehban-pro-enterprise-v43-reconcile-stale-outbox';
 const APP_SHELL = [
   './',
   './index.html',

@@ -15,7 +15,7 @@ test('a paused device can refresh its rollout version without resuming legacy sy
   const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
   assert.match(register,/if\(FB\.v3Active\)return fail/);
   assert.doesNotMatch(register,/FB\.v3Paused/);
-  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r41'\)/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r43'\)/);
 });
 
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
@@ -28,7 +28,8 @@ test('v3 local saves verify persistence and never queue an unpersisted edit',()=
 test('local V3 metadata is persisted before every pending outbox enqueue',()=>{
   const block=source.slice(source.indexOf('function trackLocal('),source.indexOf('function showDiagnosticReport'));
   assert.ok(block.includes('persistMeta(result.meta);'));
-  assert.ok(block.indexOf('persistMeta(result.meta);')<block.indexOf('V3.outbox.enqueue'));
+  assert.ok(block.indexOf('persistMeta(result.meta);')<block.indexOf('V3.outbox.reconcile(pending)'));
+  assert.ok(block.includes('trackLocalQueue.then(run,run)'));
   assert.ok(block.includes('pendingOperations'));
 });
 test('session setup requeues pending metadata before handing the session to bootstrap',()=>{
@@ -243,4 +244,13 @@ test('customer creation and edit call the follow-up helper through its exported 
   assert.match(html,/window\.syncCustomerFollow\(c\);/);
   assert.match(html,/window\.syncCustomerFollow\(nc\);/);
   assert.doesNotMatch(html,/(?<!window\.)syncCustomerFollow\((?:c|nc)\);/);
+});
+
+test('local tracking is serialized and reconciles stale outbox entries from persisted metadata',()=>{
+  const track=source.slice(source.indexOf('var trackLocalQueue='),source.indexOf('function showDiagnosticReport'));
+  assert.ok(track.includes('trackLocalQueue.then(run,run)'));
+  assert.ok(track.includes('await persistMeta(result.meta)'));
+  assert.ok(track.includes('V3.outbox.reconcile(pending)'));
+  assert.ok(track.indexOf('persistMeta(result.meta)')<track.indexOf('V3.outbox.reconcile(pending)'));
+  assert.match(source,/V3\.outbox\.reconcile\(BBSyncV3Engine\.pendingOperations\(ctx\.meta,ctx\.deviceId\)\)/);
 });

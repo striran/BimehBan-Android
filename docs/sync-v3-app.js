@@ -225,7 +225,7 @@
         createSession:function(ctx){
           if(!Array.isArray(ctx.meta.rolloutDevices)||ctx.meta.rolloutDevices.length!==3)throw new Error('فهرست سه دستگاه مجاز در نسخه ابری کامل نیست.');
           V3.meta=ctx.meta;V3.clock=ctx.clock;
-          BBSyncV3Engine.pendingOperations(ctx.meta,ctx.deviceId).forEach(function(op){V3.outbox.enqueue(op.path,op.version);});
+          V3.outbox.reconcile(BBSyncV3Engine.pendingOperations(ctx.meta,ctx.deviceId));
           V3.session=BBSyncV3Session.createSession({
             transport:V3.transport,core:BBSyncV3Core,engine:BBSyncV3Engine,
             events:BBSyncV3Events,keyedEvents:BBSyncV3KeyedEvents,
@@ -259,16 +259,24 @@
     renderConflicts();
     return meta;
   }
-  async function trackLocal(skipFlush){
-    if(!FB.v3Active||FB.applying||!V3.clock||!V3.outbox)return 0;
-    var meta=V3.meta;
-    if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
-    var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings);
-    await persistMeta(result.meta);
-    var pending=BBSyncV3Engine.pendingOperations(result.meta,V3.bootstrap.getDeviceId());
-    pending.forEach(function(op){V3.outbox.enqueue(op.path,op.version);});
-    if(!skipFlush&&V3.session&&V3.outbox.list().length)V3.session.flush();
-    return pending.length;
+  var trackLocalQueue=Promise.resolve();
+  function trackLocal(skipFlush){
+    async function run(){
+      if(!FB.v3Active||FB.applying||!V3.clock||!V3.outbox)return 0;
+      var meta=V3.meta;
+      if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
+      var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings);
+      await persistMeta(result.meta);
+      var pending=BBSyncV3Engine.pendingOperations(result.meta,V3.bootstrap.getDeviceId());
+      // The durable metadata is authoritative. Drop obsolete queue entries and
+      // rebuild the outbox from every change that is still unacknowledged.
+      V3.outbox.reconcile(pending);
+      if(!skipFlush&&V3.session&&V3.outbox.list().length)V3.session.flush();
+      return pending.length;
+    }
+    var task=trackLocalQueue.then(run,run);
+    trackLocalQueue=task.then(function(){},function(){});
+    return task;
   }
   function showDiagnosticReport(output){
     var previous=document.getElementById('bbv3-report-dialog');
@@ -329,7 +337,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r41');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r43');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
