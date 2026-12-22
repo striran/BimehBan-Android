@@ -9,6 +9,12 @@
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
   function put(o,k,v){Object.defineProperty(o,k,{value:v,enumerable:true,writable:true,configurable:true});}
   function hash(value){
+    if(value&&typeof value==='object'&&!Array.isArray(value)){
+      value=clone(value);
+      ['fields','interactions','notesLog','installments'].forEach(function(key){
+        if(value[key]==null||(Array.isArray(value[key])&&value[key].length===0))delete value[key];
+      });
+    }
     var s=JSON.stringify(value===undefined?null:value,function(k,v){return k==='_u'?undefined:v;});
     var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;
     return h+':'+s.length;
