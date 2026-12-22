@@ -7,17 +7,17 @@
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
   function sameVersion(a,b){return !!a&&!!b&&Number(a.clock)===Number(b.clock)&&String(a.device)===String(b.device);}
   function wireEnvelope(envelope){var out=clone(envelope);delete out.localHash;return out;}
-  function eventKey(version){return String(Number(version.clock)).padStart(16,'0');}
+  function validPushKey(key){return typeof key==='string'&&/^[A-Za-z0-9_-]{20}$/.test(key);}
+  // POST creates one unique, time-ordered Firebase child and the journal item
+  // in the same server operation. It avoids client-clock collisions and the
+  // gap/reordering window that exists between reserving and writing a counter.
   async function writeJournal(transport,path,envelope){
-    var eventPath='changes/'+envelope.version.device+'/'+eventKey(envelope.version);
+    var journalPath='changesV2/'+envelope.version.device;
     var event={path:path,version:clone(envelope.version)};
-    var written=await transport.request(eventPath,'PUT',event,'null_etag');
-    if(written&&written.conflict){
-      var existing=await transport.request(eventPath,'GET');
-      if(!existing||!existing.data||existing.data.path!==path||!sameVersion(existing.data.version,envelope.version))
-        throw new Error('Journal event key collision; the record write is retained in the outbox.');
-    }
-    return eventPath;
+    var result=await transport.request(journalPath,'POST',event);
+    var key=result&&result.data&&result.data.name;
+    if(!validPushKey(key))throw new Error('Firebase did not return a valid journal event key; the record write is retained in the outbox.');
+    return journalPath+'/'+key;
   }
   function createSender(transport,core){
     if(!transport||typeof transport.request!=='function'||!core||typeof core.validEnvelope!=='function')throw new Error('Firebase transport and sync core are required.');
@@ -45,5 +45,5 @@
     }
     return {send:send};
   }
-  return {createSender:createSender,wireEnvelope:wireEnvelope,eventKey:eventKey,writeJournal:writeJournal};
+  return {createSender:createSender,wireEnvelope:wireEnvelope,writeJournal:writeJournal,validPushKey:validPushKey};
 });

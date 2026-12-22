@@ -13,6 +13,8 @@ function sample(){return {schema:2,data:{customers:[{id:'c1',name:'Old'}],polici
 function setup(extra){
   const v3=migration.toV3(sample()),meta=engine.seedMeta(v3),streams=[];
   const values={},storage={getItem(k){return values[k]??null;},setItem(k,v){values[k]=v;}};
+  if(extra&&extra.cursor)values['bb_sync_v3_cursors']=JSON.stringify(extra.cursor);
+  if(extra&&extra.journalCursor)values['bb_sync_v3_journal_cursors']=JSON.stringify(extra.journalCursor);
   const outbox=outboxLib.createOutbox(storage);
   const sources=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','cccccccccccccccccccccccccccccccc'];meta.rolloutDevices=sources;
   let remoteEnvelope=null,fetchCount=0;
@@ -28,10 +30,12 @@ function setup(extra){
 }
 test('session subscribes only to the two peer journals and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
-  assert.equal(x.streams.length,2);
+  assert.equal(x.streams.length,4);
   assert.ok(!x.streams.some(s=>s.path==='changes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),'a device must not subscribe to its own journal');
   assert.ok(x.streams.some(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'));
   assert.ok(x.streams.some(s=>s.path==='changes/cccccccccccccccccccccccccccccccc'));
+  assert.ok(x.streams.some(s=>s.path==='changesV2/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'));
+  assert.ok(x.streams.some(s=>s.path==='changesV2/cccccccccccccccccccccccccccccccc'));
   assert.ok(x.streams.every(s=>s.opts.query.includes('orderBy=%22$key%22')));
   x.session.stop();
   assert.equal(x.streams.every(s=>s.stopped),true);
@@ -123,5 +127,22 @@ test('session schedules a second flush when a new operation arrives during an ac
 test('idle session performs no full-state reads or record fetches',async()=>{
   const x=setup();x.session.start();await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getFetchCount(),0);assert.equal(x.sent.length,0);
-  assert.equal(x.streams.length,2);x.session.stop();
+  assert.equal(x.streams.length,4);x.session.stop();
+});
+
+test('session receives Firebase-generated journal keys independently of legacy cursors',async()=>{
+  const source='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const previous='-O012345678901234566',key='-O012345678901234567';
+  const x=setup({cursor:{[source]:20},journalCursor:{[source]:previous}});
+  const remote=core.stamp({id:'c1',name:'Remote from journal stream'},20,source);
+  x.setRemote(remote);
+  x.session.start();
+  const stream=x.streams.find(s=>s.path==='changesV2/'+source);
+  assert.ok(stream.opts.query.includes('startAt=%22'+previous+'%22'),'peer journal replay includes the last push key to avoid a gap');
+  stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:remote.version}}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(x.getState().data.customers[0].name,'Remote from journal stream');
+  assert.equal(x.getFetchCount(),1);
+  assert.equal(x.session.getJournalCursors()[source],key);
+  x.session.stop();
 });
