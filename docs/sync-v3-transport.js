@@ -47,8 +47,12 @@
         if (method === 'GET') headers['X-Firebase-ETag'] = 'true';
         if (etag) headers['if-match'] = etag;
         var target = url(path, token, extra), payload = body === undefined ? undefined : JSON.stringify(body);
+        var controller=typeof AbortController==='function'?new AbortController():null,timedOut=false;
+        var timeout=controller?setTimeout(function(){timedOut=true;controller.abort();},20000):null;
         traffic('up', byteLength(target) + (payload ? byteLength(payload) : 0));
-        return fetcher(target, { method: method || 'GET', headers: headers, body: payload, cache: 'no-store' }).then(function (response) {
+        var requestOptions={method:method||'GET',headers:headers,body:payload,cache:'no-store'};
+        if(controller)requestOptions.signal=controller.signal;
+        var operation=fetcher(target,requestOptions).then(function (response) {
           return response.text().then(function (raw) {
             traffic('down', byteLength(raw));
             var data = null;
@@ -57,7 +61,11 @@
             if (!response.ok) throw new Error('Firebase HTTP ' + response.status + (data && data.error ? ': ' + data.error : ''));
             return { data: data, etag: response.headers && response.headers.get('ETag') };
           });
-        }).catch(function(error){throw contextualError(error,'Firebase RTDB '+(method||'GET')+' '+path);});
+        }).catch(function(error){
+          if(timedOut){var timeoutError=new Error('Firebase RTDB '+(method||'GET')+' '+path+' did not respond within 20 seconds.');timeoutError.syncNetworkError=true;throw timeoutError;}
+          throw contextualError(error,'Firebase RTDB '+(method||'GET')+' '+path);
+        });
+        return operation.then(function(result){if(timeout!==null)clearTimeout(timeout);return result;},function(error){if(timeout!==null)clearTimeout(timeout);throw error;});
       });
     }
     function openStream(path, handlers, signal, extra) {
