@@ -4,13 +4,21 @@
   if (root) root.BBSyncV3Core = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  function json(v) { return JSON.stringify(v === undefined ? null : v); }
+  function json(v) {
+    if(v===undefined||v===null)return 'null';
+    if(Array.isArray(v))return '['+v.map(json).join(',')+']';
+    if(typeof v!=='object')return JSON.stringify(v);
+    return '{'+Object.keys(v).filter(function(key){return v[key]!==undefined;}).sort().map(function(key){return JSON.stringify(key)+':'+json(v[key]);}).join(',')+'}';
+  }
   function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
   // These optional top-level arrays are populated by migrate() on some app
   // versions. Missing, null, and [] all represent the same empty default.
   function comparableValue(value) {
     if(!value||typeof value!=='object'||Array.isArray(value))return value;
     var copy=clone(value);
+    // _u is an internal update marker, not business content (trackData hashes already exclude it).
+    // Never let this marker alone create a cross-device content conflict.
+    delete copy._u;
     ['fields','interactions','notesLog','installments'].forEach(function(key){
       if(copy[key]==null||(Array.isArray(copy[key])&&copy[key].length===0))delete copy[key];
     });

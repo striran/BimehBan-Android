@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v40-default-conflict-fix';
+const CACHE_NAME = 'bimehban-pro-enterprise-v41-ignore-internal-time';
 const APP_SHELL = [
   './',
   './index.html',
