@@ -15,7 +15,7 @@ test('a paused device can refresh its rollout version without resuming legacy sy
   const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
   assert.match(register,/if\(FB\.v3Active\)return fail/);
   assert.doesNotMatch(register,/FB\.v3Paused/);
-  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r52'\)/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r53'\)/);
 });
 
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
