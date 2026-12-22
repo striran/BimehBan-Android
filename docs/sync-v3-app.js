@@ -233,6 +233,11 @@
             sources:ctx.meta.rolloutDevices,cursorStore:localStorage,
             getMeta:function(){return V3.meta;},
             setMeta:function(meta){return persistMeta(meta);},
+            beforeRemoteApply:async function(){
+              await trackLocal(true);
+              // Include any save queued while the IndexedDB write above was pending.
+              while(true){var observed=trackLocalQueue;await observed;if(observed===trackLocalQueue)break;}
+            },
             applyRemoteState:async function(state){
               V3.applying=true;FB.applying=true;
               try{V3.appAdapter.applyRemoteState(state);}
@@ -262,7 +267,7 @@
   var trackLocalQueue=Promise.resolve();
   function trackLocal(skipFlush){
     async function run(){
-      if(!FB.v3Active||FB.applying||!V3.clock||!V3.outbox)return 0;
+      if(FB.applying||!V3.clock||!V3.outbox)return 0;
       var meta=V3.meta;
       if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
       var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings);
@@ -337,7 +342,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r43');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.22-r44');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
