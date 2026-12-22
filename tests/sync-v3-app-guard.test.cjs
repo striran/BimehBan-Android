@@ -302,3 +302,12 @@ test('manual incremental flush serializes activation, persists local changes, an
   assert.ok(block.indexOf('await trackLocal(true)')<block.indexOf('await V3.session.flush()'));
   assert.doesNotMatch(block,/fbSync\(|xsync\(/);
 });
+
+test('the exported sync wrappers forward active requests to the incremental session instead of dropping them',()=>{
+  const start=source.indexOf('var oldSync=fbSync;');
+  const end=source.indexOf('var oldConnect=fbConnect;',start);
+  assert.ok(start>=0&&end>start,'exported Firebase wrappers must exist');
+  const block=source.slice(start,end);
+  assert.match(block,/fbSync=function\(force\)\{[\s\S]*?if\(FB\.v3Active\)[\s\S]*?root\.bbV3FlushNow\(\)[\s\S]*?if\(FB\.v3Paused\)return Promise\.resolve\(\)[\s\S]*?oldSync\.apply/);
+  assert.match(block,/fbInitialConnectSync=function\(\)\{\s*if\(FB\.v3Active\)return activate\(\);\s*if\(FB\.v3Paused\)return Promise\.resolve\(\)/);
+});
