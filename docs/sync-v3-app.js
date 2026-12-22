@@ -98,7 +98,7 @@
       await ensureMetaStore();
       var cfg=fbConfig();
       if(!cfg||!cfg.databaseURL)throw new Error('ابتدا تنظیمات Firebase را کامل کنید.');
-      var base=String(cfg.databaseURL).replace(/\\/+$/,'')+'/bimehban/shared';
+      var base=String(cfg.databaseURL).replace(/\/+$/,'')+'/bimehban/shared';
       function token(){return fbGetToken(false);}
       function traffic(direction,bytes){if(typeof bbTrafficAdd==='function')bbTrafficAdd(direction,bytes);}
       V3.shared=BBSyncV3Transport.createTransport({databaseURL:base,getToken:token,onTraffic:traffic});
