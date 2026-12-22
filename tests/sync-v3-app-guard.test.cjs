@@ -236,3 +236,11 @@ test('installment SMS preview tolerates rows where Firebase omitted an empty ins
   const sample=vm.runInNewContext('('+fn+')',context);
   assert.equal(sample(true).name,'مشتری گرامی');
 });
+
+test('customer creation and edit call the follow-up helper through its exported app-scope reference',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  assert.match(html,/window\.syncCustomerFollow\s*=\s*function\(c\)\s*\{/);
+  assert.match(html,/window\.syncCustomerFollow\(c\);/);
+  assert.match(html,/window\.syncCustomerFollow\(nc\);/);
+  assert.doesNotMatch(html,/(?<!window\.)syncCustomerFollow\((?:c|nc)\);/);
+});
