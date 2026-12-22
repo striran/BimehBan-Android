@@ -124,13 +124,12 @@
       await rollout.setPaused(id(),false,await localHash());
       var s=await rollout.status();if(options.onStatus)options.onStatus('resumed',s);return s;
     }
-    function startSession(meta,status){
-      options.setMeta(meta);
-      clock=core.createPersistentClock(storage,id());
-      function observe(map){Object.keys(map||{}).forEach(function(k){if(map[k])clock.observe(map[k]);});}
-      engine.COLLECTIONS.forEach(function(name){observe(meta.records[name]);});
-      observe(meta.settings);observe(meta.order);
-      Object.keys(meta.maps||{}).forEach(function(name){observe(meta.maps[name]);});
+    async function startSession(meta,status){
+      // Commit the potentially large metadata snapshot before setting the active flag.
+      // The app adapter stores it in IndexedDB, not the small localStorage quota.
+      await options.setMeta(meta);
+      var clocks=engine.maxClocks(meta),savedClock=Number(storage.getItem('bb_sync_v3_clock'))||0;
+      clock=core.createClock(id(),Math.max(savedClock,Number(clocks[id()])||0));
       storage.setItem('bb_sync_v3_active','true');
       session=options.createSession({meta:meta,clock:clock,deviceId:id()});
       session.start();
