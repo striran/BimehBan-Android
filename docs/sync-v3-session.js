@@ -65,6 +65,9 @@
       if(source!==deviceId){
         var fetched=await transport.request(item.path,'GET'),envelope=fetched&&fetched.data;
         if(!core.validEnvelope(envelope))throw new Error('Journal points to a missing or invalid record: '+item.path);
+        // Flush every local edit into durable metadata immediately before merging a peer event.
+        // Otherwise publishing a snapshot built from older metadata could replace a just-saved local row.
+        if(typeof options.beforeRemoteApply==='function')await options.beforeRemoteApply(item.path,envelope,item);
         if(Number(envelope.version.clock)<clock||(Number(envelope.version.clock)===clock&&String(envelope.version.device)<source))
           throw new Error('Journal event is newer than its record; retrying safely.');
         var encodedPath='/'+item.path.split('/').map(encodeURIComponent).join('/');

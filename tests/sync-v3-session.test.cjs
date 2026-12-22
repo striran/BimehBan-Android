@@ -10,7 +10,7 @@ const outboxLib=require('../docs/sync-v3-outbox.js');
 const senderLib=require('../docs/sync-v3-sender.js');
 const sessionLib=require('../docs/sync-v3-session.js');
 function sample(){return {schema:2,data:{customers:[{id:'c1',name:'Old'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark'},settingsMeta:{theme:1},mapMeta:{logos:{},tint:{}}};}
-function setup(){
+function setup(extra){
   const v3=migration.toV3(sample()),meta=engine.seedMeta(v3),streams=[];
   const values={},storage={getItem(k){return values[k]??null;},setItem(k,v){values[k]=v;}};
   const outbox=outboxLib.createOutbox(storage);
@@ -20,9 +20,11 @@ function setup(){
   const sent=[];
   const sender={send:async(path,e)=>{sent.push(path);return {ok:true};}};
   let current=meta,appliedState=null;
-  const session=sessionLib.createSession({transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,
-    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}});
-  return {session,streams,sent,getMeta:()=>current,getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
+  const sessionOptions={transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,
+    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;}};
+  if(extra&&typeof extra.beforeRemoteApply==='function')sessionOptions.beforeRemoteApply=extra.beforeRemoteApply;
+  const session=sessionLib.createSession(sessionOptions);
+  return {session,streams,sent,getMeta:()=>current,setMeta:m=>{current=m;},getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
 }
 test('session subscribes only to the two peer journals and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
@@ -47,6 +49,27 @@ test('session applies remote customer changes to state without local re-upload',
   assert.equal(x.session.getCursors()['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'],20);
   assert.equal(x.getFetchCount(),1);
   assert.equal(x.sent.length,0);
+  x.session.stop();
+});
+test('session tracks a new local customer before a peer event can replace app state',async()=>{
+  let x;
+  x=setup({beforeRemoteApply:async()=>{
+    const source=x.getMeta().rolloutDevices[0];
+    const local=engine.materializeData(x.getMeta(),core);
+    local.data.customers.push({id:'local-new',name:'Local customer'});
+    local.data.order.unshift('local-new');
+    const tracked=engine.trackData(local.data,x.getMeta(),core.createClock(source,100),local.settings);
+    x.setMeta(tracked.meta);
+  }});
+  x.session.start();
+  const remote=core.stamp({id:'c1',name:'Remote'},20,'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
+  x.setRemote(remote);
+  const stream=x.streams.find(s=>s.path==='changes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
+  stream.handlers.onData({event:'put',data:{path:'/',data:{[sessionLib.eventKey(20)]:{path:'records/customers/c1',version:remote.version}}}});
+  await new Promise(resolve=>setImmediate(resolve));
+  const names=x.getState().data.customers.map(row=>row.name);
+  assert.ok(names.includes('Remote'),'the peer update should still be applied');
+  assert.ok(names.includes('Local customer'),'the new local customer must survive the peer update');
   x.session.stop();
 });
 test('session flushes queued changes and acknowledges their base version',async()=>{
