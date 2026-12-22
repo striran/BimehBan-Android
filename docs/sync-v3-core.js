@@ -59,8 +59,19 @@
       if (!l) { merged[id] = clone(r); toLocal[id] = clone(r); return; }
       if (!r) { merged[id] = clone(l); toRemote[id] = clone(l); return; }
       var c = compare(l, r);
-      var sameRevision=Number(l.version.clock)===Number(r.version.clock)&&String(l.version.device)===String(r.version.device);
+      var sameClock=Number(l.version.clock)===Number(r.version.clock);
+      var sameDevice=String(l.version.device)===String(r.version.device);
+      var sameRevision=sameClock&&sameDevice;
       var contentSame=sameContent(l,r),base = l.baseVersion;
+      // Concurrent revisions from different devices can share a Lamport clock.
+      // A device-id tie-break is useful for deterministic ordering, but it must
+      // never silently decide between different business content (especially a
+      // live record and a tombstone). Surface that case for an explicit choice.
+      if (sameClock && !sameDevice && !contentSame) {
+        merged[id]=clone(l);
+        conflicts.push({id:id,local:clone(l),remote:clone(r),baseVersion:clone(base||r.baseVersion||null)});
+        return;
+      }
       if (sameRevision && c!==0 && !contentSame) {
         merged[id]=clone(l);
         conflicts.push({id:id,local:clone(l),remote:clone(r),baseVersion:clone(base||r.baseVersion||null)});
