@@ -146,7 +146,7 @@ test('three-device migration, record journal delivery, and cursor-based offline 
   assert.equal(c.local.data.customers[0].name,'Changed on A');
   assert.deepEqual(b.local.data.campaigns,[{id:'ca1',goal:7}]);
   assert.deepEqual(c.local.data.campaigns,[{id:'ca1',goal:7}]);
-  const before=JSON.parse(b.storage.getItem('bb_sync_v3_cursors'));
+  const before=JSON.parse(b.storage.getItem('bb_sync_v3_journal_cursors'));
   b.bootstrap.stop();
   await change(a,(data)=>{data.policies[0].number='P-2';});
   await wait();
@@ -155,7 +155,7 @@ test('three-device migration, record journal delivery, and cursor-based offline 
   assert.equal((await b.bootstrap.activate()).status,'active');
   await wait();
   assert.equal(b.local.data.policies[0].number,'P-2');
-  const after=JSON.parse(b.storage.getItem('bb_sync_v3_cursors'));
+  const after=JSON.parse(b.storage.getItem('bb_sync_v3_journal_cursors'));
   assert.ok(after[a.deviceId]>before[a.deviceId]);
   for(const d of devices)d.bootstrap.stop();
 });
