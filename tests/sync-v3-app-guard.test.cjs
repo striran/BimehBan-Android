@@ -15,13 +15,15 @@ test('a paused device can refresh its rollout version without resuming legacy sy
   const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
   assert.match(register,/if\(FB\.v3Active\)return fail/);
   assert.doesNotMatch(register,/FB\.v3Paused/);
-  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r44'\)/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.22-r45'\)/);
 });
 
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
   const block=source.match(/save=function\(\)\{([\s\S]*?)\n  \};root\.save=save;/);
   assert.ok(block,'v3 save wrapper must exist');
-  assert.match(block[1],/try\{xtrack\(\);\}catch\(e\)[\s\S]*?return false;/);
+  assert.match(block[1],/root\.bbV3TrackLegacyChanges\(\)/);
+  assert.doesNotMatch(block[1],/\\bxtrack\\(/);
+  assert.match(block[1],/catch\(e\)[\s\S]*?return false;/);
   assert.match(block[1],/if\(_save\(\)===false\)[\s\S]*?return false;/);
   assert.ok(block[1].indexOf('_save()')<block[1].indexOf('trackLocal()'));
 });
@@ -254,4 +256,23 @@ test('local tracking is serialized and reconciles stale outbox entries from pers
   assert.ok(track.includes('V3.outbox.reconcile(pending)'));
   assert.ok(track.indexOf('persistMeta(result.meta)')<track.indexOf('V3.outbox.reconcile(pending)'));
   assert.match(source,/V3\.outbox\.reconcile\(BBSyncV3Engine\.pendingOperations\(ctx\.meta,ctx\.deviceId\)\)/);
+});
+
+test('v3 saves call the legacy tracker through an explicit cross-script bridge',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  assert.match(html,/window\.bbV3TrackLegacyChanges\s*=\s*function\s*\(\)\s*\{\s*xtrack\(\);\s*\}/);
+  assert.match(source,/root\.bbV3TrackLegacyChanges\(\)/);
+  assert.doesNotMatch(source,/try\s*\{\s*xtrack\(\);/);
+});
+
+test('customer create and edit never report success when local persistence returns false',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  assert.match(html,/function commit\(\) \{ var persisted = save\(\); render\(\); return persisted !== false; \}/);
+  const start=html.indexOf("if (f.id === 'fc') {");
+  const end=html.indexOf("} else if (f.id === 'fp') {",start);
+  assert.ok(start>=0&&end>start,'customer form submit handler must exist');
+  const customer=html.slice(start,end);
+  assert.equal((customer.match(/if \(commit\(\) === false\)/g)||[]).length,2,'both create and edit must check the actual persistence result');
+  assert.match(customer,/ST\.data = previousCustomerState; xrebuild\(\); render\(\);/);
+  assert.match(customer,/ثبت مشتری در حافظه گوشی تأیید نشد/);
 });
