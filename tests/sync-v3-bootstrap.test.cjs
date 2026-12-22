@@ -199,7 +199,7 @@ test('repeated activation reuses the existing live session',async()=>{
 test('diagnostics still return local fingerprints when Firebase readiness cannot be fetched',async()=>{
   const x=setup(sample(),null,{statusError:new TypeError('Failed to fetch')});
   const report=await x.bootstrap.diagnose();
-  assert.equal(report.appVersion,'sync-v3-2026.12.22-r50');
+  assert.equal(report.appVersion,'sync-v3-2026.12.22-r51');
   assert.equal(report.sections.customers.count,1);
   assert.equal(report.readiness,null);
   assert.match(report.readinessError,/Failed to fetch/);

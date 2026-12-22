@@ -57,8 +57,10 @@ function fakeFirebase(initial){
           if(etag&&etag!==tag(full))return {conflict:true};
           set(full,body);rev.set(full,(rev.get(full)||0)+1);
           if(full.includes('/changes/')||full.includes('/changesV2/'))notify(full,body);
-          metrics.down+=bytes({ok:true});
-          return {ok:true,etag:tag(full)};
+          metrics.down+=bytes(body);
+          // Firebase Realtime Database REST PUT responds with the stored JSON
+          // value, allowing the sender to confirm its revision before journaling.
+          return {data:clone(body),etag:tag(full)};
         }
         if(method==='POST'){
           pushSequence++;
@@ -109,7 +111,7 @@ function makeDevice(seed,cloud,initial){
       return session;
     }
   });
-  return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},get local(){return local;},get meta(){return meta;},get session(){return session;},get clock(){return clock;}};
+  return {deviceId,storage,bootstrap,outbox,setMeta:m=>{meta=m;storage.setItem('bb_sync_v3_meta',JSON.stringify(m));},setLocal:s=>{local=clone(s);},get local(){return local;},get meta(){return meta;},get session(){return session;},get clock(){return clock;}};
 }
 async function wait(){for(let i=0;i<12;i++)await new Promise(resolve=>setImmediate(resolve));}
 function largeSample(){
@@ -124,7 +126,7 @@ function largeSample(){
   return initial;
 }
 async function change(device,mutate){
-  const state=clone(device.local);mutate(state.data,state.settings);
+  const state=clone(device.local);mutate(state.data,state.settings);device.setLocal(state);
   const tracked=engine.trackData(state.data,device.meta,device.clock,state.settings);
   device.setMeta(tracked.meta);
   tracked.operations.forEach(op=>device.outbox.enqueue(op.path,op.version));
@@ -158,6 +160,31 @@ test('three-device migration, record journal delivery, and cursor-based offline 
   const after=JSON.parse(b.storage.getItem('bb_sync_v3_journal_cursors'));
   assert.ok(after[a.deviceId]>before[a.deviceId]);
   for(const d of devices)d.bootstrap.stop();
+});
+
+test('new customer creation synchronizes both the customer record and customer ordering to all three devices',async()=>{
+  const cloud=fakeFirebase(sample()),a=makeDevice(21,cloud),b=makeDevice(22,cloud),c=makeDevice(23,cloud);
+  const devices=[a,b,c];
+  for(const device of devices)await device.bootstrap.registerReady('sync-v3-new-customer');
+  for(const device of devices)await device.bootstrap.pauseDevice();
+  for(const device of devices)assert.equal((await device.bootstrap.activate()).status,'active');
+  await change(a,data=>{
+    data.customers.push({id:'c-new',name:'New customer from A'});
+    data.order.unshift('c-new');
+  });
+  await wait();
+  for(const device of devices){
+    assert.ok(device.local.data.customers.some(row=>row.id==='c-new'),'customer record must reach every device');
+    assert.equal(device.local.data.customers[0].id,'c1','storage order must remain stable');
+    assert.equal(device.local.data.order[0],'c-new','custom customer order must reach every device');
+  }
+  const storedCustomer=cloud.read('bimehban/shared/v3/records/customers/c-new');
+  const storedOrder=cloud.read('bimehban/shared/v3/order/customers');
+  assert.equal(storedCustomer.version.device,a.deviceId);
+  assert.equal(storedOrder.version.device,a.deviceId);
+  assert.deepEqual(storedOrder.value,['c1','c-new']);
+  assert.deepEqual(cloud.read('bimehban/shared/v3/order/customerOrder').value,['c-new','c1']);
+  for(const device of devices)device.bootstrap.stop();
 });
 
 test('three-device single-record sync uses peer streams and stays below 2 percent of a full snapshot',async()=>{
