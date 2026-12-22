@@ -20,7 +20,7 @@ function setup(extra){
   let remoteEnvelope=null,fetchCount=0;
   const requestSequence=extra&&Array.isArray(extra.requestSequence)?extra.requestSequence.slice():[];
   const errors=[];
-  const transport={request:async(path)=>{fetchCount++;if(requestSequence.length)return requestSequence.shift();return {data:remoteEnvelope,etag:'record-etag'};},superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,stop(){this.stopped=true;},reconnectNow(){}};streams.push(s);return s;}};
+  const transport={request:async(path)=>{fetchCount++;if(requestSequence.length)return requestSequence.shift();return {data:remoteEnvelope,etag:'record-etag'};},superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,reconnectDelay:null,reconnectNowCount:0,stop(){this.stopped=true;},reconnectNow(){this.reconnectNowCount++;},reconnectAfter(delay){this.reconnectDelay=delay;}};streams.push(s);return s;}};
   const sent=[];
   const sender={send:async(path,e)=>{sent.push(path);return {ok:true};}};
   let current=meta,appliedState=null;
@@ -175,15 +175,24 @@ test('persistent journal-record version mismatch is reported with compact versio
   const old=core.stamp({id:'c1',name:'Older record'},19,source);
   const expected=core.stamp({id:'c1',name:'Journal version'},20,source);
   const x=setup({journalCursor:{[source]:previous},requestSequence:[
-    {data:old,etag:'old-1'},{data:old,etag:'old-2'},{data:old,etag:'old-3'},{data:old,etag:'old-4'}
+    {data:old,etag:'old-1'},{data:old,etag:'old-2'},{data:old,etag:'old-3'},{data:old,etag:'old-4'},
+    {data:old,etag:'old-5'},{data:old,etag:'old-6'},{data:old,etag:'old-7'},{data:old,etag:'old-8'}
   ]});
   x.session.start();
   const stream=x.streams.find(s=>s.path==='changesV2/'+source);
-  stream.handlers.onData({event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:expected.version}}});
+  const event={event:'put',data:{path:'/'+key,data:{path:'records/customers/c1',version:expected.version}}};
+  stream.handlers.onData(event);
   await new Promise(resolve=>setTimeout(resolve,1250));
   assert.equal(x.getState(),null,'a stale record must not be applied as the newer journal revision');
   assert.equal(x.getFetchCount(),4);
   assert.equal(x.session.getJournalCursors()[source],previous,'the event cursor must not pass an unverified record');
   assert.ok(x.errors.some(message=>message.includes('event 20@bbbbbb')&&message.includes('record 19@bbbbbb')));
+  assert.equal(stream.reconnectDelay,5000,'the first processing failure must wait before replay');
+  assert.equal(stream.reconnectNowCount,0,'a failed journal item must never trigger immediate reconnect');
+  stream.handlers.onData(event);
+  await new Promise(resolve=>setTimeout(resolve,1250));
+  assert.equal(x.getFetchCount(),8);
+  assert.equal(stream.reconnectDelay,10000,'repeated failure must increase the cooldown');
+  assert.equal(x.session.getJournalCursors()[source],previous,'the cursor remains unchanged after repeated failure');
   x.session.stop();
 });

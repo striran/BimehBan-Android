@@ -21,6 +21,7 @@
     if(!sources.length||sources.some(function(id){return !/^[a-f0-9]{32}$/.test(id);}))throw new Error('A valid source device roster is required.');
     var streams=Object.create(null),journalStreams=Object.create(null),chains=Object.create(null),blocked=Object.create(null);
     var stopped=false,started=false,flushing=false,flushAgain=false;
+    var retryAttempts=Object.create(null),retryTimers=Object.create(null);
     var cursorKey=options.cursorKey||'bb_sync_v3_cursors',journalCursorKey=options.journalCursorKey||'bb_sync_v3_journal_cursors';
     var cursors={},journalCursors={};
     try{
@@ -185,13 +186,39 @@
       if(blocked[blockedKey])return;
       chains[source]=(chains[source]||Promise.resolve()).then(function(){
         if(blocked[blockedKey])return;
-        return kind==='journal'?processJournalStreamEvent(source,event):processLegacyStreamEvent(source,event);
+        var task=kind==='journal'?processJournalStreamEvent(source,event):processLegacyStreamEvent(source,event);
+        return Promise.resolve(task).then(function(){
+          retryAttempts[blockedKey]=0;
+          if(retryTimers[blockedKey]){clearTimeout(retryTimers[blockedKey]);delete retryTimers[blockedKey];}
+        });
       }).catch(function(error){
         blocked[blockedKey]=true;if(options.onStatus)report('error',error);if(options.onError)options.onError(error);
         var stream=kind==='journal'?journalStreams[source]:streams[source];
         var fatal=/Invalid|Unexpected|Unknown|Nested|missing or invalid|do not match/i.test(error&&error.message||'');
-        if(stream&&fatal){stream.stop();}
-        else if(stream&&typeof stream.reconnectNow==='function'){stream.reconnectNow();blocked[blockedKey]=false;}
+        if(stream&&fatal){
+          stream.stop();
+        }else if(stream&&typeof stream.reconnectAfter==='function'){
+          // A processing failure must not immediately replay the same unacknowledged
+          // journal snapshot. Exponential cooldown prevents retry storms and excess
+          // Firebase traffic while preserving the cursor for a safe later retry.
+          var attempt=Math.min((retryAttempts[blockedKey]||0)+1,7);
+          retryAttempts[blockedKey]=attempt;
+          var delay=Math.min(300000,5000*Math.pow(2,attempt-1));
+          stream.reconnectAfter(delay);
+        }else if(stream&&typeof stream.reconnectNow==='function'){
+          // Compatibility fallback for older transport adapters. Delay the replay
+          // instead of reopening the stream in the same event-loop turn.
+          var fallbackAttempt=Math.min((retryAttempts[blockedKey]||0)+1,7);
+          retryAttempts[blockedKey]=fallbackAttempt;
+          var fallbackDelay=Math.min(300000,5000*Math.pow(2,fallbackAttempt-1));
+          if(retryTimers[blockedKey])clearTimeout(retryTimers[blockedKey]);
+          retryTimers[blockedKey]=setTimeout(function(){
+            delete retryTimers[blockedKey];
+            if(stopped)return;
+            blocked[blockedKey]=false;
+            stream.reconnectNow();
+          },fallbackDelay);
+        }
       });
     }
     function start(){
@@ -214,6 +241,7 @@
     }
     function stop(){
       stopped=true;
+      Object.keys(retryTimers).forEach(function(key){clearTimeout(retryTimers[key]);delete retryTimers[key];});
       Object.keys(streams).forEach(function(source){streams[source].stop();});
       Object.keys(journalStreams).forEach(function(source){journalStreams[source].stop();});
       streams=Object.create(null);journalStreams=Object.create(null);
