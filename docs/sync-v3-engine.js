@@ -192,6 +192,7 @@
       var key=conflict.key;
       if(!key)return;
       var result=resolveConflict(meta,key,choice,device,core,outbox||null);
+      meta=result.meta;
       if(result.operation)operations.push(result.operation);
       if(choice==='remote')remoteApplied=true;
       resolved.push({scope:conflict.scope,id:conflict.id,choice:choice});
