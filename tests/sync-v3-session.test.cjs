@@ -216,8 +216,16 @@ test('stale order journal event is deferred while a later customer record event 
   assert.equal(x.session.getJournalCursors()[source],keyCustomer);
   assert.equal(x.session.getDeferredJournal(source).length,1);
   assert.deepEqual(x.errors,[]);
+  const unrelatedCustomer=core.stamp({id:'c3',name:'Unrelated later customer'},22,source);
+  x.setRemote(unrelatedCustomer);
+  const fetchesBeforeUnrelated=x.getFetchCount();
+  const keyUnrelated='-O012345678901234569';
+  stream.handlers.onData({event:'put',data:{path:'/'+keyUnrelated,data:{path:'records/customers/c3',version:unrelatedCustomer.version}}});
+  await new Promise(resolve=>setTimeout(resolve,80));
+  assert.equal(x.getFetchCount(),fetchesBeforeUnrelated+1,'unrelated journal events must not trigger extra reads of deferred paths');
+  assert.equal(x.session.getDeferredJournal(source).length,1,'the deferred order pointer stays pending');
   x.setRemote(expectedOrder);
-  const keyLater='-O012345678901234569';
+  const keyLater='-O012345678901234570';
   stream.handlers.onData({event:'put',data:{path:'/'+keyLater,data:{path:'order/customers',version:expectedOrder.version}}});
   await new Promise(resolve=>setTimeout(resolve,80));
   assert.equal(x.session.getDeferredJournal(source).length,0,'the saved pointer is removed only after its current record is successfully applied');
