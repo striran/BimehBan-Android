@@ -150,6 +150,21 @@ test('diagnostic report contains per-section hashes and setting keys but no raw 
   assert.ok(report.settings.agency===undefined);
 });
 
+test('diagnostics show deleted record IDs only as hashes',async()=>{
+  const local=sample();
+  const x=setup(local);
+  await x.bootstrap.registerReady('3.0');
+  await x.bootstrap.activate();
+  const privateId='PRIVATE-DELETED-CUSTOMER-ID';
+  x.getMeta().records.customers[privateId]=core.tombstone(99,'dddddddddddddddddddddddddddddddd');
+  const report=await x.bootstrap.diagnose();
+  const deleted=report.deletedRecords.find(item=>item.collection==='customers');
+  const expected=require('node:crypto').createHash('sha256').update(JSON.stringify(privateId)).digest('hex').slice(0,12);
+  assert.ok(deleted,'the tombstone should appear in diagnostics');
+  assert.equal(deleted.idHash,expected);
+  assert.equal(deleted.clock,99);
+  assert.equal(JSON.stringify(report).includes(privateId),false,'the raw customer ID must never appear in diagnostics');
+});
 test('bootstrap normalizes Firebase-omitted nested empty arrays before verification and v3 seeding',async()=>{
   const local=sample();
   local.data.customers[0].fields=[{id:'f1',label:'Code',value:'X'}];
