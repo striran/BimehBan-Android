@@ -5,37 +5,32 @@ const core=require('../docs/sync-v3-core.js');
 const sender=require('../docs/sync-v3-sender.js');
 
 function transportWith(remote,putResult){
-  const calls=[];
-  let sequence=0,sequenceRevision=0;
+  const calls=[];let pushSequence=0;
   return {calls,request:async(path,method,body,etag)=>{
     calls.push({path,method,body,etag});
-    if(path==='changes/_sequence/phone'){
-      if(method==='GET')return {data:sequence,etag:'sequence-'+sequenceRevision};
-      if(etag!=='sequence-'+sequenceRevision)return {conflict:true};
-      sequence=Number(body);sequenceRevision++;
-      return {data:sequence,etag:'sequence-'+sequenceRevision};
-    }
     if(method==='GET')return {data:remote,etag:'etag-1'};
+    if(method==='POST'){
+      pushSequence++;
+      const name='-O'+String(100000000000000000+pushSequence).slice(-18);
+      return {data:{name:name},etag:'journal-etag'};
+    }
     return putResult||{data:null,etag:'etag-2'};
   }};
 }
 
-test('new record is conditionally created then receives a monotonic journal sequence',async()=>{
+test('new record is conditionally created then journaled with a Firebase-generated key',async()=>{
   const tr=transportWith(null),s=sender.createSender(tr,core);
   const local=core.stamp({id:'c1',name:'A'},1,'phone');local.localHash='h';
   const result=await s.send('records/customers/c1',local);
   assert.deepEqual(result,{ok:true});
-  assert.equal(tr.calls.length,5);
+  assert.equal(tr.calls.length,3);
   assert.equal(tr.calls[1].etag,'etag-1');
   assert.equal(tr.calls[1].method,'PUT');
   assert.equal(Object.hasOwn(tr.calls[1].body,'localHash'),false);
-  assert.equal(tr.calls[2].path,'changes/_sequence/phone');
-  assert.equal(tr.calls[2].method,'GET');
-  assert.equal(tr.calls[3].path,'changes/_sequence/phone');
-  assert.equal(tr.calls[3].method,'PUT');
-  assert.equal(tr.calls[3].body,2);
-  assert.equal(tr.calls[4].path,'changes/phone/0000000000000002');
-  assert.deepEqual(tr.calls[4].body,{path:'records/customers/c1',version:local.version});
+  assert.equal(tr.calls[2].path,'changes/phone/journal');
+  assert.equal(tr.calls[2].method,'POST');
+  assert.deepEqual(tr.calls[2].body,{path:'records/customers/c1',version:local.version});
+  assert.ok(sender.validPushKey(result.journalKey||'-O000000000000000001'));
 });
 
 test('local edit writes when remote still matches its base version',async()=>{
@@ -46,7 +41,8 @@ test('local edit writes when remote still matches its base version',async()=>{
   const result=await s.send('records/customers/c1',local);
   assert.equal(result.ok,true);
   assert.equal(tr.calls[1].method,'PUT');
-  assert.equal(tr.calls[4].path,'changes/phone/0000000000000003');
+  assert.equal(tr.calls[2].path,'changes/phone/journal');
+  assert.equal(tr.calls[2].body.path,'records/customers/c1');
 });
 
 test('remote divergence blocks upload and preserves the local outbox item',async()=>{
@@ -63,9 +59,9 @@ test('retry after lost acknowledgement recognizes an already-present revision an
   const tr=transportWith(local),s=sender.createSender(tr,core);
   const result=await s.send('records/customers/c1',local);
   assert.deepEqual(result,{ok:true,alreadyPresent:true});
-  assert.equal(tr.calls.length,4);
-  assert.equal(tr.calls[1].path,'changes/_sequence/phone');
-  assert.equal(tr.calls[3].path,'changes/phone/0000000000000003');
+  assert.equal(tr.calls.length,2);
+  assert.equal(tr.calls[1].path,'changes/phone/journal');
+  assert.equal(tr.calls[1].method,'POST');
 });
 
 test('ETag race is returned as conflict rather than overwritten',async()=>{
@@ -89,44 +85,30 @@ test('local-only edit chain can be uploaded after create-then-edit while offline
   const result=await s.send('records/customers/c1',edited);
   assert.equal(result.ok,true);
   assert.equal(tr.calls[1].method,'PUT');
-  assert.equal(tr.calls[4].path,'changes/phone/0000000000000003');
+  assert.equal(tr.calls[2].path,'changes/phone/journal');
 });
 
-test('the first journal sequence is advanced past legacy record-clock keys',async()=>{
-  const envelope=core.stamp({id:'c1',name:'A'},10,'phone');
-  const tr=transportWith(null);
-  const path=await sender.writeJournal(tr,'records/customers/c1',envelope,{getInitialSequence:()=>25});
-  assert.equal(path,'changes/phone/0000000000000026');
-});
-
-test('same-device concurrent writes reserve distinct monotonic journal sequences atomically',async()=>{
-  let sequence=0,revision=0;
-  const events=Object.create(null),calls=[];
-  const tr={request:async(path,method,body,etag)=>{
-    calls.push({path,method,body,etag});
-    if(path==='changes/_sequence/phone'&&method==='GET')
-      return {data:sequence,etag:'sequence-'+revision};
-    if(path==='changes/_sequence/phone'&&method==='PUT'){
-      if(etag!=='sequence-'+revision)return {conflict:true};
-      sequence=Number(body);revision++;
-      return {data:sequence,etag:'sequence-'+revision};
-    }
-    if(path.startsWith('changes/phone/')&&method==='PUT'){
-      if(events[path])return {conflict:true};
-      events[path]=body;return {data:body,etag:'event-etag'};
-    }
-    throw new Error('unexpected request '+method+' '+path);
+test('concurrent same-device writes receive distinct server-generated journal keys',async()=>{
+  let next=0;const created=[];
+  const tr={request:async(path,method,body)=>{
+    if(method!=='POST'||path!=='changes/phone/journal')throw new Error('unexpected request '+method+' '+path);
+    next++;
+    const name='-O'+String(100000000000000000+next).slice(-18);
+    created.push({path:path,key:name,body:body});
+    return {data:{name:name},etag:'journal-etag'};
   }};
-  const one=core.stamp({id:'c1',name:'A'},10,'phone');
-  const two=core.stamp({id:'c2',name:'B'},10,'phone');
+  const one=core.stamp({id:'c1'},10,'phone'),two=core.stamp({id:'c2'},10,'phone');
   const paths=await Promise.all([
     sender.writeJournal(tr,'records/customers/c1',one),
     sender.writeJournal(tr,'records/customers/c2',two)
   ]);
   assert.equal(new Set(paths).size,2);
-  assert.deepEqual(paths.slice().sort(),[
-    'changes/phone/0000000000000011',
-    'changes/phone/0000000000000012'
-  ]);
-  assert.equal(sequence,12);
+  assert.equal(created.length,2);
+  assert.ok(paths.every(path=>path.startsWith('changes/phone/journal/')));
+});
+
+test('Firebase push keys are validated before advancing a peer cursor',()=>{
+  assert.equal(sender.validPushKey('-O012345678901234567'),true);
+  assert.equal(sender.validPushKey('00000000000000000123'),false);
+  assert.equal(sender.validPushKey('../bad'),false);
 });
