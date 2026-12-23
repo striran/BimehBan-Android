@@ -184,7 +184,7 @@ svg{display:block;flex:none}
 .req{color:var(--bdT)}
 .inp{width:100%;background:var(--sf2);border:1.5px solid var(--ln2);border-radius:13px;padding:11px 14px;font-size:.92rem;color:var(--tx);outline:none;transition:border .18s,box-shadow .18s}
 .inp:focus{border-color:rgb(var(--g1));box-shadow:0 0 0 4px rgba(var(--g1),.14)}
-.inp::placeholder{color:var(--tx3)}
+.inp::placeholder{color:var(--tx3)}.inp[data-jd]::placeholder{opacity:.68}.xf .inp[data-jd]::placeholder{opacity:.68}
 .inp.sm{padding:8px 11px;font-size:.84rem;border-radius:11px}
 textarea.inp{min-height:80px;resize:vertical;line-height:1.9}
 select.inp{appearance:none;-webkit-appearance:none;cursor:pointer;padding-left:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238299b5' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center}
@@ -2277,7 +2277,7 @@ function custForm(id) {
       CITY.map(function (x) { return '<option value="' + x + '">'; }).join('') + '</datalist>') +
     fld('c-address', 'آدرس', '<textarea class="inp" id="c-address" name="address" rows="2" placeholder="خیابان، کوچه، پلاک…">' + esc(c ? c.address : '') + '</textarea>') +
     fld('c-plate', 'پلاک خودرو', '<input class="inp" id="c-plate" name="plate" value="' + esc(c ? c.plate : '') + '" placeholder="مثلاً ۱۲ ب ۳۴۵ ایران ۶۷">') +
-    fld('c-follow', 'تاریخ یادآوری تماس', '<div class="dw"><input class="inp num" id="c-follow" name="followDate" data-jd data-kd value="' + (c && c.followDate ? fj(c.followDate) : '') + '" placeholder="انتخاب تاریخ" style="text-align:right"><button type="button" class="pb" data-a="pkopen" data-for="c-follow">' + ic('cal', 17) + '</button></div><small class="hint">برای تماس با مشتری جهت پیگیری یا تمدید بیمه</small>') +
+    fld('c-follow', 'تاریخ یادآوری تماس', '<div class="dw"><input class="inp num" id="c-follow" name="followDate" data-jd data-kd value="' + (c && c.followDate ? fj(c.followDate) : '') + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10"><button type="button" class="pb" data-a="pkopen" data-for="c-follow">' + ic('cal', 17) + '</button></div><small class="hint">برای تماس با مشتری جهت پیگیری یا تمدید بیمه</small>') +
     fld('c-nat', 'کد ملی', '<input class="inp num" id="c-nat" name="national" inputmode="numeric" maxlength="10" value="' + esc(c ? c.national : '') + '" style="text-align:right">', 0, 'کد ملی ۱۰ رقم است') +
     '<div class="full">' + fld('c-note', 'یادداشت CRM و نکات تماس بعدی', '<textarea class="inp" id="c-note" name="note" rows="3" placeholder="مثلاً: به تخفیف حساس است؛ ترجیح می‌دهد عصر تماس گرفته شود؛ پیگیر بیمه بدنه است…">' + esc(c ? c.note : '') + '</textarea>') + '<div class="row" style="margin-top:7px"><input type="file" id="c-ocr-file" accept="image/*" hidden><button type="button" class="btn btn-s btn-xs" data-a="ocrpick">' + ic('scan',13) + ' استخراج متن از تصویر (آزمایشی)</button><small class="hint">در مرورگرهای دارای TextDetector</small></div></div></div>' +
     '<div class="sect">' + ic('tag', 15) + ' فیلدهای دلخواه<button type="button" class="btn btn-s btn-xs" data-a="cfadd">' + ic('plus', 13) + ' افزودن فیلد</button></div>' +
@@ -2293,7 +2293,7 @@ function instRows() {
   return d.inst.map(function (i, ix) {
     return '<div class="irow' + (i.paid ? ' paid' : '') + '"><span class="no num">' + fa(ix + 1) + '</span>' +
       '<input class="inp sm amt num" data-inst="amount" data-i="' + ix + '" inputmode="numeric" value="' + (i.amount ? money(i.amount) : '') + '" placeholder="مبلغ قسط" style="text-align:right">' +
-      '<div class="dw sm due"><input class="inp sm num" data-jd data-inst-due="' + ix + '" value="' + fj(i.due) + '" style="text-align:right">' +
+      '<div class="dw sm due"><input class="inp sm num" data-jd data-inst-due="' + ix + '" value="' + fj(i.due) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopeninst" data-i="' + ix + '">' + ic('cal', 15) + '</button></div>' +
       '<label class="ck mini' + (i.paid ? ' on' : '') + '"><input type="checkbox" data-instpaid data-i="' + ix + '"' + (i.paid ? ' checked' : '') + '> پرداخت شد</label>' +
       '<button type="button" class="ib xs dg" data-a="instdel" data-i="' + ix + '">' + ic('trash', 13) + '</button></div>';
@@ -2349,9 +2349,9 @@ function polForm(pid, cid) {
     fld('p-n', 'شماره بیمه‌نامه', '<input class="inp" id="p-n" name="number" value="' + esc(p ? p.number : '') + '" placeholder="ث-۱۴۰۵-۱۲۳۴۵">') +
     fld('p-co', 'شرکت بیمه (صادرکننده)', '<input class="inp" id="p-co" name="insurer" list="cmp" value="' + esc(p ? p.insurer : '') + '" placeholder="بیمه ایران"><datalist id="cmp">' +
       INS.map(function (x) { return '<option value="' + x + '">'; }).join('') + '</datalist>') +
-    fld('p-s', 'تاریخ شروع', '<div class="dw"><input class="inp num" id="p-s" name="start" data-jd data-autostart value="' + fj(s) + '" style="text-align:right">' +
+    fld('p-s', 'تاریخ شروع', '<div class="dw"><input class="inp num" id="p-s" name="start" data-jd data-autostart value="' + fj(s) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopen" data-for="p-s">' + ic('cal', 17) + '</button></div>', 1, 'تاریخ معتبر نیست') +
-    fld('p-e', 'تاریخ پایان (خودکار)', '<div class="dw"><input class="inp num" id="p-e" name="end" data-jd value="' + fj(e) + '" style="text-align:right">' +
+    fld('p-e', 'تاریخ پایان (خودکار)', '<div class="dw"><input class="inp num" id="p-e" name="end" data-jd value="' + fj(e) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopen" data-for="p-e">' + ic('cal', 17) + '</button></div><span class="hint" id="endHint">یک سال بعد از شروع — قابل ویرایش</span>', 1, 'پایان باید بعد از شروع باشد') +
     fld('p-pr', 'قیمت بیمه صادرشده (' + currencyUnit() + ')', '<input class="inp num" id="p-pr" name="premium" data-money inputmode="numeric" value="' + (p && p.premium ? money(p.premium) : '') + '" placeholder="۴٬۸۵۰٬۰۰۰" style="text-align:right"><span class="hint" id="prh"></span>', 1, 'مبلغ را وارد کنید') +
     '<div class="field"><label>کارمزد من</label><div style="display:flex;gap:7px;align-items:center">' +
@@ -2368,7 +2368,7 @@ function polForm(pid, cid) {
     fld('g-n', 'تعداد اقساط', '<div class="step"><button type="button" data-a="stp" data-for="g-n" data-d="-1">' + ic('minus', 14) + '</button>' +
       '<span class="v num" id="g-n-v">' + fa(d.n) + '</span><button type="button" data-a="stp" data-for="g-n" data-d="1">' + ic('plus', 14) + '</button>' +
       '<input type="hidden" id="g-n" value="' + d.n + '"></div>') +
-    fld('g-d', 'تاریخ اولین قسط', '<div class="dw"><input class="inp num" id="g-d" data-jd value="' + fj(d.first) + '" style="text-align:right">' +
+    fld('g-d', 'تاریخ اولین قسط', '<div class="dw"><input class="inp num" id="g-d" data-jd value="' + fj(d.first) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopen" data-for="g-d">' + ic('cal', 16) + '</button></div>') +
     '<button type="button" class="btn btn-s btn-sm" data-a="instgen">' + ic('zap', 15) + ' ساخت اقساط</button></div>' +
     '<div id="instRows">' + instRows() + '</div>' +
@@ -2420,7 +2420,7 @@ function remForm() {
   modal(mhead('ring', 'یادآوری جدید', 'پیگیری دستی') +
     '<form id="frm"><div class="mbd"><div class="fg">' +
     '<div class="full">' + fld('r-t', 'عنوان', '<input class="inp" id="r-t" name="title" placeholder="پیگیری صدور بیمه…">', 1, 'عنوان را وارد کنید') + '</div>' +
-    fld('r-d', 'تاریخ', '<div class="dw"><input class="inp num" id="r-d" name="date" data-jd value="' + fj(addD(today(), 1)) + '" style="text-align:right">' +
+    fld('r-d', 'تاریخ', '<div class="dw"><input class="inp num" id="r-d" name="date" data-jd value="' + fj(addD(today(), 1)) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopen" data-for="r-d">' + ic('cal', 17) + '</button></div>', 1, 'تاریخ معتبر نیست') +
     fld('r-c', 'مشتری (اختیاری)', '<select class="inp" id="r-c" name="customerId"><option value="">— بدون مشتری —</option>' +
       D().customers.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select>') +
@@ -2464,9 +2464,9 @@ function cmpForm(id) {
     '<div class="field"><label>نوع</label><div class="seg sm">' +
     '<button type="button" class="' + (ui.cmp.kind === 'campaign' ? 'on' : '') + '" data-a="kkind" data-m="campaign">' + ic('rocket', 14) + ' کمپین</button>' +
     '<button type="button" class="' + (ui.cmp.kind === 'festival' ? 'on' : '') + '" data-a="kkind" data-m="festival">' + ic('flag', 14) + ' جشنواره</button></div></div>' +
-    fld('k-s', 'تاریخ شروع', '<div class="dw"><input class="inp num" id="k-s" name="start" data-jd data-kd value="' + fj(s) + '" style="text-align:right">' +
+    fld('k-s', 'تاریخ شروع', '<div class="dw"><input class="inp num" id="k-s" name="start" data-jd data-kd value="' + fj(s) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopen" data-for="k-s">' + ic('cal', 17) + '</button></div>', 1, 'تاریخ معتبر نیست') +
-    fld('k-e', 'تاریخ پایان', '<div class="dw"><input class="inp num" id="k-e" name="end" data-jd data-kd value="' + fj(e) + '" style="text-align:right">' +
+    fld('k-e', 'تاریخ پایان', '<div class="dw"><input class="inp num" id="k-e" name="end" data-jd data-kd value="' + fj(e) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopen" data-for="k-e">' + ic('cal', 17) + '</button></div>', 1, 'پایان باید بعد از شروع باشد') +
     fld('k-m', 'سنجهٔ هدف', '<select class="inp" id="k-m" name="metric" data-ch="kmetric">' +
       METRICS.map(function (x) { return '<option value="' + x[0] + '"' + (m === x[0] ? ' selected' : '') + '>' + metricLabel(x[0]) + '</option>'; }).join('') + '</select>') +
@@ -5953,7 +5953,7 @@ function xclaimForm(id) {
     '<label class="xf"><span>مشتری</span><select class="inp" name="cid" data-xs="ccid"><option value="">— انتخاب —</option>' + cs.map(function (x) { return '<option value="' + x.id + '"' + (x.id === c.cid ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
     '<label class="xf"><span>بیمه‌نامه</span><select class="inp" name="pid">' + xpolOpts(c.cid, c.pid) + '</select></label>' +
     '<div class="xr"><label class="xf"><span>نوع خسارت</span><select class="inp" name="kind">' + XKIND.map(function (k) { return '<option' + (k === c.kind ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></label>' +
-    '<label class="xf"><span>تاریخ حادثه</span><input class="inp" type="date" name="date" value="' + c.date + '"></label></div>' +
+    '<label class="xf"><span>تاریخ حادثه</span><div class="dw"><input class="inp num" id="x-claim-date" name="date" data-jd value="' + fj(c.date) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10"><button type="button" class="pb" data-a="pkopen" data-for="x-claim-date" aria-label="انتخاب تاریخ شمسی">' + ic('cal', 16) + '</button></div></label></div>' +
     '<div class="xr"><label class="xf"><span>مبلغ برآوردی (' + currencyUnit() + ')</span><input class="inp" name="est" inputmode="numeric" data-money value="' + (c.est ? money(c.est) : '') + '"></label>' +
     '<label class="xf"><span>مبلغ پرداختی (' + currencyUnit() + ')</span><input class="inp" name="paid" inputmode="numeric" data-money value="' + (c.paid ? money(c.paid) : '') + '"></label></div>' +
     '<label class="xf"><span>وضعیت</span><select class="inp" name="status">' + XST.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === c.status ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
@@ -5966,7 +5966,9 @@ function xclaimSave(id) {
   function g(n) { return dl.querySelector('[name=' + n + ']'); }
   if (!g('cid').value) { toast('مشتری را انتخاب کنید', { type: 'bad' }); return; }
   var chk = {}; Array.prototype.forEach.call(dl.querySelectorAll('[name=chk]:checked'), function (x) { chk[x.value] = 1; });
-  var o = { cid: g('cid').value, pid: g('pid').value, kind: g('kind').value, date: g('date').value || today(), est: parseMoney(g('est').value), paid: parseMoney(g('paid').value), status: g('status').value, desc: g('desc').value.trim(), chk: chk };
+  var dateRaw = String(g('date').value || '').trim(), dateIso = dateRaw ? pj(dateRaw) : today();
+  if (!dateIso) { toast('تاریخ حادثه را به شکل سال/ماه/روز وارد کنید؛ مثال: ۱۴۰۵/۰۱/۱۵', { type: 'bad' }); return; }
+  var o = { cid: g('cid').value, pid: g('pid').value, kind: g('kind').value, date: dateIso, est: parseMoney(g('est').value), paid: parseMoney(g('paid').value), status: g('status').value, desc: g('desc').value.trim(), chk: chk };
   if (o.status === 'paid' && !o.paid) o.paid = o.est;
   var ex = id ? D().claims.filter(function (x) { return x.id === id; })[0] : null;
   if (ex) Object.assign(ex, o);
@@ -6401,7 +6403,7 @@ try {
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۶۱</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۶۲</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
   var clickWithVersion=onClick;
@@ -6409,10 +6411,10 @@ try {
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۶۱</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۶۱ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۶۲</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۶۲ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۱</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی بصری عمیق پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا.</p><p>• اصلاح نمایش قالب‌های پیامک تمدید و اقساط در دسته پیامک و یادآوری.</p><p>• حفظ رویدادها، مقادیر و منطق ذخیره‌سازی قبلی.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی واقعی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها، نمایش مستقل انتخاب‌ها و بهبود چیدمان بخش‌های شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۲</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی بصری عمیق پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا.</p><p>• اصلاح نمایش قالب‌های پیامک تمدید و اقساط در دسته پیامک و یادآوری.</p><p>• حفظ رویدادها، مقادیر و منطق ذخیره‌سازی قبلی.</p><p>• تقویم شمسی در پرونده‌های خسارت و فیلترهای گزارش؛ نمایش راهنمای کم‌رنگ قالب ورود تاریخ در همه فیلدهای تاریخ.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی واقعی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها، نمایش مستقل انتخاب‌ها و بهبود چیدمان بخش‌های شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۵</b></div><p>• بازطراحی نمودار سود به تفکیک شرکت در داشبورد گوشی با نمایش سهم و تعداد بیمه‌نامه‌ها.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۴</b></div><p>• افزودن سه نمای آماری برای کارمزد شش‌ماهه و سود شرکت‌ها در داشبورد گوشی، با حفظ اطلاعات و طراحی دسکتاپ.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند.</p></section>'+
@@ -6432,7 +6434,7 @@ try {
     '<label class="field"><span>عبارت (نام، موبایل، شهر، پلاک، شماره بیمه)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی"></label>'+
     '<label class="field"><span>شهر</span><select class="inp" id="bb-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return (c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('')+'</select></label>'+
     '<label class="field"><span>شرکت</span><select class="inp" id="bb-brand"><option value="">همه شرکت‌ها</option>'+BRANDS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>';}).join('')+'</select></label>'+
-    '<label class="field"><span>از تاریخ شروع / سررسید</span><input class="inp" id="bb-from" type="date"></label><label class="field"><span>تا تاریخ شروع / سررسید</span><input class="inp" id="bb-to" type="date"></label></div>'+
+    '<label class="field"><span>از تاریخ شروع / سررسید</span><div class="dw"><input class="inp num" id="bb-from" data-jd inputmode="numeric" maxlength="10" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵"><button type="button" class="pb" data-a="pkopen" data-for="bb-from" aria-label="انتخاب تاریخ شمسی">' + ic('cal', 16) + '</button></div></label><label class="field"><span>تا تاریخ شروع / سررسید</span><div class="dw"><input class="inp num" id="bb-to" data-jd inputmode="numeric" maxlength="10" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵"><button type="button" class="pb" data-a="pkopen" data-for="bb-to" aria-label="انتخاب تاریخ شمسی">' + ic('cal', 16) + '</button></div></label></div>'+
     '<div class="row" style="margin-top:10px"><button class="btn btn-p btn-sm" type="button" data-a="bbreport">ساخت گزارش</button><button class="btn btn-g btn-sm" type="button" data-a="bbcsv">خروجی CSV گزارش</button></div><div id="bb-report-out" style="margin-top:12px"></div></section>';
   };
   var clickBeforeMark=onClick;
@@ -6441,7 +6443,7 @@ try {
     var act=e.target.closest&&e.target.closest('[data-a]');
     if(act&&act.getAttribute('data-a')==='bbreport'){
       e.preventDefault();
-      var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers',from=(document.getElementById('bb-from')||{}).value||'',to=(document.getElementById('bb-to')||{}).value||'';
+      var q=norm((document.getElementById('bb-rq')||{}).value||''),city=(document.getElementById('bb-city')||{}).value||'',brand=(document.getElementById('bb-brand')||{}).value||'',kind=(document.getElementById('bb-rt')||{}).value||'customers',from=pj((document.getElementById('bb-from')||{}).value||'')||'',to=pj((document.getElementById('bb-to')||{}).value||'')||'';
       var customers=D().customers, policies=D().policies, rows=[];
       if(kind==='customers') rows=customers.filter(function(c){return (!q||norm([c.name,c.phone,c.city,c.plate,c.address].join(' ')).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand);}).map(function(c){return {name:c.name,city:c.city||'',phone:c.phone||'',plate:c.plate||'',date:c.createdAt||'',amount:polsOf(c.id).reduce(function(a,p){return a+(+p.premium||0);},0),company:brandOf(c.platform).name};});
       else if(kind==='policies') rows=policies.filter(function(p){var c=cust(p.customerId),t=typ(p.typeId);return c&&(!q||norm([c.name,c.phone,c.city,p.number,t?t.name:''].join(' ')).indexOf(q)>-1)&&(!city||c.city===city)&&(!brand||c.platform===brand)&&(!from||p.start>=from)&&(!to||p.start<=to);}).map(function(p){var c=cust(p.customerId),t=typ(p.typeId);return {name:c.name,city:c.city||'',phone:c.phone||'',plate:c.plate||'',date:p.start||'',amount:+p.premium||0,company:brandOf(c.platform).name,policy:t?t.name:'',number:p.number||'',commission:+p.commission||0};});
@@ -6478,7 +6480,7 @@ try {
     '<label class="field"><span>فیلتر شهر</span><select class="inp" id="bbf-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return String(c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('')+'</select></label>'+
     '<label class="field"><span>شرکت بیمه</span><select class="inp" id="bbf-company"><option value="">همه شرکت‌ها</option>'+BRANDS.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>';}).join('')+'</select></label>'+
     '<label class="field"><span>نوع بیمه</span><select class="inp" id="bbf-type"><option value="">همه انواع</option>'+D().types.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>';}).join('')+'</select></label>'+
-    '<label class="field"><span>از تاریخ</span><input class="inp" type="date" id="bbf-from"></label><label class="field"><span>تا تاریخ</span><input class="inp" type="date" id="bbf-to"></label>'+
+    '<label class="field"><span>از تاریخ</span><div class="dw"><input class="inp num" data-jd id="bbf-from" inputmode="numeric" maxlength="10" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵"><button type="button" class="pb" data-a="pkopen" data-for="bbf-from" aria-label="انتخاب تاریخ شمسی">' + ic('cal', 16) + '</button></div></label><label class="field"><span>تا تاریخ</span><div class="dw"><input class="inp num" data-jd id="bbf-to" inputmode="numeric" maxlength="10" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵"><button type="button" class="pb" data-a="pkopen" data-for="bbf-to" aria-label="انتخاب تاریخ شمسی">' + ic('cal', 16) + '</button></div></label>'+
     '<label class="field"><span>جستجوی نام یا عبارت</span><input class="inp" id="bbf-query" placeholder="نام، موبایل، شماره بیمه‌نامه..."></label></div>'+
     '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-p btn-sm" type="button" data-a="bbflexrun">ساخت نمودار و گزارش</button><button class="btn btn-g btn-sm" type="button" data-a="bbflexsave">ذخیره تنظیم گزارش</button><button class="btn btn-s btn-sm" type="button" data-a="bbflexcsv">دریافت خروجی CSV</button></div>'+
     (presets.length?'<label class="field" style="margin-top:12px"><span>گزارش‌های ذخیره‌شده</span><select class="inp" id="bbf-preset"><option value="">انتخاب گزارش ذخیره‌شده</option>'+presets.map(function(p,i){return '<option value="'+i+'">'+esc(p.title||('گزارش '+(i+1)))+'</option>';}).join('')+'</select></label><button class="btn btn-g btn-sm" type="button" data-a="bbflexload" style="margin-top:8px">بارگذاری تنظیم گزارش</button>':'')+
@@ -6487,7 +6489,7 @@ try {
   var bbfOldTools=pTools;
   pTools=function(){var h=bbfOldTools(),i=h.indexOf('<section class="card sec bb-report"');if(i>=0)h=h.slice(0,i);return h+bbfUI();};
   function bbfVal(id){var e=document.getElementById(id);return e?e.value:'';}
-  function bbfConfig(){return {title:bbfVal('bbf-title')||'گزارش سفارشی',dataset:bbfVal('bbf-data')||'customers',group:bbfVal('bbf-group')||'city',metric:bbfVal('bbf-metric')||'count',chart:bbfVal('bbf-chart')||'bar',city:bbfVal('bbf-city'),company:bbfVal('bbf-company'),type:bbfVal('bbf-type'),from:bbfVal('bbf-from'),to:bbfVal('bbf-to'),query:bbfVal('bbf-query')};}
+  function bbfConfig(){return {title:bbfVal('bbf-title')||'گزارش سفارشی',dataset:bbfVal('bbf-data')||'customers',group:bbfVal('bbf-group')||'city',metric:bbfVal('bbf-metric')||'count',chart:bbfVal('bbf-chart')||'bar',city:bbfVal('bbf-city'),company:bbfVal('bbf-company'),type:bbfVal('bbf-type'),from:pj(bbfVal('bbf-from'))||'',to:pj(bbfVal('bbf-to'))||'',query:bbfVal('bbf-query')};}
   function bbfDate(d,c){return (!c.from||(!!d&&d>=c.from))&&(!c.to||(!!d&&d<=c.to));}
   function bbfRows(c){
     var a=[];
@@ -6529,7 +6531,7 @@ try {
   onClick=function(e){var el=e.target.closest&&e.target.closest('[data-a]'),a=el&&el.getAttribute('data-a');
     if(a==='bbflexrun'){e.preventDefault();bbfRun();return;}
     if(a==='bbflexsave'){e.preventDefault();var c=bbfConfig();ST.settings.bbReportPresets=ST.settings.bbReportPresets||[];var i=ST.settings.bbReportPresets.findIndex(function(x){return x.title===c.title;});if(i>=0)ST.settings.bbReportPresets[i]=c;else ST.settings.bbReportPresets.push(c);save();toast('تنظیم گزارش ذخیره شد');render();return;}
-    if(a==='bbflexload'){e.preventDefault();var sel=document.getElementById('bbf-preset'),p=sel&&ST.settings.bbReportPresets&&ST.settings.bbReportPresets[+sel.value];if(!p){toast('یک گزارش ذخیره‌شده انتخاب کنید',{type:'warn'});return;}render();var map={title:'bbf-title',dataset:'bbf-data',group:'bbf-group',metric:'bbf-metric',chart:'bbf-chart',city:'bbf-city',company:'bbf-company',type:'bbf-type',from:'bbf-from',to:'bbf-to',query:'bbf-query'};Object.keys(map).forEach(function(k){var n=document.getElementById(map[k]);if(n)n.value=p[k]||'';});toast('تنظیم گزارش بارگذاری شد');return;}
+    if(a==='bbflexload'){e.preventDefault();var sel=document.getElementById('bbf-preset'),p=sel&&ST.settings.bbReportPresets&&ST.settings.bbReportPresets[+sel.value];if(!p){toast('یک گزارش ذخیره‌شده انتخاب کنید',{type:'warn'});return;}render();var map={title:'bbf-title',dataset:'bbf-data',group:'bbf-group',metric:'bbf-metric',chart:'bbf-chart',city:'bbf-city',company:'bbf-company',type:'bbf-type',from:'bbf-from',to:'bbf-to',query:'bbf-query'};Object.keys(map).forEach(function(k){var n=document.getElementById(map[k]);if(n)n.value=(k==='from'||k==='to')?(p[k]?fj(p[k]):''):(p[k]||'');});toast('تنظیم گزارش بارگذاری شد');return;}
     if(a==='bbflexcsv'){e.preventDefault();var r=window.__bbFlexReport;if(!r||!r.data.length){toast('ابتدا گزارش را بسازید',{type:'warn'});return;}var lines=[['گروه','تعداد',r.cfg.metric]].concat(r.data.map(function(x){return [x.label,x.count,x.value];})),csv='\ufeff'+lines.map(function(row){return row.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='bimehban-custom-report.csv';link.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;}
     bbfOldClick(e);
   };
@@ -6683,7 +6685,7 @@ try {
       if(!p){toast('یک گزارش ذخیره‌شده انتخاب کنید',{type:'warn'});return;}
       render();
       var map={title:'bbf-title',dataset:'bbf-data',group:'bbf-group',metric:'bbf-metric',chart:'bbf-chart',city:'bbf-city',company:'bbf-company',type:'bbf-type',from:'bbf-from',to:'bbf-to',query:'bbf-query'};
-      Object.keys(map).forEach(function(k){var n=document.getElementById(map[k]);if(n)n.value=p[k]||'';});
+      Object.keys(map).forEach(function(k){var n=document.getElementById(map[k]);if(n)n.value=(k==='from'||k==='to')?(p[k]?fj(p[k]):''):(p[k]||'');});
       toast('تنظیم گزارش بارگذاری شد');return;
     }
     if(action==='bbflexcsv'){
@@ -6717,7 +6719,7 @@ try {
    var old=bbSettingsBaseRenderer(),c=ui.settingsCategory;
    if(!c)return '<div class="bb-settings-view bb-settings-home" data-category="home"><header class="bb-settings-hero"><div class="bb-settings-welcome"><small>مرکز تنظیمات</small><h2>تنظیمات بیمه‌بان پرو</h2><p>تنظیمات هر بخش را در فضای اختصاصی خودش، سریع و منظم مدیریت کنید.</p><div class="bb-settings-pills"><span>'+bbSI('shield',13)+' فضای امن و اختصاصی</span><span>'+bbSI('palette',13)+' شخصی‌سازی کامل</span><span>'+bbSI('building',13)+' مدیریت یکپارچه</span></div></div><span class="bb-settings-hero-art">'+bbSI('shield',47)+'</span><footer><span>مرکز کنترل برنامه</span><b>۵ فضای مدیریتی</b></footer></header><div class="bb-settings-overview"><div><small>تنظیمات شما</small><b>همه‌چیز در یک نگاه</b></div><span>برای شروع، یکی از فضاهای زیر را انتخاب کنید</span></div><section class="bb-settings-grid">'+bbSettingsGroups.map(bbSCard).join('')+'</section><div class="bb-settings-original">'+old+'</div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره بیمه‌بان پرو</b><small>مشاهده نسخه برنامه و تغییرات اخیر</small></span><b>←</b></button></div>';
    var g=bbSettingsGroups.filter(function(x){return x.id===c;})[0];if(!g){ui.settingsCategory=null;return pSettings();}
-   return '<div class="bb-settings-view" data-category="'+g.id+'"><header class="bb-settings-subhero"><div class="bb-settings-subtop"><button data-a="bbsettingsback">'+ic('arrow-right',16)+' همه تنظیمات</button><small>تنظیمات / '+g.title+'</small></div><div class="bb-settings-subtitle"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,25)+'</i><div><small>فضای تنظیمات</small><h2>'+g.title+'</h2><p>'+g.desc+'</p></div></div></header><div class="bb-settings-workspace"><aside class="bb-settings-aside"><b>دسته‌های تنظیمات</b>'+bbSNav(g.id)+'<small>تغییرات تنظیمات در برنامه ذخیره می‌شوند.</small></aside><main class="bb-settings-original"><div class="bb-settings-content-title"><div><small>فضای کاری تنظیمات</small><b>مدیریت '+g.title+'</b></div><span>'+g.metric()+'</span></div><div class="bb-settings-live-intro"><span class="bb-settings-live-icon">'+bbSI(g.icon,21)+'</span><div><b>کنترل و مدیریت '+g.title+'</b><small>گزینه‌های این بخش را از پنل‌های زیر تغییر دهید. تغییرات طبق روال قبلی برنامه ذخیره می‌شوند.</small></div></div>'+old+'</main></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره برنامه و تاریخچه نسخه‌ها</b><small>نسخه ۱۴.۰.۶۱ · مشاهده تغییرات اخیر</small></span><b>←</b></button></div>';
+   return '<div class="bb-settings-view" data-category="'+g.id+'"><header class="bb-settings-subhero"><div class="bb-settings-subtop"><button data-a="bbsettingsback">'+ic('arrow-right',16)+' همه تنظیمات</button><small>تنظیمات / '+g.title+'</small></div><div class="bb-settings-subtitle"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,25)+'</i><div><small>فضای تنظیمات</small><h2>'+g.title+'</h2><p>'+g.desc+'</p></div></div></header><div class="bb-settings-workspace"><aside class="bb-settings-aside"><b>دسته‌های تنظیمات</b>'+bbSNav(g.id)+'<small>تغییرات تنظیمات در برنامه ذخیره می‌شوند.</small></aside><main class="bb-settings-original"><div class="bb-settings-content-title"><div><small>فضای کاری تنظیمات</small><b>مدیریت '+g.title+'</b></div><span>'+g.metric()+'</span></div><div class="bb-settings-live-intro"><span class="bb-settings-live-icon">'+bbSI(g.icon,21)+'</span><div><b>کنترل و مدیریت '+g.title+'</b><small>گزینه‌های این بخش را از پنل‌های زیر تغییر دهید. تغییرات طبق روال قبلی برنامه ذخیره می‌شوند.</small></div></div>'+old+'</main></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره برنامه و تاریخچه نسخه‌ها</b><small>نسخه ۱۴.۰.۶۲ · مشاهده تغییرات اخیر</small></span><b>←</b></button></div>';
   };
   function bbRevealActiveSettingsCategory(){
     var nav=document.querySelector('#app .bb-settings-nav');
