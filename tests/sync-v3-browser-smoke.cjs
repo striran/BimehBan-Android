@@ -136,6 +136,33 @@ const {chromium}=require('playwright');
     await page.locator('[data-a="bbsettingscat"][data-cat="backup"]').click();
     await page.locator('[data-a="bbsettingssection"][data-section="backup-sync"]').click();
     await page.locator('[data-x="syncguard"]').waitFor({state:'visible',timeout:10000});
+    // Verify selectable professional signature/stamp styles and that saved custom artwork is retained.
+    await page.locator('#xset .bb-xstyle-signatures').waitFor({state:'visible',timeout:10000});
+    assert.equal(await page.locator('#xset .bb-xstyle-signatures [data-x="sigpreset"]').count(),5,'five built-in signature styles must be available');
+    assert.equal(await page.locator('#xset .bb-xstyle-stamps [data-x="stamppreset"]').count(),5,'five built-in stamp styles must be available');
+    await page.evaluate(()=>{
+      const canvas=document.getElementById('xpad'),ctx=canvas.getContext('2d');
+      ctx.beginPath();ctx.moveTo(20,82);ctx.bezierCurveTo(55,18,95,100,145,42);ctx.stroke();canvas.__d=1;
+    });
+    await page.locator('[data-x="sigsave"]').click();
+    const savedSignature=await page.evaluate(()=>ST.settings.xsig);
+    assert.ok(savedSignature&&savedSignature.startsWith('data:image/png'),'handwritten signature must continue to be saved');
+    assert.equal(await page.evaluate(()=>ST.settings.xsigStyle),'custom','saved handwritten signature must become the active custom choice');
+    await page.locator('#xset [data-x="sigpreset"][data-v="flow"]').click();
+    assert.equal(await page.evaluate(()=>ST.settings.xsigStyle),'flow','built-in signature selection must update the active setting');
+    assert.equal(await page.evaluate(()=>ST.settings.xsig),savedSignature,'choosing a built-in signature must preserve the saved handwritten signature');
+    await page.locator('#xset [data-x="sigpreset"][data-v="custom"]').click();
+    assert.equal(await page.evaluate(()=>ST.settings.xsigStyle),'custom','saved handwritten signature must be selectable again');
+    await page.evaluate(()=>{
+      ST.settings.xstamp='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#123456"/></svg>');
+      ST.settings.xstampStyle='custom';save();render();
+    });
+    const savedStamp=await page.evaluate(()=>ST.settings.xstamp);
+    await page.locator('#xset [data-x="stamppreset"][data-v="rect"]').click();
+    assert.equal(await page.evaluate(()=>ST.settings.xstampStyle),'rect','rectangular stamp style must be selectable');
+    assert.equal(await page.evaluate(()=>ST.settings.xstamp),savedStamp,'choosing a built-in stamp must preserve the uploaded custom stamp');
+    await page.locator('#xset [data-x="stamppreset"][data-v="custom"]').click();
+    assert.equal(await page.evaluate(()=>ST.settings.xstampStyle),'custom','saved custom stamp must remain selectable');
     await page.waitForFunction(()=>{
       const nav=document.querySelector('#app .bb-settings-nav'),active=nav&&nav.querySelector('button.active');
       if(!nav||!active||active.getAttribute('data-cat')!=='backup')return false;
