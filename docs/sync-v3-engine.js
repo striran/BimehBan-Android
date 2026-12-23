@@ -133,6 +133,23 @@
     annotate(meta.order);
     return meta;
   }
+  // Retire only a saved conflict that has been superseded by a strictly newer
+  // revision whose business content matches one of the two explicitly reviewed
+  // sides. Keep conflicts when the newer record contains different content.
+  function pruneSupersededRecordConflicts(meta,collection,records,core){
+    var scope='records/'+collection,removed=[];
+    meta.conflicts=meta.conflicts.filter(function(conflict){
+      if(!conflict||conflict.scope!==scope||!conflict.local||!conflict.remote)return true;
+      var current=records&&records[conflict.id];
+      if(!core.validEnvelope(current)||!core.validEnvelope(conflict.local)||!core.validEnvelope(conflict.remote))return true;
+      var priorClock=Math.max(Number(conflict.local.version.clock)||0,Number(conflict.remote.version.clock)||0);
+      if((Number(current.version.clock)||0)<=priorClock)return true;
+      if(!core.sameContent(current,conflict.local)&&!core.sameContent(current,conflict.remote))return true;
+      removed.push({scope:scope,id:String(conflict.id)});
+      return false;
+    });
+    return removed;
+  }
   function applyRemoteCollectionEvent(metadata,collection,event,core,eventApplier,outbox){
     if(COLLECTIONS.indexOf(collection)<0)throw new Error('Unknown record collection.');
     if(!eventApplier||typeof eventApplier.applyCollectionEvent!=='function')throw new Error('Stream event applier is required.');
@@ -152,6 +169,7 @@
       var key=scope+':'+conflict.id+':'+conflict.local.version.clock+':'+conflict.local.version.device+':'+conflict.remote.version.clock+':'+conflict.remote.version.device;
       if(!meta.conflicts.some(function(x){return x.key===key;})){item.key=key;meta.conflicts.push(item);}
     });
+    pruneSupersededRecordConflicts(meta,collection,records,core);
     return {meta:meta,operations:operations,conflicts:result.conflicts||[],remoteApplied:Object.keys(result.toLocal||{}).length>0};
   }
   function applyRemoteKeyedEvent(metadata,scope,event,core,keyedEvents,outbox){
@@ -201,7 +219,9 @@
   function reconcileEquivalentConflicts(metadata,device,core,outbox){
     if(!core||typeof core.sameContent!=='function'||typeof core.compare!=='function')
       throw new Error('Sync core content comparison is required.');
-    var meta=ensureMeta(metadata),pending=meta.conflicts.slice(),resolved=[],operations=[],remoteApplied=false;
+    var meta=ensureMeta(metadata),superseded=[],pending,resolved=[],operations=[],remoteApplied=false;
+    COLLECTIONS.forEach(function(name){superseded=superseded.concat(pruneSupersededRecordConflicts(meta,name,meta.records[name],core));});
+    pending=meta.conflicts.slice();
     pending.forEach(function(conflict){
       if(!conflict||!conflict.local||!conflict.remote||!core.sameContent(conflict.local,conflict.remote))return;
       var choice=core.compare(conflict.local,conflict.remote)>=0?'local':'remote';
@@ -213,7 +233,7 @@
       if(choice==='remote')remoteApplied=true;
       resolved.push({scope:conflict.scope,id:conflict.id,choice:choice});
     });
-    return {meta:meta,resolved:resolved,operations:operations,remoteApplied:remoteApplied};
+    return {meta:meta,resolved:resolved,operations:operations,remoteApplied:remoteApplied,superseded:superseded};
   }
   function resolveOperation(metadata,operation){
     var meta=metadata||{},parts=String(operation&&operation.path||'').split('/');
