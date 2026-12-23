@@ -47,7 +47,7 @@ jobs:
         run: |
           for f in docs/sync-v3-*.js docs/service-worker.js; do node --check "$f"; done
       - name: Test incremental sync core
-        run: node --test tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/sync-v2-timestamp-conflict.test.cjs
+        run: node --test tests/jalali-date-inputs.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/sync-v2-timestamp-conflict.test.cjs
 
   browser-smoke:
     runs-on: ubuntu-latest
