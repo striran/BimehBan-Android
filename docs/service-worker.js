@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v61-settings-backup-picker';
+const CACHE_NAME = 'bimehban-pro-enterprise-v62-collapsible-event-log';
 const APP_SHELL = [
   './',
   './index.html',

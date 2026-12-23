@@ -74,10 +74,12 @@
     var countNode = panel.querySelector('[data-bbevent-count]');
     if (!listNode) return;
     var entries = readEntries();
+    var expanded = panel.getAttribute('data-bbevent-expanded') === 'true';
     if (countNode) countNode.textContent = 'تعداد پیام‌های ذخیره‌شده: ' + entries.length;
     listNode.textContent = '';
 
     if (!entries.length) {
+      panel.removeAttribute('data-bbevent-expanded');
       var empty = document.createElement('p');
       empty.className = 'bb-el-empty';
       empty.textContent = 'هنوز پیامی ثبت نشده است.';
@@ -85,7 +87,7 @@
       return;
     }
 
-    entries.slice(-25).reverse().forEach(function (item) {
+    function createEntryCard(item) {
       var card = document.createElement('article');
       card.className = 'bb-el-entry bb-el-' + (item.level || 'info');
 
@@ -121,8 +123,40 @@
         details.appendChild(pre);
         card.appendChild(details);
       }
-      listNode.appendChild(card);
-    });
+      return card;
+    }
+
+    // Keep the newest event visible; the remaining recent events are opt-in.
+    var visibleEntries = entries.slice(-25).reverse();
+    var firstRow = document.createElement('div');
+    firstRow.className = 'bb-el-first-row';
+    firstRow.appendChild(createEntryCard(visibleEntries[0]));
+
+    if (visibleEntries.length > 1) {
+      var moreCount = visibleEntries.length - 1;
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn btn-g btn-sm bb-el-toggle';
+      toggle.setAttribute('data-bbevent-action', 'toggle-more');
+      toggle.setAttribute('data-more-count', String(moreCount));
+      toggle.setAttribute('aria-controls', 'bb-event-log-more');
+      toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      toggle.textContent = expanded ? 'بستن گزارش‌های بیشتر' : 'نمایش بقیه گزارش‌ها (' + moreCount.toLocaleString('fa-IR') + ')';
+      firstRow.appendChild(toggle);
+    }
+    listNode.appendChild(firstRow);
+
+    if (visibleEntries.length > 1) {
+      var more = document.createElement('div');
+      more.className = 'bb-el-more';
+      more.id = 'bb-event-log-more';
+      more.setAttribute('data-bbevent-more', '1');
+      more.hidden = !expanded;
+      visibleEntries.slice(1).forEach(function (item) {
+        more.appendChild(createEntryCard(item));
+      });
+      listNode.appendChild(more);
+    }
   }
 
   function record(level, message, source, details) {
@@ -232,9 +266,23 @@
     var button = event.target && event.target.closest ? event.target.closest('[data-bbevent-action]') : null;
     if (!button) return;
     var action = button.getAttribute('data-bbevent-action');
-    if (action !== 'copy' && action !== 'download') return;
+    if (action !== 'copy' && action !== 'download' && action !== 'toggle-more') return;
     event.preventDefault();
     event.stopPropagation();
+
+    if (action === 'toggle-more') {
+      var panel = button.closest('[data-bbevent-panel]');
+      var more = panel && panel.querySelector('[data-bbevent-more]');
+      if (!panel || !more) return;
+      var opening = more.hidden;
+      more.hidden = !opening;
+      panel.setAttribute('data-bbevent-expanded', opening ? 'true' : 'false');
+      button.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      button.textContent = opening ? 'بستن گزارش‌های بیشتر' :
+        'نمایش بقیه گزارش‌ها (' + Number(button.getAttribute('data-more-count') || 0).toLocaleString('fa-IR') + ')';
+      return;
+    }
+
     var text = exportText();
 
     if (action === 'copy') {
@@ -279,6 +327,11 @@
       '.bb-event-log .bb-el-help{font-size:.76rem;line-height:1.9;color:var(--tx3);margin:7px 0 11px}' +
       '.bb-event-log .bb-el-actions{display:flex;gap:8px;flex-wrap:wrap}' +
       '.bb-event-log .bb-el-list{display:grid;gap:8px;margin-top:12px;max-height:390px;overflow:auto;overscroll-behavior:contain}' +
+      '.bb-event-log .bb-el-first-row{display:flex;align-items:stretch;gap:8px;min-width:0}' +
+      '.bb-event-log .bb-el-first-row>.bb-el-entry{flex:1 1 auto;min-width:0}' +
+      '.bb-event-log .bb-el-toggle{flex:0 0 156px;align-self:center;white-space:normal;line-height:1.7;min-height:42px;padding-inline:8px}' +
+      '.bb-event-log .bb-el-more{display:grid;gap:8px;margin-top:8px}' +
+      '.bb-event-log .bb-el-more[hidden]{display:none!important}' +
       '.bb-event-log .bb-el-entry{border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--sf2,var(--sf));min-width:0}' +
       '.bb-event-log .bb-el-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.7rem;color:var(--tx3)}' +
       '.bb-event-log .bb-el-error .bb-el-meta b{color:var(--bdT)}' +
@@ -290,7 +343,7 @@
       '.bb-event-log .bb-el-details pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;max-height:180px;overflow:auto;font-size:.68rem;padding:8px;border-radius:8px;background:var(--bg);color:var(--tx)}' +
       '.bb-event-log .bb-el-empty{font-size:.76rem;color:var(--tx3);margin:4px 0}' +
       '.bb-event-log [data-bbevent-feedback]{font-size:.7rem;color:var(--tx3);min-height:1.4em;margin:8px 0 0}' +
-      '@media(max-width:600px){.bb-event-log{padding:11px}.bb-event-log .bb-el-list{max-height:45vh}.bb-event-log .bb-el-actions>*{flex:1 1 140px}}';
+      '@media(max-width:600px){.bb-event-log{padding:11px}.bb-event-log .bb-el-list{max-height:45vh}.bb-event-log .bb-el-actions>*{flex:1 1 140px}.bb-event-log .bb-el-first-row{gap:6px}.bb-event-log .bb-el-toggle{flex-basis:112px;font-size:.68rem;padding-inline:6px}}';
     document.head.appendChild(style);
   }
 

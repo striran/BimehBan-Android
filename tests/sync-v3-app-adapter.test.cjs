@@ -73,6 +73,7 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const html=fs.readFileSync(require('node:path').join(__dirname,'../docs/index.html'),'utf8');
   const sw=fs.readFileSync(require('node:path').join(__dirname,'../docs/service-worker.js'),'utf8');
   const syncApp=fs.readFileSync(require('node:path').join(__dirname,'../docs/sync-v3-app.js'),'utf8');
+  const eventLogSource=fs.readFileSync(require('node:path').join(__dirname,'../docs/sync-v3-event-log.js'),'utf8');
   assert.match(syncApp,/کپی گزارش همه تعارض‌ها/,'all-conflicts copy action must be present in sync UI');
   assert.match(syncApp,/K\\|total=/,'diagnostics must report unresolved conflict classification');
   assert.match(syncApp,/note.*memo/,'free-text note fields must be redacted from conflict reports');
@@ -86,7 +87,13 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const eventLog=html.indexOf('<script src="./sync-v3-event-log.js"></script>');
   assert.ok(eventLog>app,'persistent event logger must load after the app runtime');
   assert.match(syncApp,/data-bbv3-conflict-signature/,'unchanged conflict review panel must remain stable during status updates');
-  assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v61-settings-backup-picker'"),'PWA cache must refresh after settings backup improvements');
+  assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v62-collapsible-event-log'"),'PWA cache must refresh after compact event log changes');
+  assert.match(eventLogSource,/bb-el-first-row/,'event log must isolate the newest event in its first row');
+  assert.match(eventLogSource,/data-bbevent-action', 'toggle-more'/,'event log must provide an explicit expand control');
+  assert.match(eventLogSource,/more\.hidden = !expanded/,'additional event cards must be collapsed by default');
+  assert.match(eventLogSource,/data-bbevent-expanded/,'event log expanded state must survive live log refreshes');
+  assert.match(eventLogSource,/action === 'toggle-more'/,'event log expand control must be wired');
+  assert.match(eventLogSource,/bb-el-more\[hidden\]/,'collapsed event cards must stay out of the layout');
   assert.ok(!html.includes("var nav = [['s0', 'مدیریت شرکت‌ها']"),'redundant settings shortcut buttons must stay removed');
   assert.doesNotMatch(html,/راهنمای بخش‌ها/,'redundant settings guide must stay removed');
   assert.match(html,/function backupSavePicker/,'backup save picker helper must be available');
