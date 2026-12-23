@@ -4203,6 +4203,16 @@ function backupSaveFailed(err){
   if(err&&err.name==='AbortError'){toast('ذخیره فایل لغو شد',{type:'warn'});return;}
   toast('ذخیره فایل ناموفق بود؛ دوباره تلاش کنید.',{type:'bad'});
 }
+var pendingEncryptedBackupTarget=null;
+function beginEncryptedBackup(){
+  var filename='bimehban-encrypted-'+today()+'.bbenc',target;
+  try{target=backupSavePicker(filename,'application/octet-stream','.bbenc','پشتیبان رمزنگاری‌شده بیمه‌بان پرو');}
+  catch(err){backupSaveFailed(err);return;}
+  Promise.resolve(target).then(function(handle){
+    pendingEncryptedBackupTarget={filename:filename,handle:handle};
+    encPrompt('export');
+  }).catch(backupSaveFailed);
+}
 function encPrompt(mode){
   modal(mhead(mode==='export'?'lock':'shield','پشتیبان رمزنگاری‌شده','فایل با AES‑GCM و گذرواژه دلخواه محافظت می‌شود.')+
     '<form id="fenc"><div class="mbd"><input type="hidden" name="mode" value="'+mode+'">'+
@@ -4211,24 +4221,25 @@ function encPrompt(mode){
     '<div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button><button class="btn btn-p">'+(mode==='export'?'ساخت فایل رمزنگاری‌شده':'بازیابی امن')+'</button></div></form>',{size:'sm'});
 }
 function encryptedBackup(pass){
-  if(!pass){encPrompt('export');return;}
-  if(!window.crypto||!crypto.subtle){toast('رمزنگاری امن در این مرورگر/مبدأ در دسترس نیست؛ از پشتیبان JSON استفاده کنید.',{type:'warn'});return;}
-  var filename='bimehban-encrypted-'+today()+'.bbenc',target;
-  try{target=backupSavePicker(filename,'application/octet-stream','.bbenc','پشتیبان رمزنگاری‌شده بیمه‌بان پرو');}
-  catch(err){backupSaveFailed(err);return;}
-  Promise.resolve(target).then(function(handle){
-    if(!handle)toast('انتخاب محل ذخیره در این مرورگر پشتیبانی نمی‌شود؛ فایل در پوشه دانلودها قرار می‌گیرد.',{type:'warn'});
-    var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),te=new TextEncoder(),
-      payload={app:'bimehban',format:'bimehban-aes-gcm',version:1,at:new Date().toISOString(),settings:ST.settings,data:ST.data};
-    return crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey'])
-      .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt']);})
-      .then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,te.encode(JSON.stringify(payload)));})
-      .then(function(ct){
-        var out={app:'bimehban-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:xb64(salt),iv:xb64(iv),ciphertext:xb64(ct)};
-        var blob=new Blob([JSON.stringify(out)],{type:'application/octet-stream'});
-        return writeBackupBlob(blob,filename,handle);
-      });
-  }).then(function(){toast('پشتیبان رمزنگاری‌شده ساخته و ذخیره شد ✓');}).catch(backupSaveFailed);
+  if(!pass){beginEncryptedBackup();return;}
+  if(!window.crypto||!crypto.subtle){pendingEncryptedBackupTarget=null;toast('رمزنگاری امن در این مرورگر/مبدأ در دسترس نیست؛ از پشتیبان JSON استفاده کنید.',{type:'warn'});return;}
+  var targetInfo=pendingEncryptedBackupTarget;
+  pendingEncryptedBackupTarget=null;
+  var filename=targetInfo?targetInfo.filename:'bimehban-encrypted-'+today()+'.bbenc';
+  var handle=targetInfo?targetInfo.handle:null;
+  if(!handle)toast('انتخاب محل ذخیره در این مرورگر پشتیبانی نمی‌شود؛ فایل در پوشه دانلودها قرار می‌گیرد.',{type:'warn'});
+  var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),te=new TextEncoder(),
+    payload={app:'bimehban',format:'bimehban-aes-gcm',version:1,at:new Date().toISOString(),settings:ST.settings,data:ST.data};
+  crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey'])
+    .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt']);})
+    .then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,te.encode(JSON.stringify(payload)));})
+    .then(function(ct){
+      var out={app:'bimehban-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:xb64(salt),iv:xb64(iv),ciphertext:xb64(ct)};
+      var blob=new Blob([JSON.stringify(out)],{type:'application/octet-stream'});
+      return writeBackupBlob(blob,filename,handle);
+    })
+    .then(function(){toast('پشتیبان رمزنگاری‌شده ساخته و ذخیره شد ✓');})
+    .catch(backupSaveFailed);
 }
 function decryptBackup(file,pass){if(!file||!window.crypto||!crypto.subtle){toast('بازیابی رمزنگاری‌شده در این مرورگر پشتیبانی نمی‌شود',{type:'warn'});return;}var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(o.app!=='bimehban-encrypted'||o.cipher!=='AES-256-GCM'||o.iterations!==310000)throw 0;var te=new TextEncoder();crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:xunb64(o.salt),iterations:o.iterations,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);}).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:xunb64(o.iv)},k,xunb64(o.ciphertext));}).then(function(buf){var j=JSON.parse(new TextDecoder().decode(buf)),d=j.data;if(!d||!d.customers||!d.policies||!d.types)throw 0;confirmD({title:'بازیابی پشتیبان رمزنگاری‌شده',icon:'shield',msg:'اطلاعات فایل پس از رمزگشایی جایگزین اطلاعات فعلی می‌شود. ادامه می‌دهید؟',ok:'بازیابی'}).then(function(ok){if(!ok)return;ST.data=Object.assign(emptyD(),d);ST.settings=Object.assign(defS(),j.settings||ST.settings);migrate();xrebuild();commit();apply();toast('بازیابی امن با موفقیت انجام شد ✓');});}).catch(function(){toast('گذرواژه اشتباه است یا فایل آسیب دیده است',{type:'bad'});});}catch(e){toast('ساختار فایل رمزنگاری‌شده معتبر نیست',{type:'bad'});}};rd.readAsText(file);}
 
@@ -4330,12 +4341,12 @@ function onClick(e) {
       }
       break;
     }
-    case 'encbackup': encryptedBackup(); break;
+    case 'encbackup': beginEncryptedBackup(); break;
     case 'encrestore': $('#enc-file').click(); break;
     case 'delcust': e.stopPropagation(); delCust(id); break;
     case 'open': hideSd(); if (ui.bulk) selToggle(id); else openDrawer(id); break;
     case 'dclose': closeDrawer(); break;
-    case 'mclose': closeTop(); break;
+    case 'mclose': pendingEncryptedBackupTarget=null; closeTop(); break;
     case 'addpol': e.stopPropagation(); polForm(null, el.getAttribute('data-cid') || ui.drawer); break;
     case 'editpol': polForm(id); break;
     case 'preinvoice': printProforma(id); break;
