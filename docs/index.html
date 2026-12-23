@@ -2558,6 +2558,14 @@ function tpv() {
     '<span class="bb-type-preview-badge">' + ic('spark', 13) + ' نمونه کارت</span>';
   var selectedLabel = $('#bb-type-selected-icon');
   if (selectedLabel) selectedLabel.textContent = selected ? selected[1] : 'آیکون انتخاب‌شده';
+  var colorCode = $('#bb-type-color-code');
+  if (colorCode) colorCode.textContent = String(ui.draft.c).toUpperCase();
+  var colorPicker = $('#bb-type-custom-color');
+  if (colorPicker && colorPicker.value.toLowerCase() !== String(ui.draft.c).toLowerCase()) colorPicker.value = ui.draft.c;
+  $('#cs .sw').forEach(function (b) {
+    var active = b.getAttribute('data-c').toLowerCase() === String(ui.draft.c).toLowerCase();
+    b.classList.toggle('on', active); b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
 }
 function typeForm(id) {
   var t = id ? typ(id) : null, a = t ? { i: t.icon, c: t.color } : autoT('');
@@ -2567,7 +2575,7 @@ function typeForm(id) {
   modal(mhead('shield', t ? 'ویرایش نوع بیمه' : 'نوع بیمه جدید', 'نام، آیکون و رنگ رشته بیمه را در یک پنجره تنظیم کنید') +
     '<form id="ft" data-id="' + (t ? t.id : '') + '">' +
       '<div class="mbd bb-type-modal-body">' +
-        '<div class="bb-type-form-intro"><span class="bb-type-form-intro-icon">' + ic('sparkles', 18) + '</span><div><b>' +
+        '<div class="bb-type-form-intro"><span class="bb-type-form-intro-icon">' + ic('spark', 18) + '</span><div><b>' +
           (t ? 'ظاهر رشته بیمه را ویرایش کنید' : 'رشته بیمهٔ جدیدتان را بسازید') +
           '</b><small>تغییرات را ببینید و پس از تأیید ذخیره کنید.</small></div><span class="bb-type-form-step">۰۱ <i>/</i> ۰۳</span></div>' +
         '<section class="bb-type-name-panel"><div class="bb-type-section-title"><span>۱</span><div><b>نام رشته بیمه</b><small>نامی کوتاه و قابل تشخیص وارد کنید.</small></div></div>' +
@@ -2584,11 +2592,11 @@ function typeForm(id) {
           '<section class="bb-type-panel bb-type-color-panel"><div class="bb-type-section-title"><span>۳</span><div><b>انتخاب رنگ</b><small>رنگ شاخص این رشته بیمه</small></div></div>' +
             '<div class="bb-type-color-summary"><span class="bb-type-color-dot" style="background:' + a.c + '"></span><span>رنگ فعلی</span><b id="bb-type-color-code">' + esc(a.c) + '</b></div>' +
             '<div class="pal" id="cs" role="group" aria-label="رنگ‌های آماده">' + palGrid() + '</div>' +
-            '<label class="bb-type-custom-color"><span><b>' + ic('pipette', 15) + ' رنگ دلخواه</b><small>انتخاب از طیف کامل رنگ‌ها</small></span><input type="color" id="bb-type-custom-color" data-in="typecolor" value="' + esc(a.c) + '" aria-label="انتخاب رنگ دلخواه"></label>' +
+            '<label class="bb-type-custom-color"><span><b>' + ic('palette', 15) + ' رنگ دلخواه</b><small>انتخاب از طیف کامل رنگ‌ها</small></span><input type="color" id="bb-type-custom-color" data-in="typecolor" value="' + esc(a.c) + '" aria-label="انتخاب رنگ دلخواه"></label>' +
           '</section>' +
         '</div>' +
       '</div>' +
-      '<div class="mft bb-type-modal-footer"><span class="bb-type-footer-note">' + ic('shield-check', 14) + ' اطلاعات قبلی شما حفظ می‌شود.</span>' +
+      '<div class="mft bb-type-modal-footer"><span class="bb-type-footer-note">' + ic('shieldc', 14) + ' اطلاعات قبلی شما حفظ می‌شود.</span>' +
         '<button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
         '<button type="submit" class="btn btn-p">' + ic('check', 16) + (t ? ' ذخیره تغییرات' : ' ایجاد نوع بیمه') + '</button>' +
       '</div>' +
