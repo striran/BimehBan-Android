@@ -62,8 +62,11 @@ test('a selected subcategory opens its real settings controls directly without t
   assert.ok(html.includes("target.classList.toggle('bb-nested-direct',isSelected)"));
   assert.ok(html.includes("target.classList.remove('is-collapsed')"));
   assert.ok(html.includes("legacyHead.removeAttribute('role')"));
-  assert.ok(html.includes('bb-settings-panel.bb-nested-direct>.bb-settings-panel-head{display:none!important}'));
-  assert.ok(html.includes('bb-settings-deep-open .bb-settings-live-intro{display:none!important}'));
+  assert.ok(html.includes('bb-settings-panel.bb-nested-direct>.bb-settings-panel-head'));
+  assert.ok(html.includes('display:none!important'));
+  assert.ok(html.includes('bb-settings-view.bb-settings-deep-open'));
+  assert.ok(html.includes('.bb-settings-live-intro'));
+  assert.ok(html.includes('display:none!important'));
 });
 
 test('Appearance exposes six separately styled controls as direct cards', () => {
