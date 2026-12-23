@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v71-insurance-types-design';
+const CACHE_NAME = 'bimehban-pro-enterprise-v72-type-modal-redesign';
 const APP_SHELL = [
   './',
   './index.html',
