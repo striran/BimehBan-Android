@@ -2942,12 +2942,12 @@ function cmpForm(id, seed) {
           '<div class="bb-cmp-section-intro"><b>۴. بازبینی پیش از ثبت</b><small>اطلاعات را بررسی کن. پس از ثبت، کمپین در فهرست و داشبورد نمایش داده می‌شود.</small></div>' +
           '<div id="bb-cmp-review" class="bb-cmp-review"></div>' +
           '<div class="isum bb-cmp-live-preview" id="kPrev"></div>' +
-          '<div class="bb-cmp-final-note">' + ic('shield-check', 16) + ' ثبت این برنامه، سوابق قبلی و اطلاعات مشتریان و بیمه‌نامه‌ها را تغییر نمی‌دهد.</div>' +
+          '<div class="bb-cmp-final-note">' + ic('shieldc', 16) + ' ثبت این برنامه، سوابق قبلی و اطلاعات مشتریان و بیمه‌نامه‌ها را تغییر نمی‌دهد.</div>' +
         '</section>' +
       '</div>' +
       '<div class="mft bb-cmp-modal-footer">' +
         '<button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
-        '<button type="button" class="btn btn-g" id="bbCmpPrev" data-a="kstep-prev" hidden>' + ic('chevron-right', 15) + ' مرحله قبل</button>' +
+        '<button type="button" class="btn btn-g" id="bbCmpPrev" data-a="kstep-prev" hidden>' + ic('cl', 15) + ' مرحله قبل</button>' +
         '<span class="sp"></span>' +
         '<button type="button" class="btn btn-p" id="bbCmpNext" data-a="kstep-next">ادامه' + ic('chevron-left', 15) + '</button>' +
         '<button type="submit" class="btn btn-p" id="bbCmpSave" hidden>' + ic('check', 16) + ' ثبت نهایی</button>' +
@@ -3840,7 +3840,7 @@ function pCampaigns() {
       '<div class="bb-cmp-hero-copy"><span class="bb-cmp-eyebrow">' + ic('gift', 14) + ' مرکز مدیریت مشوق‌های فروش</span>' +
         '<h2>کمپین‌ها و جشنواره‌ها</h2>' +
         '<p>عملکرد هر برنامه را دنبال کن، جایزه‌ها را مدیریت کن و پیشرفت را بر اساس بیمه‌نامه‌های صادرشده ببین.</p>' +
-        '<small>' + ic('shield-check', 13) + ' محاسبه پیشرفت مطابق همان معیار و بازه فعلی هر کمپین انجام می‌شود.</small>' +
+        '<small>' + ic('shieldc', 13) + ' محاسبه پیشرفت مطابق همان معیار و بازه فعلی هر کمپین انجام می‌شود.</small>' +
       '</div><button class="btn btn-p bb-cmp-create" data-a="kadd">' + ic('plus', 17) + ' ایجاد کمپین جدید</button>' +
     '</div>' +
     '<div class="bb-cmp-kpis" data-st style="--i:1">' +
@@ -3893,7 +3893,7 @@ function pDocs() {
   var mobileTab = ui.docs.mobileTab === 'preview' ? 'preview' : 'list';
   return '<section class="bb-doc-page">' +
     '<div class="bb-doc-hero" data-st style="--i:0">' +
-      '<div class="bb-doc-hero-copy"><span class="bb-doc-eyebrow">' + ic('shield-check', 13) + ' مدیریت حرفه‌ای مدارک</span>' +
+      '<div class="bb-doc-hero-copy"><span class="bb-doc-eyebrow">' + ic('shieldc', 13) + ' مدیریت حرفه‌ای مدارک</span>' +
         '<h2>مدارک لازم هر رشته بیمه</h2>' +
         '<p>فهرست هر رشته را مدیریت کن، مدارک الزامی را مشخص کن و خروجی آمادهٔ ارسال به مشتری بساز.</p>' +
         '<small>' + ic('info', 13) + ' این فهرست‌ها راهنمای عمومی و قابل ویرایش‌اند؛ مدارک نهایی را پیش از صدور با سامانه شرکت بیمه‌گر تطبیق بده.</small>' +
@@ -3902,7 +3902,7 @@ function pDocs() {
     '</div>' +
     '<div class="bb-doc-stats" data-st style="--i:1">' +
       '<div class="bb-doc-stat bb-doc-stat-total"><span>' + ic('files', 16) + ' کل موارد</span><strong id="docTotal" class="num">' + fa(rows.length) + '</strong><small>در فهرست این رشته</small></div>' +
-      '<div class="bb-doc-stat bb-doc-stat-required"><span>' + ic('shield-check', 16) + ' مدارک الزامی</span><strong id="docRequired" class="num">' + fa(requiredCount) + '</strong><small>برای تکمیل پرونده</small></div>' +
+      '<div class="bb-doc-stat bb-doc-stat-required"><span>' + ic('shieldc', 16) + ' مدارک الزامی</span><strong id="docRequired" class="num">' + fa(requiredCount) + '</strong><small>برای تکمیل پرونده</small></div>' +
       '<div class="bb-doc-stat bb-doc-stat-optional"><span>' + ic('file-check', 16) + ' موارد اختیاری</span><strong id="docOptional" class="num">' + fa(optionalCount) + '</strong><small>بسته به شرایط مشتری</small></div>' +
     '</div>' +
     '<div class="bb-doc-typebar" data-st style="--i:2"><div class="bb-doc-typebar-title"><b>' + ic('layers', 16) + ' انتخاب رشته بیمه</b><small>فهرست مدارک برای هر رشته جداگانه نگهداری می‌شود.</small></div>' +
@@ -7372,7 +7372,7 @@ try {
       '<div class="bbt-kpi commission"><span>'+ic('trend',16)+' مجموع کارمزد</span><b class="num">'+money(s.comm)+'</b><small>'+currencyUnit()+'</small></div>'+
     '</div><div class="bbt-chart-grid">'+bbtBars('روند فروش شش ماه اخیر',monthRows,currencyUnit())+bbtBars('روند کارمزد شش ماه اخیر',commRows,currencyUnit())+bbtBars('مقایسه حق‌بیمه شرکت‌ها',brandRows,currencyUnit())+bbtBars('ترکیب فروش بر اساس نوع بیمه',typeRows,'تعداد')+'</div>'+
     '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('activity',16)+' موارد مهم برای پیگیری</b><small>بر اساس اطلاعات ثبت‌شده</small></div><div class="bbt-insights">'+
-      '<div><i class="amber">'+ic('calendar',17)+'</i><span><b class="num">'+fa(renew)+'</b><small>بیمه‌نامه با سررسید تا ۳۰ روز</small></span></div>'+
+      '<div><i class="amber">'+ic('cal',17)+'</i><span><b class="num">'+fa(renew)+'</b><small>بیمه‌نامه با سررسید تا ۳۰ روز</small></span></div>'+
       '<div><i class="red">'+ic('alert',17)+'</i><span><b class="num">'+fa(overN)+'</b><small>قسط معوق • '+money(overV)+' '+currencyUnit()+'</small></span></div>'+
       '<div><i class="violet">'+ic('user',17)+'</i><span><b class="num">'+fa(without)+'</b><small>مشتری بدون بیمه‌نامه</small></span></div>'+
       '<div><i class="green">'+ic('gift',17)+'</i><span><b class="num">'+fa(activeCampaigns)+'</b><small>کمپین در جریان</small></span></div>'+
@@ -7381,7 +7381,7 @@ try {
       '<button data-a="bbquick" data-preset="company-sales"><i class="blue">'+ic('building',19)+'</i><b>فروش شرکت‌ها</b><small>مجموع حق‌بیمه</small></button>'+
       '<button data-a="bbquick" data-preset="commission-company"><i class="green">'+ic('coins',19)+'</i><b>کارمزد شرکت‌ها</b><small>مقایسه کارمزد</small></button>'+
       '<button data-a="bbquick" data-preset="customers-city"><i class="violet">'+ic('map',19)+'</i><b>مشتریان شهرها</b><small>پراکندگی جغرافیایی</small></button>'+
-      '<button data-a="bbquick" data-preset="overdue-installments"><i class="amber">'+ic('calendar',19)+'</i><b>اقساط معوق</b><small>مانده و سررسید</small></button>'+
+      '<button data-a="bbquick" data-preset="overdue-installments"><i class="amber">'+ic('cal',19)+'</i><b>اقساط معوق</b><small>مانده و سررسید</small></button>'+
       '<button data-a="bbquick" data-preset="renewals"><i class="rose">'+ic('refresh',19)+'</i><b>تمدیدهای نزدیک</b><small>۳۰ روز آینده</small></button>'+
       '<button data-a="bbquick" data-preset="campaign-progress"><i class="teal">'+ic('target',19)+'</i><b>عملکرد کمپین‌ها</b><small>میزان تحقق هدف</small></button>'+
     '</div></section></div>';
@@ -9500,13 +9500,13 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
       '<div class="bb-customer-hero" data-st style="--i:0"><div class="bb-customer-hero-copy">'+
         '<span class="bb-customer-eyebrow">'+ic('users',14)+' مرکز مدیریت ارتباط با مشتری</span>'+
         '<h2>مدیریت مشتریان</h2><p>پرونده‌ها، بیمه‌نامه‌ها و پیگیری‌ها؛ همه در یک فضای منظم.</p>'+
-        '<div class="bb-customer-hero-meta"><span>'+ic('shield',13)+fa(policies)+' بیمه‌نامه ثبت‌شده</span><span>'+ic('calendar',13)+fa(follow)+' پیگیری در ۳۰ روز آینده</span></div>'+
-      '</div><div class="bb-customer-hero-actions"><button class="btn btn-p" data-a="newcust">'+ic('user-plus',17)+' ثبت مشتری جدید</button><button class="btn btn-g" data-a="btoggle">'+ic('checkc',16)+' انتخاب گروهی</button></div></div>'+
+        '<div class="bb-customer-hero-meta"><span>'+ic('shield',13)+fa(policies)+' بیمه‌نامه ثبت‌شده</span><span>'+ic('cal',13)+fa(follow)+' پیگیری در ۳۰ روز آینده</span></div>'+
+      '</div><div class="bb-customer-hero-actions"><button class="btn btn-p" data-a="newcust">'+ic('uplus',17)+' ثبت مشتری جدید</button><button class="btn btn-g" data-a="btoggle">'+ic('checkc',16)+' انتخاب گروهی</button></div></div>'+
       '<div class="bb-customer-kpis" data-st style="--i:1">'+
         '<div class="bb-customer-kpi"><span class="bb-customer-kpi-icon blue">'+ic('users',16)+'</span><small>کل مشتریان</small><b class="num">'+fa(all.length)+'</b></div>'+
-        '<div class="bb-customer-kpi"><span class="bb-customer-kpi-icon green">'+ic('shield-check',16)+'</span><small>دارای بیمه‌نامه</small><b class="num">'+fa(insured)+'</b></div>'+
-        '<div class="bb-customer-kpi"><span class="bb-customer-kpi-icon amber">'+ic('user-round',16)+'</span><small>بدون بیمه‌نامه</small><b class="num">'+fa(Math.max(0,all.length-insured))+'</b></div>'+
-        '<div class="bb-customer-kpi"><span class="bb-customer-kpi-icon violet">'+ic('calendar-clock',16)+'</span><small>پیگیری در ۳۰ روز</small><b class="num">'+fa(follow)+'</b></div>'+
+        '<div class="bb-customer-kpi"><span class="bb-customer-kpi-icon green">'+ic('shieldc',16)+'</span><small>دارای بیمه‌نامه</small><b class="num">'+fa(insured)+'</b></div>'+
+        '<div class="bb-customer-kpi"><span class="bb-customer-kpi-icon amber">'+ic('user',16)+'</span><small>بدون بیمه‌نامه</small><b class="num">'+fa(Math.max(0,all.length-insured))+'</b></div>'+
+        '<div class="bb-customer-kpi"><span class="bb-customer-kpi-icon violet">'+ic('cal',16)+'</span><small>پیگیری در ۳۰ روز</small><b class="num">'+fa(follow)+'</b></div>'+
       '</div>'+
       '<div class="bb-customer-control-card">'+
         '<div class="bb-customer-control-head"><div><b>جست‌وجو و فیلتر مشتریان</b><small>با نام، موبایل، کد ملی، نشانی، پلاک یا مشخصات بیمه‌نامه جست‌وجو کن.</small></div><span class="bb-customer-control-count">'+fa(all.length)+' پرونده</span></div>'+
@@ -9516,7 +9516,7 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
           '<label class="bb-customer-select-filter"><span>نوع بیمه</span><select class="inp" data-ch="type"><option value="all">همه انواع</option>'+D().types.map(function(t){return '<option value="'+esc(t.id)+'"'+(ui.type===t.id?' selected':'')+'>'+esc(t.name)+'</option>';}).join('')+'</select></label>'+
           '<label class="bb-customer-select-filter"><span>وضعیت پرونده</span><select class="inp" data-ch="status"><option value="all">همه وضعیت‌ها</option>'+[['active','دارای بیمه فعال'],['soon','در آستانه تمدید'],['expired','دارای منقضی'],['inst','اقساطی'],['none','بدون بیمه‌نامه']].map(function(x){return '<option value="'+x[0]+'"'+(ui.status===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label>'+
           '<label class="bb-customer-select-filter"><span>مرتب‌سازی</span><select class="inp" data-ch="sort">'+[['new','جدیدترین'],['brand','بر اساس شرکت'],['name','نام (الف–ی)'],['pol','بیشترین بیمه‌نامه'],['comm','بیشترین کارمزد'],['exp','نزدیک‌ترین سررسید'],['manual','چیدمان دستی']].map(function(x){return '<option value="'+x[0]+'"'+(ui.sort===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label>'+
-          '<div class="bb-customer-view-actions"><button class="ib'+(ui.layout==='list'?' on':'')+'" data-a="layout" title="'+(ui.layout==='grid'?'نمای فهرستی':'نمای کارت‌ها')+'">'+ic(ui.layout==='grid'?'list':'grid',17)+'</button><button class="ib'+(ui.bulk?' on':'')+'" data-a="btoggle" title="انتخاب گروهی">'+ic('checkc',17)+'</button><button class="btn btn-p btn-sm" data-a="newcust">'+ic('user-plus',15)+' مشتری جدید</button></div>'+
+          '<div class="bb-customer-view-actions"><button class="ib'+(ui.layout==='list'?' on':'')+'" data-a="layout" title="'+(ui.layout==='grid'?'نمای فهرستی':'نمای کارت‌ها')+'">'+ic(ui.layout==='grid'?'list':'grid',17)+'</button><button class="ib'+(ui.bulk?' on':'')+'" data-a="btoggle" title="انتخاب گروهی">'+ic('checkc',17)+'</button><button class="btn btn-p btn-sm" data-a="newcust">'+ic('uplus',15)+' مشتری جدید</button></div>'+
         '</div><div class="bb-customer-brand-area"><span>فیلتر بر اساس بستر معرفی</span><div id="blegend" data-st style="--i:3">'+brandLegend()+'</div></div>'+
         '<div class="bb-customer-views-area"><span>نماهای سریع</span><div class="vrow" id="vrow" data-st style="--i:4">'+viewsHtml()+'</div></div>'+
       '</div>'+
@@ -9532,7 +9532,7 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
     var platform=BRANDS.map(function(b){return '<option value="'+b.id+'"'+((c?c.platform:'azki')===b.id?' selected':'')+'>'+esc(b.name)+'</option>';}).join('');
     var html=mhead(c?'pen':'uplus',c?'ویرایش مشتری':'ثبت مشتری جدید',c?'اطلاعات پرونده را با دقت به‌روزرسانی کن.':'با چند گام کوتاه، پرونده مشتری را کامل کن.')+
       '<form id="fc" class="bb-customer-form" data-id="'+(c?c.id:'')+'" data-bb-step="1">'+
-      '<div class="bb-customer-form-intro"><span>'+ic('user-round',21)+'</span><div><b>'+(c?esc(c.name):'پرونده مشتری جدید')+'</b><small>فیلدهای ستاره‌دار برای ثبت ضروری هستند؛ اطلاعات تکمیلی را می‌توانی بعداً کامل کنی.</small></div></div>'+
+      '<div class="bb-customer-form-intro"><span>'+ic('user',21)+'</span><div><b>'+(c?esc(c.name):'پرونده مشتری جدید')+'</b><small>فیلدهای ستاره‌دار برای ثبت ضروری هستند؛ اطلاعات تکمیلی را می‌توانی بعداً کامل کنی.</small></div></div>'+
       '<div class="bb-customer-form-stepper" role="tablist" aria-label="مراحل فرم مشتری">'+
         '<button type="button" class="active" data-a="bbcust-step" data-step="1" role="tab" aria-selected="true"><i>۱</i><span><b>اطلاعات پایه</b><small>نام و تماس</small></span></button>'+
         '<button type="button" data-a="bbcust-step" data-step="2" role="tab" aria-selected="false"><i>۲</i><span><b>مشخصات تکمیلی</b><small>نشانی و پیگیری</small></span></button>'+
@@ -9560,7 +9560,7 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
           (c?'':'<label class="bb-customer-add-policy"><input type="checkbox" name="addp" checked><span><b>بعد از ثبت مشتری، بیمه‌نامه هم اضافه شود</b><small>پس از ذخیره، فرم ثبت بیمه‌نامه برای این مشتری باز خواهد شد.</small></span></label>')+
         '</section>'+
       '</div>'+
-      '<div class="mft bb-customer-form-footer"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button><button type="button" class="btn btn-s" data-a="bbcust-prev" hidden>'+ic('chevron-right',15)+' مرحله قبل</button><button type="button" class="btn btn-p" data-a="bbcust-next">ادامه '+ic('arrow-left',15)+'</button><button type="submit" class="btn btn-p" data-bb-customer-save hidden>'+ic('check',16)+' ذخیره مشتری</button></div>'+
+      '<div class="mft bb-customer-form-footer"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button><button type="button" class="btn btn-s" data-a="bbcust-prev" hidden>'+ic('cl',15)+' مرحله قبل</button><button type="button" class="btn btn-p" data-a="bbcust-next">ادامه '+ic('cl',15)+'</button><button type="submit" class="btn btn-p" data-bb-customer-save hidden>'+ic('check',16)+' ذخیره مشتری</button></div>'+
       '</form>';
     modal(html,{size:'lg',layerClass:'bb-customer-modal'});
     var form=$('#fc');if(form)bbCustomerShowStep(form,1);
@@ -9611,9 +9611,9 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
     crm.forEach(function(n){activity.appendChild(n);});
     nodes.forEach(function(n){if(n!==dact&&n!==dstat&&n!==info&&n!==policyTitle&&n!==policies&&notes.indexOf(n)<0&&crm.indexOf(n)<0)profile.appendChild(n);});
     var nav=document.createElement('nav');nav.className='bb-customer-drawer-tabs';nav.setAttribute('aria-label','بخش‌های پرونده مشتری');
-    nav.innerHTML='<button type="button" class="active" data-a="bbcust-pane" data-pane="profile">'+ic('user-round',15)+'<span>مشخصات</span></button>'+
+    nav.innerHTML='<button type="button" class="active" data-a="bbcust-pane" data-pane="profile">'+ic('user',15)+'<span>مشخصات</span></button>'+
       '<button type="button" data-a="bbcust-pane" data-pane="policies">'+ic('shield',15)+'<span>بیمه‌نامه‌ها</span><b>'+fa(polsOf(cust(ui.drawer).id).length)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="activity">'+ic('messages-square',15)+'<span>ارتباطات و آرشیو</span></button>';
+      '<button type="button" data-a="bbcust-pane" data-pane="activity">'+ic('msg',15)+'<span>ارتباطات و آرشیو</span></button>';
     if(dact&&dact.parentNode===db&&dstat&&dstat.parentNode===db)db.insertBefore(nav,dstat.nextSibling);else db.insertBefore(nav,db.firstChild);
     db.appendChild(profile);db.appendChild(policyPane);db.appendChild(activity);
     root.setAttribute('data-bb-customer-drawer','1');
@@ -9767,6 +9767,19 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
     '}'+
     '@media(max-width:380px){#app .bb-customer-card-actions .bb-customer-action>small{font-size:.51rem}#app .bb-customer-hero-meta{gap:7px;font-size:.58rem}#dwr .bb-customer-drawer-tabs button{font-size:.55rem}}';
   document.head.appendChild(css);
+  var compactModeCss=document.createElement('style');compactModeCss.id='bb-customer-view-mode-css';
+  compactModeCss.textContent=
+    'html.view-mobile #app .bb-customer-hero{align-items:flex-start;flex-direction:column;padding:16px;gap:13px}'+
+    'html.view-mobile #app .bb-customer-hero-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;min-width:0}'+
+    'html.view-mobile #app .bb-customer-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}'+
+    'html.view-mobile #app .bb-customer-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'+
+    'html.view-mobile #app .bb-customer-search{grid-column:1/-1}html.view-mobile #app .bb-customer-select-filter{grid-column:span 1}html.view-mobile #app .bb-customer-view-actions{grid-column:1/-1}'+
+    'html.view-mobile #app .bb-customer-brand-area,html.view-mobile #app .bb-customer-views-area{display:block}'+
+    'html.view-mobile #app .bb-customer-results .cgrid{grid-template-columns:1fr}'+
+    'html.view-mobile #app .bb-customer-row{grid-template-columns:35px minmax(0,1fr) 18px;gap:8px}html.view-mobile #app .bb-customer-row-summary{grid-column:2/-1}html.view-mobile #app .bb-customer-row .cra{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--ln);padding-top:7px}'+
+    'html.view-mobile #dwr .bb-customer-drawer{width:100vw;max-width:100vw;border-radius:20px 0 0 0}'+
+    'html.view-mobile .ml.bb-customer-modal{align-items:flex-end;padding:5px}html.view-mobile .ml.bb-customer-modal .mwrap{max-width:none;max-height:calc(100vh - 5px);border-radius:22px 22px 0 0}html.view-mobile .ml.bb-customer-modal .mp{max-height:calc(100vh - 5px);border-radius:22px 22px 0 0}html.view-mobile .ml.bb-customer-modal .bb-customer-form-grid{grid-template-columns:1fr}';
+  document.head.appendChild(compactModeCss);
 })();
 </script>
 </body>
