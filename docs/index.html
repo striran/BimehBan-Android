@@ -6719,8 +6719,18 @@ try {
    var g=bbSettingsGroups.filter(function(x){return x.id===c;})[0];if(!g){ui.settingsCategory=null;return pSettings();}
    return '<div class="bb-settings-view" data-category="'+g.id+'"><header class="bb-settings-subhero"><div class="bb-settings-subtop"><button data-a="bbsettingsback">'+ic('arrow-right',16)+' همه تنظیمات</button><small>تنظیمات / '+g.title+'</small></div><div class="bb-settings-subtitle"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,25)+'</i><div><small>فضای تنظیمات</small><h2>'+g.title+'</h2><p>'+g.desc+'</p></div></div></header><div class="bb-settings-workspace"><aside class="bb-settings-aside"><b>دسته‌های تنظیمات</b>'+bbSNav(g.id)+'<small>تغییرات تنظیمات در برنامه ذخیره می‌شوند.</small></aside><main class="bb-settings-original"><div class="bb-settings-content-title"><div><small>فضای کاری تنظیمات</small><b>مدیریت '+g.title+'</b></div><span>'+g.metric()+'</span></div><div class="bb-settings-live-intro"><span class="bb-settings-live-icon">'+bbSI(g.icon,21)+'</span><div><b>کنترل و مدیریت '+g.title+'</b><small>گزینه‌های این بخش را از پنل‌های زیر تغییر دهید. تغییرات طبق روال قبلی برنامه ذخیره می‌شوند.</small></div></div>'+old+'</main></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره برنامه و تاریخچه نسخه‌ها</b><small>نسخه ۱۴.۰.۶۱ · مشاهده تغییرات اخیر</small></span><b>←</b></button></div>';
   };
+  function bbRevealActiveSettingsCategory(){
+    var nav=document.querySelector('#app .bb-settings-nav');
+    var active=nav&&nav.querySelector('button.active');
+    if(active&&typeof active.scrollIntoView==='function')
+      active.scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});
+  }
+  function bbScheduleSettingsCategoryReveal(){
+    if(window.requestAnimationFrame)window.requestAnimationFrame(bbRevealActiveSettingsCategory);
+    else setTimeout(bbRevealActiveSettingsCategory,0);
+  }
   var bbSPrevClick=onClick;
-  onClick=function(e){var a=e.target.closest&&e.target.closest('[data-a]');if(a&&a.getAttribute('data-a')==='bbsettingscat'){e.preventDefault();ui.settingsCategory=a.getAttribute('data-cat');window.scrollTo(0,0);render();return;}if(a&&a.getAttribute('data-a')==='bbsettingsback'){e.preventDefault();ui.settingsCategory=null;window.scrollTo(0,0);render();return;}if(a&&a.getAttribute('data-a')==='nav'&&a.getAttribute('data-p')==='settings')ui.settingsCategory=null;bbSPrevClick(e);};
+  onClick=function(e){var a=e.target.closest&&e.target.closest('[data-a]');if(a&&a.getAttribute('data-a')==='bbsettingscat'){e.preventDefault();ui.settingsCategory=a.getAttribute('data-cat');window.scrollTo(0,0);render();bbScheduleSettingsCategoryReveal();return;}if(a&&a.getAttribute('data-a')==='bbsettingsback'){e.preventDefault();ui.settingsCategory=null;window.scrollTo(0,0);render();return;}if(a&&a.getAttribute('data-a')==='nav'&&a.getAttribute('data-p')==='settings')ui.settingsCategory=null;bbSPrevClick(e);};
   var bbSStyle=document.createElement('style');bbSStyle.id='bb-premium-settings-style';
   bbSStyle.textContent = `
    #app .bb-settings-view{max-width:1500px;margin:auto;padding:2px 0 24px;min-width:0}
