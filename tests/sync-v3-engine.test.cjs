@@ -58,6 +58,15 @@ test('editing one customer queues only that record and does not include unrelate
   assert.deepEqual(result.operations.map(o=>o.path),['records/customers/c1']);
   assert.ok(result.meta.records.customers.c1.baseVersion);
 });
+test('adding a CRM interaction to a customer creates an offline record operation',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers[0].interactions=[{id:'i-offline',at:123,kind:'یادداشت',body:'آزمایش آفلاین'}];
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.deepEqual(result.operations.map(o=>o.path),['records/customers/c1']);
+  assert.equal(result.meta.records.customers.c1.value.interactions[0].body,'آزمایش آفلاین');
+  assert.equal(result.meta.records.customers.c1.version.device,'phone');
+});
+
 test('deleting a record creates a tombstone operation',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
   x.state.data.customers=[];
