@@ -7214,7 +7214,7 @@ try {
       {id:'backup-sync',target:'xset',title:'همگام‌سازی و امنیت',desc:'تنظیمات اتصال دستگاه‌ها، کنترل‌های امنیتی و امضا و مهر نمایندگی را مدیریت کنید.',icon:'cloud',tone:'rose',color:'#d65e7f',meta:function(){return 'مدیریت دستگاه‌ها و امنیت';}}
     ]
   };
-  function bbNestedSetDisplay(el,on){if(el&&el.style)el.style.setProperty('display',on?'block':'none','important');}
+  function bbNestedSetDisplay(el,on,display){if(el&&el.style)el.style.setProperty('display',on?(display||'block'):'none','important');}
   function bbNestedFindSection(group,id){
     var list=bbSettingsNestedGroups[group]||[];
     for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];
@@ -7235,6 +7235,7 @@ try {
     if(!group||!original)return;
     var selected=bbNestedFindSection(category,ui.settingsSection);
     if(ui.settingsSection&&!selected){ui.settingsSection=null;selected=null;}
+    view.classList.toggle('bb-settings-deep-open',!!selected);
     Array.prototype.forEach.call(original.querySelectorAll('.bb-settings-panel'),function(panel){bbNestedSetDisplay(panel,false);});
     var center=original.querySelector('#bb-security-center');
     bbNestedSetDisplay(center,false);
@@ -7245,9 +7246,35 @@ try {
     options.forEach(function(item){
       var target=original.querySelector('#'+item.target);
       if(!target)return;
+      var isSelected=!!(selected&&selected.id===item.id);
       target.classList.add('bb-nested-panel');
+      target.classList.toggle('bb-nested-direct',isSelected);
       target.style.setProperty('--bb-tone',item.color);
-      if(selected&&selected.id===item.id)bbNestedSetDisplay(target,true);
+      if(isSelected){
+        /* Enter the real settings content immediately; its old clickable title was a redundant step. */
+        target.classList.remove('is-collapsed');
+        var legacyHead=target.querySelector(':scope > .bb-settings-panel-head, :scope > .st');
+        if(legacyHead){
+          legacyHead.setAttribute('aria-hidden','true');
+          legacyHead.removeAttribute('role');
+          legacyHead.removeAttribute('tabindex');
+          legacyHead.removeAttribute('aria-expanded');
+        }
+        if(item.target==='s1'){
+          var controls=target.querySelectorAll(':scope > .bb-control-tile');
+          Array.prototype.forEach.call(controls,function(tile,index){
+            tile.setAttribute('data-appearance-control',['theme','accent','view-mode','currency','font-size'][index]||('control-'+(index+1)));
+          });
+          var currencyNote=target.querySelector(':scope > .hint.currency-fixed');
+          if(currencyNote){
+            var currencyTile=currencyNote.previousElementSibling;
+            if(currencyTile&&currencyTile.classList.contains('bb-control-tile'))currencyTile.appendChild(currencyNote);
+          }
+          var livePreview=target.querySelector(':scope > .bb-preview-tile');
+          if(livePreview)livePreview.setAttribute('data-appearance-control','preview');
+        }
+      }
+      bbNestedSetDisplay(target,isSelected,item.target==='s1'?'grid':'block');
     });
     if(selected&&center&&['s7x','s7','xset'].indexOf(selected.target)>=0){
       bbNestedSetDisplay(center,true);
@@ -7283,9 +7310,15 @@ try {
     }
     var xset=original.querySelector('#xset');
     if(xset){
-      xset.classList.add('bb-nested-panel');
       var syncSection=bbNestedFindSection('backup','backup-sync');
+      var isSyncDirect=!!(selected&&selected.target==='xset');
+      xset.classList.add('bb-nested-panel');
+      xset.classList.toggle('bb-nested-direct',isSyncDirect);
       xset.style.setProperty('--bb-tone',syncSection.color);
+      if(isSyncDirect){
+        var oldXsetHead=xset.querySelector(':scope > .xdh');
+        if(oldXsetHead)oldXsetHead.setAttribute('aria-hidden','true');
+      }
     }
   }
   var bbNestedPreviousRender=render;
@@ -7378,6 +7411,203 @@ try {
     }
   `;
   document.head.appendChild(bbNestedSettingsCss);
+
+  /* Direct nested panels: no second legacy title card or extra click is needed. */
+  var bbDirectSettingsStyle=document.createElement('style');
+  bbDirectSettingsStyle.id='bb-direct-settings-controls-style';
+  bbDirectSettingsStyle.textContent=`
+    #app .bb-settings-view.bb-settings-deep-open>.bb-settings-workspace .bb-settings-content-title,
+    #app .bb-settings-view.bb-settings-deep-open>.bb-settings-workspace .bb-settings-live-intro{display:none!important}
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct{
+      min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+      background:transparent!important;box-shadow:none!important;overflow:visible!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-settings-panel-head,
+    #app .bb-settings-original #xset.bb-nested-direct>.xdh{display:none!important}
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct.is-collapsed>:not(.bb-settings-panel-head){display:block!important}
+    #app .bb-settings-original #xset.bb-nested-direct{
+      margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+      background:transparent!important;box-shadow:none!important
+    }
+    #app .bb-settings-nested-detail{
+      display:flex;align-items:center;gap:12px;padding:0 0 12px!important;margin:0 0 16px!important;
+      border:0!important;border-bottom:1px solid var(--ln)!important;border-radius:0!important;
+      background:transparent!important;box-shadow:none!important
+    }
+    #app .bb-settings-nested-detail>button{
+      display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 12px!important;
+      border:1px solid color-mix(in srgb,var(--bb-tone) 22%,var(--ln))!important;border-radius:11px!important;
+      background:color-mix(in srgb,var(--bb-tone) 7%,var(--sf))!important;color:var(--tx)!important;
+      font-size:.72rem!important;font-weight:850!important;white-space:nowrap;transition:all .2s ease
+    }
+    #app .bb-settings-nested-detail>button:hover{border-color:var(--bb-tone)!important;background:color-mix(in srgb,var(--bb-tone) 13%,var(--sf))!important;transform:translateY(-1px)}
+    #app .bb-settings-nested-breadcrumb{display:grid;gap:2px;min-width:0;flex:1}
+    #app .bb-settings-nested-breadcrumb>small{font-size:.62rem;color:var(--tx3)}
+    #app .bb-settings-nested-breadcrumb>b{font-size:.9rem;font-weight:950;color:var(--tx)}
+    #app .bb-settings-nested-detail>i{width:37px;height:37px;display:grid;place-items:center;flex:none;border-radius:12px;background:color-mix(in srgb,var(--bb-tone) 14%,var(--sf2));color:var(--bb-tone)}
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.desc{
+      margin:0 0 15px!important;padding:12px 15px!important;border:1px solid color-mix(in srgb,var(--bb-tone) 18%,var(--ln))!important;
+      border-radius:15px!important;background:linear-gradient(110deg,color-mix(in srgb,var(--bb-tone) 8%,var(--sf2)),var(--sf))!important;
+      color:var(--tx2)!important;line-height:1.95!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile{
+      position:relative;min-width:0;margin:0 0 13px!important;padding:8px!important;
+      border:1px solid color-mix(in srgb,var(--bb-tone) 22%,var(--ln))!important;border-radius:19px!important;
+      background:linear-gradient(145deg,color-mix(in srgb,var(--bb-tone) 7%,var(--sf2)),var(--sf) 76%)!important;
+      box-shadow:0 8px 22px rgba(0,0,0,.055)!important;transition:transform .2s,border-color .2s,box-shadow .2s!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile:before{
+      content:"";position:absolute;right:0;top:15px;bottom:15px;width:4px;border-radius:8px;background:var(--bb-tone);opacity:.72
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile .srow{
+      display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;
+      padding:14px 15px!important;border:0!important;border-radius:13px!important;background:transparent!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile .srow>div:first-child{
+      flex:1 1 36%;min-width:125px;padding-right:13px
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile .srow>div:last-child{
+      flex:1 1 64%;min-width:0
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile .srow b{
+      display:block;font-size:.88rem!important;font-weight:950!important;line-height:1.75;color:var(--tx)
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile .srow small{
+      display:block;margin-top:3px;font-size:.7rem!important;line-height:1.85;color:var(--tx3)!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-segment-control{
+      display:flex;align-items:center;justify-content:stretch;flex-wrap:wrap;gap:5px!important;
+      min-height:46px;padding:4px!important;border:1px solid var(--ln)!important;border-radius:14px!important;
+      background:color-mix(in srgb,var(--bb-tone) 5%,var(--sf2))!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-segment-control button{
+      flex:1 1 auto;min-height:36px;padding:8px 12px!important;border:1px solid transparent!important;
+      border-radius:10px!important;background:transparent!important;color:var(--tx2)!important;
+      font-size:.72rem!important;font-weight:850!important;transition:all .2s ease
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-segment-control button.on{
+      border-color:color-mix(in srgb,var(--bb-tone) 34%,var(--ln))!important;
+      background:linear-gradient(135deg,color-mix(in srgb,var(--bb-tone) 23%,var(--sf)),color-mix(in srgb,var(--bb-tone) 10%,var(--sf2)))!important;
+      color:var(--tx)!important;box-shadow:0 4px 12px color-mix(in srgb,var(--bb-tone) 15%,transparent)!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-color-control{
+      display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:9px!important;
+      min-height:48px;padding:8px 10px;border:1px solid var(--ln);border-radius:14px;
+      background:color-mix(in srgb,var(--bb-tone) 5%,var(--sf2))
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-color-control .sw{
+      width:31px!important;height:31px!important;min-width:31px!important;border:2px solid rgba(255,255,255,.86)!important;
+      border-radius:50%!important;box-shadow:0 2px 7px rgba(0,0,0,.15)!important;transition:transform .18s,box-shadow .18s
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-color-control .sw.on{
+      transform:scale(1.12);outline:3px solid color-mix(in srgb,var(--bb-tone) 35%,transparent);outline-offset:2px
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct input[type="range"]{
+      width:100%;height:8px;accent-color:var(--bb-tone);cursor:pointer
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .currency-fixed{
+      display:block;margin:8px 13px 10px!important;padding:9px 11px!important;
+      border:1px dashed color-mix(in srgb,var(--bb-tone) 28%,var(--ln))!important;border-radius:11px!important;
+      background:color-mix(in srgb,var(--bb-tone) 5%,var(--sf2))!important;color:var(--tx3)!important;
+      font-size:.67rem!important;line-height:1.85!important
+    }
+    #app .bb-settings-original #s1.bb-nested-direct{
+      display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:13px;
+      min-width:0
+    }
+    #app .bb-settings-original #s1.bb-nested-direct>.bb-control-tile{margin:0!important;min-width:0}
+    #app .bb-settings-original #s1.bb-nested-direct>.bb-preview-tile{
+      grid-column:1/-1;min-width:0;margin:0!important;padding:20px!important;
+      border:1px solid color-mix(in srgb,var(--bb-tone) 28%,var(--ln))!important;border-radius:20px!important;
+      background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--bb-tone) 17%,transparent),transparent 58%),linear-gradient(145deg,var(--sf2),var(--sf))!important;
+      box-shadow:0 9px 24px rgba(0,0,0,.055)!important
+    }
+    #app .bb-settings-original #s1.bb-nested-direct>.bb-preview-tile .pt{
+      display:inline-flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+      border:1px solid color-mix(in srgb,var(--bb-tone) 22%,var(--ln));border-radius:999px;
+      background:color-mix(in srgb,var(--bb-tone) 10%,var(--sf2));color:var(--bb-tone);
+      font-size:.7rem;font-weight:950
+    }
+    #app .bb-settings-original #s1.bb-nested-direct>.bb-preview-tile p{
+      margin:0 0 8px;font-size:.9rem;font-weight:800;line-height:2;color:var(--tx)
+    }
+    #app .bb-settings-original #s1.bb-nested-direct>.bb-preview-tile small{
+      display:block;padding-top:9px;border-top:1px solid var(--ln);color:var(--tx3);line-height:1.9
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-font-tile,
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-mark-tile{
+      min-width:0;border:1px solid color-mix(in srgb,var(--bb-tone) 20%,var(--ln))!important;
+      border-radius:17px!important;background:linear-gradient(145deg,color-mix(in srgb,var(--bb-tone) 6%,var(--sf2)),var(--sf))!important;
+      box-shadow:0 6px 18px rgba(0,0,0,.045)!important;transition:transform .2s,border-color .2s,box-shadow .2s!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-font-tile.on,
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-mark-tile.on{
+      border-color:var(--bb-tone)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--bb-tone) 13%,transparent),0 9px 22px rgba(0,0,0,.065)!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct form .field{
+      min-width:0;padding:13px!important;border:1px solid color-mix(in srgb,var(--bb-tone) 19%,var(--ln))!important;
+      border-radius:15px!important;background:linear-gradient(145deg,color-mix(in srgb,var(--bb-tone) 6%,var(--sf2)),var(--sf))!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct form .inp{
+      min-width:0;background:var(--sf)!important;border-color:color-mix(in srgb,var(--bb-tone) 20%,var(--ln))!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .vchips{
+      display:flex;flex-wrap:wrap;gap:8px!important;padding:13px!important;border:1px solid color-mix(in srgb,var(--bb-tone) 18%,var(--ln))!important;
+      border-radius:16px!important;background:color-mix(in srgb,var(--bb-tone) 5%,var(--sf2))!important
+    }
+    #app .bb-settings-original .bb-settings-panel.bb-nested-direct .vchips .vc{
+      padding:7px 11px!important;border:1px solid color-mix(in srgb,var(--bb-tone) 24%,var(--ln))!important;
+      border-radius:999px!important;background:color-mix(in srgb,var(--bb-tone) 9%,var(--sf))!important;
+      color:var(--tx)!important;font-size:.7rem!important;font-weight:850!important
+    }
+    #app .bb-settings-original #xset.bb-nested-direct .xsec{
+      margin:0 0 13px!important;padding:15px!important;border:1px solid color-mix(in srgb,var(--bb-tone) 20%,var(--ln))!important;
+      border-radius:17px!important;background:linear-gradient(145deg,color-mix(in srgb,var(--bb-tone) 6%,var(--sf2)),var(--sf))!important;
+      box-shadow:0 7px 20px rgba(0,0,0,.045)!important
+    }
+    #app .bb-settings-original #xset.bb-nested-direct .xsec h4{
+      display:flex;align-items:center;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--ln);
+      color:var(--tx)!important;font-size:.87rem!important;font-weight:950!important
+    }
+    @media(hover:hover) and (pointer:fine){
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile:hover,
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-font-tile:hover,
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-mark-tile:hover,
+      #app .bb-settings-original #xset.bb-nested-direct .xsec:hover{
+        transform:translateY(-2px);border-color:color-mix(in srgb,var(--bb-tone) 45%,var(--ln))!important;
+        box-shadow:0 13px 27px color-mix(in srgb,var(--bb-tone) 10%,transparent),0 7px 17px rgba(0,0,0,.045)!important
+      }
+    }
+    @media(max-width:900px){
+      #app .bb-settings-original #s1.bb-nested-direct{grid-template-columns:1fr;gap:10px}
+      #app .bb-settings-original #s1.bb-nested-direct>.bb-preview-tile{grid-column:1}
+    }
+    @media(max-width:700px){
+      #app .bb-settings-nested-detail{gap:8px;padding-bottom:10px!important;margin-bottom:12px!important}
+      #app .bb-settings-nested-detail>button{min-height:33px;padding:6px 9px!important;font-size:.63rem!important}
+      #app .bb-settings-nested-breadcrumb>b{font-size:.78rem}
+      #app .bb-settings-nested-detail>i{width:32px;height:32px;border-radius:10px}
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile{padding:5px!important;border-radius:16px!important}
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile .srow{
+        align-items:flex-start;flex-direction:column;gap:9px;padding:11px 12px!important
+      }
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile .srow>div:first-child,
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile .srow>div:last-child{width:100%;max-width:100%;min-width:0}
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-segment-control{width:100%}
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-color-control{justify-content:flex-start}
+      #app .bb-settings-original #s1.bb-nested-direct>.bb-preview-tile{padding:14px!important}
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct form .field{padding:10px!important}
+      #app .bb-settings-original #xset.bb-nested-direct .xsec{padding:11px!important;border-radius:14px!important}
+    }
+    @media(prefers-reduced-motion:reduce){
+      #app .bb-settings-nested-detail>button,
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct>.bb-control-tile,
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-font-tile,
+      #app .bb-settings-original .bb-settings-panel.bb-nested-direct .bb-mark-tile,
+      #app .bb-settings-original #xset.bb-nested-direct .xsec{transition:none!important;animation:none!important}
+    }
+  `;
+  document.head.appendChild(bbDirectSettingsStyle);
 
   $('#gs').addEventListener('focus', showSd);
   render();
