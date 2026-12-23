@@ -6022,7 +6022,7 @@ function xsetHtml() {
   var L = xl(XK.lock, null), S = xl(XK.sync, {}), B = xl(XK.bk, { days: 7 }), s = ST.settings;
   var sid = S.id || ('bb-' + Math.random().toString(36).slice(2, 12));
   function opt(v, t, cur) { return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + t + '</option>'; }
-  return '<div class="card" id="xset" style="margin-top:18px"><div class="xdh"><b>🚀 قابلیت‌های نسخه ۶ — امنیت، همگام‌سازی و امضا</b></div>' +
+  return '<div class="card" id="xset" style="margin-top:0"><div class="xdh"><b>مدیریت همگام‌سازی، نسخه ابری و امضای نماینده</b></div>' +
     '<div class="xsec"><h4>🔒 رمز ورود به برنامه</h4>' + (L && L.h ?
       '<p class="xok">رمز فعال است.</p><div class="xtb"><label style="font-size:.8rem">قفل خودکار بعد از:</label><select class="inp sm" id="xlm" style="width:auto">' + opt(1, '۱ دقیقه', L.mins) + opt(5, '۵ دقیقه', L.mins) + opt(15, '۱۵ دقیقه', L.mins) + opt(30, '۳۰ دقیقه', L.mins) + opt(0, 'هرگز', L.mins) + '</select>' +
       '<button class="btn btn-g btn-sm" data-x="lockoff">غیرفعال‌سازی</button></div><p>برای تغییر رمز، ابتدا غیرفعال و دوباره فعال کنید.</p>' :
