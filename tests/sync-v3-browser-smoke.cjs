@@ -163,6 +163,8 @@ const {chromium}=require('playwright');
     assert.equal(await page.evaluate(()=>ST.settings.xstamp),savedStamp,'choosing a built-in stamp must preserve the uploaded custom stamp');
     await page.locator('#xset [data-x="stamppreset"][data-v="custom"]').click();
     assert.equal(await page.evaluate(()=>ST.settings.xstampStyle),'custom','saved custom stamp must remain selectable');
+    const activeSettingsTab=page.locator('#app .bb-settings-nav button.active');
+    await activeSettingsTab.scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>{
       const nav=document.querySelector('#app .bb-settings-nav'),active=nav&&nav.querySelector('button.active');
       if(!nav||!active||active.getAttribute('data-cat')!=='backup')return false;
