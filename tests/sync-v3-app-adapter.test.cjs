@@ -106,6 +106,8 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   assert.match(eventLogSource,/data-bbevent-expanded/,'event log expanded state must survive live log refreshes');
   assert.match(eventLogSource,/action === 'toggle-more'/,'event log expand control must be wired');
   assert.match(eventLogSource,/bb-el-more\[hidden\]/,'collapsed event cards must stay out of the layout');
+  assert.match(eventLogSource,/grid-template-columns:minmax\(0,1fr\) minmax\(98px,112px\)/,'mobile event log must keep its newest card and expand button side by side');
+  assert.match(html,/active\.scrollIntoView\(\{behavior:'auto',block:'nearest',inline:'center'\}\)/,'the active settings category must be brought into the horizontal navigation viewport');
   assert.ok(!html.includes("var nav = [['s0', 'مدیریت شرکت‌ها']"),'redundant settings shortcut buttons must stay removed');
   assert.doesNotMatch(html,/راهنمای بخش‌ها/,'redundant settings guide must stay removed');
   assert.match(html,/function backupSavePicker/,'backup save picker helper must be available');
