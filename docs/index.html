@@ -7386,8 +7386,44 @@ try {
       '<button data-a="bbquick" data-preset="campaign-progress"><i class="teal">'+ic('target',19)+'</i><b>عملکرد کمپین‌ها</b><small>میزان تحقق هدف</small></button>'+
     '</div></section></div>';
   }
+  function bbtPolicySearchData(){
+    var T=today(),all=(D().policies||[]).map(function(p){
+      var c=cust(p.customerId),t=typ(p.typeId),days=p.end?diff(T,p.end):99999;
+      return {p:p,c:c,t:t,days:days};
+    }).filter(function(x){return !!x.c;});
+    var counts={all:all.length,active:0,soon:0,expired:0};
+    all.forEach(function(x){if(x.days<0)counts.expired++;else{counts.active++;if(x.days<=30)counts.soon++;}});
+    var q=norm(ui.tq||''),f=ui.tf||'all';
+    var rows=all.filter(function(x){
+      if(f==='active'&&x.days<0)return false;
+      if(f==='soon'&&!(x.days>=0&&x.days<=30))return false;
+      if(f==='expired'&&x.days>=0)return false;
+      var p=x.p,c=x.c,t=x.t;
+      var hay=[c.name,c.phone,c.city,c.plate,p.number,p.insurer,t?t.name:''].join(' ');
+      return !q||norm(hay).indexOf(q)>=0;
+    }).sort(function(a,b){return String(a.p.end||'').localeCompare(String(b.p.end||''));});
+    return {rows:rows.slice(0,50),total:rows.length,counts:counts};
+  }
+  function bbtPolicySearchResults(data){
+    data=data||bbtPolicySearchData();
+    var html='<div class="bbt-policy-results-head"><b>'+fa(data.total)+' بیمه‌نامه پیدا شد</b><small>'+(data.total>50?'نمایش ۵۰ مورد نخست؛ برای محدودکردن نتایج جست‌وجو کنید':'نتایج بر اساس نزدیک‌ترین تاریخ پایان اعتبار مرتب شده‌اند')+'</small></div>';
+    if(!data.total)return html+'<div class="bbt-policy-empty"><i>'+ic('search',22)+'</i><b>بیمه‌نامه‌ای پیدا نشد</b><small>عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید.</small></div>';
+    html+='<div class="bbt-policy-card-list">'+data.rows.map(function(x){
+      var p=x.p,c=x.c,t=x.t,dd=p.end?dl(p.end):{c:'',t:'بدون تاریخ'};
+      var remain=x.days<0?'پایان‌یافته':x.days===0?'امروز':x.days===99999?'بدون تاریخ':fa(x.days)+' روز مانده';
+      return '<button class="bbt-policy-card" data-a="open" data-id="'+esc(c.id)+'">'+
+        '<span class="bbt-policy-card-logo">'+brandLogo(c.platform,38)+'</span>'+
+        '<span class="bbt-policy-card-main">'+
+          '<span class="bbt-policy-card-top"><b class="bbt-policy-customer">'+esc(c.name)+'</b><em class="badge '+esc(dd.c)+'">'+esc(dd.t)+'</em></span>'+
+          '<span class="bbt-policy-card-type">'+esc(t?t.name:'نوع بیمه نامشخص')+' <i>•</i> '+esc(p.insurer||'شرکت بیمه ثبت نشده')+'</span>'+
+          '<span class="bbt-policy-card-number">شماره بیمه‌نامه: <b class="num">'+esc(p.number||'ثبت نشده')+'</b></span>'+
+          '<span class="bbt-policy-card-meta"><span><small>پایان اعتبار</small><b class="num">'+(p.end?fj(p.end):'—')+'</b><small class="bbt-policy-remaining">'+remain+'</small></span><span class="bbt-policy-premium"><small>حق‌بیمه</small><b class="num">'+money(p.premium||0)+' '+currencyUnit()+'</b></span></span>'+
+        '</span><span class="bbt-policy-card-open">‹</span></button>';
+    }).join('')+'</div>';
+    return html;
+  }
   function bbtUtilities(){
-    var an=analytics(),goal=+ST.settings.goal||0,pct=goal?Math.round(an.cur.prem/goal*100):0;
+    var an=analytics(),goal=+ST.settings.goal||0,pct=goal?Math.round(an.cur.prem/goal*100):0,policySearch=bbtPolicySearchData();
     return '<div class="bbt-utilities"><div class="bbt-utility-grid">'+
       '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('target',17)+' هدف فروش ماهانه</b><small>هدف و پیشرفت</small></div>'+gauge(Math.min(pct,100),goal?fa(pct)+'٪ از هدف':'هدف تعیین نشده')+
         '<label class="bbt-field"><span>هدف فروش این ماه ('+currencyUnit()+')</span><input class="inp num" id="tl-goal" data-goal inputmode="numeric" value="'+(goal?money(goal):'')+'" placeholder="مبلغ هدف"></label><p class="hint">فروش ثبت‌شده این ماه: '+money(an.cur.prem)+' '+currencyUnit()+'</p></section>'+
@@ -7396,12 +7432,13 @@ try {
         '<label class="bbt-field"><span>پیش‌پرداخت ('+currencyUnit()+')</span><input class="inp num" id="cv-d" data-calc inputmode="numeric" placeholder="پیش‌پرداخت"></label>'+
         '<label class="bbt-field"><span>تعداد اقساط</span><input class="inp num" id="cv-n" data-calc inputmode="numeric" value="۶"></label><div class="bbt-calc-result" id="cv-out">'+calcOut()+'</div></section>'+
       '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('percent',17)+' محاسبه‌گر کارمزد</b><small>برآورد بر اساس درصد</small></div>'+
-        '<label class="bbt-field"><span>حق‌بیمه ('+currencyUnit()+')</span><input class="inp num" id="bbt-comm-premium" inputmode="numeric" placeholder="مبلغ حق‌بیمه"></label>'+
-        '<label class="bbt-field"><span>درصد کارمزد</span><input class="inp num" id="bbt-comm-rate" inputmode="decimal" value="۱۰"></label><div class="bbt-calc-result" id="bbt-comm-result">کارمزد تخمینی: <b>۰ '+currencyUnit()+'</b></div></section></div>'+
+        '<label class="bbt-field"><span>حق‌بیمه ('+currencyUnit()+')</span><input class="inp num" id="bbt-comm-premium" data-calc inputmode="numeric" placeholder="مبلغ حق‌بیمه"></label>'+
+        '<label class="bbt-field"><span>درصد کارمزد</span><input class="inp num" id="bbt-comm-rate" inputmode="decimal" value="۱۰"></label><div class="bbt-calc-result bbt-commission-result" id="bbt-comm-result"><span>کارمزد تخمینی</span><b class="num">۰ '+currencyUnit()+'</b><small>به حروف: صفر '+currencyUnit()+'</small></div></section></div>'+
       '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('down',17)+' خروجی اطلاعات</b><small>فایل CSV سازگار با Excel</small></div><div class="bbt-export-grid">'+
         [['cust','مشتریان','users'],['pol','بیمه‌نامه‌ها','shieldc'],['inst','اقساط','coins']].map(function(x){return '<button data-a="csv" data-m="'+x[0]+'"><i>'+ic(x[2],19)+'</i><b>'+x[1]+'</b><small>دریافت فایل</small></button>';}).join('')+'</div></section>'+
-      '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('search',17)+' جست‌وجوی سریع بیمه‌نامه‌ها</b><small>نام، شماره، نوع یا شرکت</small></div>'+
-        '<input class="inp" data-tq placeholder="عبارت جست‌وجو..." value="'+esc(ui.tq||'')+'"><div class="bbt-policy-filters">'+[['all','همه'],['active','فعال'],['soon','تا ۳۰ روز'],['expired','منقضی']].map(function(x){return '<button class="chip'+((ui.tf||'all')===x[0]?' on':'')+'" data-a="tfil" data-f="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div><div id="tl-list">'+polList()+'</div></section></div>';
+      '<section class="bbt-panel bbt-policy-search-panel"><div class="bbt-policy-heading"><div><span class="bbt-policy-heading-icon">'+ic('search',18)+'</span><span class="bbt-policy-heading-copy"><b>جست‌وجوی سریع بیمه‌نامه‌ها</b><small>جست‌وجو در نام، موبایل، شماره، نوع بیمه، شرکت و پلاک</small></span></div><em>جست‌وجوی زنده</em></div>'+
+        '<div class="bbt-policy-searchbar"><span class="bbt-policy-search-symbol">'+ic('search',18)+'</span><input class="inp" data-tq aria-label="جست‌وجوی بیمه‌نامه" placeholder="نام مشتری یا شماره بیمه‌نامه را وارد کنید..." value="'+esc(ui.tq||'')+'"><button type="button" data-a="bbt-policy-clear" aria-label="پاک کردن جست‌وجو" style="'+(ui.tq?'':'display:none')+'">'+ic('x',15)+'</button></div>'+
+        '<div class="bbt-policy-filters">'+[['all','همه',policySearch.counts.all],['active','فعال',policySearch.counts.active],['soon','تا ۳۰ روز',policySearch.counts.soon],['expired','منقضی',policySearch.counts.expired]].map(function(x){return '<button class="bbt-policy-filter'+((ui.tf||'all')===x[0]?' on':'')+'" data-a="tfil" data-f="'+x[0]+'"><span>'+x[1]+'</span><b>'+fa(x[2])+'</b></button>';}).join('')+'</div><div id="tl-list" class="bbt-policy-results">'+bbtPolicySearchResults(policySearch)+'</div></section></div>';
   }
   function bbfOpts(id,label,opts,value){
     return '<label class="bbf-field"><span>'+label+'</span><select class="inp" id="'+id+'">'+opts.map(function(x){return '<option value="'+esc(x[0])+'"'+(String(value||'')===String(x[0])?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select></label>';
@@ -7560,13 +7597,86 @@ try {
     '@media(max-width:380px){#app .bbt-kpi{padding:8px}#app .bbt-kpi>span{font-size:.58rem}#app .bbt-kpi>b{font-size:.88rem}#app .bbt-insights{grid-template-columns:1fr 1fr}#app .bbt-quick-grid{grid-template-columns:1fr}#app .bbt-builder-fields{grid-template-columns:1fr}#app .bbt-builder-fields .bbf-field:first-child{grid-column:auto}#app .bbt-builder-actions .btn{flex-basis:100%}#app .bbf-donut-wrap{grid-template-columns:1fr;justify-items:center}#app .bbf-legend{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}}'+
     '@media print{body.bbt-print-report *{visibility:hidden!important}body.bbt-print-report #bbf-output,body.bbt-print-report #bbf-output *{visibility:visible!important}body.bbt-print-report #bbf-output{position:absolute!important;top:0!important;left:0!important;width:100%!important;padding:0!important;margin:0!important}body.bbt-print-report .bbf-report-sheet{border:0!important;box-shadow:none!important;background:#fff!important;color:#111!important}body.bbt-print-report .bbf-report-sheet *{color:#111!important}body.bbt-print-report .bbf-table-wrap{overflow:visible!important}body.bbt-print-report .bbf-table{min-width:0!important;font-size:9pt!important}body.bbt-print-report .bbf-table th,body.bbt-print-report .bbf-table td{white-space:normal!important}}';
   document.head.appendChild(bbtCss);
+  var bbtPolishCss=document.createElement('style');
+  bbtPolishCss.id='bbt-docs-tools-mobile-polish';
+  bbtPolishCss.textContent=
+    '#app .bb-doc-item-fields{align-items:center!important}'+
+    '#app .bb-doc-kind-field{min-width:0}'+
+    '#app .bb-doc-kind-field select.inp{display:block!important;box-sizing:border-box!important;width:100%!important;height:42px!important;min-height:42px!important;padding:0 12px 0 34px!important;line-height:42px!important;text-align:center!important;text-align-last:center!important;font-size:.78rem!important;background-position:left 10px center!important}'+
+    '#app .bbt-commission-result{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 13px}'+
+    '#app .bbt-commission-result>span{font-size:.67rem;color:var(--tx2);font-weight:800}'+
+    '#app .bbt-commission-result>b{font-size:1.04rem;line-height:1.6}'+
+    '#app .bbt-commission-result>small{display:block;font-size:.61rem;color:var(--tx3);line-height:1.75;white-space:normal;overflow-wrap:anywhere}'+
+    '#app .bbt-policy-search-panel{overflow:hidden;position:relative}'+
+    '#app .bbt-policy-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}'+
+    '#app .bbt-policy-heading>div{display:flex;align-items:center;gap:10px;min-width:0}'+
+    '#app .bbt-policy-heading-icon{width:41px;height:41px;flex:none;display:grid;place-items:center;border-radius:13px;color:rgb(var(--pt));background:rgba(var(--g1),.12)}'+
+    '#app .bbt-policy-heading-copy{display:flex;flex-direction:column;gap:3px;min-width:0}'+
+    '#app .bbt-policy-heading-copy>b{font-size:.82rem;font-weight:950}'+
+    '#app .bbt-policy-heading-copy>small{font-size:.61rem;line-height:1.7;color:var(--tx3)}'+
+    '#app .bbt-policy-heading>em{flex:none;padding:6px 9px;border-radius:999px;background:rgba(var(--g1),.1);color:rgb(var(--pt));font-size:.59rem;font-style:normal;font-weight:850}'+
+    '#app .bbt-policy-searchbar{position:relative;display:flex;align-items:center;gap:7px;min-width:0;margin-bottom:11px;padding:5px 8px 5px 6px;border:1.5px solid var(--ln2);border-radius:14px;background:var(--sf2);transition:border-color .18s,box-shadow .18s}'+
+    '#app .bbt-policy-searchbar:focus-within{border-color:rgb(var(--g1));box-shadow:0 0 0 4px rgba(var(--g1),.11)}'+
+    '#app .bbt-policy-search-symbol{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;color:rgb(var(--pt));background:rgba(var(--g1),.1)}'+
+    '#app .bbt-policy-searchbar>.inp{flex:1;min-width:0;height:41px!important;padding:8px 5px!important;border:0!important;box-shadow:none!important;background:transparent!important;font-size:.75rem!important}'+
+    '#app .bbt-policy-searchbar>button{width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--tx3)}'+
+    '#app .bbt-policy-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 0 12px}'+
+    '#app .bbt-policy-filter{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;padding:8px 9px;border:1px solid var(--ln);border-radius:11px;background:var(--sf2);color:var(--tx2);font-size:.66rem;font-weight:850;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}'+
+    '#app .bbt-policy-filter>b{display:grid;place-items:center;min-width:23px;height:22px;padding:0 5px;border-radius:7px;background:var(--sf);color:var(--tx3);font-size:.62rem}'+
+    '#app .bbt-policy-filter.on{border-color:rgba(var(--g1),.5);background:rgba(var(--g1),.1);color:rgb(var(--pt));box-shadow:inset 0 0 0 1px rgba(var(--g1),.08)}'+
+    '#app .bbt-policy-filter.on>b{background:rgb(var(--g1));color:#fff}'+
+    '#app .bbt-policy-results-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 2px 8px;border-top:1px solid var(--ln)}'+
+    '#app .bbt-policy-results-head>b{font-size:.72rem;font-weight:950;color:var(--tx)}'+
+    '#app .bbt-policy-results-head>small{font-size:.58rem;color:var(--tx3);text-align:left}'+
+    '#app .bbt-policy-card-list{display:grid;gap:8px}'+
+    '#app .bbt-policy-card{display:grid;grid-template-columns:40px minmax(0,1fr) 22px;align-items:center;gap:10px;width:100%;min-width:0;padding:11px;border:1px solid var(--ln);border-radius:14px;background:linear-gradient(120deg,var(--sf2),var(--sf));text-align:right;color:var(--tx);transition:transform .17s,border-color .17s,box-shadow .17s}'+
+    '#app .bbt-policy-card-logo{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--ln);border-radius:12px;background:var(--sf)}'+
+    '#app .bbt-policy-card-logo .brand{width:32px!important;height:32px!important;min-width:32px;flex:none;border-radius:9px}'+
+    '#app .bbt-policy-card-main{display:flex;flex-direction:column;gap:5px;min-width:0}'+
+    '#app .bbt-policy-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}'+
+    '#app .bbt-policy-customer{font-size:.78rem;font-weight:950;min-width:0;overflow-wrap:anywhere}'+
+    '#app .bbt-policy-card-top .badge{flex:none;font-size:.58rem;padding:4px 7px}'+
+    '#app .bbt-policy-card-type{font-size:.63rem;line-height:1.65;color:var(--tx2);overflow-wrap:anywhere}'+
+    '#app .bbt-policy-card-type>i{font-style:normal;color:var(--tx3);padding:0 2px}'+
+    '#app .bbt-policy-card-number{font-size:.61rem;color:var(--tx3);overflow-wrap:anywhere}'+
+    '#app .bbt-policy-card-number>b{color:var(--tx2);font-weight:800}'+
+    '#app .bbt-policy-card-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:3px;padding-top:7px;border-top:1px dashed var(--ln2)}'+
+    '#app .bbt-policy-card-meta>span{display:flex;flex-direction:column;gap:2px;min-width:0}'+
+    '#app .bbt-policy-card-meta small{font-size:.57rem;color:var(--tx3)}'+
+    '#app .bbt-policy-card-meta b{font-size:.68rem;overflow-wrap:anywhere}'+
+    '#app .bbt-policy-remaining{color:rgb(var(--pt))!important;font-weight:750}'+
+    '#app .bbt-policy-premium>b{color:rgb(var(--pt))}'+
+    '#app .bbt-policy-card-open{width:22px;height:22px;display:grid;place-items:center;border-radius:8px;background:rgba(var(--g1),.1);color:rgb(var(--pt));font-size:1.3rem;line-height:1}'+
+    '#app .bbt-policy-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:25px 12px;border:1px dashed var(--ln2);border-radius:14px;background:var(--sf2);text-align:center}'+
+    '#app .bbt-policy-empty>i{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:rgba(var(--g1),.1);color:rgb(var(--pt));font-style:normal}'+
+    '#app .bbt-policy-empty>b{font-size:.76rem}'+
+    '#app .bbt-policy-empty>small{font-size:.63rem;color:var(--tx3)}'+
+    '@media(max-width:650px){#app .bbt-policy-heading{align-items:flex-start}#app .bbt-policy-heading-icon{width:37px;height:37px}#app .bbt-policy-heading-copy>b{font-size:.75rem}#app .bbt-policy-heading-copy>small{font-size:.57rem}#app .bbt-policy-heading>em{font-size:.55rem;padding:5px 7px}#app .bbt-policy-filters{gap:5px}#app .bbt-policy-filter{padding:7px 6px;font-size:.61rem}#app .bbt-policy-filter>b{min-width:20px;height:20px;font-size:.58rem}#app .bbt-policy-card{grid-template-columns:34px minmax(0,1fr) 18px;gap:7px;padding:9px;border-radius:12px}#app .bbt-policy-card-logo{width:34px;height:34px;border-radius:10px}#app .bbt-policy-card-logo .brand{width:28px!important;height:28px!important;min-width:28px}#app .bbt-policy-customer{font-size:.72rem}#app .bbt-policy-card-type{font-size:.59rem}#app .bbt-policy-card-meta{gap:6px}#app .bbt-policy-card-meta b{font-size:.62rem}}'+
+    '@media(max-width:380px){#app .bbt-policy-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#app .bbt-policy-heading>em{white-space:nowrap}#app .bbt-policy-results-head{align-items:flex-start;flex-direction:column;gap:3px}}';
+  document.head.appendChild(bbtPolishCss);
   document.addEventListener('input',function(e){
     var el=e.target;if(!el||!el.id)return;
     if(el.id==='bbt-comm-premium'||el.id==='bbt-comm-rate'){
       var prem=parseMoney((document.getElementById('bbt-comm-premium')||{}).value);
       var rate=+en((document.getElementById('bbt-comm-rate')||{}).value||'0').replace(/[^\d.]/g,'')||0;rate=Math.max(0,Math.min(100,rate));
-      var out=document.getElementById('bbt-comm-result');if(out)out.innerHTML='کارمزد تخمینی: <b class="num">'+money(Math.round(prem*rate/100))+' '+currencyUnit()+'</b>';
+      var amount=Math.round(prem*rate/100),out=document.getElementById('bbt-comm-result');if(out)out.innerHTML='<span>کارمزد تخمینی</span><b class="num">'+money(amount)+' '+currencyUnit()+'</b><small>به حروف: '+amountWords(displayAmount(amount))+' '+currencyUnit()+'</small>';
     }
+  });
+  document.addEventListener('input',function(e){
+    var el=e.target;if(!el||!el.hasAttribute||!el.hasAttribute('data-tq'))return;
+    ui.tq=el.value;
+    var list=document.getElementById('tl-list');
+    if(list&&list.classList.contains('bbt-policy-results'))list.innerHTML=bbtPolicySearchResults();
+    var clear=document.querySelector('[data-a="bbt-policy-clear"]');
+    if(clear)clear.style.display=ui.tq?'grid':'none';
+    if(list)applyCurrencyLabels(list);
+  });
+  document.addEventListener('click',function(e){
+    var clear=e.target&&e.target.closest?e.target.closest('[data-a="bbt-policy-clear"]'):null;
+    if(!clear)return;
+    e.preventDefault();e.stopPropagation();
+    var input=document.querySelector('#app [data-tq]');
+    if(input){input.value='';input.focus();ui.tq='';input.dispatchEvent(new Event('input',{bubbles:true}));}
   });
   document.addEventListener('click',function(e){
     var el=e.target&&e.target.closest?e.target.closest('[data-a]'):null;if(!el)return;
