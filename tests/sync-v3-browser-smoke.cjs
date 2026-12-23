@@ -26,6 +26,18 @@ const {chromium}=require('playwright');
       const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
       return a.left>=n.left-1&&a.right<=n.right+1;
     },{timeout:10000});
+    // Verify the new Settings subcategory cards and the return path before opening the sync panel.
+    await page.locator('[data-a="bbsettingscat"][data-cat="appearance"]').click();
+    await page.locator('[data-a="bbsettingssection"][data-section="appearance-ui"]').waitFor({state:'visible',timeout:10000});
+    await page.locator('[data-a="bbsettingssection"][data-section="appearance-font"]').click();
+    await page.locator('#s2').waitFor({state:'visible',timeout:10000});
+    await page.locator('[data-a="bbsettingssectionback"]').click();
+    await page.locator('[data-a="bbsettingssection"][data-section="appearance-mark"]').click();
+    await page.locator('#s11').waitFor({state:'visible',timeout:10000});
+    await page.locator('[data-a="bbsettingssectionback"]').click();
+    await page.locator('[data-a="bbsettingssection"][data-section="appearance-ui"]').click();
+    await page.locator('#s1 [data-a="theme"]').waitFor({state:'visible',timeout:10000});
+    await page.locator('[data-a="bbsettingssectionback"]').click();
     await page.locator('[data-a="bbsettingscat"][data-cat="messages"]').click();
     await page.waitForFunction(()=>{
       const nav=document.querySelector('#app .bb-settings-nav'),active=nav&&nav.querySelector('button.active');
@@ -34,6 +46,7 @@ const {chromium}=require('playwright');
       return a.left>=n.left-1&&a.right<=n.right+1;
     },{timeout:10000});
     await page.locator('[data-a="bbsettingscat"][data-cat="backup"]').click();
+    await page.locator('[data-a="bbsettingssection"][data-section="backup-sync"]').click();
     await page.locator('[data-x="syncguard"]').waitFor({state:'visible',timeout:10000});
     await page.waitForFunction(()=>{
       const nav=document.querySelector('#app .bb-settings-nav'),active=nav&&nav.querySelector('button.active');
@@ -102,6 +115,7 @@ const {chromium}=require('playwright');
     assert.ok(directLog.includes('آزمون توابع داخلی'),'direct status errors must retain their source');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('[data-a="bbsettingscat"][data-cat="backup"]').click();
+    await page.locator('[data-a="bbsettingssection"][data-section="backup-sync"]').click();
     await page.waitForSelector('[data-bbevent-panel]',{timeout:10000});
     const persistedLog=await page.evaluate(()=>window.BBEventLog.exportText());
     assert.ok(persistedLog.includes('آزمایش ثبت خطای ماندگار'),'event log must persist after a page reload');
