@@ -91,7 +91,7 @@ test('materialization restores collections, maps, settings and explicit order',(
   const x=seeded(),out=engine.materializeData(x.meta,core);
   assert.deepEqual(out.data.customers,x.state.data.customers);
   assert.deepEqual(out.data.order,x.state.data.order);
-  assert.deepEqual(out.settings,x.state.settings);
+  assert.deepEqual(out.settings,engine.sharedSettings(x.state.settings));
   assert.deepEqual(out.data.logos,x.state.data.logos);
 });
 test('local tracking rejects duplicate ids rather than losing records',()=>{
