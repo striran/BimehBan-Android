@@ -18,6 +18,8 @@ const {chromium}=require('playwright');
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    // Keep the floating PWA install prompt from intercepting unrelated form controls in this isolated browser test.
+    await page.locator('#pwaInstallBtn').evaluate(el=>el.remove()).catch(()=>{});
     // Verify the redesigned customer workspace, three-step form and tabbed customer dossier.
     await page.goto('http://127.0.0.1:4173/#/customers',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-customer-workspace').waitFor({state:'visible',timeout:10000});
