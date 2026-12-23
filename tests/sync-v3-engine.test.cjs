@@ -278,7 +278,7 @@ test('multiple offline setting edits preserve the original server base version',
   const originalBase=x.meta.settings.agency.version;
   x.state.settings.agency='second';
   const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
-  assert.deepEqual(second.meta.settings.theme.baseVersion,originalBase);
+  assert.deepEqual(second.meta.settings.agency.baseVersion,originalBase);
 });
 
 test('a received remote record revision becomes the base for the next local edit',()=>{
@@ -300,7 +300,7 @@ test('a received remote setting revision becomes the base for the next local edi
   const state=engine.materializeData(applied.meta,core);
   state.settings.agency='local-theme';
   const tracked=engine.trackData(state.data,applied.meta,core.createClock('phone',101),state.settings);
-  assert.deepEqual(tracked.meta.settings.theme.baseVersion,remote.version);
+  assert.deepEqual(tracked.meta.settings.agency.baseVersion,remote.version);
 });
 
 test('choosing the remote side of a conflict marks that revision as the new base',()=>{
