@@ -37,6 +37,15 @@ const {chromium}=require('playwright');
     await page.locator('[data-a="bbsettingssectionback"]').click();
     await page.locator('[data-a="bbsettingssection"][data-section="appearance-ui"]').click();
     await page.locator('#s1 [data-a="theme"]').first().waitFor({state:'visible',timeout:10000});
+    assert.equal(await page.locator('#s1>.bb-settings-panel-head').isVisible(),false,'the old Appearance title card must not require a second click');
+    assert.equal(await page.locator('#s1').evaluate(el=>el.classList.contains('is-collapsed')),false,'the selected Appearance panel must open directly even when its old collapse preference was set');
+    assert.equal(await page.locator('#s1>.bb-control-tile').count(),5,'Theme, accent, view mode, currency and text size must each be a direct control card');
+    assert.equal(await page.locator('#s1>.bb-preview-tile').count(),1,'live preview must be the sixth direct card');
+    assert.equal(await page.locator('#s1>.bb-control-tile[data-appearance-control]').count(),5,'all five Appearance controls must be individually tagged');
+    assert.equal(await page.locator('#s1>.bb-preview-tile[data-appearance-control="preview"]').isVisible(),true,'live preview must be visible without expanding a legacy header');
+    assert.equal(await page.locator('.bb-settings-view.bb-settings-deep-open .bb-settings-live-intro').isVisible(),false,'the redundant category intro must be removed after a subcategory is selected');
+    await page.locator('#s1 [data-a="theme"][data-t="light"]').click();
+    assert.equal(await page.locator('#s1>.bb-settings-panel-head').isVisible(),false,'direct layout must remain after a setting is changed and the screen re-renders');
     await page.locator('[data-a="bbsettingssectionback"]').click();
     await page.locator('[data-a="bbsettingscat"][data-cat="messages"]').click();
     await page.waitForFunction(()=>{
