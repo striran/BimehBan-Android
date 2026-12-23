@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v65-jalali-date-inputs';
+const CACHE_NAME = 'bimehban-pro-enterprise-v66-inner-settings-polish';
 const APP_SHELL = [
   './',
   './index.html',
