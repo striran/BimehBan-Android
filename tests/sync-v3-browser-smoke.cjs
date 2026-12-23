@@ -27,7 +27,7 @@ const {chromium}=require('playwright');
     await customerSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await page.locator('.bb-customer-card').count(),0,'expanded customer search must filter to no results');
     await customerSearch.fill('');
-    await page.locator('[data-a="newcust"]').first().click();
+    await page.locator('.bb-customer-hero-actions [data-a="newcust"]').click();
     const customerForm=page.locator('.ml.bb-customer-modal #fc');
     await customerForm.waitFor({state:'visible',timeout:10000});
     assert.equal(await customerForm.locator('[data-cust-step-panel="1"]').isVisible(),true,'new customer form must begin at step one');
