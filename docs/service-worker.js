@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v69-nested-settings-cards';
+const CACHE_NAME = 'bimehban-pro-enterprise-v70-direct-settings-controls';
 const APP_SHELL = [
   './',
   './index.html',

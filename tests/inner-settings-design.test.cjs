@@ -31,7 +31,7 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v69-nested-settings-cards'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v70-direct-settings-controls'));
 });
 
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {
@@ -56,4 +56,26 @@ test('nested setting cards and their inner controls are responsive and support r
   assert.ok(html.includes('@media(max-width:700px)'));
   assert.ok(html.includes('@media(max-width:420px)'));
   assert.ok(html.includes('prefers-reduced-motion:reduce'));
+});
+
+test('a selected subcategory opens its real settings controls directly without the redundant legacy header', () => {
+  assert.ok(html.includes("target.classList.toggle('bb-nested-direct',isSelected)"));
+  assert.ok(html.includes("target.classList.remove('is-collapsed')"));
+  assert.ok(html.includes("legacyHead.removeAttribute('role')"));
+  assert.ok(html.includes('bb-settings-panel.bb-nested-direct>.bb-settings-panel-head'));
+  assert.ok(html.includes('display:none!important'));
+  assert.ok(html.includes('bb-settings-view.bb-settings-deep-open'));
+  assert.ok(html.includes('.bb-settings-live-intro'));
+  assert.ok(html.includes('display:none!important'));
+});
+
+test('Appearance exposes six separately styled controls as direct cards', () => {
+  for (const key of ['theme','accent','view-mode','currency','font-size','preview']) {
+    assert.ok(html.includes("data-appearance-control"), 'appearance direct controls must be tagged');
+    assert.ok(html.includes("'" + key + "'"), 'missing appearance control key ' + key);
+  }
+  assert.ok(html.includes('#s1.bb-nested-direct>.bb-preview-tile'));
+  assert.ok(html.includes('#s1.bb-nested-direct{'));
+  assert.ok(html.includes('bb-segment-control button.on'));
+  assert.ok(html.includes('bb-color-control .sw.on'));
 });
