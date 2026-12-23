@@ -132,6 +132,34 @@ test('choosing local conflict content creates a new revision based on remote and
   assert.equal(resolved.operation.path,'records/customers/c1');
 });
 
+test('a later committed resolution retires the saved same-record conflict on peer devices',()=>{
+  const x=seeded(),base=x.meta.records.customers.c1;
+  const local=core.stamp({...base.value,name:'Resolved active customer'},101,'wife',base.version);
+  const remote=core.tombstone(101,'phone',base.version);
+  x.meta.records.customers.c1=local;
+  x.meta.conflicts=[{
+    key:'records/customers:c1:101:wife:101:phone',scope:'records/customers',collection:'customers',id:'c1',
+    local,remote,baseVersion:base.version
+  }];
+  const resolution=core.stamp(local.value,102,'wife',remote.version);
+  const applied=engine.applyRemoteCollectionEvent(x.meta,'customers',
+    {event:'put',data:{path:'/c1',data:resolution}},core,events);
+  assert.equal(applied.meta.conflicts.length,0,'the superseded historical conflict should disappear');
+  assert.equal(engine.materializeData(applied.meta,core).data.customers[0].name,'Resolved active customer');
+});
+test('a newer record with genuinely different content does not erase an unresolved conflict',()=>{
+  const x=seeded(),base=x.meta.records.customers.c1;
+  const local=core.stamp({...base.value,name:'Chosen local branch'},101,'wife',base.version);
+  const remote=core.tombstone(101,'phone',base.version);
+  x.meta.records.customers.c1=local;
+  x.meta.conflicts=[{
+    key:'records/customers:c1:101:wife:101:phone',scope:'records/customers',collection:'customers',id:'c1',
+    local,remote,baseVersion:base.version
+  }];
+  x.meta.records.customers.c1=core.stamp({id:'c1',name:'Different later data'},102,'other-device',remote.version);
+  const result=engine.reconcileEquivalentConflicts(x.meta,'pc',core);
+  assert.equal(result.meta.conflicts.length,1,'different business content must still require review');
+});
 test('saved conflict caused only by empty default arrays is reconciled to the newer local revision',()=>{
   const x=seeded(),base=x.meta.records.customers.c1;
   const local=core.stamp({...base.value,fields:[],interactions:[],notesLog:[]},101,'phone',base.version);
