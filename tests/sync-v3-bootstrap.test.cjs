@@ -147,7 +147,7 @@ test('diagnostic report contains per-section hashes and setting keys but no raw 
   assert.match(report.sections.customers.hash,/^[a-f0-9]{12}$/);
   assert.equal(JSON.stringify(report).includes('PRIVATE CUSTOMER NAME'),false);
   assert.equal(Object.prototype.hasOwnProperty.call(report.settings,'theme'),false);
-  assert.ok(report.settings.agency===undefined);
+  assert.match(report.settings.agency,/^[a-f0-9]{12}$/);
 });
 
 test('diagnostics show deleted record IDs only as hashes',async()=>{
