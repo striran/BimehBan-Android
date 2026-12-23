@@ -1137,6 +1137,102 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
 @media(hover:hover) and (pointer:fine){.bb-insurance-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ins-color) 62%,var(--ln));box-shadow:0 18px 34px -23px color-mix(in srgb,var(--ins-color) 35%,#000)}}
 @media(prefers-reduced-motion:reduce){.bb-insurance-view,.bb-insurance-card{animation:none!important;transition:none!important}.bb-insurance-card:hover,.bb-insurance-add:hover,.bb-insurance-action:hover{transform:none}}
 </style>
+<style id="bb-type-modal-redesign">
+#mdr .ml.bb-type-modal{padding:18px}
+#mdr .ml.bb-type-modal .mwrap{width:min(100%,820px);max-width:820px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);border:1px solid rgba(var(--g1),.26);border-radius:26px;box-shadow:0 30px 90px rgba(0,0,0,.42)}
+#mdr .ml.bb-type-modal .mp{max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);border-radius:26px;background:var(--bg2)}
+#mdr .ml.bb-type-modal .mh{padding:18px 22px;background:radial-gradient(circle at 5% 0,rgba(var(--g1),.17),transparent 42%),var(--bg2);border-bottom-color:rgba(var(--g1),.15)}
+#mdr .ml.bb-type-modal .mh .tile{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,rgba(var(--g1),.2),rgba(var(--g2),.12));color:rgb(var(--g1));border:1px solid rgba(var(--g1),.22)}
+#mdr .ml.bb-type-modal .mh h3{font-size:1.04rem;font-weight:950}
+#mdr .ml.bb-type-modal .mh small{margin-top:3px;font-size:.7rem;line-height:1.65}
+#mdr .ml.bb-type-modal .bb-type-modal-body{display:flex;flex-direction:column;gap:14px;padding:17px 20px 20px;background:var(--bg)}
+#mdr .ml.bb-type-modal .bb-type-form-intro{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid rgba(var(--g1),.18);border-radius:15px;background:linear-gradient(120deg,rgba(var(--g1),.09),rgba(var(--g2),.035))}
+#mdr .ml.bb-type-modal .bb-type-form-intro-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:rgba(var(--g1),.15);color:rgb(var(--g1))}
+#mdr .ml.bb-type-modal .bb-type-form-intro>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#mdr .ml.bb-type-modal .bb-type-form-intro>div b{font-size:.82rem;font-weight:950;color:var(--tx)}
+#mdr .ml.bb-type-modal .bb-type-form-intro>div small{font-size:.68rem;color:var(--tx3)}
+#mdr .ml.bb-type-modal .bb-type-form-step{font-size:.7rem;font-weight:900;color:rgb(var(--g1));white-space:nowrap}
+#mdr .ml.bb-type-modal .bb-type-form-step i{font-style:normal;color:var(--tx3);padding:0 2px}
+#mdr .ml.bb-type-modal .bb-type-name-panel{padding:13px 15px 11px;border:1px solid var(--ln);border-radius:17px;background:var(--sf)}
+#mdr .ml.bb-type-modal .bb-type-section-title{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+#mdr .ml.bb-type-modal .bb-type-section-title>span{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:9px;background:rgba(var(--g1),.13);color:rgb(var(--g1));font-size:.72rem;font-weight:950}
+#mdr .ml.bb-type-modal .bb-type-section-title>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+#mdr .ml.bb-type-modal .bb-type-section-title b{font-size:.82rem;font-weight:950;color:var(--tx)}
+#mdr .ml.bb-type-modal .bb-type-section-title small{font-size:.66rem;color:var(--tx3)}
+#mdr .ml.bb-type-modal .bb-type-name-panel .field{margin-bottom:0}
+#mdr .ml.bb-type-modal .bb-type-name-panel .field>label{font-size:.72rem;font-weight:850}
+#mdr .ml.bb-type-modal .bb-type-name-panel .inp{min-height:44px;border-radius:12px;border-color:var(--ln2);background:var(--bg2);font-weight:750}
+#mdr .ml.bb-type-modal .bb-type-auto-hint{display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--tx3);font-size:.66rem;line-height:1.7}
+#mdr .ml.bb-type-modal .bb-type-auto-hint svg{flex:none;color:rgb(var(--g1))}
+#mdr .ml.bb-type-modal .bb-type-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid rgba(var(--g1),.24);border-radius:17px;background:radial-gradient(circle at 95% 0,rgba(var(--g1),.12),transparent 42%),var(--sf);min-width:0}
+#mdr .ml.bb-type-modal .bb-type-preview-main{display:flex;align-items:center;gap:12px;min-width:0}
+#mdr .ml.bb-type-modal .bb-type-preview-icon .tile{width:54px;height:54px;border-radius:17px;border:1px solid rgba(var(--g1),.16);box-shadow:0 8px 18px rgba(0,0,0,.1)}
+#mdr .ml.bb-type-modal .bb-type-preview-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+#mdr .ml.bb-type-modal .bb-type-preview-copy>small{display:flex;align-items:center;gap:5px;color:rgb(var(--g1));font-size:.65rem;font-weight:900}
+#mdr .ml.bb-type-modal .bb-type-preview-copy>b{color:var(--tx);font-size:.88rem;font-weight:950;overflow-wrap:anywhere}
+#mdr .ml.bb-type-modal .bb-type-preview-copy>span{color:var(--tx3);font-size:.65rem;line-height:1.7}
+#mdr .ml.bb-type-modal .bb-type-preview-badge{display:flex;align-items:center;gap:5px;flex:none;padding:6px 9px;border-radius:99px;background:rgba(var(--g1),.1);color:rgb(var(--g1));font-size:.65rem;font-weight:900}
+#mdr .ml.bb-type-modal .bb-type-editor-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:13px;align-items:stretch}
+#mdr .ml.bb-type-modal .bb-type-panel{min-width:0;padding:14px;border:1px solid var(--ln);border-radius:17px;background:var(--sf)}
+#mdr .ml.bb-type-modal .bb-type-search{display:flex;align-items:center;gap:8px;padding:0 10px;margin-bottom:9px;border:1px solid var(--ln);border-radius:11px;background:var(--bg2);color:var(--tx3)}
+#mdr .ml.bb-type-modal .bb-type-search>svg{flex:none}
+#mdr .ml.bb-type-modal .bb-type-search .inp{flex:1;min-width:0;border:0!important;box-shadow:none!important;background:transparent!important;padding-inline:0}
+#mdr .ml.bb-type-modal .bb-type-selected-icon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:6px 9px;border-radius:10px;background:rgba(var(--g1),.065)}
+#mdr .ml.bb-type-modal .bb-type-selected-icon>span{display:flex;align-items:center;gap:5px;color:var(--tx3);font-size:.65rem}
+#mdr .ml.bb-type-modal .bb-type-selected-icon>span svg{color:rgb(var(--g1))}
+#mdr .ml.bb-type-modal .bb-type-selected-icon>b{font-size:.68rem;color:var(--tx);font-weight:900}
+#mdr .ml.bb-type-modal .igrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-height:177px;padding:2px;overflow:auto;overscroll-behavior:contain}
+#mdr .ml.bb-type-modal .ip{width:100%;height:37px;display:grid;place-items:center;border:1px solid var(--ln);border-radius:10px;background:var(--bg2);color:var(--tx2);transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+#mdr .ml.bb-type-modal .ip:hover{border-color:rgba(var(--g1),.55);color:rgb(var(--g1));transform:translateY(-1px)}
+#mdr .ml.bb-type-modal .ip.on{background:rgba(var(--g1),.15);border-color:rgb(var(--g1));color:rgb(var(--g1));box-shadow:inset 0 0 0 1px rgba(var(--g1),.18)}
+#mdr .ml.bb-type-modal .bb-type-color-summary{display:flex;align-items:center;gap:8px;margin-bottom:11px;padding:8px 9px;border-radius:11px;background:var(--bg2);border:1px solid var(--ln)}
+#mdr .ml.bb-type-modal .bb-type-color-dot{width:22px;height:22px;flex:none;border-radius:8px;border:2px solid rgba(255,255,255,.55);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+#mdr .ml.bb-type-modal .bb-type-color-summary>span:nth-child(2){font-size:.69rem;color:var(--tx3);flex:1}
+#mdr .ml.bb-type-modal .bb-type-color-summary>b{font-family:monospace;font-size:.68rem;color:var(--tx);direction:ltr}
+#mdr .ml.bb-type-modal .pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:0;padding:3px 1px 9px}
+#mdr .ml.bb-type-modal .pal .sw{position:relative;width:100%;max-width:36px;height:36px;justify-self:center;border:2px solid rgba(127,140,160,.17);border-radius:12px;box-shadow:0 3px 8px rgba(0,0,0,.12);transition:transform .16s ease,border-color .16s ease}
+#mdr .ml.bb-type-modal .pal .sw:hover{transform:translateY(-2px) scale(1.04)}
+#mdr .ml.bb-type-modal .pal .sw.on{outline:2px solid rgb(var(--g1));outline-offset:3px;border-color:#fff}
+#mdr .ml.bb-type-modal .bb-type-custom-color{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:9px;padding:10px;border:1px dashed var(--ln2);border-radius:12px;background:var(--bg2);cursor:pointer}
+#mdr .ml.bb-type-modal .bb-type-custom-color>span{display:flex;flex-direction:column;gap:3px}
+#mdr .ml.bb-type-modal .bb-type-custom-color>span>b{display:flex;align-items:center;gap:6px;color:var(--tx);font-size:.7rem}
+#mdr .ml.bb-type-modal .bb-type-custom-color>span>b svg{color:rgb(var(--g1))}
+#mdr .ml.bb-type-modal .bb-type-custom-color>span>small{font-size:.63rem;color:var(--tx3)}
+#mdr .ml.bb-type-modal .bb-type-custom-color input[type=color]{width:47px;height:36px;padding:3px;border:1px solid var(--ln);border-radius:9px;background:var(--sf);cursor:pointer}
+#mdr .ml.bb-type-modal .bb-type-modal-footer{position:sticky;bottom:0;align-items:center;padding:12px 19px calc(12px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--ln);box-shadow:0 -8px 22px rgba(0,0,0,.06)}
+#mdr .ml.bb-type-modal .bb-type-modal-footer .btn{min-width:125px;min-height:42px;border-radius:12px;font-weight:900}
+#mdr .ml.bb-type-modal .bb-type-footer-note{display:flex;align-items:center;gap:6px;margin-inline-end:auto;color:var(--tx3);font-size:.65rem}
+#mdr .ml.bb-type-modal .bb-type-footer-note svg{flex:none;color:rgb(var(--g1))}
+@media(max-width:700px){
+ #mdr .ml.bb-type-modal{align-items:flex-end;padding:7px}
+ #mdr .ml.bb-type-modal .mwrap{max-width:none;max-height:calc(100vh - 7px);max-height:calc(100dvh - 7px);border-radius:24px 24px 0 0}
+ #mdr .ml.bb-type-modal .mp{max-height:calc(100vh - 7px);max-height:calc(100dvh - 7px);border-radius:24px 24px 0 0}
+ #mdr .ml.bb-type-modal .mh{padding:13px 15px}
+ #mdr .ml.bb-type-modal .bb-type-modal-body{gap:11px;padding:12px 12px 15px}
+ #mdr .ml.bb-type-modal .bb-type-form-intro{padding:9px 10px}
+ #mdr .ml.bb-type-modal .bb-type-name-panel,#mdr .ml.bb-type-modal .bb-type-panel{padding:11px}
+ #mdr .ml.bb-type-modal .bb-type-editor-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ #mdr .ml.bb-type-modal .igrid{grid-template-columns:repeat(8,minmax(0,1fr));max-height:132px}
+ #mdr .ml.bb-type-modal .bb-type-preview{padding:10px}
+ #mdr .ml.bb-type-modal .bb-type-preview-copy>span{max-width:220px}
+ #mdr .ml.bb-type-modal .bb-type-preview-badge{font-size:0;padding:7px}
+ #mdr .ml.bb-type-modal .bb-type-modal-footer{gap:7px;padding:9px 12px calc(10px + env(safe-area-inset-bottom))}
+ #mdr .ml.bb-type-modal .bb-type-footer-note{display:none}
+ #mdr .ml.bb-type-modal .bb-type-modal-footer .btn{flex:1;min-width:0;padding-inline:8px}
+}
+@media(max-width:380px){
+ #mdr .ml.bb-type-modal .bb-type-modal-body{gap:9px;padding-inline:9px}
+ #mdr .ml.bb-type-modal .bb-type-section-title{margin-bottom:8px}
+ #mdr .ml.bb-type-modal .bb-type-preview-icon .tile{width:47px;height:47px}
+ #mdr .ml.bb-type-modal .bb-type-preview-copy>b{font-size:.8rem}
+ #mdr .ml.bb-type-modal .bb-type-preview-copy>span{font-size:.59rem}
+ #mdr .ml.bb-type-modal .igrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+ #mdr .ml.bb-type-modal .pal{gap:6px}
+ #mdr .ml.bb-type-modal .pal .sw{height:32px}
+}
+@media(hover:hover) and (pointer:fine){#mdr .ml.bb-type-modal .bb-type-panel{transition:border-color .2s ease,box-shadow .2s ease}#mdr .ml.bb-type-modal .bb-type-panel:hover{border-color:rgba(var(--g1),.3);box-shadow:0 10px 24px -22px #000}}
+@media(prefers-reduced-motion:reduce){#mdr .ml.bb-type-modal *{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -2028,7 +2124,7 @@ function lock() { document.documentElement.classList.toggle('lock', !!(MD.length
 function modal(html, o) {
   o = o || {};
   var L = document.createElement('div');
-  L.className = 'ml';
+  L.className = 'ml' + (o.layerClass ? ' ' + o.layerClass : '');
   L.innerHTML = '<div class="mb"></div><div class="mwrap ' + (o.size || '') + '"><div class="mp">' + html + '</div></div>';
   $('#mdr').appendChild(L);
   applyCurrencyLabels(L); refreshMoneyWords(L);
@@ -2445,29 +2541,67 @@ function iconGrid() {
 }
 function palGrid() {
   return PAL.map(function (x) {
-    return '<button type="button" class="sw' + (ui.draft && x === ui.draft.c ? ' on' : '') + '" style="background:' + x + '" data-a="cpick" data-c="' + x + '"></button>';
+    return '<button type="button" class="sw' + (ui.draft && x.toLowerCase() === String(ui.draft.c).toLowerCase() ? ' on' : '') +
+      '" style="background:' + x + '" data-a="cpick" data-c="' + x + '" title="انتخاب رنگ ' + x +
+      '" aria-label="انتخاب رنگ ' + x + '" aria-pressed="' + (!!(ui.draft && x.toLowerCase() === String(ui.draft.c).toLowerCase())) + '"></button>';
   }).join('');
 }
 function tpv() {
   var p = $('#tpv');
   if (!p || !ui.draft) return;
-  var n = $('#t-n');
-  p.innerHTML = tl({ icon: ui.draft.i, color: ui.draft.c }, 50) + '<div><b>' + esc(n && n.value ? n.value : 'نام نوع بیمه') + '</b><small>با نوشتن نام، آیکون و فهرست مدارک پیشنهادی ساخته می‌شود</small></div>';
+  var n = $('#t-n'), name = n && n.value ? n.value.trim() : 'نام رشته بیمه';
+  var selected = ICONS.filter(function (x) { return x[0] === ui.draft.i; })[0];
+  p.innerHTML = '<div class="bb-type-preview-main"><span class="bb-type-preview-icon">' +
+    tl({ icon: ui.draft.i, color: ui.draft.c }, 54) +
+    '</span><div class="bb-type-preview-copy"><small>' + ic('eye', 12) + ' پیش‌نمایش زنده</small><b>' + esc(name) +
+    '</b><span>کارت این رشته با همین آیکون و رنگ در فهرست بیمه‌ها نمایش داده می‌شود.</span></div></div>' +
+    '<span class="bb-type-preview-badge">' + ic('spark', 13) + ' نمونه کارت</span>';
+  var selectedLabel = $('#bb-type-selected-icon');
+  if (selectedLabel) selectedLabel.textContent = selected ? selected[1] : 'آیکون انتخاب‌شده';
+  var colorCode = $('#bb-type-color-code');
+  if (colorCode) colorCode.textContent = String(ui.draft.c).toUpperCase();
+  var colorPicker = $('#bb-type-custom-color');
+  if (colorPicker && colorPicker.value.toLowerCase() !== String(ui.draft.c).toLowerCase()) colorPicker.value = ui.draft.c;
+  $$('#cs .sw').forEach(function (b) {
+    var active = b.getAttribute('data-c').toLowerCase() === String(ui.draft.c).toLowerCase();
+    b.classList.toggle('on', active); b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
 }
 function typeForm(id) {
   var t = id ? typ(id) : null, a = t ? { i: t.icon, c: t.color } : autoT('');
   ui.draft = { i: a.i, c: a.c, lock: !!t };
   ui.iconQ = '';
-  modal(mhead('shield', t ? 'ویرایش نوع بیمه' : 'نوع بیمه جدید', fa(ICONS.length) + ' آیکون و ' + fa(PAL.length) + ' رنگ') +
-    '<form id="ft" data-id="' + (t ? t.id : '') + '"><div class="mbd">' +
-    '<div class="tprev" id="tpv">' + tl({ icon: a.i, color: a.c }, 50) + '<div><b>' + esc(t ? t.name : 'نام نوع بیمه') + '</b><small>با نوشتن نام، آیکون پیشنهادی عوض می‌شود</small></div></div>' +
-    fld('t-n', 'نام', '<input class="inp" id="t-n" name="name" data-tn value="' + esc(t ? t.name : '') + '" placeholder="آتش‌سوزی، کشاورزی، سیل…">', 1, 'نام را وارد کنید') +
-    '<div class="sect">' + ic('spark', 15) + ' آیکون</div>' +
-    '<input class="inp sm" id="iconQ" data-in="iconq" placeholder="جست‌وجو: خودرو، آتش، درمان، پول…" style="margin-bottom:8px">' +
-    '<div class="igrid" id="ig">' + iconGrid() + '</div>' +
-    '<div class="sect">' + ic('palette', 15) + ' رنگ</div><div class="pal" id="cs">' + palGrid() + '</div>' +
-    '</div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
-    '<button type="submit" class="btn btn-p">' + ic('check', 16) + ' ذخیره</button></div></form>');
+  var selected = ICONS.filter(function (x) { return x[0] === a.i; })[0];
+  modal(mhead('shield', t ? 'ویرایش نوع بیمه' : 'نوع بیمه جدید', 'نام، آیکون و رنگ رشته بیمه را در یک پنجره تنظیم کنید') +
+    '<form id="ft" data-id="' + (t ? t.id : '') + '">' +
+      '<div class="mbd bb-type-modal-body">' +
+        '<div class="bb-type-form-intro"><span class="bb-type-form-intro-icon">' + ic('spark', 18) + '</span><div><b>' +
+          (t ? 'ظاهر رشته بیمه را ویرایش کنید' : 'رشته بیمهٔ جدیدتان را بسازید') +
+          '</b><small>تغییرات را ببینید و پس از تأیید ذخیره کنید.</small></div><span class="bb-type-form-step">۰۱ <i>/</i> ۰۳</span></div>' +
+        '<section class="bb-type-name-panel"><div class="bb-type-section-title"><span>۱</span><div><b>نام رشته بیمه</b><small>نامی کوتاه و قابل تشخیص وارد کنید.</small></div></div>' +
+          fld('t-n', 'نام نوع بیمه', '<input class="inp" id="t-n" name="name" data-tn value="' + esc(t ? t.name : '') + '" placeholder="مثلاً بیمه بدنه خودرو" autocomplete="off">', 1, 'نام را وارد کنید') +
+          '<div class="bb-type-auto-hint">' + ic('spark', 13) + ' آیکون و رنگ پیشنهادی بر اساس نام انتخاب می‌شوند؛ می‌توانید آن‌ها را تغییر دهید.</div>' +
+        '</section>' +
+        '<div class="bb-type-preview" id="tpv"></div>' +
+        '<div class="bb-type-editor-grid">' +
+          '<section class="bb-type-panel bb-type-icon-panel"><div class="bb-type-section-title"><span>۲</span><div><b>انتخاب آیکون</b><small>' + fa(ICONS.length) + ' نماد برای رشته‌های مختلف</small></div></div>' +
+            '<label class="bb-type-search">' + ic('search', 16) + '<input class="inp sm" id="iconQ" data-in="iconq" placeholder="جست‌وجو؛ خودرو، آتش، درمان..." autocomplete="off"></label>' +
+            '<div class="bb-type-selected-icon"><span>' + ic('check-circle', 14) + ' آیکون انتخاب‌شده</span><b id="bb-type-selected-icon">' + esc(selected ? selected[1] : 'انتخاب نشده') + '</b></div>' +
+            '<div class="igrid" id="ig" role="group" aria-label="انتخاب آیکون">' + iconGrid() + '</div>' +
+          '</section>' +
+          '<section class="bb-type-panel bb-type-color-panel"><div class="bb-type-section-title"><span>۳</span><div><b>انتخاب رنگ</b><small>رنگ شاخص این رشته بیمه</small></div></div>' +
+            '<div class="bb-type-color-summary"><span class="bb-type-color-dot" style="background:' + a.c + '"></span><span>رنگ فعلی</span><b id="bb-type-color-code">' + esc(a.c) + '</b></div>' +
+            '<div class="pal" id="cs" role="group" aria-label="رنگ‌های آماده">' + palGrid() + '</div>' +
+            '<label class="bb-type-custom-color"><span><b>' + ic('palette', 15) + ' رنگ دلخواه</b><small>انتخاب از طیف کامل رنگ‌ها</small></span><input type="color" id="bb-type-custom-color" data-in="typecolor" value="' + esc(a.c) + '" aria-label="انتخاب رنگ دلخواه"></label>' +
+          '</section>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mft bb-type-modal-footer"><span class="bb-type-footer-note">' + ic('shieldc', 14) + ' اطلاعات قبلی شما حفظ می‌شود.</span>' +
+        '<button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
+        '<button type="submit" class="btn btn-p">' + ic('check', 16) + (t ? ' ذخیره تغییرات' : ' ایجاد نوع بیمه') + '</button>' +
+      '</div>' +
+    '</form>', { size: 'lg', layerClass: 'bb-type-modal' });
+  tpv();
   guardForm('ft', function () { return ui.draft; });
 }
 function remForm() {
@@ -4851,6 +4985,12 @@ function onInput(e) {
   var k = el.getAttribute('data-in');
   if (k === 'q') { ui.q = el.value; refreshCust(); }
   else if (k === 'iconq') { ui.iconQ = el.value; $('#ig').innerHTML = iconGrid(); }
+  else if (k === 'typecolor' && ui.draft) {
+    ui.draft.c = el.value; ui.draft.lock = true;
+    $$('#cs .sw').forEach(function (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+    var colorCode = $('#bb-type-color-code'); if (colorCode) colorCode.textContent = el.value.toUpperCase();
+    tpv();
+  }
   else if (k === 'tpl' || k === 'tpli') tplPreview();
   else if (k === 'fs') { ST.settings.fsize = +el.value; apply(); save(); }
   else if (el.id === 'smst') smsCount();
