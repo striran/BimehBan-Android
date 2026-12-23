@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v77-mobile-docs-tools-polish';
+const CACHE_NAME = 'bimehban-pro-enterprise-v78-customer-workspace-crm';
 const APP_SHELL = [
   './',
   './index.html',
