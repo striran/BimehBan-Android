@@ -87,7 +87,7 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const eventLog=html.indexOf('<script src="./sync-v3-event-log.js"></script>');
   assert.ok(eventLog>app,'persistent event logger must load after the app runtime');
   assert.match(syncApp,/data-bbv3-conflict-signature/,'unchanged conflict review panel must remain stable during status updates');
-  assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v63-settings-redesign'"),'PWA cache must refresh after settings workspace redesign');
+  assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v64-mobile-settings-fixes'"),'PWA cache must refresh after mobile settings fixes');
   const finalSettingsRenderer=html.lastIndexOf('PF.settings=pSettings;');
   const deepSettingsRenderer=html.indexOf('var bbDeepSettingsBase=pSettings');
   assert.ok(finalSettingsRenderer>deepSettingsRenderer,'final settings category renderer must be connected to the active page');
@@ -106,6 +106,8 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   assert.match(eventLogSource,/data-bbevent-expanded/,'event log expanded state must survive live log refreshes');
   assert.match(eventLogSource,/action === 'toggle-more'/,'event log expand control must be wired');
   assert.match(eventLogSource,/bb-el-more\[hidden\]/,'collapsed event cards must stay out of the layout');
+  assert.match(eventLogSource,/grid-template-columns:minmax\(0,1fr\) minmax\(98px,112px\)/,'mobile event log must keep its newest card and expand button side by side');
+  assert.match(html,/active\.scrollIntoView\(\{behavior:'auto',block:'nearest',inline:'center'\}\)/,'the active settings category must be brought into the horizontal navigation viewport');
   assert.ok(!html.includes("var nav = [['s0', 'مدیریت شرکت‌ها']"),'redundant settings shortcut buttons must stay removed');
   assert.doesNotMatch(html,/راهنمای بخش‌ها/,'redundant settings guide must stay removed');
   assert.match(html,/function backupSavePicker/,'backup save picker helper must be available');

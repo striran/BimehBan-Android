@@ -13,14 +13,34 @@ const {chromium}=require('playwright');
     }
     assert.ok(ready,'local app server did not start');
     browser=await chromium.launch({headless:true});
-    const page=await browser.newPage();
+    const page=await browser.newPage({viewport:{width:390,height:844}});
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     // The redesigned Settings home is a category landing page; enter Backup & Security before testing sync controls.
     await page.locator('[data-a="bbsettingscat"][data-cat="backup"]').click();
+    await page.waitForFunction(()=>{
+      const nav=document.querySelector('#app .bb-settings-nav'),active=nav&&nav.querySelector('button.active');
+      if(!nav||!active||nav.scrollWidth<=nav.clientWidth)return false;
+      const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
+      return a.left>=n.left-1&&a.right<=n.right+1;
+    },{timeout:10000});
+    await page.locator('[data-a="bbsettingscat"][data-cat="messages"]').click();
+    await page.waitForFunction(()=>{
+      const nav=document.querySelector('#app .bb-settings-nav'),active=nav&&nav.querySelector('button.active');
+      if(!nav||!active||active.getAttribute('data-cat')!=='messages')return false;
+      const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
+      return a.left>=n.left-1&&a.right<=n.right+1;
+    },{timeout:10000});
+    await page.locator('[data-a="bbsettingscat"][data-cat="backup"]').click();
     await page.locator('[data-x="syncguard"]').waitFor({state:'visible',timeout:10000});
+    await page.waitForFunction(()=>{
+      const nav=document.querySelector('#app .bb-settings-nav'),active=nav&&nav.querySelector('button.active');
+      if(!nav||!active||active.getAttribute('data-cat')!=='backup')return false;
+      const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
+      return a.left>=n.left-1&&a.right<=n.right+1;
+    },{timeout:10000});
     const indexedDbResult=await page.evaluate(async()=>{
       const store=window.BBSyncV3Storage.createMetaStore({indexedDB:window.indexedDB,databaseName:'BimehBanProSyncBrowserSmoke'});
       const value={records:{customers:{c1:{value:{name:'آزمایش',photo:'x'.repeat(150000)}}}},settings:{},maps:{},order:{}};
@@ -59,6 +79,24 @@ const {chromium}=require('playwright');
       const text=document.querySelector('[data-bbevent-list]')?.textContent||'';
       return text.includes('آزمایش ثبت خطای ماندگار')&&text.includes('آزمایش خطای داخلی همگام‌سازی');
     });
+    const mobileLogLayout=await page.locator('[data-bbevent-panel]').evaluate(panel=>{
+      const row=panel.querySelector('.bb-el-first-row');
+      const card=row&&row.querySelector('.bb-el-entry');
+      const toggle=row&&row.querySelector('[data-bbevent-action="toggle-more"]');
+      const more=panel.querySelector('[data-bbevent-more]');
+      const a=card&&card.getBoundingClientRect(),b=toggle&&toggle.getBoundingClientRect();
+      return {display:row&&getComputedStyle(row).display,cardCount:row?row.querySelectorAll('.bb-el-entry').length:0,
+        hasToggle:!!toggle,moreHidden:more?more.hidden:null,sideBySide:!!a&&!!b&&Math.abs(a.top-b.top)<2&&(a.right<=b.left||b.right<=a.left)};
+    });
+    assert.equal(mobileLogLayout.display,'grid','mobile event log first row must use a stable two-column layout');
+    assert.equal(mobileLogLayout.cardCount,1,'only the newest event card must be in the first row');
+    assert.equal(mobileLogLayout.hasToggle,true,'the older event cards must have an adjacent expand button');
+    assert.equal(mobileLogLayout.moreHidden,true,'older event cards must start collapsed');
+    assert.equal(mobileLogLayout.sideBySide,true,'the newest event card and expand button must appear side by side without overlap');
+    await page.locator('[data-bbevent-action="toggle-more"]').click();
+    assert.equal(await page.locator('[data-bbevent-more]').isVisible(),true,'expand button must reveal older event cards');
+    await page.locator('[data-bbevent-action="toggle-more"]').click();
+    assert.equal(await page.locator('[data-bbevent-more]').isVisible(),false,'expand button must collapse older event cards again');
     const directLog=await page.evaluate(()=>window.BBEventLog.exportText());
     assert.ok(directLog.includes('نمونه مسیر فنی برای آزمون'),'direct status errors must retain technical details');
     assert.ok(directLog.includes('آزمون توابع داخلی'),'direct status errors must retain their source');
