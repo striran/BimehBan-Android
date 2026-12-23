@@ -36,7 +36,7 @@ const {chromium}=require('playwright');
     await page.locator('#s11').waitFor({state:'visible',timeout:10000});
     await page.locator('[data-a="bbsettingssectionback"]').click();
     await page.locator('[data-a="bbsettingssection"][data-section="appearance-ui"]').click();
-    await page.locator('#s1 [data-a="theme"]').waitFor({state:'visible',timeout:10000});
+    await page.locator('#s1 [data-a="theme"]').first().waitFor({state:'visible',timeout:10000});
     await page.locator('[data-a="bbsettingssectionback"]').click();
     await page.locator('[data-a="bbsettingscat"][data-cat="messages"]').click();
     await page.waitForFunction(()=>{
