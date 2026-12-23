@@ -87,10 +87,10 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   assert.ok(eventLog>app,'persistent event logger must load after the app runtime');
   assert.match(syncApp,/data-bbv3-conflict-signature/,'unchanged conflict review panel must remain stable during status updates');
   assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v61-settings-backup-picker'"),'PWA cache must refresh after settings backup improvements');
-  assert.doesNotMatch(html,/var nav = \\[\\['s0', 'مدیریت شرکت‌ها'\\]/,'redundant settings shortcut buttons must stay removed');
+  assert.ok(!html.includes("var nav = [['s0', 'مدیریت شرکت‌ها']"),'redundant settings shortcut buttons must stay removed');
   assert.doesNotMatch(html,/راهنمای بخش‌ها/,'redundant settings guide must stay removed');
   assert.match(html,/function backupSavePicker/,'backup save picker helper must be available');
-  assert.match(html,/window\\.showSaveFilePicker/,'backups must request a user-selected save location when supported');
+  assert.ok(html.includes('window.showSaveFilePicker'),'backups must request a user-selected save location when supported');
   assert.match(html,/data-a="encpass-toggle"/,'encrypted backup password visibility control must be present');
   assert.match(html,/case 'encpass-toggle'/,'encrypted backup password visibility control must be wired');
   const scripts=[...html.matchAll(/<script src="(\.\/sync-v3-[^"]+\.js)"><\/script>/g)].map(x=>x[1]);
