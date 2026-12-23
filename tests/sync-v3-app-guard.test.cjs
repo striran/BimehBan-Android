@@ -27,6 +27,17 @@ test('v3 local saves verify persistence and never queue an unpersisted edit',()=
   assert.match(block[1],/if\(_save\(\)===false\)[\s\S]*?return false;/);
   assert.ok(block[1].indexOf('_save()')<block[1].indexOf('trackLocal()'));
 });
+test('offline local changes keep a dirty marker and are verified before metadata can be used to replace them',()=>{
+  assert.match(source,/var LOCAL_DIRTY_KEY='bb_sync_v3_local_dirty'/);
+  const track=source.slice(source.indexOf('function trackLocal('),source.indexOf('function showDiagnosticReport'));
+  assert.match(track,/verifyTrackedLocalData\(ST\.data,result\.meta\)/);
+  assert.ok(track.indexOf('verifyTrackedLocalData(ST.data,result.meta)')<track.indexOf('await persistMeta(result.meta)'));
+  assert.ok(track.indexOf('V3.outbox.reconcile(pending)')<track.indexOf("localStorage.removeItem(LOCAL_DIRTY_KEY)"));
+  const save=source.match(/save=function\(\)\{([\\s\\S]*?)\\n  \\};root\\.save=save;/);
+  assert.ok(save,'v3 save wrapper must exist');
+  assert.match(save[1],/localStorage\\.setItem\\(LOCAL_DIRTY_KEY,'1'\\)/);
+});
+
 test('local V3 metadata is persisted before every pending outbox enqueue',()=>{
   const block=source.slice(source.indexOf('function trackLocal('),source.indexOf('function showDiagnosticReport'));
   assert.ok(block.includes('persistMeta(result.meta);'));
