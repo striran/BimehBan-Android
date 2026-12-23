@@ -1083,6 +1083,60 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
  .hm .profit-legend-row>strong{font-size:.61rem}
 }
 </style>
+<style id="bb-insurance-view-style">
+.bb-insurance-view{display:flex;flex-direction:column;gap:16px;min-width:0;animation:bbInsuranceIn .32s ease both}
+.bb-insurance-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:20px;align-items:center;padding:22px;border:1px solid rgba(var(--g1),.28);border-radius:24px;overflow:hidden;background:radial-gradient(circle at 8% 12%,rgba(var(--g1),.18),transparent 42%),radial-gradient(circle at 95% 100%,rgba(99,102,241,.13),transparent 38%),var(--sf);box-shadow:var(--sh)}
+.bb-insurance-hero:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,transparent,rgb(var(--g1)),#8b5cf6,transparent);opacity:.75}
+.bb-insurance-hero-main{display:flex;align-items:center;gap:16px;min-width:0}
+.bb-insurance-hero-mark{width:66px;height:66px;display:grid;place-items:center;flex:none;border-radius:21px;color:rgb(var(--ink));background:linear-gradient(135deg,rgb(var(--g1)),rgb(var(--g2)));box-shadow:0 12px 26px rgba(var(--g1),.22)}
+.bb-insurance-hero-copy{min-width:0}
+.bb-insurance-hero-copy>small,.bb-insurance-section-head>div>small{display:block;color:rgb(var(--g1));font-size:.72rem;font-weight:900;letter-spacing:.02em}
+.bb-insurance-hero-copy h2{margin:4px 0 5px;font-size:1.35rem;font-weight:950;color:var(--tx)}
+.bb-insurance-hero-copy p{margin:0;color:var(--tx2);font-size:.82rem;line-height:1.9;max-width:620px}
+.bb-insurance-hero-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bb-insurance-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bb-insurance-kpis>div{min-width:0;padding:10px 8px;border-radius:15px;text-align:center;background:rgba(var(--g1),.07);border:1px solid rgba(var(--g1),.16)}
+.bb-insurance-kpis small{display:block;color:var(--tx3);font-size:.68rem;white-space:nowrap}
+.bb-insurance-kpis b{display:block;margin-top:3px;color:var(--tx);font-size:1.15rem;font-weight:950}
+.bb-insurance-add{width:100%;min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:13px;background:linear-gradient(120deg,rgb(var(--g1)),rgb(var(--g2)));color:rgb(var(--ink));font:inherit;font-size:.82rem;font-weight:900;cursor:pointer;box-shadow:0 8px 18px rgba(var(--g1),.18);transition:transform .2s ease,filter .2s ease}
+.bb-insurance-add:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.bb-insurance-section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:2px 3px 0}
+.bb-insurance-section-head h3{margin:3px 0 0;font-size:1rem;font-weight:950;color:var(--tx)}
+.bb-insurance-section-head>span{padding:5px 11px;border:1px solid var(--ln);border-radius:99px;background:var(--sf2);color:var(--tx2);font-size:.7rem;white-space:nowrap}
+.bb-insurance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}
+.bb-insurance-card{position:relative;display:flex;flex-direction:column;gap:13px;min-width:0;padding:17px;border-radius:20px;overflow:hidden;border:1px solid color-mix(in srgb,var(--ins-color) 30%,var(--ln));background:linear-gradient(145deg,color-mix(in srgb,var(--ins-color) 10%,var(--sf)),var(--sf) 65%);box-shadow:0 13px 28px -23px #000;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;animation:bbInsuranceIn .28s ease both;animation-delay:calc(var(--i,0)*22ms)}
+.bb-insurance-card:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--ins-color),color-mix(in srgb,var(--ins-color) 18%,transparent))}
+.bb-insurance-card:after{content:"";position:absolute;width:135px;height:135px;inset:auto -60px -78px auto;border-radius:50%;background:var(--ins-color);opacity:.055;pointer-events:none}
+.bb-insurance-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bb-insurance-card-icon .tile{width:58px;height:58px;border-radius:19px;color:var(--tx);background:color-mix(in srgb,var(--ins-color) 17%,var(--sf2));border:1px solid color-mix(in srgb,var(--ins-color) 30%,transparent);box-shadow:0 8px 20px color-mix(in srgb,var(--ins-color) 13%,transparent)}
+.bb-insurance-card-kind{padding:5px 10px;border-radius:99px;color:var(--tx2);background:var(--sf2);border:1px solid var(--ln);font-size:.68rem;font-weight:800}
+.bb-insurance-card-title{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.bb-insurance-card-title>div{min-width:0}
+.bb-insurance-card-title h3{margin:0;color:var(--tx);font-size:1.02rem;line-height:1.7;font-weight:950;overflow-wrap:anywhere}
+.bb-insurance-card-title small{display:block;margin-top:1px;color:var(--tx3);font-size:.7rem}
+.bb-insurance-card-index{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:10px;background:color-mix(in srgb,var(--ins-color) 14%,var(--sf2));color:var(--ins-color);font-size:.75rem;font-weight:950}
+.bb-insurance-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.bb-insurance-metrics>div{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;padding:9px 10px;border:1px solid var(--ln);border-radius:13px;background:rgba(127,145,168,.055)}
+.bb-insurance-metrics small{display:flex;align-items:center;gap:5px;color:var(--tx3);font-size:.68rem;white-space:nowrap}
+.bb-insurance-metrics b{color:var(--tx);font-size:.9rem;font-weight:950}
+.bb-insurance-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:1px}
+.bb-insurance-action{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:39px;padding:6px 5px;border:1px solid var(--ln);border-radius:11px;background:var(--sf2);color:var(--tx2);font:inherit;font-size:.72rem;font-weight:850;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.bb-insurance-action span{white-space:nowrap}
+.bb-insurance-action:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--ins-color) 55%,var(--ln));background:color-mix(in srgb,var(--ins-color) 12%,var(--sf2));color:var(--tx)}
+.bb-insurance-action.is-danger{color:var(--bad,var(--tx2))}
+.bb-insurance-action.is-danger:hover{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.1);color:#ef4444}
+.bb-insurance-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;padding:25px;border:1px dashed var(--ln2);border-radius:20px;background:var(--sf);text-align:center}
+.bb-insurance-empty>span{display:grid;place-items:center;width:54px;height:54px;border-radius:17px;background:rgba(var(--g1),.12);color:rgb(var(--g1))}
+.bb-insurance-empty b{color:var(--tx);font-size:.95rem}
+.bb-insurance-empty small{color:var(--tx3);font-size:.75rem}
+.bb-insurance-footnote{display:flex;align-items:flex-start;gap:7px;margin:0;padding:10px 12px;border:1px solid var(--ln);border-radius:13px;background:var(--sf);color:var(--tx3);font-size:.7rem;line-height:1.8}
+.bb-insurance-footnote svg{flex:none;margin-top:2px}
+@keyframes bbInsuranceIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){.bb-insurance-hero{grid-template-columns:minmax(0,1fr);padding:17px;gap:15px}.bb-insurance-hero-mark{width:55px;height:55px;border-radius:17px}.bb-insurance-hero-copy h2{font-size:1.15rem}.bb-insurance-hero-copy p{font-size:.75rem}.bb-insurance-grid{grid-template-columns:minmax(0,1fr)}.bb-insurance-card{padding:15px}.bb-insurance-kpis>div{padding:9px 5px}.bb-insurance-kpis small{font-size:.64rem}}
+@media(max-width:380px){.bb-insurance-hero-main{align-items:flex-start;gap:11px}.bb-insurance-kpis{gap:5px}.bb-insurance-metrics>div{padding:8px 7px}.bb-insurance-metrics small{font-size:.63rem}.bb-insurance-actions{gap:5px}.bb-insurance-action{font-size:.66rem;gap:3px;padding-inline:3px}}
+@media(hover:hover) and (pointer:fine){.bb-insurance-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ins-color) 62%,var(--ln));box-shadow:0 18px 34px -23px color-mix(in srgb,var(--ins-color) 35%,#000)}}
+@media(prefers-reduced-motion:reduce){.bb-insurance-view,.bb-insurance-card{animation:none!important;transition:none!important}.bb-insurance-card:hover,.bb-insurance-add:hover,.bb-insurance-action:hover{transform:none}}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -3263,21 +3317,43 @@ function pDocs() {
     '</div></div><div class="dprev" data-st style="--i:3"><div id="docPrev">' + docsTableHtml(ui.docs.tid, docsOpts()) + '</div></div></div>';
 }
 function pTypes() {
-  var cnt = {};
-  D().policies.forEach(function (p) { cnt[p.typeId] = (cnt[p.typeId] || 0) + 1; });
-  var h = '<div class="hero" data-st style="--i:0"><div><h2 style="font-size:1.15rem">مدیریت انواع بیمه</h2>' +
-    '<div class="dt">' + ic('info', 15) + ' ' + fa(ICONS.length) + ' آیکون، ' + fa(PAL.length) + ' رنگ و فهرست مدارک اختصاصی هر رشته</div></div>' +
-    '<button class="btn btn-p" data-a="tadd">' + ic('plus', 16) + ' نوع جدید</button></div><div class="tgrid">';
-  h += D().types.map(function (t, i) {
-    return '<div class="tcard" style="--tc:' + t.color + ';--i:' + Math.min(i, 10) + '" data-st>' + tl(t) + '<b>' + esc(t.name) + '</b>' +
-      '<span class="badge b-mu num">' + fa(cnt[t.id] || 0) + ' بیمه‌نامه</span>' +
-      '<span class="badge b-in num">' + fa((t.docs || []).length) + ' مدرک لازم</span><div class="tact">' +
-      '<button class="ib sm" data-a="dsel2" data-id="' + t.id + '" title="مدارک لازم">' + ic('clip', 14) + '</button>' +
-      '<button class="ib sm" data-a="tfilter" data-id="' + t.id + '" title="مشتریان">' + ic('users', 14) + '</button>' +
-      '<button class="ib sm" data-a="tedit" data-id="' + t.id + '">' + ic('pen', 14) + '</button>' +
-      '<button class="ib sm dg" data-a="tdel" data-id="' + t.id + '">' + ic('trash', 14) + '</button></div></div>';
+  var types = D().types || [], cnt = {}, policies = D().policies || [];
+  policies.forEach(function (p) { cnt[p.typeId] = (cnt[p.typeId] || 0) + 1; });
+  var totalDocs = types.reduce(function (sum, t) { return sum + ((t.docs || []).length); }, 0);
+  var totalPolicies = policies.length;
+  var cards = types.map(function (t, i) {
+    var count = cnt[t.id] || 0, docs = (t.docs || []).length;
+    var color = t.color || '#0EA5E9';
+    return '<article class="bb-insurance-card" style="--ins-color:' + color + ';--i:' + Math.min(i, 12) + '" data-st>' +
+      '<div class="bb-insurance-card-top"><span class="bb-insurance-card-icon">' + tl(t, 58) + '</span><span class="bb-insurance-card-kind">رشته بیمه‌ای</span></div>' +
+      '<div class="bb-insurance-card-title"><div><h3>' + esc(t.name) + '</h3><small>مدیریت نوع بیمه و اطلاعات وابسته</small></div><span class="bb-insurance-card-index">' + fa(i + 1) + '</span></div>' +
+      '<div class="bb-insurance-metrics">' +
+        '<div><small>' + ic('file', 13) + ' بیمه‌نامه ثبت‌شده</small><b class="num">' + fa(count) + '</b></div>' +
+        '<div><small>' + ic('clip', 13) + ' مدارک لازم</small><b class="num">' + fa(docs) + '</b></div>' +
+      '</div>' +
+      '<div class="bb-insurance-actions" aria-label="عملیات ' + esc(t.name) + '">' +
+        '<button type="button" class="bb-insurance-action" data-a="dsel2" data-id="' + t.id + '" title="مدارک لازم" aria-label="مدارک لازم ' + esc(t.name) + '">' + ic('clip', 15) + '<span>مدارک</span></button>' +
+        '<button type="button" class="bb-insurance-action" data-a="tfilter" data-id="' + t.id + '" title="مشتریان این رشته" aria-label="مشتریان ' + esc(t.name) + '">' + ic('users', 15) + '<span>مشتریان</span></button>' +
+        '<button type="button" class="bb-insurance-action" data-a="tedit" data-id="' + t.id + '" title="ویرایش نوع بیمه" aria-label="ویرایش ' + esc(t.name) + '">' + ic('pen', 15) + '<span>ویرایش</span></button>' +
+        '<button type="button" class="bb-insurance-action is-danger" data-a="tdel" data-id="' + t.id + '" title="حذف نوع بیمه" aria-label="حذف ' + esc(t.name) + '">' + ic('trash', 15) + '<span>حذف</span></button>' +
+      '</div></article>';
   }).join('');
-  return h + '<button class="tcard tadd" data-a="tadd" data-st style="--i:' + D().types.length + '">' + ic('plus', 28) + '<b>افزودن نوع بیمه</b></button></div>';
+  return '<section class="bb-insurance-view" data-st>' +
+    '<header class="bb-insurance-hero">' +
+      '<div class="bb-insurance-hero-main"><span class="bb-insurance-hero-mark">' + ic('shield', 31) + '</span><div class="bb-insurance-hero-copy">' +
+        '<small>مرکز مدیریت بیمه‌ها</small><h2>رشته‌های بیمه‌ای</h2><p>انواع بیمه را یک‌جا ببینید، مدارک و مشتریان هر رشته را مدیریت کنید و مشخصات آن را ویرایش کنید.</p>' +
+      '</div></div>' +
+      '<div class="bb-insurance-hero-side"><div class="bb-insurance-kpis">' +
+        '<div><small>انواع بیمه</small><b class="num">' + fa(types.length) + '</b></div>' +
+        '<div><small>بیمه‌نامه‌ها</small><b class="num">' + fa(totalPolicies) + '</b></div>' +
+        '<div><small>مدارک تعریف‌شده</small><b class="num">' + fa(totalDocs) + '</b></div>' +
+      '</div><button type="button" class="bb-insurance-add" data-a="tadd">' + ic('plus', 17) + '<span>افزودن نوع بیمه</span></button></div>' +
+    '</header>' +
+    '<div class="bb-insurance-section-head"><div><small>فهرست رشته‌ها</small><h3>مدیریت انواع بیمه</h3></div><span>' + fa(types.length) + ' رشته در سامانه</span></div>' +
+    (types.length ? '<div class="bb-insurance-grid">' + cards + '</div>' :
+      '<div class="bb-insurance-empty"><span>' + ic('shield', 28) + '</span><b>هنوز نوع بیمه‌ای ثبت نشده است</b><small>برای شروع، اولین رشته بیمه‌ای را اضافه کنید.</small></div>') +
+    '<p class="bb-insurance-footnote">' + ic('info', 13) + ' تغییرات این صفحه فقط مشخصات رشته‌های بیمه‌ای را مدیریت می‌کند؛ اطلاعات مشتریان و بیمه‌نامه‌های ثبت‌شده جداگانه حفظ می‌شوند.</p>' +
+  '</section>';
 }
 function pSettings() {
   var s = ST.settings, kb = Math.ceil(JSON.stringify(ST).length / 1024);
