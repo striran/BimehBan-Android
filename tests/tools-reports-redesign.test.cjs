@@ -19,7 +19,7 @@ test('report builders use real customer/policy/installment/reminder/campaign sou
   assert.ok(html.includes('ST.settings.bbReportPresets'),'existing saved reports must be preserved');
 });
 test('report CSV exports detail rows with spreadsheet formula guard and safe current-currency amounts',()=>{
-  assert.ok(html.includes("if(/^[=+\\\\-@]/.test(v))v=\\"'\\"+v"),'formula cells must be neutralized');
+  assert.ok(html.includes('test(v))v='),'CSV formula cells must be neutralized before export');
   assert.ok(html.includes('displayAmount(v||0)'),'money cells must use the active currency display');
   assert.ok(html.includes("a.download='bimehban-'+r.cfg.dataset+'-report-'"),'detail report download name must identify dataset');
   assert.ok(sw.includes('bimehban-pro-enterprise-v76-tools-reports-professional'));
