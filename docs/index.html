@@ -7292,9 +7292,9 @@ try {
   render=function(){bbNestedPreviousRender();try{bbNestedApply();}catch(e){if(window.console)console.warn('Nested settings layout skipped:',e);}};
   document.addEventListener('click',function(e){
     var section=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingssection"]'):null;
-    if(section){e.preventDefault();e.stopImmediatePropagation();ui.settingsSection=section.getAttribute('data-section');window.scrollTo(0,0);render();return;}
+    if(section){e.preventDefault();e.stopImmediatePropagation();ui.settingsSection=section.getAttribute('data-section');window.scrollTo(0,0);render();bbScheduleSettingsCategoryReveal();return;}
     var sectionBack=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingssectionback"]'):null;
-    if(sectionBack){e.preventDefault();e.stopImmediatePropagation();ui.settingsSection=null;window.scrollTo(0,0);render();return;}
+    if(sectionBack){e.preventDefault();e.stopImmediatePropagation();ui.settingsSection=null;window.scrollTo(0,0);render();bbScheduleSettingsCategoryReveal();return;}
     if((e.target&&e.target.closest&&e.target.closest('[data-a="bbsettingscat"],[data-a="bbsettingsback"]'))||
        (e.target&&e.target.closest&&e.target.closest('[data-a="nav"][data-p="settings"]'))){ui.settingsSection=null;}
   },true);
