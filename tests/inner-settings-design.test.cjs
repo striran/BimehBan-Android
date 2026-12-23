@@ -31,7 +31,7 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v70-direct-settings-controls'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v71-insurance-types-design'));
 });
 
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {
@@ -78,4 +78,18 @@ test('Appearance exposes six separately styled controls as direct cards', () => 
   assert.ok(html.includes('#s1.bb-nested-direct{'));
   assert.ok(html.includes('bb-segment-control button.on'));
   assert.ok(html.includes('bb-color-control .sw.on'));
+});
+
+test('insurance types page uses a premium responsive card layout while preserving the original actions', () => {
+  for (const token of ['bb-insurance-view','bb-insurance-hero','bb-insurance-kpis','bb-insurance-grid','bb-insurance-card','bb-insurance-metrics','bb-insurance-actions']) {
+    assert.ok(html.includes(token), 'missing insurance design element: ' + token);
+  }
+  for (const action of ['dsel2','tfilter','tedit','tdel','tadd']) {
+    assert.ok(html.includes('data-a="' + action + '"'), 'missing existing insurance action: ' + action);
+  }
+  assert.ok(html.includes('function pTypes()'));
+  assert.ok(html.includes('D().types'));
+  assert.ok(html.includes('D().policies'));
+  assert.ok(html.includes('@media(max-width:760px)'));
+  assert.ok(html.includes('prefers-reduced-motion:reduce'));
 });
