@@ -6,6 +6,41 @@
   'use strict';
   var COLLECTIONS=['customers','policies','types','rem','views','campaigns','claims','files'];
   var MAPS=['logos','tint'];
+  // Device presentation settings never belong in the shared business-data stream.
+  var DEVICE_PRESENTATION_SETTINGS=['theme','accent','font','fsize','tint','currency','viewMode','dash','settingsCollapsed','reminderGrouped','reminderOpen','installmentsOpenByDefault','appMark','last'];
+  function isDevicePresentationSetting(key){return DEVICE_PRESENTATION_SETTINGS.indexOf(String(key))>=0;}
+  function sharedSettings(settings){
+    var out={};
+    Object.keys(settings||{}).forEach(function(key){if(!isDevicePresentationSetting(key))put(out,key,clone(settings[key]));});
+    return out;
+  }
+  function mergeDeviceSettings(remoteSettings,localSettings){
+    var out=clone(remoteSettings||{});
+    DEVICE_PRESENTATION_SETTINGS.forEach(function(key){
+      if(Object.prototype.hasOwnProperty.call(localSettings||{},key))put(out,key,clone(localSettings[key]));
+    });
+    return out;
+  }
+  function filterDeviceSettingsEvent(event){
+    var copy=clone(event),path=String(copy&&copy.data&&copy.data.path||'/');
+    if(path==='/'||path===''){
+      var data=copy&&copy.data?copy.data.data:null;
+      if(data&&typeof data==='object'&&!Array.isArray(data)){
+        var filtered={};
+        Object.keys(data).forEach(function(key){if(!isDevicePresentationSetting(key))put(filtered,key,data[key]);});
+        if(!Object.keys(filtered).length)return {ignore:true};
+        copy.data.data=filtered;
+      }
+      return {ignore:false,event:copy};
+    }
+    var parts=path.split('/').filter(Boolean);
+    if(parts.length===1){
+      var key;
+      try{key=decodeURIComponent(parts[0]);}catch(_){return {ignore:false,event:copy};}
+      if(isDevicePresentationSetting(key))return {ignore:true};
+    }
+    return {ignore:false,event:copy};
+  }
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
   function put(o,k,v){Object.defineProperty(o,k,{value:v,enumerable:true,writable:true,configurable:true});}
   function hash(value){
@@ -23,6 +58,9 @@
     meta=clone(meta||{});
     ['records','settings','maps','order'].forEach(function(k){meta[k]=meta[k]||{};});
     meta.conflicts=Array.isArray(meta.conflicts)?meta.conflicts:[];
+    // Retire stale synchronized copies/conflicts for device-only preferences.
+    DEVICE_PRESENTATION_SETTINGS.forEach(function(key){delete meta.settings[key];});
+    meta.conflicts=meta.conflicts.filter(function(item){return !(item&&item.scope==='settings'&&isDevicePresentationSetting(item.id));});
     MAPS.forEach(function(k){meta.maps[k]=meta.maps[k]||{};});
     return meta;
   }
@@ -102,7 +140,7 @@
     if(!data||typeof data!=='object'||!clock||typeof clock.next!=='function'||typeof clock.remove!=='function')throw new Error('Data and persistent logical clock are required.');
     var meta=ensureMeta(metadata),ops=[];
     COLLECTIONS.forEach(function(name){trackCollection(data,meta,name,clock,ops);});
-    meta.settings=trackKeyed(settings||{},meta.settings,'settings',clock,ops,true);
+    meta.settings=trackKeyed(sharedSettings(settings||{}),meta.settings,'settings',clock,ops,true);
     MAPS.forEach(function(name){meta.maps[name]=trackKeyed(data[name]||{},meta.maps[name],'maps/'+name,clock,ops,true);});
     var orders={};
     COLLECTIONS.forEach(function(name){
@@ -176,7 +214,12 @@
     if(!['settings','order','maps/logos','maps/tint'].includes(scope))throw new Error('Unknown keyed sync scope.');
     if(!keyedEvents||typeof keyedEvents.apply!=='function')throw new Error('Keyed event applier is required.');
     var meta=ensureMeta(metadata), bucket;
-    if(scope==='settings')bucket=meta.settings;
+    if(scope==='settings'){
+      var filtered=filterDeviceSettingsEvent(event);
+      if(filtered.ignore)return {meta:meta,operations:[],conflicts:[],remoteApplied:false};
+      event=filtered.event;
+      bucket=meta.settings;
+    }
     else if(scope==='order')bucket=meta.order;
     else {var mapName=scope.split('/')[1];meta.maps[mapName]=meta.maps[mapName]||Object.create(null);bucket=meta.maps[mapName];}
     var result=keyedEvents.apply(bucket,event,core), records=result.records;
@@ -348,6 +391,7 @@
   }
   function materializeData(meta,core){
     if(!core||typeof core.materialize!=='function')throw new Error('Sync core is required.');
+    meta=ensureMeta(meta);
     var data={},settings={};
     COLLECTIONS.forEach(function(name){data[name]=core.materialize(meta.records&&meta.records[name]||{},meta.order&&meta.order[name]&&meta.order[name].value||[]);});
     MAPS.forEach(function(name){
@@ -362,5 +406,5 @@
     });});
     return {data:data,settings:settings};
   }
-  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),hash:hash,trackData:trackData,pendingOperations:pendingOperations,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,reconcileEquivalentConflicts:reconcileEquivalentConflicts,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent,applyRemoteV3Event:applyRemoteV3Event,maxClocks:maxClocks};
+  return {COLLECTIONS:COLLECTIONS.slice(),MAPS:MAPS.slice(),DEVICE_PRESENTATION_SETTINGS:DEVICE_PRESENTATION_SETTINGS.slice(),isDevicePresentationSetting:isDevicePresentationSetting,sharedSettings:sharedSettings,mergeDeviceSettings:mergeDeviceSettings,hash:hash,trackData:trackData,pendingOperations:pendingOperations,seedMeta:seedMeta,materializeData:materializeData,applyRemoteCollectionEvent:applyRemoteCollectionEvent,resolveConflict:resolveConflict,reconcileEquivalentConflicts:reconcileEquivalentConflicts,resolveOperation:resolveOperation,acknowledge:acknowledge,applyRemoteKeyedEvent:applyRemoteKeyedEvent,applyRemoteV3Event:applyRemoteV3Event,maxClocks:maxClocks};
 });
