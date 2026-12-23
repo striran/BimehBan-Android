@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v60-auto-conflict-reconcile';
+const CACHE_NAME = 'bimehban-pro-enterprise-v61-settings-backup-picker';
 const APP_SHELL = [
   './',
   './index.html',
