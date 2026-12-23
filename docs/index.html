@@ -2805,46 +2805,212 @@ function kDraft() {
     goal: f.metric.value === 'count' ? num(f.goal.value) : parseMoney(f.goal.value), manual: f.manual.value.trim() === '' ? null : (f.metric.value === 'count' ? num(f.manual.value) : parseMoney(f.manual.value)) };
 }
 function kPrev() {
-  var el = $('#kPrev'), d = kDraft();
+  var el = $('#kPrev'), d = kDraft(), f = $('#fcm');
   if (!el || !d) return;
   if (!d.start || !d.end) { el.innerHTML = '<span class="w">تاریخ‌ها را کامل کن تا پیش‌نمایش پیشرفت دیده شود.</span>'; return; }
   var k = cmpCalc(d);
-  el.innerHTML = '<span>' + ic('target', 13) + ' پیش‌نمایش</span><span>' + esc(d.brand === 'all' ? 'همه شرکت‌ها' : brandOf(d.brand).name) + '</span>' +
+  el.innerHTML = '<span>' + ic('target', 13) + ' پیش‌نمایش محاسبه</span><span>' + esc(d.brand === 'all' ? 'همه شرکت‌ها' : brandOf(d.brand).name) + '</span>' +
     '<span>پیشرفت: <b class="num">' + fmtGoal(d.metric, k.v) + '</b> از <b class="num">' + fmtGoal(d.metric, k.goal) + '</b></span>' +
     '<span><b class="num">' + fa(k.pct) + '٪</b></span><span>' + fa(k.n) + ' بیمه‌نامه در بازه</span>' +
     (k.pct >= 100 ? '<span style="color:var(--okT)">هدف محقق می‌شود 🎉</span>' : '');
+  var review = $('#bb-cmp-review');
+  if (review && f) {
+    var title = f.title.value.trim() || 'بدون عنوان';
+    var reward = f.reward.value.trim() || 'هنوز تعیین نشده';
+    var company = d.brand === 'all' ? 'همه شرکت‌ها' : brandOf(d.brand).name;
+    review.innerHTML = '<div><small>عنوان برنامه</small><b>' + esc(title) + '</b></div>' +
+      '<div><small>شرکت و نوع</small><b>' + esc(company) + ' • ' + (ui.cmp.kind === 'festival' ? 'جشنواره' : 'کمپین') + '</b></div>' +
+      '<div><small>بازه اجرا</small><b class="num">' + fj(d.start) + ' تا ' + fj(d.end) + '</b></div>' +
+      '<div><small>سنجه و هدف</small><b>' + metricLabel(d.metric) + ' • ' + fmtGoal(d.metric, d.goal) + '</b></div>' +
+      '<div><small>جایزه</small><b>' + esc(reward) + '</b></div>';
+  }
 }
-function cmpForm(id) {
-  var c = id ? cmp(id) : null;
-  ui.cmp = { kind: c ? c.kind : 'campaign', metric: c ? c.metric : 'count' };
-  var s = c ? c.start : today(), e = c ? c.end : addD(today(), 30), m = c ? c.metric : 'count';
-  modal(mhead('gift', c ? 'ویرایش کمپین' : 'کمپین / جشنواره جدید', 'هدف، بازه و جایزه را تعیین کن') +
-    '<form id="fcm" data-id="' + (c ? c.id : '') + '"><div class="mbd"><div class="fg">' +
-    '<div class="full">' + fld('k-t', 'عنوان کمپین', '<input class="inp" id="k-t" name="title" value="' + esc(c ? c.title : '') + '" placeholder="جشنواره پاییزه صدور ثالث">', 1, 'عنوان را وارد کنید') + '</div>' +
-    fld('k-b', 'شرکت برگزارکننده', '<select class="inp" id="k-b" name="brand" data-ch="kbrand">' +
-      BRANDS.map(function (b) { return '<option value="' + b.id + '"' + ((c ? c.brand : 'azki') === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') +
-      '<option value="all"' + (c && c.brand === 'all' ? ' selected' : '') + '>همه شرکت‌ها</option></select>') +
-    '<div class="field"><label>نوع</label><div class="seg sm">' +
-    '<button type="button" class="' + (ui.cmp.kind === 'campaign' ? 'on' : '') + '" data-a="kkind" data-m="campaign">' + ic('rocket', 14) + ' کمپین</button>' +
-    '<button type="button" class="' + (ui.cmp.kind === 'festival' ? 'on' : '') + '" data-a="kkind" data-m="festival">' + ic('flag', 14) + ' جشنواره</button></div></div>' +
-    fld('k-s', 'تاریخ شروع', '<div class="dw"><input class="inp num" id="k-s" name="start" data-jd data-kd value="' + fj(s) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
-      '<button type="button" class="pb" data-a="pkopen" data-for="k-s">' + ic('cal', 17) + '</button></div>', 1, 'تاریخ معتبر نیست') +
-    fld('k-e', 'تاریخ پایان', '<div class="dw"><input class="inp num" id="k-e" name="end" data-jd data-kd value="' + fj(e) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
-      '<button type="button" class="pb" data-a="pkopen" data-for="k-e">' + ic('cal', 17) + '</button></div>', 1, 'پایان باید بعد از شروع باشد') +
-    fld('k-m', 'سنجهٔ هدف', '<select class="inp" id="k-m" name="metric" data-ch="kmetric">' +
-      METRICS.map(function (x) { return '<option value="' + x[0] + '"' + (m === x[0] ? ' selected' : '') + '>' + metricLabel(x[0]) + '</option>'; }).join('') + '</select>') +
-    fld('k-g', 'مقدار هدف', '<input class="inp num" id="k-g" name="goal" data-kgoal inputmode="numeric" value="' + (c ? (m === 'count' ? fa(c.goal) : money(c.goal)) : '') + '" style="text-align:right">', 1, 'هدف را وارد کنید') +
-    fld('k-r', 'جایزه', '<input class="inp" id="k-r" name="reward" value="' + esc(c ? c.reward : '') + '" placeholder="سفر مشهد + پاداش نقدی">', 1, 'جایزه را بنویس') +
-    fld('k-v', 'ارزش جایزه (' + currencyUnit() + ')', '<input class="inp num" id="k-v" name="rewardValue" data-money inputmode="numeric" value="' + (c && c.rewardValue ? money(c.rewardValue) : '') + '" style="text-align:right">') +
-    fld('k-man', 'پیشرفت دستی (اختیاری)', '<input class="inp num" id="k-man" name="manual" data-kman inputmode="numeric" value="' + (c && c.manual != null ? (m === 'count' ? fa(c.manual) : money(c.manual)) : '') + '" placeholder="خالی = محاسبهٔ خودکار" style="text-align:right">') +
-    '<div class="full">' + fld('k-n', 'یادداشت', '<input class="inp" id="k-n" name="note" value="' + esc(c ? c.note : '') + '">') + '</div></div>' +
-    '<div class="isum" id="kPrev" style="margin-top:14px"></div>' +
-    '</div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
-    '<button type="submit" class="btn btn-p">' + ic('check', 16) + ' ذخیره کمپین</button></div></form>', { size: 'lg' });
-  guardForm('fcm', function () { return ui.cmp; });
+function campaignWizardSet(step) {
+  var f = $('#fcm');
+  if (!f) return;
+  step = Math.max(1, Math.min(4, +step || 1));
+  ui.cmpStep = step;
+  var titles = [
+    ['اطلاعات پایه', 'نام، شرکت برگزارکننده، نوع و بازه زمانی را مشخص کن.'],
+    ['هدف و معیار', 'تعیین کن پیشرفت این برنامه بر اساس چه شاخصی محاسبه شود.'],
+    ['جایزه و توضیحات', 'جایزه و توضیحات را ثبت کن؛ تنظیم دستی پیشرفت اختیاری است.'],
+    ['بازبینی و ثبت', 'اطلاعات نهایی و محاسبه فعلی را بررسی و سپس ذخیره کن.']
+  ];
+  $$('#fcm [data-cmp-step]').forEach(function (panel) {
+    panel.hidden = +panel.getAttribute('data-cmp-step') !== step;
+  });
+  $$('#fcm [data-cmp-step-label]').forEach(function (label) {
+    var n = +label.getAttribute('data-cmp-step-label');
+    label.classList.toggle('active', n === step);
+    label.classList.toggle('complete', n < step);
+  });
+  var title = $('#bbCmpWizardTitle'), caption = $('#bbCmpWizardCaption'), progress = $('#bbCmpWizardProgress');
+  if (title) title.textContent = titles[step - 1][0];
+  if (caption) caption.textContent = titles[step - 1][1];
+  if (progress) progress.style.width = (step * 25) + '%';
+  var prev = $('#bbCmpPrev'), next = $('#bbCmpNext'), save = $('#bbCmpSave');
+  if (prev) prev.hidden = step === 1;
+  if (next) next.hidden = step === 4;
+  if (save) save.hidden = step !== 4;
+  var marker = $('#bbCmpWizardStep');
+  if (marker) marker.textContent = 'مرحله ' + fa(step) + ' از ۴';
   kPrev();
 }
-
+function campaignWizardValidate(step) {
+  var f = $('#fcm');
+  if (!f) return false;
+  var invalid = false;
+  if (step === 1) {
+    if (f.title.value.trim().length < 2) { bad(f, 'k-t', 'عنوان را وارد کنید'); invalid = true; }
+    var start = pj(f.start.value), end = pj(f.end.value);
+    if (!start) { bad(f, 'k-s', 'تاریخ معتبر نیست'); invalid = true; }
+    if (!end || (start && end <= start)) { bad(f, 'k-e', 'پایان باید بعد از شروع باشد'); invalid = true; }
+  } else if (step === 2) {
+    var metric = f.metric.value, goal = metric === 'count' ? num(f.goal.value) : parseMoney(f.goal.value);
+    if (!goal || goal < 1) { bad(f, 'k-g', 'مقدار هدف را بیشتر از صفر وارد کنید'); invalid = true; }
+  } else if (step === 3) {
+    if (!f.reward.value.trim()) { bad(f, 'k-r', 'جایزه را بنویس'); invalid = true; }
+  }
+  return !invalid;
+}
+function campaignWizardMove(delta) {
+  var step = ui.cmpStep || 1;
+  if (delta > 0 && !campaignWizardValidate(step)) return;
+  campaignWizardSet(step + delta);
+}
+function cmpForm(id, seed) {
+  var editing = !!id;
+  var c = editing ? cmp(id) : (seed ? clone(seed) : null);
+  ui.cmp = { kind: c ? c.kind : 'campaign', metric: c ? c.metric : 'count' };
+  var s = c ? c.start : today(), e = c ? c.end : addD(today(), 30), m = c ? c.metric : 'count';
+  var titleValue = c ? c.title : '', manualValue = c && editing && c.manual != null ? (m === 'count' ? fa(c.manual) : money(c.manual)) : '';
+  var brandValue = c ? c.brand : 'azki';
+  var brandOptions = BRANDS.map(function (b) { return '<option value="' + b.id + '"' + (brandValue === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('');
+  var sourceNotice = !editing && seed ? '<div class="bb-cmp-copy-notice">' + ic('copy', 15) + ' این فرم یک نسخه مستقل از «' + esc(seed.title) + '» است؛ اطلاعات نسخه اصلی تغییر نمی‌کند.</div>' : '';
+  modal(mhead('gift', editing ? 'ویرایش کمپین' : seed ? 'ساخت نسخه کپی' : 'کمپین / جشنواره جدید', 'فرم مرحله‌ای مدیریت برنامه فروش') +
+    '<form id="fcm" data-id="' + (editing ? c.id : '') + '">' +
+      '<div class="bb-cmp-wizard-head">' +
+        '<div class="bb-cmp-wizard-copy"><span id="bbCmpWizardStep">مرحله ۱ از ۴</span><b id="bbCmpWizardTitle">اطلاعات پایه</b><small id="bbCmpWizardCaption">نام، شرکت برگزارکننده، نوع و بازه زمانی را مشخص کن.</small></div>' +
+        '<div class="bb-cmp-wizard-art">' + ic('gift', 28) + '</div>' +
+      '</div>' + sourceNotice +
+      '<div class="bb-cmp-wizard-track"><span id="bbCmpWizardProgress"></span></div>' +
+      '<div class="bb-cmp-wizard-steps">' +
+        '<span data-cmp-step-label="1" class="active"><i>۱</i><b>اطلاعات</b></span><span data-cmp-step-label="2"><i>۲</i><b>هدف</b></span>' +
+        '<span data-cmp-step-label="3"><i>۳</i><b>جایزه</b></span><span data-cmp-step-label="4"><i>۴</i><b>بازبینی</b></span>' +
+      '</div>' +
+      '<div class="mbd bb-cmp-modal-body">' +
+        '<section class="bb-cmp-step" data-cmp-step="1">' +
+          '<div class="bb-cmp-section-intro"><b>۱. مشخصات برنامه</b><small>این اطلاعات برای شناسایی و دسته‌بندی کمپین استفاده می‌شود.</small></div>' +
+          '<div class="fg">' +
+            '<div class="full">' + fld('k-t', 'عنوان کمپین یا جشنواره', '<input class="inp" id="k-t" name="title" value="' + esc(titleValue) + '" placeholder="مثلاً جشنواره فروش زمستانه">', 1, 'عنوان را وارد کنید') + '</div>' +
+            fld('k-b', 'شرکت برگزارکننده', '<select class="inp" id="k-b" name="brand" data-ch="kbrand">' + brandOptions + '<option value="all"' + (brandValue === 'all' ? ' selected' : '') + '>همه شرکت‌ها</option></select>') +
+            '<div class="field"><label>نوع برنامه</label><div class="seg sm bb-cmp-kind">' +
+              '<button type="button" class="' + (ui.cmp.kind === 'campaign' ? 'on' : '') + '" data-a="kkind" data-m="campaign">' + ic('rocket', 14) + ' کمپین</button>' +
+              '<button type="button" class="' + (ui.cmp.kind === 'festival' ? 'on' : '') + '" data-a="kkind" data-m="festival">' + ic('flag', 14) + ' جشنواره</button>' +
+            '</div></div>' +
+            fld('k-s', 'تاریخ شروع', '<div class="dw"><input class="inp num" id="k-s" name="start" data-jd data-kd value="' + fj(s) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
+              '<button type="button" class="pb" data-a="pkopen" data-for="k-s">' + ic('cal', 17) + '</button></div>', 1, 'تاریخ معتبر نیست') +
+            fld('k-e', 'تاریخ پایان', '<div class="dw"><input class="inp num" id="k-e" name="end" data-jd data-kd value="' + fj(e) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
+              '<button type="button" class="pb" data-a="pkopen" data-for="k-e">' + ic('cal', 17) + '</button></div>', 1, 'پایان باید بعد از شروع باشد') +
+          '</div>' +
+          '<div class="bb-cmp-helper-line">' + ic('info', 14) + ' تاریخ شروع و پایان، محدوده بررسی بیمه‌نامه‌ها را تعیین می‌کند.</div>' +
+        '</section>' +
+        '<section class="bb-cmp-step" data-cmp-step="2" hidden>' +
+          '<div class="bb-cmp-section-intro"><b>۲. هدف و معیار سنجش</b><small>برنامه بر اساس بیمه‌نامه‌هایی محاسبه می‌شود که تاریخ شروع آن‌ها در بازه انتخابی قرار دارد.</small></div>' +
+          '<div class="fg">' +
+            fld('k-m', 'سنجهٔ هدف', '<select class="inp" id="k-m" name="metric" data-ch="kmetric">' +
+              METRICS.map(function (x) { return '<option value="' + x[0] + '"' + (m === x[0] ? ' selected' : '') + '>' + metricLabel(x[0]) + '</option>'; }).join('') + '</select>') +
+            fld('k-g', 'مقدار هدف', '<input class="inp num" id="k-g" name="goal" data-kgoal inputmode="numeric" value="' + (c ? (m === 'count' ? fa(c.goal) : money(c.goal)) : '') + '" style="text-align:right" placeholder="مثلاً ۵۰">', 1, 'هدف را وارد کنید') +
+          '</div>' +
+          '<div class="bb-cmp-tip">' + ic('calculator', 17) + '<span><b>محاسبه خودکار</b><small>تعداد بیمه‌نامه، مجموع حق‌بیمه یا مجموع کارمزد بر اساس سنجه انتخابی محاسبه می‌شود.</small></span></div>' +
+        '</section>' +
+        '<section class="bb-cmp-step" data-cmp-step="3" hidden>' +
+          '<div class="bb-cmp-section-intro"><b>۳. جایزه و توضیحات</b><small>جایزه و ارزش آن را ثبت کن تا هنگام بررسی عملکرد در کارت کمپین دیده شود.</small></div>' +
+          '<div class="fg">' +
+            '<div class="full">' + fld('k-r', 'عنوان یا شرح جایزه', '<input class="inp" id="k-r" name="reward" value="' + esc(c ? c.reward : '') + '" placeholder="مثلاً پاداش نقدی، سفر یا هدیه">', 1, 'جایزه را بنویس') + '</div>' +
+            fld('k-v', 'ارزش تقریبی جایزه (' + currencyUnit() + ')', '<input class="inp num" id="k-v" name="rewardValue" data-money inputmode="numeric" value="' + (c && c.rewardValue ? money(c.rewardValue) : '') + '" style="text-align:right" placeholder="اختیاری">') +
+            fld('k-n', 'توضیحات تکمیلی', '<input class="inp" id="k-n" name="note" value="' + esc(c ? c.note : '') + '" placeholder="شرایط یا توضیحات داخلی کمپین">') +
+          '</div>' +
+          '<details class="bb-cmp-advanced"><summary>' + ic('settings', 15) + ' تنظیمات پیشرفته • پیشرفت دستی</summary>' +
+            '<div class="bb-cmp-advanced-content">' +
+              fld('k-man', 'مقدار پیشرفت دستی (اختیاری)', '<input class="inp num" id="k-man" name="manual" data-kman inputmode="numeric" value="' + manualValue + '" placeholder="خالی بگذارید تا محاسبه خودکار باشد" style="text-align:right">') +
+              '<small>با خالی‌گذاشتن این قسمت، مقدار پیشرفت فقط از بیمه‌نامه‌های ثبت‌شده محاسبه می‌شود. در صورت ورود عدد، همان عدد به‌عنوان پیشرفت دستی نمایش داده خواهد شد.</small>' +
+            '</div>' +
+          '</details>' +
+        '</section>' +
+        '<section class="bb-cmp-step" data-cmp-step="4" hidden>' +
+          '<div class="bb-cmp-section-intro"><b>۴. بازبینی پیش از ثبت</b><small>اطلاعات را بررسی کن. پس از ثبت، کمپین در فهرست و داشبورد نمایش داده می‌شود.</small></div>' +
+          '<div id="bb-cmp-review" class="bb-cmp-review"></div>' +
+          '<div class="isum bb-cmp-live-preview" id="kPrev"></div>' +
+          '<div class="bb-cmp-final-note">' + ic('shield-check', 16) + ' ثبت این برنامه، سوابق قبلی و اطلاعات مشتریان و بیمه‌نامه‌ها را تغییر نمی‌دهد.</div>' +
+        '</section>' +
+      '</div>' +
+      '<div class="mft bb-cmp-modal-footer">' +
+        '<button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
+        '<button type="button" class="btn btn-g" id="bbCmpPrev" data-a="kstep-prev" hidden>' + ic('chevron-right', 15) + ' مرحله قبل</button>' +
+        '<span class="sp"></span>' +
+        '<button type="button" class="btn btn-p" id="bbCmpNext" data-a="kstep-next">ادامه' + ic('chevron-left', 15) + '</button>' +
+        '<button type="submit" class="btn btn-p" id="bbCmpSave" hidden>' + ic('check', 16) + ' ثبت نهایی</button>' +
+      '</div>' +
+    '</form>', { size: 'lg', layerClass: 'bb-cmp-modal' });
+  guardForm('fcm', function () { return ui.cmp; });
+  campaignWizardSet(1);
+  kPrev();
+}
+function duplicateCmp(id) {
+  var c = cmp(id);
+  if (!c) return;
+  var seed = clone(c);
+  seed.title = 'کپی - ' + c.title;
+  seed.manual = null;
+  seed.claimed = false;
+  seed.claimedAt = null;
+  cmpForm(null, seed);
+}
+function cmpDetails(id) {
+  var c = cmp(id);
+  if (!c) return;
+  var k = cmpCalc(c), company = c.brand === 'all' ? 'همه شرکت‌ها' : brandOf(c.brand).name;
+  var eligible = [];
+  D().policies.forEach(function (p) {
+    var cu = cust(p.customerId);
+    if (!cu) return;
+    if (c.brand !== 'all' && cu.platform !== c.brand) return;
+    if (!okIso(p.start) || p.start < c.start || p.start > c.end) return;
+    eligible.push({ p: p, c: cu });
+  });
+  var rows = eligible.slice(0, 10).map(function (x) {
+    var t = typ(x.p.typeId), policyTitle = x.p.number || (t ? t.name : 'بیمه‌نامه');
+    return '<div class="bb-cmp-policy-row"><span class="bb-cmp-policy-avatar">' + esc((x.c.name || '؟').trim().charAt(0) || '؟') + '</span>' +
+      '<span class="bb-cmp-policy-copy"><b>' + esc(x.c.name) + '</b><small>' + esc(policyTitle) + ' • ' + fj(x.p.start) + '</small></span>' +
+      '<span class="bb-cmp-policy-value"><b class="num">' + money(x.p.premium || 0) + '</b><small>حق‌بیمه</small></span></div>';
+  }).join('');
+  var remaining = Math.max(0, k.goal - k.v);
+  modal(mhead('gift', 'جزئیات کمپین', esc(c.title)) +
+    '<div class="bb-cmp-detail">' +
+      '<div class="bb-cmp-detail-hero">' +
+        (c.brand === 'all' ? '<span class="tile">' + ic('globe', 23) + '</span>' : brandLogo(c.brand, 50)) +
+        '<div><small>' + esc(company) + ' • ' + (c.kind === 'festival' ? 'جشنواره' : 'کمپین') + '</small><h3>' + esc(c.title) + '</h3><span>' + cmpBadge(k.st) + '</span></div>' +
+      '</div>' +
+      '<div class="bb-cmp-detail-progress"><div><small>میزان تحقق هدف</small><b class="num">' + fa(k.pct) + '٪</b></div><div class="pbar"><div class="pfill" style="width:' + k.pct + '%;--cf:var(--g1);--ct:var(--g2)"></div></div>' +
+        '<div class="bb-cmp-detail-numbers"><span>محقق‌شده: <b class="num">' + fmtGoal(c.metric, k.v) + '</b></span><span>هدف: <b class="num">' + fmtGoal(c.metric, k.goal) + '</b></span><span>مانده: <b class="num">' + fmtGoal(c.metric, remaining) + '</b></span></div></div>' +
+      '<div class="bb-cmp-detail-grid">' +
+        '<div><small>تاریخ شروع</small><b class="num">' + fj(c.start) + '</b></div><div><small>تاریخ پایان</small><b class="num">' + fj(c.end) + '</b></div>' +
+        '<div><small>سنجه محاسبه</small><b>' + metricLabel(c.metric) + '</b></div><div><small>تعداد بیمه‌نامه در بازه</small><b class="num">' + fa(k.n) + '</b></div>' +
+        '<div><small>جایزه</small><b>' + esc(c.reward) + '</b></div><div><small>ارزش تقریبی جایزه</small><b class="num">' + (c.rewardValue ? money(c.rewardValue) + ' ' + currencyUnit() : 'ثبت نشده') + '</b></div>' +
+      '</div>' +
+      (c.note ? '<div class="bb-cmp-detail-note"><b>توضیحات</b><p>' + esc(c.note) + '</p></div>' : '') +
+      '<div class="bb-cmp-policy-section"><div class="bb-cmp-policy-head"><b>' + ic('files', 16) + ' بیمه‌نامه‌های مشمول</b><small>' + fa(eligible.length) + ' مورد مطابق بازه و شرکت انتخابی</small></div>' +
+        (rows || '<div class="bb-cmp-policy-empty">هنوز بیمه‌نامه‌ای در بازه این برنامه ثبت نشده است.</div>') +
+        (eligible.length > 10 ? '<small class="bb-cmp-policy-more">۱۰ مورد اول از ' + fa(eligible.length) + ' بیمه‌نامه نمایش داده شده است.</small>' : '') +
+      '</div>' +
+      '<div class="bb-cmp-detail-footer">' +
+        (k.st === 'won' ? '<button class="btn btn-w" data-a="kdetail-claim" data-id="' + c.id + '">' + ic('award', 15) + ' ثبت دریافت جایزه</button>' : '') +
+        '<button class="btn btn-g" data-a="kdetail-duplicate" data-id="' + c.id + '">' + ic('copy', 15) + ' ساخت نسخه کپی</button>' +
+        '<button class="btn btn-p" data-a="kdetail-edit" data-id="' + c.id + '">' + ic('pen', 15) + ' ویرایش برنامه</button>' +
+      '</div>' +
+    '</div>', { size: 'lg', layerClass: 'bb-cmp-detail-modal' });
+}
 /* ---------- sms ---------- */
 function agentName() { return ST.settings.agency || ST.settings.agent || 'بیمه‌بان پرو'; }
 function smsCustomerValues(c) {
@@ -3576,29 +3742,43 @@ function pReminders() {
   return h + '</div>';
 }
 function cmpCard(c, i) {
-  var k = cmpCalc(c), b = brandOf(c.brand);
+  var k = cmpCalc(c), b = c.brand === 'all' ? null : brandOf(c.brand);
   var from = c.brand === 'all' ? '#2DD4BF' : tintOf(c.brand), to = c.brand === 'all' ? '#22D3EE' : b.c2;
+  var company = c.brand === 'all' ? 'همه شرکت‌ها' : b.name;
   var timeTxt = k.st === 'ended' ? 'پایان یافته' : k.left < 0 ? '' : k.left === 0 ? 'آخرین روز' : fa(k.left) + ' روز مانده';
-  return '<div class="cmp ' + k.st + '" style="--i:' + Math.min(i, 10) + '" data-st>' +
-    '<div class="cmph">' + (c.brand === 'all' ? '<span class="tile">' + ic('globe', 22) + '</span>' : brandLogo(c.brand, 44)) +
-    '<div style="flex:1;min-width:0"><b>' + esc(c.title) + '</b><small>' + esc(c.brand === 'all' ? 'همه شرکت‌ها' : b.name) + ' • ' +
-    (c.kind === 'festival' ? 'جشنواره' : 'کمپین') + '</small></div>' + cmpBadge(k.st) + '</div>' +
-    '<div class="cmpb"><span class="badge b-mu">' + ic('target', 12) + ' ' + metricLabel(c.metric) + '</span>' +
-    '<span class="badge b-in num">' + fj(c.start) + ' → ' + fj(c.end) + '</span>' +
-    (timeTxt ? '<span class="badge ' + (k.left <= 7 && k.st !== 'ended' ? 'b-wn' : 'b-mu') + '">' + timeTxt + '</span>' : '') + '</div>' +
-    '<div><div class="pnums"><b class="num">' + fmtGoal(c.metric, k.v) + '</b><span>از ' + fmtGoal(c.metric, k.goal) + '</span>' +
-    '<span class="pc num">' + fa(k.pct) + '٪</span></div>' +
-    '<div class="pbar"><div class="pfill" data-w="' + k.pct + '" style="--cf:' + from + ';--ct:' + to + '"></div></div></div>' +
-    '<div class="prize">' + ic('gift', 18) + '<span>جایزه: <b>' + esc(c.reward) + '</b></span>' +
-    (c.rewardValue ? '<span class="pv num">' + money(c.rewardValue) + ' ت</span>' : '') + '</div>' +
-    (c.note ? '<p class="hint">' + esc(c.note) + '</p>' : '') +
-    '<div class="cmpf">' +
-    (k.st === 'won' ? '<button class="btn btn-w btn-xs" data-a="kclaim" data-id="' + c.id + '">' + ic('award', 13) + ' ثبت دریافت جایزه</button>' : '') +
-    (k.st === 'claimed' ? '<span class="dstamp">' + ic('checkc', 14) + ' دریافت شد' + (c.claimedAt ? ' • <span class="num">' + fj(c.claimedAt) + '</span>' : '') + '</span>' : '') +
-    '<span class="sp"></span>' +
-    '<button class="ib sm" data-a="bfilter" data-id="' + (c.brand === 'all' ? 'all' : c.brand) + '">' + ic('users', 15) + '</button>' +
-    '<button class="ib sm" data-a="kedit" data-id="' + c.id + '">' + ic('pen', 15) + '</button>' +
-    '<button class="ib sm dg" data-a="kdel" data-id="' + c.id + '">' + ic('trash', 15) + '</button></div></div>';
+  var remaining = Math.max(0, k.goal - k.v);
+  var search = norm([c.title, company, c.reward, c.note, metricLabel(c.metric), c.kind === 'festival' ? 'جشنواره' : 'کمپین'].join(' '));
+  return '<article class="cmp bb-cmp-card ' + k.st + '" style="--i:' + Math.min(i, 10) + '" data-st data-search="' + esc(search) + '">' +
+    '<div class="bb-cmp-card-topline"></div>' +
+    '<div class="cmph bb-cmp-card-head">' +
+      (c.brand === 'all' ? '<span class="tile bb-cmp-brand-icon">' + ic('globe', 22) + '</span>' : brandLogo(c.brand, 46)) +
+      '<div class="bb-cmp-card-title"><b>' + esc(c.title) + '</b><small>' + esc(company) + ' <i>•</i> ' + (c.kind === 'festival' ? 'جشنواره' : 'کمپین') + '</small></div>' +
+      cmpBadge(k.st) +
+    '</div>' +
+    '<div class="bb-cmp-tags">' +
+      '<span class="badge b-mu">' + ic('target', 12) + ' ' + metricLabel(c.metric) + '</span>' +
+      '<span class="badge b-in num">' + fj(c.start) + ' تا ' + fj(c.end) + '</span>' +
+      (timeTxt ? '<span class="badge ' + (k.left <= 7 && k.st !== 'ended' ? 'b-wn' : 'b-mu') + '">' + timeTxt + '</span>' : '') +
+    '</div>' +
+    '<div class="bb-cmp-progress-block">' +
+      '<div class="bb-cmp-progress-heading"><span><small>میزان تحقق هدف</small><b class="num">' + fmtGoal(c.metric, k.v) + '</b><em>از ' + fmtGoal(c.metric, k.goal) + '</em></span><strong class="num">' + fa(k.pct) + '٪</strong></div>' +
+      '<div class="pbar bb-cmp-progress"><div class="pfill" data-w="' + k.pct + '" style="--cf:' + from + ';--ct:' + to + '"></div></div>' +
+      '<div class="bb-cmp-mini-stats"><span>' + ic('files', 13) + ' ' + fa(k.n) + ' بیمه‌نامه در بازه</span><span>مانده تا هدف: <b class="num">' + fmtGoal(c.metric, remaining) + '</b></span></div>' +
+    '</div>' +
+    '<div class="prize bb-cmp-prize">' + ic('gift', 18) + '<span><small>جایزه کمپین</small><b>' + esc(c.reward) + '</b></span>' +
+      (c.rewardValue ? '<strong class="pv num">' + money(c.rewardValue) + ' ' + currencyUnit() + '</strong>' : '') +
+    '</div>' +
+    (c.note ? '<p class="bb-cmp-note">' + esc(c.note) + '</p>' : '') +
+    '<div class="cmpf bb-cmp-actions">' +
+      (k.st === 'won' ? '<button class="btn btn-w btn-xs" data-a="kclaim" data-id="' + c.id + '">' + ic('award', 13) + ' ثبت دریافت جایزه</button>' : '') +
+      (k.st === 'claimed' ? '<span class="dstamp">' + ic('checkc', 14) + ' جایزه دریافت شد' + (c.claimedAt ? ' • <span class="num">' + fj(c.claimedAt) + '</span>' : '') + '</span>' : '') +
+      '<button class="btn btn-p btn-xs bb-cmp-detail-btn" data-a="kdetail" data-id="' + c.id + '">' + ic('eye', 14) + ' جزئیات</button>' +
+      '<span class="sp"></span>' +
+      '<button class="ib sm" data-a="kedit" data-id="' + c.id + '" title="ویرایش کمپین" aria-label="ویرایش کمپین">' + ic('pen', 15) + '</button>' +
+      '<button class="ib sm" data-a="kduplicate" data-id="' + c.id + '" title="ساخت نسخه کپی" aria-label="ساخت نسخه کپی">' + ic('copy', 15) + '</button>' +
+      '<button class="ib sm dg" data-a="kdel" data-id="' + c.id + '" title="حذف کمپین" aria-label="حذف کمپین">' + ic('trash', 15) + '</button>' +
+    '</div>' +
+  '</article>';
 }
 function topCampaigns(n) {
   var arr = (D().campaigns || []).map(function (c) { return { c: c, k: cmpCalc(c) }; });
@@ -3606,35 +3786,99 @@ function topCampaigns(n) {
   arr.sort(function (a, b) { return rank[a.k.st] - rank[b.k.st] || (a.c.end < b.c.end ? -1 : 1); });
   return arr.filter(function (x) { return x.k.st !== 'ended'; }).slice(0, n || 3);
 }
+function cmpSearchApply() {
+  var root = $('#cmp-results');
+  if (!root) return;
+  var q = norm(ui.cmpSearch || ''), cards = $$('#cmp-results .bb-cmp-card'), visible = 0;
+  cards.forEach(function (card) {
+    var match = !q || norm(card.getAttribute('data-search') || '').indexOf(q) >= 0;
+    card.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  var searchEmpty = $('#cmpSearchEmpty'), filterEmpty = $('#cmpFilterEmpty');
+  if (searchEmpty) searchEmpty.hidden = !(q && visible === 0);
+  if (filterEmpty) filterEmpty.hidden = cards.length > 0 || (q && visible === 0);
+  var count = $('#cmp-result-count');
+  if (count) count.textContent = fa(visible) + ' مورد نمایش داده می‌شود';
+}
 function pCampaigns() {
   var s = stats();
   var arr = (D().campaigns || []).map(function (c) { return { c: c, k: cmpCalc(c) }; });
   var rank = { won: 0, closing: 1, active: 2, soon: 3, claimed: 4, ended: 5 };
   arr.sort(function (a, b) { return rank[a.k.st] - rank[b.k.st] || (a.c.end < b.c.end ? -1 : 1); });
-  var f = ui.cf;
+  var f = ui.cf || 'all', q = norm(ui.cmpSearch || ''), selectedBrand = ui.cmpBrand || 'all';
+  var selectedKind = ui.cmpKind || 'all', selectedSort = ui.cmpSort || 'priority';
+  var counts = {
+    all: arr.length,
+    active: arr.filter(function (x) { return ['active', 'closing', 'soon'].indexOf(x.k.st) >= 0; }).length,
+    won: arr.filter(function (x) { return x.k.st === 'won'; }).length,
+    claimed: arr.filter(function (x) { return x.k.st === 'claimed'; }).length,
+    ended: arr.filter(function (x) { return x.k.st === 'ended'; }).length
+  };
   var list = arr.filter(function (x) {
-    return f === 'all' || (f === 'active' && (x.k.st === 'active' || x.k.st === 'closing' || x.k.st === 'soon')) ||
+    var statusMatch = f === 'all' || (f === 'active' && ['active', 'closing', 'soon'].indexOf(x.k.st) >= 0) ||
       (f === 'won' && x.k.st === 'won') || (f === 'claimed' && x.k.st === 'claimed') || (f === 'ended' && x.k.st === 'ended');
+    if (!statusMatch) return false;
+    if (selectedBrand !== 'all' && x.c.brand !== selectedBrand) return false;
+    if (selectedKind !== 'all' && x.c.kind !== selectedKind) return false;
+    if (q) {
+      var bname = x.c.brand === 'all' ? 'همه شرکت‌ها' : brandOf(x.c.brand).name;
+      if (norm([x.c.title, bname, x.c.reward, x.c.note, metricLabel(x.c.metric)].join(' ')).indexOf(q) < 0) return false;
+    }
+    return true;
   });
-  var h = '<div class="hero" data-st style="--i:0"><div><h2 style="font-size:1.2rem">🎁 کمپین‌ها و جشنواره‌ها</h2>' +
-    '<div class="dt">' + ic('info', 15) + ' هدف هر کمپین از بیمه‌نامه‌های صادرشده در بازهٔ آن محاسبه می‌شود</div></div>' +
-    '<button class="btn btn-p" data-a="kadd">' + ic('plus', 16) + ' کمپین جدید</button></div>' +
-    '<div class="money two" data-st style="--i:1"><div class="mc"><div class="mch">' + ic('rocket', 18) + ' کمپین‌های در جریان</div>' +
-    '<div class="mcv num">' + fa(s.cmpActive) + ' <small>کمپین</small></div><div class="mcr"><span>کل: <b class="num">' + fa(arr.length) + '</b></span>' +
-    '<span>هدف محقق‌شده: <b class="num">' + fa(s.cmpWon) + '</b></span><span>جایزهٔ در جریان: <b class="num">' + money(s.prizeActive) + '</b> ت</span></div></div>' +
-    '<div class="mc prize"><div class="mch">' + ic('gift', 18) + ' سود کمپین‌ها</div><div class="mcv num">' + money(s.prizeWon) + ' <small>تومان</small></div>' +
-    '<div class="mcr"><span>دریافت‌شده: <b class="num">' + money(s.prizeClaimed) + '</b></span><span>در انتظار: <b class="num">' + money(s.prizePending) + '</b></span></div></div></div>' +
-    '<div class="vrow" data-st style="--i:2">' +
-    [['all', 'همه'], ['active', 'در جریان'], ['won', 'هدف محقق‌شده'], ['claimed', 'جایزه گرفته'], ['ended', 'پایان‌یافته']].map(function (x) {
-      return '<button class="chip' + (f === x[0] ? ' on' : '') + '" data-a="cfilter" data-f="' + x[0] + '">' + x[1] + '</button>';
-    }).join('') + '</div>';
-  if (!list.length) {
-    h += '<div class="empty" data-st style="--i:3"><div class="ei">' + ic('gift', 32) + '</div>' +
-      '<h3>' + (arr.length ? 'موردی در این فیلتر نیست' : 'هنوز کمپینی ثبت نشده') + '</h3>' +
-      '<p>کمپین شرکت‌ها را اضافه کن؛ پیشرفت و جایزه‌اش در داشبورد نمایش داده می‌شود.</p>' +
-      '<div class="row"><button class="btn btn-p" data-a="kadd">' + ic('plus', 16) + ' کمپین جدید</button>' +
-      (arr.length ? '<button class="btn btn-g" data-a="cfilter" data-f="all">نمایش همه</button>' : '') + '</div></div>';
-  } else h += '<div class="cmpgrid">' + list.map(function (x, i) { return cmpCard(x.c, i); }).join('') + '</div>';
+  if (selectedSort === 'end') list.sort(function (a, b) { return a.c.end < b.c.end ? -1 : a.c.end > b.c.end ? 1 : 0; });
+  else if (selectedSort === 'start') list.sort(function (a, b) { return a.c.start < b.c.start ? -1 : a.c.start > b.c.start ? 1 : 0; });
+  else if (selectedSort === 'title') list.sort(function (a, b) { return norm(a.c.title).localeCompare(norm(b.c.title)); });
+  else if (selectedSort === 'progress') list.sort(function (a, b) { return b.k.pct - a.k.pct; });
+  else list.sort(function (a, b) { return rank[a.k.st] - rank[b.k.st] || (a.c.end < b.c.end ? -1 : 1); });
+  var activeCount = counts.active, wonCount = counts.won + counts.claimed;
+  var brandOptions = '<option value="all">همه شرکت‌ها</option>' +
+    BRANDS.map(function (b) { return '<option value="' + b.id + '"' + (selectedBrand === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('');
+  var h = '<section class="bb-campaign-page">' +
+    '<div class="bb-cmp-hero" data-st style="--i:0">' +
+      '<div class="bb-cmp-hero-copy"><span class="bb-cmp-eyebrow">' + ic('gift', 14) + ' مرکز مدیریت مشوق‌های فروش</span>' +
+        '<h2>کمپین‌ها و جشنواره‌ها</h2>' +
+        '<p>عملکرد هر برنامه را دنبال کن، جایزه‌ها را مدیریت کن و پیشرفت را بر اساس بیمه‌نامه‌های صادرشده ببین.</p>' +
+        '<small>' + ic('shield-check', 13) + ' محاسبه پیشرفت مطابق همان معیار و بازه فعلی هر کمپین انجام می‌شود.</small>' +
+      '</div><button class="btn btn-p bb-cmp-create" data-a="kadd">' + ic('plus', 17) + ' ایجاد کمپین جدید</button>' +
+    '</div>' +
+    '<div class="bb-cmp-kpis" data-st style="--i:1">' +
+      '<div class="bb-cmp-kpi bb-cmp-kpi-total"><span>' + ic('layers', 17) + ' کل برنامه‌ها</span><b class="num">' + fa(arr.length) + '</b><small>کمپین و جشنواره ثبت‌شده</small></div>' +
+      '<div class="bb-cmp-kpi bb-cmp-kpi-active"><span>' + ic('activity', 17) + ' در جریان</span><b class="num">' + fa(activeCount) + '</b><small>فعال، نزدیک پایان یا در انتظار شروع</small></div>' +
+      '<div class="bb-cmp-kpi bb-cmp-kpi-won"><span>' + ic('award', 17) + ' هدف محقق‌شده</span><b class="num">' + fa(wonCount) + '</b><small>شامل جایزه دریافت‌شده</small></div>' +
+      '<div class="bb-cmp-kpi bb-cmp-kpi-prize"><span>' + ic('gift', 17) + ' ارزش جایزه‌های در جریان</span><b class="num">' + money(s.prizeActive) + '</b><small>' + currencyUnit() + '</small></div>' +
+    '</div>' +
+    '<div class="bb-cmp-filter-panel" data-st style="--i:2">' +
+      '<div class="bb-cmp-filter-heading"><b>' + ic('sliders', 16) + ' جست‌وجو و فیلتر</b><button type="button" class="bb-cmp-reset" data-a="cmpfiltersclear">پاک‌کردن فیلترها</button></div>' +
+      '<div class="bb-cmp-filter-grid">' +
+        '<label class="bb-cmp-search">' + ic('search', 17) + '<input class="inp" data-cmp-q value="' + esc(ui.cmpSearch || '') + '" placeholder="جست‌وجوی عنوان، شرکت، جایزه یا توضیحات..." autocomplete="off"></label>' +
+        '<label class="bb-cmp-select"><span>شرکت برگزارکننده</span><select class="inp" data-cmp-filter="brand">' + brandOptions + '</select></label>' +
+        '<label class="bb-cmp-select"><span>نوع برنامه</span><select class="inp" data-cmp-filter="kind"><option value="all"' + (selectedKind === 'all' ? ' selected' : '') + '>همه انواع</option><option value="campaign"' + (selectedKind === 'campaign' ? ' selected' : '') + '>کمپین</option><option value="festival"' + (selectedKind === 'festival' ? ' selected' : '') + '>جشنواره</option></select></label>' +
+        '<label class="bb-cmp-select"><span>مرتب‌سازی</span><select class="inp" data-cmp-filter="sort">' +
+          '<option value="priority"' + (selectedSort === 'priority' ? ' selected' : '') + '>اولویت وضعیت</option><option value="end"' + (selectedSort === 'end' ? ' selected' : '') + '>نزدیک‌ترین پایان</option><option value="start"' + (selectedSort === 'start' ? ' selected' : '') + '>تاریخ شروع</option><option value="progress"' + (selectedSort === 'progress' ? ' selected' : '') + '>بیشترین پیشرفت</option><option value="title"' + (selectedSort === 'title' ? ' selected' : '') + '>نام برنامه</option>' +
+        '</select></label>' +
+      '</div>' +
+    '</div>' +
+    '<div class="bb-cmp-statusbar" data-st style="--i:3"><div class="vrow">' +
+      [['all', 'همه'], ['active', 'در جریان'], ['won', 'هدف محقق‌شده'], ['claimed', 'جایزه دریافت‌شده'], ['ended', 'پایان‌یافته']].map(function (x) {
+        return '<button class="chip' + (f === x[0] ? ' on' : '') + '" data-a="cfilter" data-f="' + x[0] + '">' + x[1] + '<small class="num">' + fa(counts[x[0]]) + '</small></button>';
+      }).join('') +
+    '</div></div>' +
+    '<div class="bb-cmp-results-head"><b>' + ic('list', 15) + ' فهرست برنامه‌ها</b><span id="cmp-result-count" class="num">' + fa(list.length) + ' مورد نمایش داده می‌شود</span></div>' +
+    '<div id="cmp-results">' +
+      (list.length ? '<div class="cmpgrid bb-cmp-grid">' + list.map(function (x, i) { return cmpCard(x.c, i); }).join('') + '</div>' : '') +
+      '<div class="bb-cmp-empty" id="cmpFilterEmpty"' + (list.length || q ? ' hidden' : '') + '>' +
+        '<span class="bb-cmp-empty-icon">' + ic('filter', 25) + '</span><b>' + (arr.length ? 'موردی با فیلترهای انتخاب‌شده پیدا نشد' : 'هنوز کمپینی ثبت نشده است') + '</b>' +
+        '<small>' + (arr.length ? 'شرکت، نوع یا وضعیت را تغییر بده تا برنامه‌های دیگر را ببینی.' : 'اولین کمپین یا جشنواره را ثبت کن تا پیشرفت و جایزه‌اش را اینجا دنبال کنی.') + '</small>' +
+        (arr.length ? '<button class="btn btn-g btn-sm" data-a="cmpfiltersclear">نمایش همه برنامه‌ها</button>' : '<button class="btn btn-p" data-a="kadd">' + ic('plus', 15) + ' ایجاد اولین کمپین</button>') +
+      '</div>' +
+      '<div class="bb-cmp-empty" id="cmpSearchEmpty"' + (q && !list.length ? '' : ' hidden') + '>' +
+        '<span class="bb-cmp-empty-icon">' + ic('search', 25) + '</span><b>نتیجه‌ای برای این عبارت پیدا نشد</b><small>عبارت دیگری جست‌وجو کن یا جست‌وجو را پاک کن.</small>' +
+        '<button class="btn btn-g btn-sm" data-a="cmpsearchclear">پاک‌کردن جست‌وجو</button>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
   return h;
 }
 function pDocs() {
@@ -4401,10 +4645,21 @@ document.addEventListener('input', function (e) {
   if (el.hasAttribute('data-tq')) { ui.tq = el.value; $('#tl-list').innerHTML = polList(); applyCurrencyLabels($('#tl-list')); }
   if (el.hasAttribute('data-calc')) { if (el.id !== 'cv-n') { var v = parseMoney(el.value); el.value = String(el.value || '').trim() ? money(v) : ''; setMoneyWords(el, v, !!String(el.value || '').trim()); } $('#cv-out').innerHTML = calcOut(); applyCurrencyLabels($('#cv-out')); }
   if (el.hasAttribute('data-goal')) { var g = parseMoney(el.value); el.value = String(el.value || '').trim() ? money(g) : ''; setMoneyWords(el, g, !!String(el.value || '').trim()); }
-  if (el.hasAttribute('data-xq')) $$('[data-xname]').forEach(function (c) { c.style.display = norm(c.getAttribute('data-xname')).indexOf(norm(el.value)) > -1 ? '' : 'none'; });
+  if (el.hasAttribute('data-xq')) $('[data-xname]').forEach(function (c) { c.style.display = norm(c.getAttribute('data-xname')).indexOf(norm(el.value)) > -1 ? '' : 'none'; });
+  if (el.hasAttribute('data-cmp-q')) { ui.cmpSearch = el.value; cmpSearchApply(); }
+  if (el.closest && el.closest('#fcm') && ['k-s','k-e','k-m','k-g','k-man','k-b','k-t','k-r','k-v','k-n'].indexOf(el.id) >= 0) kPrev();
 });
 document.addEventListener('change', function (e) {
-  if (e.target.hasAttribute && e.target.hasAttribute('data-goal')) { ST.settings.goal = parseMoney(e.target.value); save(); render(); }
+  var target = e.target;
+  if (target.hasAttribute && target.hasAttribute('data-goal')) { ST.settings.goal = parseMoney(target.value); save(); render(); }
+  if (target.hasAttribute && target.hasAttribute('data-cmp-filter')) {
+    var filter = target.getAttribute('data-cmp-filter');
+    if (filter === 'brand') ui.cmpBrand = target.value;
+    if (filter === 'kind') ui.cmpKind = target.value;
+    if (filter === 'sort') ui.cmpSort = target.value;
+    render();
+  }
+  if (target.closest && target.closest('#fcm') && ['k-m','k-b'].indexOf(target.id) >= 0) kPrev();
 });
 
 var PF = {
@@ -4845,6 +5100,15 @@ function onClick(e) {
     case 'kedit': cmpForm(id); break;
     case 'kdel': delCmp(id); break;
     case 'kclaim': claimCmp(id); break;
+    case 'kdetail': cmpDetails(id); break;
+    case 'kduplicate': duplicateCmp(id); break;
+    case 'kdetail-edit': closeTop(); cmpForm(id); break;
+    case 'kdetail-duplicate': closeTop(); duplicateCmp(id); break;
+    case 'kdetail-claim': closeTop(); claimCmp(id); break;
+    case 'kstep-next': campaignWizardMove(1); break;
+    case 'kstep-prev': campaignWizardMove(-1); break;
+    case 'cmpsearchclear': ui.cmpSearch = ''; render(); break;
+    case 'cmpfiltersclear': ui.cmpSearch = ''; ui.cmpBrand = 'all'; ui.cmpKind = 'all'; ui.cmpSort = 'priority'; ui.cf = 'all'; render(); break;
     case 'kkind':
       if (ui.cmp) {
         ui.cmp.kind = el.getAttribute('data-m');
@@ -6888,7 +7152,7 @@ try {
   render=function(){oldRender();decorateMoney();};
   function refreshWords(el){if(!el)return;var txt=(el.value||el.textContent||'').replace(/[^0-9۰-۹]/g,'');var n=+(txt.replace(/[۰-۹]/g,function(ch){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(ch);}));var p=el.closest('.field')||el.parentNode;if(!p)return;var w=p.querySelector(':scope > .bb-input-words');if(!w){w=document.createElement('small');w.className='bb-input-words bb-words';p.appendChild(w);}w.textContent=n?wordsSmall(n):'';}
   var oldCmp=cmpForm;
-  cmpForm=function(id){oldCmp(id);var f=document.getElementById('fcm');if(!f)return;var amount=document.getElementById('k-g');if(amount){refreshWords(amount);amount.addEventListener('input',function(){refreshWords(amount);});}
+  cmpForm=function(id,seed){oldCmp(id,seed);var f=document.getElementById('fcm');if(!f)return;var amount=document.getElementById('k-g');if(amount){refreshWords(amount);amount.addEventListener('input',function(){refreshWords(amount);});}
     var help={'k-m':'سنجه هدف یعنی شاخصی که می‌خواهید کمپین بر اساس آن اندازه‌گیری شود؛ مثلاً تعداد بیمه‌نامه یا مبلغ حق‌بیمه.','k-g':'عدد هدف را با توجه به سنجه انتخاب‌شده وارد کنید. اگر سنجه تعداد است تعداد بیمه‌نامه و اگر مبلغ است مبلغ به تومان را بنویسید.','k-man':'اگر می‌خواهید پیشرفت را دستی وارد کنید این قسمت را پر کنید؛ در غیر این صورت خالی بگذارید تا برنامه محاسبه کند.','k-v':'ارزش تقریبی جایزه را به تومان وارد کنید تا در محاسبه سود کمپین لحاظ شود.'};
     Object.keys(help).forEach(function(id){var x=document.getElementById(id);if(x){var p=document.createElement('small');p.className='hint bb-help';p.textContent=help[id];x.parentNode.appendChild(p);}});
   };
@@ -8603,6 +8867,250 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
   #app .bb-settings-category{transition:transform .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease!important}
 }
 </style>
+<style id="bb-campaigns-complete-redesign">
+#app .bb-campaign-page{display:flex;flex-direction:column;gap:15px;min-width:0}
+#app .bb-cmp-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:23px 25px;border:1px solid rgba(var(--g1),.3);border-radius:23px;background:radial-gradient(ellipse at 2% 12%,rgba(var(--g1),.21),transparent 42%),radial-gradient(ellipse at 94% 100%,rgba(var(--b1),.15),transparent 39%),linear-gradient(120deg,var(--sf2),var(--sf));box-shadow:0 12px 32px rgba(0,0,0,.065)}
+#app .bb-cmp-hero:after{content:"";position:absolute;left:8%;top:-90px;width:210px;height:210px;border-radius:50%;border:1px solid rgba(var(--g1),.14);box-shadow:0 0 0 22px rgba(var(--g1),.035),0 0 0 46px rgba(var(--g1),.025);pointer-events:none}
+#app .bb-cmp-hero-copy{position:relative;z-index:1;min-width:0}
+#app .bb-cmp-eyebrow{display:flex;align-items:center;gap:6px;color:rgb(var(--pt));font-size:.72rem;font-weight:900;margin-bottom:6px}
+#app .bb-cmp-hero h2{font-size:1.28rem;font-weight:950;margin:0 0 6px}
+#app .bb-cmp-hero p{margin:0;color:var(--tx2);font-size:.82rem;line-height:1.9}
+#app .bb-cmp-hero small{display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--tx3);font-size:.68rem}
+#app .bb-cmp-hero small svg{flex:none;color:rgb(var(--g1))}
+#app .bb-cmp-create{position:relative;z-index:1;flex:none;min-height:45px;padding-inline:18px;border-radius:13px;font-weight:900;box-shadow:0 8px 20px rgba(var(--g1),.18)}
+#app .bb-cmp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+#app .bb-cmp-kpi{--cmp-accent:var(--g1);position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:14px 15px;border:1px solid var(--ln);border-radius:17px;background:linear-gradient(145deg,var(--sf2),var(--sf) 76%);box-shadow:0 6px 19px rgba(0,0,0,.045);min-width:0}
+#app .bb-cmp-kpi:before{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:rgb(var(--cmp-accent))}
+#app .bb-cmp-kpi>span{display:flex;align-items:center;gap:7px;min-width:0;color:var(--tx2);font-size:.72rem;font-weight:850}
+#app .bb-cmp-kpi>span svg{color:rgb(var(--cmp-accent));flex:none}
+#app .bb-cmp-kpi>b{grid-column:2;grid-row:1/3;font-size:1.43rem;font-weight:950;color:rgb(var(--cmp-accent));white-space:nowrap;line-height:1.25}
+#app .bb-cmp-kpi>small{font-size:.64rem;color:var(--tx3);line-height:1.7}
+#app .bb-cmp-kpi-total{--cmp-accent:var(--b1)}
+#app .bb-cmp-kpi-active{--cmp-accent:var(--g1)}
+#app .bb-cmp-kpi-won{--cmp-accent:var(--wnT)}
+#app .bb-cmp-kpi-prize{--cmp-accent:var(--p1)}
+#app .bb-cmp-filter-panel{padding:15px 16px 16px;border:1px solid var(--ln);border-radius:18px;background:var(--sf);box-shadow:0 7px 21px rgba(0,0,0,.04)}
+#app .bb-cmp-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+#app .bb-cmp-filter-heading>b{display:flex;align-items:center;gap:7px;font-size:.81rem;font-weight:900}
+#app .bb-cmp-filter-heading>b svg{color:rgb(var(--pt))}
+#app .bb-cmp-reset{color:var(--tx3);font-size:.7rem;font-weight:800;padding:5px 8px;border-radius:9px}
+#app .bb-cmp-reset:hover{background:var(--sf2);color:var(--tx)}
+#app .bb-cmp-filter-grid{display:grid;grid-template-columns:minmax(230px,1.8fr) repeat(3,minmax(130px,1fr));gap:9px}
+#app .bb-cmp-search{position:relative;display:flex;align-items:center;min-width:0}
+#app .bb-cmp-search>svg{position:absolute;right:12px;color:var(--tx3);pointer-events:none}
+#app .bb-cmp-search>.inp{width:100%;padding-right:39px;min-width:0;height:43px;border-radius:12px}
+#app .bb-cmp-select{display:flex;flex-direction:column;gap:4px;min-width:0}
+#app .bb-cmp-select>span{font-size:.65rem;color:var(--tx3);font-weight:800}
+#app .bb-cmp-select>.inp{width:100%;min-width:0;height:43px;border-radius:12px;font-size:.75rem}
+#app .bb-cmp-statusbar .vrow{margin:0;padding:2px 0 7px;gap:7px}
+#app .bb-cmp-statusbar .chip{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:11px;font-size:.73rem}
+#app .bb-cmp-statusbar .chip small{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:7px;background:rgba(127,127,127,.12);font-size:.64rem}
+#app .bb-cmp-results-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0}
+#app .bb-cmp-results-head>b{display:flex;align-items:center;gap:7px;font-size:.86rem;font-weight:900}
+#app .bb-cmp-results-head>b svg{color:rgb(var(--pt))}
+#app .bb-cmp-results-head>span{font-size:.68rem;color:var(--tx3)}
+#app .bb-cmp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#app .bb-cmp-card{isolation:isolate;padding:17px 17px 14px;border-radius:20px;border-color:var(--ln2);background:linear-gradient(145deg,var(--sf),var(--sf2) 85%);box-shadow:0 8px 22px rgba(0,0,0,.055);gap:12px;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+#app .bb-cmp-card:before{content:"";position:absolute;z-index:-1;inset:auto -35px -56px auto;width:150px;height:150px;border-radius:50%;background:rgba(var(--g1),.055);pointer-events:none}
+#app .bb-cmp-card-topline{position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,rgba(var(--g1),.9),rgba(var(--b1),.7),transparent)}
+#app .bb-cmp-card.won{border-color:rgba(var(--wnF),.42);background:linear-gradient(145deg,rgba(var(--wnF),.09),var(--sf) 70%)}
+#app .bb-cmp-card.claimed{border-color:rgba(var(--g1),.3)}
+#app .bb-cmp-card.ended{opacity:.82}
+#app .bb-cmp-card-head{align-items:center;gap:11px;min-width:0}
+#app .bb-cmp-card-head .brand,#app .bb-cmp-brand-icon{width:45px;height:45px;border-radius:14px;flex:none}
+#app .bb-cmp-card-title{flex:1;min-width:0}
+#app .bb-cmp-card-title>b{display:block;font-size:.91rem;line-height:1.7;font-weight:950;overflow-wrap:anywhere}
+#app .bb-cmp-card-title>small{display:block;color:var(--tx3);font-size:.68rem;line-height:1.8}
+#app .bb-cmp-card-title>small i{font-style:normal;color:var(--tx3);padding:0 2px}
+#app .bb-cmp-card-head>.badge{flex:none;white-space:nowrap;font-size:.63rem}
+#app .bb-cmp-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#app .bb-cmp-tags .badge{font-size:.64rem;padding:5px 8px}
+#app .bb-cmp-progress-block{padding:12px 12px 10px;border:1px solid var(--ln);border-radius:14px;background:rgba(var(--g1),.035)}
+#app .bb-cmp-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+#app .bb-cmp-progress-heading>span{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+#app .bb-cmp-progress-heading small{width:100%;color:var(--tx3);font-size:.63rem}
+#app .bb-cmp-progress-heading b{font-size:1.08rem;font-weight:950}
+#app .bb-cmp-progress-heading em{font-size:.67rem;font-style:normal;color:var(--tx3)}
+#app .bb-cmp-progress-heading>strong{font-size:1.08rem;font-weight:950;color:rgb(var(--pt))}
+#app .bb-cmp-progress{height:10px}
+#app .bb-cmp-mini-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--tx3);font-size:.65rem}
+#app .bb-cmp-mini-stats>span:first-child{display:flex;align-items:center;gap:5px}
+#app .bb-cmp-mini-stats svg{color:rgb(var(--pt))}
+#app .bb-cmp-mini-stats b{color:var(--tx);font-weight:850}
+#app .bb-cmp-prize{align-items:center;gap:9px;min-width:0;padding:10px 12px;border-radius:13px;background:rgba(var(--wnF),.085);border-style:solid;border-color:rgba(var(--wnF),.25)}
+#app .bb-cmp-prize>span{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#app .bb-cmp-prize>span small{font-size:.61rem;color:var(--tx3)}
+#app .bb-cmp-prize>span b{font-size:.77rem;line-height:1.75;overflow-wrap:anywhere}
+#app .bb-cmp-prize .pv{font-size:.72rem}
+#app .bb-cmp-note{margin:0;padding:0 2px;color:var(--tx3);font-size:.68rem;line-height:1.9;overflow-wrap:anywhere}
+#app .bb-cmp-actions{gap:7px;align-items:center;padding-top:11px}
+#app .bb-cmp-actions .btn{min-height:34px;border-radius:10px}
+#app .bb-cmp-actions .ib{width:34px;height:34px;border-radius:10px}
+#app .bb-cmp-detail-btn{margin-inline-start:0}
+#app .bb-cmp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:32px 16px;border:1px dashed var(--ln2);border-radius:18px;background:var(--sf2);text-align:center}
+#app .bb-cmp-empty[hidden]{display:none!important}
+#app .bb-cmp-empty-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:rgba(var(--g1),.1);color:rgb(var(--pt))}
+#app .bb-cmp-empty>b{font-size:.9rem;font-weight:900}
+#app .bb-cmp-empty>small{max-width:480px;color:var(--tx3);font-size:.72rem;line-height:1.9}
+#app .bb-cmp-empty .btn{margin-top:3px}
+#mdr .ml.bb-cmp-modal .mwrap{width:min(900px,calc(100vw - 30px));max-width:900px;max-height:min(92vh,920px);border-radius:22px}
+#mdr .ml.bb-cmp-modal .mp{max-height:min(92vh,920px);overflow:auto;border-radius:22px}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 21px 13px;background:radial-gradient(ellipse at 0 0,rgba(var(--g1),.15),transparent 56%),var(--bg2);border-bottom:1px solid var(--ln)}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-copy>span{font-size:.63rem;color:rgb(var(--pt));font-weight:900}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-copy>b{font-size:1.02rem;font-weight:950}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-copy>small{font-size:.72rem;color:var(--tx3);line-height:1.8}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-art{width:50px;height:50px;flex:none;display:grid;place-items:center;border-radius:16px;background:rgba(var(--g1),.11);color:rgb(var(--pt))}
+#mdr .ml.bb-cmp-modal .bb-cmp-copy-notice{display:flex;align-items:flex-start;gap:7px;padding:10px 16px;background:rgba(var(--b1),.08);color:var(--tx2);font-size:.71rem;line-height:1.8}
+#mdr .ml.bb-cmp-modal .bb-cmp-copy-notice svg{flex:none;color:rgb(var(--pt));margin-top:3px}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-track{height:4px;background:var(--sf3)}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-track>span{display:block;width:25%;height:100%;background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--b1)));transition:width .25s ease}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:12px 20px 4px;background:var(--bg2)}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps>span{display:flex;align-items:center;gap:7px;min-width:0;color:var(--tx3);font-size:.68rem}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps i{width:25px;height:25px;display:grid;place-items:center;border:1px solid var(--ln2);border-radius:9px;font-style:normal;font-weight:900;flex:none}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps b{font-weight:800;white-space:nowrap}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps .active{color:rgb(var(--pt))}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps .active i{background:rgba(var(--g1),.15);border-color:rgba(var(--g1),.4)}
+#mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps .complete i{color:var(--okT);background:rgba(var(--g1),.11);border-color:rgba(var(--g1),.3)}
+#mdr .ml.bb-cmp-modal .bb-cmp-modal-body{padding:18px 21px 22px;min-height:255px}
+#mdr .ml.bb-cmp-modal .bb-cmp-step[hidden]{display:none!important}
+#mdr .ml.bb-cmp-modal .bb-cmp-section-intro{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+#mdr .ml.bb-cmp-modal .bb-cmp-section-intro>b{font-size:.89rem;font-weight:950}
+#mdr .ml.bb-cmp-modal .bb-cmp-section-intro>small{font-size:.7rem;color:var(--tx3);line-height:1.85}
+#mdr .ml.bb-cmp-modal .bb-cmp-kind{display:flex;gap:7px}
+#mdr .ml.bb-cmp-modal .bb-cmp-kind>button{flex:1;min-height:42px;border-radius:11px}
+#mdr .ml.bb-cmp-modal .bb-cmp-helper-line{display:flex;align-items:flex-start;gap:7px;margin-top:16px;padding:10px 12px;border-radius:12px;background:var(--sf2);color:var(--tx3);font-size:.69rem;line-height:1.8}
+#mdr .ml.bb-cmp-modal .bb-cmp-helper-line svg{flex:none;margin-top:3px;color:rgb(var(--pt))}
+#mdr .ml.bb-cmp-modal .bb-cmp-tip{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;margin-top:15px;border-radius:14px;background:rgba(var(--g1),.075);border:1px solid rgba(var(--g1),.18)}
+#mdr .ml.bb-cmp-modal .bb-cmp-tip>svg{flex:none;color:rgb(var(--pt))}
+#mdr .ml.bb-cmp-modal .bb-cmp-tip>span{display:flex;flex-direction:column;gap:3px}
+#mdr .ml.bb-cmp-modal .bb-cmp-tip b{font-size:.75rem}
+#mdr .ml.bb-cmp-modal .bb-cmp-tip small{color:var(--tx3);font-size:.68rem;line-height:1.8}
+#mdr .ml.bb-cmp-modal .bb-cmp-advanced{margin-top:16px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);overflow:hidden}
+#mdr .ml.bb-cmp-modal .bb-cmp-advanced>summary{display:flex;align-items:center;gap:7px;padding:12px 13px;cursor:pointer;font-size:.73rem;font-weight:850;list-style:none}
+#mdr .ml.bb-cmp-modal .bb-cmp-advanced>summary::-webkit-details-marker{display:none}
+#mdr .ml.bb-cmp-modal .bb-cmp-advanced-content{padding:0 13px 13px;border-top:1px solid var(--ln)}
+#mdr .ml.bb-cmp-modal .bb-cmp-advanced-content>small{display:block;color:var(--tx3);font-size:.67rem;line-height:1.9;margin-top:5px}
+#mdr .ml.bb-cmp-modal .bb-cmp-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:13px}
+#mdr .ml.bb-cmp-modal .bb-cmp-review>div{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--sf2);min-width:0}
+#mdr .ml.bb-cmp-modal .bb-cmp-review small{font-size:.63rem;color:var(--tx3)}
+#mdr .ml.bb-cmp-modal .bb-cmp-review b{font-size:.75rem;line-height:1.75;overflow-wrap:anywhere}
+#mdr .ml.bb-cmp-modal .bb-cmp-live-preview{margin:0;padding:13px 14px;border-radius:13px}
+#mdr .ml.bb-cmp-modal .bb-cmp-final-note{display:flex;align-items:flex-start;gap:7px;margin-top:12px;color:var(--tx3);font-size:.67rem;line-height:1.8}
+#mdr .ml.bb-cmp-modal .bb-cmp-final-note svg{flex:none;color:rgb(var(--g1))}
+#mdr .ml.bb-cmp-modal .bb-cmp-modal-footer{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--ln);box-shadow:0 -8px 20px rgba(0,0,0,.045)}
+#mdr .ml.bb-cmp-modal .bb-cmp-modal-footer .btn{min-width:118px;min-height:42px;justify-content:center;border-radius:12px;font-weight:900}
+#mdr .ml.bb-cmp-modal .bb-cmp-modal-footer [hidden]{display:none!important}
+#mdr .ml.bb-cmp-modal #fcm .bb-cmp-step .fg{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#mdr .ml.bb-cmp-modal #fcm .bb-cmp-step .fg>.full{grid-column:1/-1}
+#mdr .ml.bb-cmp-modal #fcm .field{min-width:0}
+#mdr .ml.bb-cmp-detail-modal .mwrap{width:min(850px,calc(100vw - 30px));max-width:850px;max-height:min(92vh,900px);border-radius:22px}
+#mdr .ml.bb-cmp-detail-modal .mp{max-height:min(92vh,900px);overflow:auto;border-radius:22px}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail{padding:17px 20px 20px}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-hero{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--ln);border-radius:15px;background:linear-gradient(110deg,rgba(var(--g1),.1),var(--sf2));margin-bottom:13px}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-hero .brand,#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-hero .tile{width:50px;height:50px;border-radius:15px;flex:none}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-hero>div{min-width:0}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-hero small{display:block;color:var(--tx3);font-size:.67rem}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-hero h3{margin:3px 0 5px;font-size:1rem;font-weight:950;overflow-wrap:anywhere}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-progress{padding:13px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--sf2);margin-bottom:12px}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-progress>div:first-child{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-progress small{font-size:.66rem;color:var(--tx3)}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-progress>div:first-child b{font-size:1.05rem}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-numbers{display:flex;gap:13px;flex-wrap:wrap;margin-top:9px;color:var(--tx3);font-size:.69rem}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-numbers b{color:var(--tx)}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-grid>div{display:flex;flex-direction:column;gap:4px;padding:10px 11px;border:1px solid var(--ln);border-radius:12px;background:var(--sf2);min-width:0}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-grid small{font-size:.62rem;color:var(--tx3)}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-grid b{font-size:.73rem;line-height:1.8;overflow-wrap:anywhere}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-note{padding:11px 13px;margin:0 0 12px;border-radius:12px;background:var(--sf2)}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-note>b{font-size:.72rem}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-note>p{margin:4px 0 0;color:var(--tx3);font-size:.7rem;line-height:1.9}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-section{padding:12px;border:1px solid var(--ln);border-radius:15px;background:var(--sf)}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-head>b{display:flex;align-items:center;gap:6px;font-size:.77rem}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-head>b svg{color:rgb(var(--pt))}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-head>small{color:var(--tx3);font-size:.64rem}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-row{display:flex;align-items:center;gap:9px;padding:9px 2px;border-top:1px solid var(--ln);min-width:0}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-avatar{width:32px;height:32px;display:grid;place-items:center;flex:none;border-radius:11px;background:rgba(var(--g1),.12);color:rgb(var(--pt));font-weight:900}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-copy>b{font-size:.73rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-copy>small{font-size:.62rem;color:var(--tx3)}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-value{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-value>b{font-size:.69rem}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-value>small{font-size:.6rem;color:var(--tx3)}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-empty{padding:18px;text-align:center;color:var(--tx3);font-size:.69rem}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-more{display:block;margin-top:8px;color:var(--tx3);font-size:.62rem;text-align:center}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:13px;border-top:1px solid var(--ln)}
+#mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-footer .btn{min-height:40px;border-radius:11px}
+@media(min-width:1000px) and (hover:hover) and (pointer:fine){
+ #app .bb-cmp-card:hover{transform:translateY(-3px);border-color:rgba(var(--g1),.42);box-shadow:0 15px 32px rgba(0,0,0,.095)}
+}
+@media(max-width:900px){
+ #app .bb-cmp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .bb-cmp-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .bb-cmp-search{grid-column:1/-1}
+ #app .bb-cmp-grid{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+ #app .bb-cmp-hero{align-items:stretch;flex-direction:column;padding:17px;border-radius:19px;gap:12px}
+ #app .bb-cmp-hero h2{font-size:1.1rem}
+ #app .bb-cmp-create{width:100%;justify-content:center}
+ #app .bb-cmp-kpis{gap:8px}
+ #app .bb-cmp-kpi{padding:11px 10px;border-radius:14px;gap:3px 5px}
+ #app .bb-cmp-kpi>span{font-size:.65rem;gap:5px}
+ #app .bb-cmp-kpi>b{font-size:1.13rem}
+ #app .bb-cmp-kpi>small{font-size:.58rem;line-height:1.6}
+ #app .bb-cmp-filter-panel{padding:12px;border-radius:15px}
+ #app .bb-cmp-filter-grid{grid-template-columns:1fr 1fr;gap:8px}
+ #app .bb-cmp-search{grid-column:1/-1}
+ #app .bb-cmp-select>.inp,#app .bb-cmp-search>.inp{height:41px;font-size:.71rem}
+ #app .bb-cmp-statusbar .vrow{gap:6px}
+ #app .bb-cmp-statusbar .chip{padding:6px 8px;font-size:.67rem}
+ #app .bb-cmp-statusbar .chip small{min-width:18px;height:18px}
+ #app .bb-cmp-results-head>b{font-size:.78rem}
+ #app .bb-cmp-card{padding:14px 13px 12px;border-radius:17px;gap:10px}
+ #app .bb-cmp-card-title>b{font-size:.82rem}
+ #app .bb-cmp-card-head>.badge{font-size:.58rem;padding:5px 7px}
+ #app .bb-cmp-mini-stats{font-size:.6rem}
+ #app .bb-cmp-actions{gap:5px}
+ #app .bb-cmp-actions .btn{padding-inline:9px;font-size:.68rem}
+ #app .bb-cmp-actions .ib{width:31px;height:31px}
+ #mdr .ml.bb-cmp-modal .mwrap,#mdr .ml.bb-cmp-detail-modal .mwrap{width:100%;max-width:none;max-height:94dvh;border-radius:23px 23px 0 0}
+ #mdr .ml.bb-cmp-modal .mp,#mdr .ml.bb-cmp-detail-modal .mp{max-height:94dvh;border-radius:23px 23px 0 0}
+ #mdr .ml.bb-cmp-modal .bb-cmp-wizard-head{padding:13px 15px 10px}
+ #mdr .ml.bb-cmp-modal .bb-cmp-wizard-art{width:42px;height:42px;border-radius:13px}
+ #mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps{padding:9px 12px 3px;gap:3px}
+ #mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps>span{gap:4px;font-size:.59rem}
+ #mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps i{width:22px;height:22px;border-radius:7px}
+ #mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps b{font-size:.58rem}
+ #mdr .ml.bb-cmp-modal .bb-cmp-modal-body{padding:14px 14px 20px;min-height:230px}
+ #mdr .ml.bb-cmp-modal #fcm .bb-cmp-step .fg{grid-template-columns:1fr;gap:10px}
+ #mdr .ml.bb-cmp-modal #fcm .bb-cmp-step .fg>.full{grid-column:auto}
+ #mdr .ml.bb-cmp-modal .bb-cmp-review{grid-template-columns:1fr 1fr;gap:7px}
+ #mdr .ml.bb-cmp-modal .bb-cmp-review>div{padding:9px}
+ #mdr .ml.bb-cmp-modal .bb-cmp-review b{font-size:.67rem}
+ #mdr .ml.bb-cmp-modal .bb-cmp-modal-footer{padding:9px 11px calc(10px + env(safe-area-inset-bottom));gap:6px}
+ #mdr .ml.bb-cmp-modal .bb-cmp-modal-footer .btn{min-width:0;flex:1;padding-inline:8px;font-size:.72rem}
+ #mdr .ml.bb-cmp-detail-modal .bb-cmp-detail{padding:12px}
+ #mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-footer{justify-content:stretch}
+ #mdr .ml.bb-cmp-detail-modal .bb-cmp-detail-footer .btn{flex:1;min-width:calc(50% - 6px);font-size:.7rem;padding-inline:8px}
+ #mdr .ml.bb-cmp-detail-modal .bb-cmp-policy-head{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:380px){
+ #app .bb-cmp-kpi>small{font-size:.55rem}
+ #app .bb-cmp-filter-grid{grid-template-columns:1fr}
+ #app .bb-cmp-search{grid-column:auto}
+ #app .bb-cmp-actions .btn{font-size:.63rem;padding-inline:7px}
+ #mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps b{display:none}
+ #mdr .ml.bb-cmp-modal .bb-cmp-wizard-steps>span{justify-content:center}
+ #mdr .ml.bb-cmp-modal .bb-cmp-review{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .bb-cmp-card,#mdr .ml.bb-cmp-modal *{transition:none!important;animation:none!important}
+}
+</style>
+
 <script src="./sync-v3-core.js"></script>
 <script src="./sync-v3-transport.js"></script>
 <script src="./sync-v3-migration.js"></script>
