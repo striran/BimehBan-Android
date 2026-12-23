@@ -27,7 +27,7 @@ test('customer dossier presents a premium customer identity, overview and deskto
 
 test('customer policy cards organize cover validity, policy details, financials, installments and existing actions',()=>{
   const start=html.indexOf('function drawDrawer()');
-  const end=html.indexOf('function openDrawer(',start);
+  const end=html.indexOf('/* ---------- CRM Pro + customer archive ---------- */',start);
   assert.ok(start>=0&&end>start,'customer policy renderer must remain available');
   const renderer=html.slice(start,end);
   for(const token of ['bb-policy-card','bb-policy-validity','bb-policy-progress','bb-policy-info-grid','bb-policy-number','bb-policy-financial-grid','bb-policy-payment','bb-policy-installment-summary','bb-policy-reminder','bb-policy-actions','currencyUnit()'])assert.ok(renderer.includes(token),'missing professional policy card section '+token);
