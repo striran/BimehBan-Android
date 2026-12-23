@@ -134,7 +134,7 @@ const {chromium}=require('playwright');
     assert.equal(await campaignWizard.locator('#fcm').getAttribute('data-id'),'','duplicate must open as a new campaign draft');
     assert.equal(await campaignWizard.locator('#k-t').inputValue(),'کپی - '+campaignName,'duplicate draft must receive a separate title');
     assert.equal(await page.locator('.bb-cmp-card').filter({hasText:campaignName}).count(),1,'opening a duplicate draft must not save a new campaign');
-    await campaignWizard.locator('[data-a="mclose"]').click();
+    await campaignWizard.locator('.bb-cmp-modal-footer [data-a="mclose"]').click();
     await campaignWizard.waitFor({state:'detached',timeout:10000});
     // Search is instant; the clear action restores the campaign list.
     await page.locator('[data-cmp-q]').fill(campaignName);
