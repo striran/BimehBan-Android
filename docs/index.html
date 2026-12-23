@@ -2417,26 +2417,42 @@ function drawDrawer() {
   ps.forEach(function (p) { prem += +p.premium || 0; comm += +p.commission || 0; left += instSum(p).left; });
   var b = brandOf(c.platform);
   var ph = ps.map(function (p) {
-    var t = typ(p.typeId), d = dl(p.end), is = instSum(p);
-    return '<div class="pc"><div class="pch">' + tl(t) + '<b>' + esc(t ? t.name : 'سایر') + '</b>' + sbadge(pstat(p)) +
-      (p.payType === 'inst' ? '<span class="badge b-in">اقساطی</span>' : '') + '</div>' +
-      '<div class="pcr">' +
-      '<span class="r"><small>شماره</small><b class="num">' + esc(p.number || '—') + '</b></span>' +
-      '<span class="r"><small>شرکت بیمه</small><b>' + esc(p.insurer || '—') + '</b></span>' +
-      '<span class="r"><small>شروع</small><b class="num">' + fj(p.start) + '</b></span>' +
-      '<span class="r"><small>پایان</small><b class="num">' + fj(p.end) + '</b></span>' +
-      '<span class="r"><small>حق بیمه</small><b class="num">' + money(p.premium) + ' ت</b></span>' +
-      '<span class="r"><small>کارمزد من</small><b class="num" style="color:var(--wnT)">' + money(p.commission) + ' ت</b></span></div>' +
-      instListHtml(p) +
-      (p.payType === 'inst' ? '<div class="isum" style="margin:0 0 10px"><span>وصول‌شده: <b class="num">' + money(is.paid) + '</b></span><span class="w">مانده: <b class="num">' + money(is.left) + '</b></span></div>' : '') +
+    var t = typ(p.typeId), status = pstat(p), is = instSum(p), d = dl(p.end);
+    var daysLeft = diff(today(), p.end), totalDays = Math.max(1, diff(p.start, p.end));
+    var elapsedDays = clamp(diff(p.start, today()), 0, totalDays);
+    var validityPct = clamp(Math.round(elapsedDays / totalDays * 100), 0, 100);
+    var validityText = daysLeft < 0 ? fa(Math.abs(daysLeft)) + ' روز از انقضا گذشته' :
+      daysLeft === 0 ? 'امروز آخرین روز اعتبار است' : fa(daysLeft) + ' روز تا پایان اعتبار';
+    return '<div class="pc bb-policy-card bb-policy-' + status + '">' +
+      '<div class="pch bb-policy-card-header">' + tl(t, 44) +
+      '<div class="bb-policy-title"><small>نوع بیمه</small><b>' + esc(t ? t.name : 'سایر') + '</b><span>' + esc(p.insurer || 'شرکت بیمه ثبت نشده') + '</span></div>' +
+      '<div class="bb-policy-head-badges">' + sbadge(status) +
+      (p.payType === 'inst' ? '<span class="badge b-in">اقساطی</span>' : '<span class="badge b-mu">نقدی</span>') + '</div></div>' +
+      '<div class="bb-policy-validity bb-policy-validity-' + status + '">' +
+      '<div class="bb-policy-validity-top"><div><small>اعتبار بیمه‌نامه</small><b>' + validityText + '</b></div><span>' + fa(validityPct) + '٪ از مدت سپری شده</span></div>' +
+      '<div class="bb-policy-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + validityPct + '"><i style="width:' + validityPct + '%"></i></div></div>' +
+      '<div class="bb-policy-info-grid">' +
+      '<span class="bb-policy-detail bb-policy-number"><small>شماره بیمه‌نامه</small><b class="num">' + esc(p.number || '—') + '</b></span>' +
+      '<span class="bb-policy-detail"><small>شرکت بیمه</small><b>' + esc(p.insurer || '—') + '</b></span>' +
+      '<span class="bb-policy-detail"><small>تاریخ شروع</small><b class="num">' + fj(p.start) + '</b></span>' +
+      '<span class="bb-policy-detail"><small>تاریخ پایان</small><b class="num">' + fj(p.end) + '</b></span></div>' +
+      '<div class="bb-policy-financial-grid">' +
+      '<div class="bb-policy-money"><small>حق بیمه</small><b class="num">' + money(p.premium) + '</b><span>' + currencyUnit() + '</span></div>' +
+      '<div class="bb-policy-money commission"><small>کارمزد نمایندگی</small><b class="num">' + money(p.commission) + '</b><span>' + currencyUnit() + '</span></div></div>' +
+      (p.payType === 'inst' ? '<div class="bb-policy-payment"><div class="bb-policy-section-title"><b>برنامه اقساط</b><span>' + fa(p.installments.length) + ' قسط</span></div>' +
+        '<div class="bb-policy-installment-summary"><span><small>وصول‌شده</small><b class="num">' + money(is.paid) + '</b><small>' + currencyUnit() + '</small></span>' +
+        '<span class="outstanding"><small>مانده اقساط</small><b class="num">' + money(is.left) + '</b><small>' + currencyUnit() + '</small></span></div>' +
+        '<div class="bb-policy-installment-list">' + instListHtml(p) + '</div></div>' :
+        '<div class="bb-policy-cash-note">' + ic('checkc', 14) + '<span>روش پرداخت: نقدی</span></div>') +
       shownFields(p) +
-      '<div class="pcf"><span class="rl">یادآوری ' + fa(p.remDays || 7) + ' روز قبل • ' + d.t + '</span>' +
-      '<button class="ib sm" data-a="preinvoice" data-id="' + p.id + '" title="پیش‌فاکتور PDF">' + ic('file', 15) + '</button>' +
-      '<button class="ib sm" data-a="docsm" data-id="' + p.typeId + '" data-cid="' + c.id + '" title="مدارک لازم">' + ic('clip', 15) + '</button>' +
-      '<button class="ib sm" data-a="smspol" data-id="' + p.id + '" title="پیامک تمدید">' + ic('msg', 15) + '</button>' +
-      '<button class="ib sm ok" data-a="renew" data-id="' + p.id + '" title="تمدید یک‌ساله">' + ic('rot', 15) + '</button>' +
-      '<button class="ib sm" data-a="editpol" data-id="' + p.id + '" title="ویرایش">' + ic('pen', 15) + '</button>' +
-      '<button class="ib sm dg" data-a="delpol" data-id="' + p.id + '" title="حذف">' + ic('trash', 15) + '</button></div></div>';
+      '<div class="bb-policy-reminder"><span>' + ic('bell', 14) + ' یادآوری تمدید</span><b>' + fa(p.remDays || 7) + ' روز قبل</b><small>' + d.t + '</small></div>' +
+      '<div class="pcf bb-policy-actions">' +
+      '<button class="ib sm bb-policy-action" data-a="preinvoice" data-id="' + p.id + '" title="پیش‌فاکتور PDF">' + ic('file', 15) + '<span>پیش‌فاکتور</span></button>' +
+      '<button class="ib sm bb-policy-action" data-a="docsm" data-id="' + p.typeId + '" data-cid="' + c.id + '" title="مدارک لازم">' + ic('clip', 15) + '<span>مدارک</span></button>' +
+      '<button class="ib sm bb-policy-action" data-a="smspol" data-id="' + p.id + '" title="پیامک تمدید">' + ic('msg', 15) + '<span>پیامک تمدید</span></button>' +
+      '<button class="ib sm ok bb-policy-action" data-a="renew" data-id="' + p.id + '" title="تمدید یک‌ساله">' + ic('rot', 15) + '<span>تمدید</span></button>' +
+      '<button class="ib sm bb-policy-action" data-a="editpol" data-id="' + p.id + '" title="ویرایش">' + ic('pen', 15) + '<span>ویرایش</span></button>' +
+      '<button class="ib sm dg bb-policy-action" data-a="delpol" data-id="' + p.id + '" title="حذف">' + ic('trash', 15) + '<span>حذف</span></button></div></div>';
   }).join('');
   if (!ps.length) ph = '<div class="empty" style="padding:22px"><p>بیمه‌نامه‌ای ثبت نشده</p><button class="btn btn-s btn-sm" data-a="addpol" data-cid="' + c.id + '">' + ic('plus', 15) + ' افزودن بیمه‌نامه</button></div>';
   var allF = (c.fields || []).filter(function (f) { return f.label; });
@@ -7260,7 +7276,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
           (c?'':'<label class="bb-customer-add-policy"><input type="checkbox" name="addp" checked><span><b>بعد از ثبت مشتری، بیمه‌نامه هم اضافه شود</b><small>پس از ذخیره، فرم ثبت بیمه‌نامه برای این مشتری باز خواهد شد.</small></span></label>')+
         '</section>'+
       '</div>'+
-      '<div class="mft bb-customer-form-footer"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button><button type="button" class="btn btn-s" data-a="bbcust-prev" hidden>'+ic('cl',15)+' مرحله قبل</button><button type="button" class="btn btn-p" data-a="bbcust-next">ادامه '+ic('cl',15)+'</button><button type="submit" class="btn btn-p" data-bb-customer-save hidden>'+ic('check',16)+' ذخیره مشتری</button></div>'+
+      '<div class="mft bb-customer-form-footer"><button type="button" class="btn btn-g bb-customer-cancel" data-a="mclose" aria-label="انصراف از ثبت مشتری">انصراف</button><button type="button" class="btn btn-s bb-customer-prev" data-a="bbcust-prev" hidden>'+ic('cl',15)+' مرحله قبل</button><button type="button" class="btn btn-p bb-customer-next" data-a="bbcust-next">'+ic('cr',15)+' ادامه مرحله</button><button type="submit" class="btn btn-p bb-customer-save" data-bb-customer-save hidden>'+ic('check',16)+' ذخیره مشتری</button></div>'+
       '</form>';
     modal(html,{size:'lg',layerClass:'bb-customer-modal'});
     var form=$('#fc');if(form)bbCustomerShowStep(form,1);
@@ -7597,6 +7613,45 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     'html.view-mobile #dwr.open .bb-customer-drawer{transform:none}'+
     'html.view-mobile .ml.bb-customer-modal{align-items:flex-end;padding:5px}html.view-mobile .ml.bb-customer-modal .mwrap{max-width:none;max-height:calc(100vh - 5px);border-radius:22px 22px 0 0}html.view-mobile .ml.bb-customer-modal .mp{max-height:calc(100vh - 5px);border-radius:22px 22px 0 0}html.view-mobile .ml.bb-customer-modal .bb-customer-form-grid{grid-template-columns:1fr}';
   document.head.appendChild(compactModeCss);
+  var policyFormPolishCss=document.createElement('style');policyFormPolishCss.id='bb-policy-card-mobile-form-polish';
+  policyFormPolishCss.textContent=
+    '#dwr .bb-customer-pane .dpols .pc.bb-policy-card{padding:0;margin:0;min-width:0;overflow:hidden;border:1px solid var(--ln);border-radius:20px;background:var(--sf);box-shadow:0 10px 28px rgba(0,0,0,.055)}'+
+    '#dwr .bb-policy-card-header{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0;padding:15px 15px 13px;border-bottom:1px solid var(--ln);background:linear-gradient(120deg,rgba(var(--g1),.105),var(--sf))}'+
+    '#dwr .bb-policy-card-header .tile{width:44px;height:44px;min-width:44px;border-radius:14px;flex:none}'+
+    '#dwr .bb-policy-title{display:flex;flex-direction:column;gap:2px;min-width:0}#dwr .bb-policy-title small{font-size:.61rem;color:var(--tx3)}#dwr .bb-policy-title b{font-size:.91rem;line-height:1.55;font-weight:950;flex:none;overflow-wrap:anywhere}#dwr .bb-policy-title span{font-size:.66rem;color:var(--tx3);overflow-wrap:anywhere}'+
+    '#dwr .bb-policy-head-badges{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}#dwr .bb-policy-head-badges .badge{white-space:nowrap;font-size:.61rem}'+
+    '#dwr .bb-policy-validity{padding:12px 16px 13px;border-bottom:1px solid var(--ln);background:var(--bg2)}'+
+    '#dwr .bb-policy-validity-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}#dwr .bb-policy-validity-top>div{display:flex;flex-direction:column;gap:2px;min-width:0}#dwr .bb-policy-validity-top small{font-size:.61rem;color:var(--tx3)}#dwr .bb-policy-validity-top b{font-size:.75rem;font-weight:900}#dwr .bb-policy-validity-top>span{font-size:.6rem;color:var(--tx3);white-space:nowrap}'+
+    '#dwr .bb-policy-validity-active .bb-policy-validity-top b{color:var(--okT)}#dwr .bb-policy-validity-soon .bb-policy-validity-top b{color:var(--wnT)}#dwr .bb-policy-validity-expired .bb-policy-validity-top b{color:var(--bdT)}'+
+    '#dwr .bb-policy-progress{height:7px;overflow:hidden;border-radius:99px;background:var(--sf3)}#dwr .bb-policy-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2)));transition:width .35s ease}#dwr .bb-policy-validity-soon .bb-policy-progress i{background:linear-gradient(90deg,var(--wnT),rgba(var(--wnF),.55))}#dwr .bb-policy-validity-expired .bb-policy-progress i{background:linear-gradient(90deg,var(--bdT),rgba(var(--bdF),.55))}'+
+    '#dwr .bb-policy-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:13px 15px 0}#dwr .bb-policy-detail{display:flex;flex-direction:column;gap:3px;min-width:0;padding:9px 10px;border:1px solid var(--ln);border-radius:12px;background:var(--sf2)}#dwr .bb-policy-detail small{font-size:.6rem;color:var(--tx3)}#dwr .bb-policy-detail b{font-size:.72rem;line-height:1.65;font-weight:850;overflow-wrap:anywhere;word-break:break-word}#dwr .bb-policy-number b{font-size:.68rem}'+
+    '#dwr .bb-policy-financial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:11px 15px 0}#dwr .bb-policy-money{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:3px 6px;min-width:0;padding:11px 12px;border:1px solid rgba(var(--g1),.18);border-radius:13px;background:linear-gradient(135deg,rgba(var(--g1),.09),var(--sf2))}#dwr .bb-policy-money small{grid-column:1/-1;color:var(--tx3);font-size:.61rem}#dwr .bb-policy-money b{font-size:.9rem;font-weight:950;overflow-wrap:anywhere}#dwr .bb-policy-money span{font-size:.57rem;color:var(--tx3)}#dwr .bb-policy-money.commission{border-color:rgba(var(--wnF),.22);background:linear-gradient(135deg,rgba(var(--wnF),.09),var(--sf2))}#dwr .bb-policy-money.commission b{color:var(--wnT)}'+
+    '#dwr .bb-policy-payment{margin:12px 15px 0;padding:12px;border:1px solid var(--ln);border-radius:14px;background:var(--bg2)}#dwr .bb-policy-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}#dwr .bb-policy-section-title b{font-size:.72rem;font-weight:950}#dwr .bb-policy-section-title>span{font-size:.61rem;color:var(--tx3)}'+
+    '#dwr .bb-policy-installment-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:9px}#dwr .bb-policy-installment-summary>span{display:flex;flex-direction:column;gap:2px;min-width:0;padding:8px 9px;border-radius:10px;background:var(--sf2)}#dwr .bb-policy-installment-summary small{font-size:.57rem;color:var(--tx3)}#dwr .bb-policy-installment-summary b{font-size:.77rem;font-weight:950;overflow-wrap:anywhere}#dwr .bb-policy-installment-summary .outstanding b{color:var(--wnT)}#dwr .bb-policy-payment .ilist{margin:0}#dwr .bb-policy-payment .il{border:1px solid var(--ln);background:var(--sf)}'+
+    '#dwr .bb-policy-cash-note{display:flex;align-items:center;gap:8px;margin:12px 15px 0;padding:10px 12px;border:1px solid rgba(var(--okF),.2);border-radius:12px;background:rgba(var(--okF),.07);color:var(--okT);font-size:.68rem;font-weight:850}'+
+    '#dwr .bb-policy-card .cfx{display:flex;gap:7px;flex-wrap:wrap;margin:11px 15px 0}#dwr .bb-policy-reminder{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:11px 15px 0;padding:9px 11px;border:1px dashed rgba(var(--wnF),.3);border-radius:12px;background:rgba(var(--wnF),.055);font-size:.64rem}#dwr .bb-policy-reminder>span{display:flex;align-items:center;gap:5px;color:var(--tx2)}#dwr .bb-policy-reminder>b{font-weight:900;color:var(--wnT)}#dwr .bb-policy-reminder>small{margin-inline-start:auto;color:var(--tx3)}'+
+    '#dwr .bb-policy-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 0;padding:12px 15px 15px;border-top:1px solid var(--ln)}#dwr .bb-policy-actions .bb-policy-action{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;min-height:39px;padding:7px 5px;border:1px solid var(--ln);border-radius:11px;background:var(--bg2);color:var(--tx2);font-size:.63rem;font-weight:850;white-space:nowrap}#dwr .bb-policy-actions .bb-policy-action svg{width:14px;height:14px;flex:none}#dwr .bb-policy-actions .bb-policy-action.ok{border-color:rgba(var(--okF),.24);background:rgba(var(--okF),.08);color:var(--okT)}#dwr .bb-policy-actions .bb-policy-action.dg{border-color:rgba(var(--bdF),.22);background:rgba(var(--bdF),.065);color:var(--bdT)}'+
+    '#dwr .bb-policy-actions .bb-policy-action:focus-visible{outline:2px solid rgb(var(--g1));outline-offset:2px}'+
+    '.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-cancel{border:1px solid rgba(var(--bdF),.28)!important;background:rgba(var(--bdF),.105)!important;color:var(--bdT)!important;font-weight:900;box-shadow:none}'+
+    '.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-cancel:hover{background:rgba(var(--bdF),.16)!important}'+
+    '.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-prev{border:1px solid var(--ln)!important;background:var(--sf2)!important;color:var(--tx2)!important;font-weight:850}'+
+    '.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-next,.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-save{border:1px solid rgba(var(--g1),.24)!important;background:linear-gradient(120deg,rgb(var(--g1)),rgb(var(--g2)))!important;color:#fff!important;font-weight:950;box-shadow:0 7px 18px rgba(var(--g1),.2)}'+
+    '.ml.bb-customer-modal .bb-customer-form-footer .btn{min-height:44px;white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.35;gap:7px}'+
+    '@media(max-width:767px){'+
+      '#dwr .bb-customer-pane .dpols{grid-template-columns:minmax(0,1fr);gap:10px}'+
+      '#dwr .bb-policy-card-header{grid-template-columns:42px minmax(0,1fr) auto;gap:8px;padding:13px 12px 11px}#dwr .bb-policy-card-header .tile{width:42px;height:42px;min-width:42px;border-radius:13px}#dwr .bb-policy-title b{font-size:.84rem}#dwr .bb-policy-head-badges .badge{font-size:.57rem;padding:4px 6px}'+
+      '#dwr .bb-policy-validity{padding:11px 12px}#dwr .bb-policy-info-grid{padding:11px 12px 0;gap:6px}#dwr .bb-policy-detail{padding:8px 9px}#dwr .bb-policy-financial-grid{padding:9px 12px 0;gap:6px}#dwr .bb-policy-money{padding:10px 9px}#dwr .bb-policy-money b{font-size:.84rem}#dwr .bb-policy-payment{margin:10px 12px 0;padding:10px}#dwr .bb-policy-cash-note{margin-inline:12px}#dwr .bb-policy-card .cfx{margin-inline:12px}#dwr .bb-policy-reminder{margin-inline:12px}#dwr .bb-policy-actions{gap:6px;padding:11px 12px 13px}#dwr .bb-policy-actions .bb-policy-action{min-height:38px;font-size:.61rem}'+
+      '.ml.bb-customer-modal .bb-customer-form-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 12px calc(11px + env(safe-area-inset-bottom))}'+
+      '.ml.bb-customer-modal .bb-customer-form-footer .btn{width:100%;min-width:0;min-height:46px;padding:9px 6px;font-size:.74rem;justify-content:center}'+
+      '.ml.bb-customer-modal #fc[data-bb-step="1"] .bb-customer-form-footer [data-a="bbcust-next"]{grid-column:2;grid-row:1}'+
+      '.ml.bb-customer-modal #fc[data-bb-step="2"] .bb-customer-form-footer [data-a="bbcust-next"]{grid-column:1/-1}'+
+      '.ml.bb-customer-modal #fc[data-bb-step="3"] .bb-customer-form-footer [data-bb-customer-save]{grid-column:1/-1}'+
+    '}'+
+    '@media(max-width:380px){'+
+      '#dwr .bb-policy-validity-top>span{font-size:.55rem}#dwr .bb-policy-reminder{font-size:.6rem}#dwr .bb-policy-actions .bb-policy-action{font-size:.58rem;gap:4px;padding-inline:3px}'+
+      '.ml.bb-customer-modal .bb-customer-form-footer{gap:7px;padding-inline:10px}.ml.bb-customer-modal .bb-customer-form-footer .btn{font-size:.7rem;padding-inline:4px}'+
+    '}';
+  document.head.appendChild(policyFormPolishCss);
 })();
 
 })();
