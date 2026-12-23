@@ -200,7 +200,7 @@
       V3.transport=BBSyncV3Transport.createTransport({databaseURL:base+'/v3',getToken:token,onTraffic:traffic});
       V3.appAdapter=BBSyncV3AppAdapter.createAppAdapter({
         getState:function(){return ST;},
-        setState:function(state){ST.data=Object.assign(emptyD(),state.data);ST.settings=Object.assign(defS(),state.settings);},
+        setState:function(state){var deviceSettings=BBSyncV3Engine.mergeDeviceSettings(state.settings,ST.settings||{});ST.data=Object.assign(emptyD(),state.data);ST.settings=Object.assign(defS(),deviceSettings);},
         migrate:function(){migrate();},
         rebuildTracking:function(){xrebuild();},
         rawSave:function(){if(_save()===false)throw new Error('ذخیره محلی وضعیت همگام‌سازی ممکن نشد؛ تغییرات اعمال‌شده بازگردانی شد.');},

@@ -9,12 +9,7 @@
     if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(function(k){return JSON.stringify(k)+':'+canonical(value[k]);}).join(',')+'}';
     return JSON.stringify(value);
   }
-  // Presentation-only preferences are local to each device and must not block data readiness.
-  // Business/document settings (templates, agency details, finance, signatures, goals, etc.) remain fingerprinted.
-  var DEVICE_PRESENTATION_SETTINGS=['theme','accent','font','fsize','tint','currency','viewMode','dash','settingsCollapsed','reminderGrouped','reminderOpen','installmentsOpenByDefault','appMark','last'];
-  function sharedSettings(settings){
-    var out={};Object.keys(settings||{}).forEach(function(key){if(DEVICE_PRESENTATION_SETTINGS.indexOf(key)<0)out[key]=settings[key];});return out;
-  }
+  // Device-only presentation preferences are filtered by the shared sync engine.
   // Realtime Database omits empty arrays at every depth. Normalize known app
   // row arrays on a private copy so local state and the raw legacy cloud payload
   // produce the same fingerprint and the seeded v3 records keep the full schema.
@@ -54,8 +49,8 @@
     normalized.data=data;
     return normalized;
   }
-  function view(state,collections){
-    var normalized=normalizeState(state,collections),data=normalized.data,out={data:{},settings:sharedSettings(normalized.settings)};
+  function view(state,collections,filterSettings){
+    var normalized=normalizeState(state,collections),data=normalized.data,out={data:{},settings:filterSettings(normalized.settings)};
     collections.forEach(function(name){out.data[name]=data[name];});
     out.data.order=data.order;
     out.data.logos=data.logos;out.data.tint=data.tint;out.data.tomb=data.tomb;
@@ -71,14 +66,14 @@
     async function hashState(state){
       var cryptoObject=options.cryptoObject||(typeof crypto!=='undefined'?crypto:null);
       if(!cryptoObject||!cryptoObject.subtle||typeof cryptoObject.subtle.digest!=='function')throw new Error('Secure SHA-256 is unavailable; rollout readiness was not registered.');
-      var bytes=new TextEncoder().encode(canonical(view(state,engine.COLLECTIONS)));
+      var bytes=new TextEncoder().encode(canonical(view(state,engine.COLLECTIONS,engine.sharedSettings)));
       var digest=await cryptoObject.subtle.digest('SHA-256',bytes),arr=new Uint8Array(digest),hex='';
       for(var i=0;i<arr.length;i++)hex+=arr[i].toString(16).padStart(2,'0');
       return hex;
     }
     function localHash(){return hashState(options.getLocalState());}
     async function diagnose(){
-      var state=options.getLocalState()||{},data=state.data||{},settings=sharedSettings(state.settings||{}),sections={},settingHashes={};
+      var state=options.getLocalState()||{},data=state.data||{},settings=engine.sharedSettings(state.settings||{}),sections={},settingHashes={};
       async function digest(value){
         var bytes=new TextEncoder().encode(canonical(value));
         var result=await (options.cryptoObject||(typeof crypto!=='undefined'?crypto:null)).subtle.digest('SHA-256',bytes);

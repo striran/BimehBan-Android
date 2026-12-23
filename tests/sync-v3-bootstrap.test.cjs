@@ -5,7 +5,7 @@ const core=require('../docs/sync-v3-core.js');
 const migration=require('../docs/sync-v3-migration.js');
 const engine=require('../docs/sync-v3-engine.js');
 const bootstrapLib=require('../docs/sync-v3-bootstrap.js');
-function sample(){return {schema:2,data:{customers:[{id:'c1',name:'A'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark'},settingsMeta:{theme:1},mapMeta:{logos:{},tint:{}}};}
+function sample(){return {schema:2,data:{customers:[{id:'c1',name:'A'}],policies:[],types:[],rem:[],views:[],campaigns:[],claims:[],files:[],order:['c1'],logos:{},tint:{},tomb:{}},settings:{theme:'dark',agency:'Base agency'},settingsMeta:{theme:1,agency:1},mapMeta:{logos:{},tint:{}}};}
 function setup(local,existing,opts){
   opts=opts||{};
   const legacy=opts.legacy||sample();let v3=existing||null,setMetaError=opts.setMetaError||null;const reads={state:0,v3:0,writes:0},seeded=[];
@@ -28,7 +28,7 @@ test('bootstrap migrates only after rollout gate and starts v3 session after exa
   const result=await x.bootstrap.activate();
   assert.equal(result.status,'active');assert.equal(x.reads.state,1);assert.equal(x.reads.writes,1);
   assert.equal(x.isStarted(),true);assert.ok(x.getMeta().records.customers.c1);
-  assert.ok(Array.isArray(x.getApplied().data.customers));assert.equal(x.getApplied().data.data,undefined);assert.equal(x.getApplied().settings.theme,'dark');
+  assert.ok(Array.isArray(x.getApplied().data.customers));assert.equal(x.getApplied().data.data,undefined);assert.equal(x.getApplied().settings.agency,'Base agency');
 });
 
 test('bootstrap prepares saved metadata before committing it and starting the session',async()=>{
@@ -147,7 +147,7 @@ test('diagnostic report contains per-section hashes and setting keys but no raw 
   assert.match(report.sections.customers.hash,/^[a-f0-9]{12}$/);
   assert.equal(JSON.stringify(report).includes('PRIVATE CUSTOMER NAME'),false);
   assert.equal(Object.prototype.hasOwnProperty.call(report.settings,'theme'),false);
-  assert.ok(report.settings.agency===undefined);
+  assert.match(report.settings.agency,/^[a-f0-9]{12}$/);
 });
 
 test('diagnostics show deleted record IDs only as hashes',async()=>{

@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v66-inner-settings-polish';
+const CACHE_NAME = 'bimehban-pro-enterprise-v67-device-local-preferences';
 const APP_SHELL = [
   './',
   './index.html',
