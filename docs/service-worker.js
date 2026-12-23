@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v73-docs-manager-redesign';
+const CACHE_NAME = 'bimehban-pro-enterprise-v74-signature-stamp-presets';
 const APP_SHELL = [
   './',
   './index.html',
