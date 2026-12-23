@@ -7084,6 +7084,9 @@ try {
     #app .bb-settings-view .bb-settings-original>.card.sec,
     #app .bb-settings-view .bb-settings-original>#bb-security-center,
     #app .bb-settings-view .bb-settings-original>.bb-version-history-card{display:none!important}
+    /* Legacy deep-settings rules exposed SMS cards globally; scope them to Messages only. */
+    #app .bb-settings-view .bb-settings-original>#s3,
+    #app .bb-settings-view .bb-settings-original>#s4{display:none!important}
     #app .bb-settings-view[data-category="companies"] .bb-settings-original>#s0,
     #app .bb-settings-view[data-category="appearance"] .bb-settings-original>#s1,
     #app .bb-settings-view[data-category="appearance"] .bb-settings-original>#s2,
