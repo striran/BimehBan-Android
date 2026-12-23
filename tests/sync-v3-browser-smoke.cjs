@@ -16,6 +16,23 @@ const {chromium}=require('playwright');
     const page=await browser.newPage({viewport:{width:390,height:844}});
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
+    await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
+    await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
+    await page.locator('.bb-insurance-view').waitFor({state:'visible',timeout:10000});
+    assert.ok(await page.locator('.bb-insurance-card').count()>0,'insurance type cards must render');
+    assert.equal(await page.locator('[data-a="tadd"]').count(),1,'one clear Add Insurance Type action must be present');
+    for(const action of ['dsel2','tfilter','tedit','tdel']){
+      assert.ok(await page.locator('.bb-insurance-card [data-a="'+action+'"]').count()>0,'existing insurance action '+action+' must remain available');
+    }
+    await page.setViewportSize({width:1366,height:900});
+    const desktopTypeColumns=await page.locator('.bb-insurance-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    assert.equal(desktopTypeColumns,2,'insurance cards must use a two-column desktop layout');
+    await page.setViewportSize({width:390,height:844});
+    const mobileTypeLayout=await page.locator('.bb-insurance-grid').evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,overflow:el.scrollWidth>el.clientWidth}));
+    assert.equal(mobileTypeLayout.columns,1,'insurance cards must stack on mobile');
+    assert.equal(mobileTypeLayout.overflow,false,'insurance cards must not overflow the mobile viewport');
     // Exercise the new type modal without changing any persistent user data: the browser context is isolated.
     const typesBeforeModal=await page.locator('.bb-insurance-card').count();
     await page.locator('.bb-insurance-view [data-a="tadd"]').click();
@@ -48,23 +65,6 @@ const {chromium}=require('playwright');
     assert.ok(mobileModalBox.scroll<=mobileModalBox.client+1,'type modal must not create horizontal overflow on mobile');
     await page.locator('.ml.bb-type-modal [data-a="mclose"]').click();
     await page.locator('.ml.bb-type-modal').waitFor({state:'detached',timeout:10000});
-    await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
-    // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
-    await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
-    await page.locator('.bb-insurance-view').waitFor({state:'visible',timeout:10000});
-    assert.ok(await page.locator('.bb-insurance-card').count()>0,'insurance type cards must render');
-    assert.equal(await page.locator('[data-a="tadd"]').count(),1,'one clear Add Insurance Type action must be present');
-    for(const action of ['dsel2','tfilter','tedit','tdel']){
-      assert.ok(await page.locator('.bb-insurance-card [data-a="'+action+'"]').count()>0,'existing insurance action '+action+' must remain available');
-    }
-    await page.setViewportSize({width:1366,height:900});
-    const desktopTypeColumns=await page.locator('.bb-insurance-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
-    assert.equal(desktopTypeColumns,2,'insurance cards must use a two-column desktop layout');
-    await page.setViewportSize({width:390,height:844});
-    const mobileTypeLayout=await page.locator('.bb-insurance-grid').evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,overflow:el.scrollWidth>el.clientWidth}));
-    assert.equal(mobileTypeLayout.columns,1,'insurance cards must stack on mobile');
-    assert.equal(mobileTypeLayout.overflow,false,'insurance cards must not overflow the mobile viewport');
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     // The redesigned Settings home is a category landing page; enter Backup & Security before testing sync controls.
