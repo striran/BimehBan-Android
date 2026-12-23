@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v63-settings-redesign';
+const CACHE_NAME = 'bimehban-pro-enterprise-v64-mobile-settings-fixes';
 const APP_SHELL = [
   './',
   './index.html',
