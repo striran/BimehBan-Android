@@ -4839,7 +4839,7 @@ function onClick(e) {
         docLayout.classList.toggle('bb-doc-tab-preview', ui.docs.mobileTab === 'preview');
         docLayout.classList.toggle('bb-doc-tab-list', ui.docs.mobileTab !== 'preview');
       }
-      $('.bb-doc-tab').forEach(function (tab) { tab.classList.toggle('active', tab.getAttribute('data-v') === ui.docs.mobileTab); });
+      $$('.bb-doc-tab').forEach(function (tab) { tab.classList.toggle('active', tab.getAttribute('data-v') === ui.docs.mobileTab); });
       break;
     }
     case 'dadd': docsOf(ui.docs.tid).push({ id: uid(), label: '', kind: 'info', req: true, note: '' }); save(); refreshDocRows(); break;
