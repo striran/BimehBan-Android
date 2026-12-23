@@ -18,11 +18,12 @@ test('customer creation and editing use a three-step form while preserving exist
   for(const token of ['id="fc" class="bb-customer-form"','data-cust-step-panel="1"','data-cust-step-panel="2"','data-cust-step-panel="3"','bb-customer-form-stepper','data-a="bbcust-next"','data-a="bbcust-prev"','data-bb-customer-save','id="c-name"','id="c-phone"','id="c-brand"','id="c-city"','id="c-address"','id="c-plate"','id="c-follow"','id="c-nat"','id="c-note"','id="cfRows"','name="addp"'])assert.ok(html.includes(token),'missing preserved customer form field or wizard control '+token);
   assert.ok(html.includes("guardForm('fc',function(){return ui.cfld;})"),'customer form must retain unsaved-change protection');
 });
-test('customer dossier groups profile, policies and interactions in tabs without changing the saved data pipeline',()=>{
-  for(const token of ['bb-customer-drawer-tabs','data-a="bbcust-pane"',"setAttribute('data-bb-pane','profile')","setAttribute('data-bb-pane','policies')","setAttribute('data-bb-pane','activity')",'crmPanel(c)','customerArchive(c)'])assert.ok(html.includes(token),'missing customer dossier section '+token);
+test('customer dossier presents a premium customer identity, overview and desktop workspace without changing the saved data pipeline',()=>{
+  for(const token of ['bb-customer-dossier-header','bb-customer-dossier-person','bb-customer-dossier-summary','bb-customer-dossier-actions','bb-customer-dossier-nav-wrap','bb-customer-pane-heading','bb-customer-drawer-tabs','data-a="bbcust-pane"',"setAttribute('data-bb-pane','profile')","setAttribute('data-bb-pane','policies')","setAttribute('data-bb-pane','activity')",'crmPanel(c)','customerArchive(c)'])assert.ok(html.includes(token),'missing customer dossier section '+token);
+  assert.ok(html.includes('width:min(1220px,calc(100vw - 56px))'),'desktop dossier must use a centered premium workspace');
   for(const token of ['window.syncCustomerFollow(nc)','D().customers.push(nc)','D().order.unshift(nc.id)','commit() === false','c.fields = fields'])assert.ok(html.includes(token),'existing customer save or rollback path must remain '+token);
   assert.ok(html.includes('p.insurer')&&html.includes('c.address')&&html.includes('c.plate'),'quick search must cover the extended customer and policy fields');
 });
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v78-customer-workspace-crm'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v79-premium-customer-dossier'));
 });
