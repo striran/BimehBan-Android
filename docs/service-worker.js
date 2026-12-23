@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v62-collapsible-event-log';
+const CACHE_NAME = 'bimehban-pro-enterprise-v63-settings-redesign';
 const APP_SHELL = [
   './',
   './index.html',
