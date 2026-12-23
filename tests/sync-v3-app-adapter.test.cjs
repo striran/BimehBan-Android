@@ -93,10 +93,10 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   assert.ok(finalSettingsRenderer>deepSettingsRenderer,'final settings category renderer must be connected to the active page');
   assert.match(html,/panel\.setAttribute\('data-settings-card',panel\.id\)/,'all settings panels, including late-added ones, must receive collapse identity');
   assert.match(html,/panel\.classList\.toggle\('is-collapsed'/,'saved open/closed state must be applied to every settings panel');
-  assert.match(html,/data-category="messages"[^\n]*#s3/,'message category must include the renewal SMS template');
-  assert.match(html,/data-category="messages"[^\n]*#s4/,'message category must include the installment SMS template');
-  assert.match(html,/data-category="appearance"[^\n]*#s11/,'appearance category must include the app icon panel');
-  assert.match(html,/data-category="backup"[^\n]*#bb-security-center/,'backup category must contain the complete backup and sync center');
+  assert.ok(html.includes('#app .bb-settings-view[data-category="messages"] .bb-settings-original>#s3'),'message category must include the renewal SMS template');
+  assert.ok(html.includes('#app .bb-settings-view[data-category="messages"] .bb-settings-original>#s4'),'message category must include the installment SMS template');
+  assert.ok(html.includes('#app .bb-settings-view[data-category="appearance"] .bb-settings-original>#s11'),'appearance category must include the app icon panel');
+  assert.ok(html.includes('#app .bb-settings-view[data-category="backup"] .bb-settings-original>#bb-security-center'),'backup category must contain the complete backup and sync center');
   assert.ok(html.includes("syncControlsUnlocked ? '<div class=\"xsec bb-master-operations\">"),'master cloud restore guidance must only appear with its actionable controls');
   assert.match(eventLogSource,/bb-el-first-row/,'event log must isolate the newest event in its first row');
   assert.match(eventLogSource,/data-bbevent-action', 'toggle-more'/,'event log must provide an explicit expand control');
