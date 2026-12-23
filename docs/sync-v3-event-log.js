@@ -74,10 +74,12 @@
     var countNode = panel.querySelector('[data-bbevent-count]');
     if (!listNode) return;
     var entries = readEntries();
+    var expanded = panel.getAttribute('data-bbevent-expanded') === 'true';
     if (countNode) countNode.textContent = 'تعداد پیام‌های ذخیره‌شده: ' + entries.length;
     listNode.textContent = '';
 
     if (!entries.length) {
+      panel.removeAttribute('data-bbevent-expanded');
       var empty = document.createElement('p');
       empty.className = 'bb-el-empty';
       empty.textContent = 'هنوز پیامی ثبت نشده است.';
@@ -85,7 +87,7 @@
       return;
     }
 
-    entries.slice(-25).reverse().forEach(function (item) {
+    function createEntryCard(item) {
       var card = document.createElement('article');
       card.className = 'bb-el-entry bb-el-' + (item.level || 'info');
 
@@ -121,8 +123,40 @@
         details.appendChild(pre);
         card.appendChild(details);
       }
-      listNode.appendChild(card);
-    });
+      return card;
+    }
+
+    // Keep the newest event visible; the remaining recent events are opt-in.
+    var visibleEntries = entries.slice(-25).reverse();
+    var firstRow = document.createElement('div');
+    firstRow.className = 'bb-el-first-row';
+    firstRow.appendChild(createEntryCard(visibleEntries[0]));
+
+    if (visibleEntries.length > 1) {
+      var moreCount = visibleEntries.length - 1;
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn btn-g btn-sm bb-el-toggle';
+      toggle.setAttribute('data-bbevent-action', 'toggle-more');
+      toggle.setAttribute('data-more-count', String(moreCount));
+      toggle.setAttribute('aria-controls', 'bb-event-log-more');
+      toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      toggle.textContent = expanded ? 'بستن گزارش‌های بیشتر' : 'نمایش بقیه گزارش‌ها (' + moreCount.toLocaleString('fa-IR') + ')';
+      firstRow.appendChild(toggle);
+    }
+    listNode.appendChild(firstRow);
+
+    if (visibleEntries.length > 1) {
+      var more = document.createElement('div');
+      more.className = 'bb-el-more';
+      more.id = 'bb-event-log-more';
+      more.setAttribute('data-bbevent-more', '1');
+      more.hidden = !expanded;
+      visibleEntries.slice(1).forEach(function (item) {
+        more.appendChild(createEntryCard(item));
+      });
+      listNode.appendChild(more);
+    }
   }
 
   function record(level, message, source, details) {
