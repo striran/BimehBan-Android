@@ -7420,7 +7420,7 @@ try {
     var statuses=[['','همه وضعیت‌ها'],['none','بدون بیمه‌نامه'],['active','فعال'],['soon','نزدیک تمدید / شروع نشده'],['closing','رو به پایان'],['expired','منقضی'],['paid','پرداخت‌شده'],['overdue','معوق'],['pending','در انتظار'],['done','انجام‌شده'],['won','هدف محقق‌شده'],['claimed','جایزه دریافت‌شده'],['ended','پایان‌یافته']];
     return '<section class="bbt-report-workspace"><div class="bbt-report-intro"><i>'+ic('file',23)+'</i><span><b>گزارش‌ساز حرفه‌ای</b><small>نوع اطلاعات، بازه، فیلترها و شاخص آماری را انتخاب کنید؛ گزارش جدولی و نموداری بسازید.</small></span></div>'+
       '<div class="bbt-report-presets"><div><b>'+ic('bookmark',16)+' گزارش‌های ذخیره‌شده</b><small>تنظیمات گزارش‌های قبلی حفظ شده است.</small></div>'+
-      (presets.length?'<select class="inp" id="bbf-preset"><option value="">انتخاب گزارش ذخیره‌شده</option>'+presets.map(function(p,i){return '<option value="'+i+'">'+esc(p.title||('گزارش '+(i+1)))+'</option>';}).join('')+'</select>':'<span class="bbt-no-presets">هنوز گزارشی ذخیره نشده است.</span>')+
+      (presets.length?'<select class="inp" id="bbf-preset"><option value="">انتخاب گزارش ذخیره‌شده</option>'+presets.map(function(p,i){return '<option value="'+i+'"'+(ui.toolPresetIndex===i?' selected':'')+'>'+esc(p.title||('گزارش '+(i+1)))+'</option>';}).join('')+'</select>':'<span class="bbt-no-presets">هنوز گزارشی ذخیره نشده است.</span>')+
       '<div class="bbt-preset-actions"><button class="btn btn-g btn-sm" data-a="bbflexload" '+(presets.length?'':'disabled')+'>'+ic('folder',14)+' بارگذاری</button><button class="btn btn-d btn-sm" data-a="bbflexdelete" '+(presets.length?'':'disabled')+'>'+ic('trash',14)+' حذف</button></div></div>'+
       '<div class="bbt-builder-card"><div class="bbt-builder-head"><div><b>تنظیم گزارش جدید</b><small>می‌توانید گزارش را ذخیره کنید و بعداً دوباره اجرا کنید.</small></div><i>'+ic('sliders',20)+'</i></div>'+
       '<div class="bbt-builder-fields">'+
@@ -7578,16 +7578,16 @@ try {
       e.preventDefault();e.stopImmediatePropagation();var cfg=bbfConfig();if(!cfg.title.trim()){toast('برای گزارش عنوان وارد کنید.',{type:'warn'});return;}
       var presets=Array.isArray(ST.settings.bbReportPresets)?ST.settings.bbReportPresets:[],idx=presets.findIndex(function(x){return norm(x.title)===norm(cfg.title);});
       if(idx>=0)presets[idx]=cfg;else{if(presets.length>=20)presets.shift();presets.push(cfg);}
-      ST.settings.bbReportPresets=presets;ui.toolReportDraft=cfg;save();toast(idx>=0?'تنظیم گزارش به‌روزرسانی شد.':'گزارش ذخیره شد.');render();bbfRun();return;
+      ST.settings.bbReportPresets=presets;ui.toolReportDraft=cfg;ui.toolPresetIndex=idx>=0?idx:presets.length-1;save();toast(idx>=0?'تنظیم گزارش به‌روزرسانی شد.':'گزارش ذخیره شد.');render();bbfRun();return;
     }
     if(action==='bbflexload'){
       e.preventDefault();e.stopImmediatePropagation();var sel=document.getElementById('bbf-preset'),p=sel&&ST.settings.bbReportPresets&&ST.settings.bbReportPresets[+sel.value];
-      if(!p){toast('یک گزارش ذخیره‌شده انتخاب کنید.',{type:'warn'});return;}ui.toolsTab='reports';bbfFill(p);toast('گزارش بارگذاری شد.');return;
+      if(!p){toast('یک گزارش ذخیره‌شده انتخاب کنید.',{type:'warn'});return;}ui.toolPresetIndex=+sel.value;ui.toolsTab='reports';bbfFill(p);toast('گزارش بارگذاری شد.');return;
     }
     if(action==='bbflexdelete'){
       e.preventDefault();e.stopImmediatePropagation();var sel2=document.getElementById('bbf-preset'),idx2=sel2&&sel2.value!==''?+sel2.value:-1,arr=Array.isArray(ST.settings.bbReportPresets)?ST.settings.bbReportPresets:[];
       if(idx2<0||!arr[idx2]){toast('ابتدا یک گزارش ذخیره‌شده انتخاب کنید.',{type:'warn'});return;}
-      var removed=arr.splice(idx2,1)[0];ST.settings.bbReportPresets=arr;ui.toolReportDraft=null;window.__bbFlexReport=null;save();toast('گزارش «'+esc(removed.title)+'» حذف شد.');render();return;
+      var removed=arr.splice(idx2,1)[0];ST.settings.bbReportPresets=arr;ui.toolPresetIndex=null;ui.toolReportDraft=null;window.__bbFlexReport=null;save();toast('گزارش «'+esc(removed.title)+'» حذف شد.');render();return;
     }
     if(action==='bbflexcsv'){e.preventDefault();e.stopImmediatePropagation();bbfCSV();return;}
     if(action==='bbflexprint'){e.preventDefault();e.stopImmediatePropagation();bbfPrint();return;}
