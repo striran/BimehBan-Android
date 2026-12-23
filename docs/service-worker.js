@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v74-signature-stamp-presets';
+const CACHE_NAME = 'bimehban-pro-enterprise-v75-campaigns-complete-redesign';
 const APP_SHELL = [
   './',
   './index.html',
