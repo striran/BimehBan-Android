@@ -7563,8 +7563,10 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 @keyframes bb61Enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 /* Per-card tone hover: desktop mouse only; keep touch layouts unchanged. */
 @media (hover:hover) and (pointer:fine){
-  #app .bb-settings-category{transition:transform .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease!important}
   #app .bb-settings-category:hover{background:linear-gradient(145deg,color-mix(in srgb,var(--sf2) 84%,var(--bb-tone) 16%),color-mix(in srgb,var(--sf) 91%,var(--bb-tone) 9%))!important;border-color:color-mix(in srgb,var(--bb-tone) 52%,var(--ln))!important;box-shadow:0 16px 34px color-mix(in srgb,var(--bb-tone) 15%,transparent),0 8px 22px rgba(0,0,0,.08)!important}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #app .bb-settings-category{transition:transform .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease!important}
 }
 </style>
 <script src="./sync-v3-core.js"></script>
