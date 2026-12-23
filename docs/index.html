@@ -7450,14 +7450,14 @@ try {
   function bbfConfig(){
     return {title:bbfVal('bbf-title')||'گزارش سفارشی',dataset:bbfVal('bbf-data')||'policies',group:bbfVal('bbf-group')||'company',metric:bbfVal('bbf-metric')||'premium',chart:bbfVal('bbf-chart')||'bar',city:bbfVal('bbf-city'),company:bbfVal('bbf-company'),type:bbfVal('bbf-type'),status:bbfVal('bbf-status'),kind:bbfVal('bbf-kind'),from:pj(bbfVal('bbf-from'))||'',to:pj(bbfVal('bbf-to'))||'',query:bbfVal('bbf-query')};
   }
-  function bbfDate(d,c){return d?(!c.from||d>=c.from)&&(!c.to||d<=c.to):(!c.from&&!c.to);}
+  function bbfReportDateRange(d,c){return d?(!c.from||d>=c.from)&&(!c.to||d<=c.to):(!c.from&&!c.to);}
   function bbfRows(c){
     var out=[],T=today();
     function make(cu,p,t,date){return {name:cu&&cu.name||'بدون نام',phone:cu&&cu.phone||'',city:cu&&cu.city||'ثبت‌نشده',company:cu?brandOf(cu.platform).name:'نامشخص',companyId:cu?cu.platform:'',typeName:t?t.name:'نامشخص',typeId:p?p.typeId:'',date:date||'',end:p?p.end||'':'',number:p?p.number||'':'',status:'',statusLabel:'',premium:p?(+p.premium||0):0,commission:p?(+p.commission||0):0,down:p?(+p.down||0):0,installment:0,unpaid:0,paid:0,policies:p?1:0,goal:0,achievement:0,rewardValue:0,pct:0,kindLabel:'',kind:'',title:'',reward:'',amount:0,searchText:''};}
     function accept(r){
       if(c.city&&r.city!==c.city)return false;if(c.company&&r.companyId!==c.company)return false;if(c.type&&r.typeId!==c.type)return false;
       if(c.status&&r.status!==c.status)return false;if(c.query&&norm(r.searchText).indexOf(norm(c.query))<0)return false;
-      if(!bbfDate(r.date,c))return false;if(c.dataset==='campaigns'&&c.kind&&r.kind!==c.kind)return false;return true;
+      if(!bbfReportDateRange(r.date,c))return false;if(c.dataset==='campaigns'&&c.kind&&r.kind!==c.kind)return false;return true;
     }
     if(c.dataset==='customers')D().customers.forEach(function(cu){
       var ps=polsOf(cu.id),last=cu.createdAt||'',r=make(cu,null,null,last),names=[];
