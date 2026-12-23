@@ -24,5 +24,16 @@ test('report CSV exports detail rows with spreadsheet formula guard and safe cur
   assert.ok(html.includes('test(v))v='),'CSV formula cells must be neutralized before export');
   assert.ok(html.includes('displayAmount(v||0)'),'money cells must use the active currency display');
   assert.ok(html.includes("a.download='bimehban-'+r.cfg.dataset+'-report-'"),'detail report download name must identify dataset');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v76-tools-reports-professional'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v77-mobile-docs-tools-polish'));
+});
+
+test('mobile document kind selector is centered and the commission calculator formats and spells out money',()=>{
+  assert.ok(html.includes('#app .bb-doc-kind-field select.inp'),'document kind selector must have a targeted mobile style');
+  assert.ok(html.includes('text-align-last:center!important'),'selected document kind text must be centered');
+  assert.ok(html.includes('id="bbt-comm-premium" data-calc'),'commission premium must use the shared money formatter');
+  assert.ok(html.includes('amountWords(displayAmount(amount))'),'commission result must show the amount in words in the current currency');
+});
+test('quick policy search uses professional live results and preserves customer opening',()=>{
+  for(const token of ['function bbtPolicySearchData()','function bbtPolicySearchResults(data)','bbt-policy-searchbar','bbt-policy-filter','bbt-policy-card','bbt-policy-clear','data-a="open"'])assert.ok(html.includes(token),'missing quick policy search feature '+token);
+  assert.ok(html.includes('p.number,p.insurer'),'quick search must cover the policy number and insurer');
 });
