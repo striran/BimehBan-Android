@@ -18,6 +18,9 @@ const {chromium}=require('playwright');
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    // The redesigned Settings home is a category landing page; enter Backup & Security before testing sync controls.
+    await page.locator('[data-a="bbsettingscat"][data-cat="backup"]').click();
+    await page.locator('[data-x="syncguard"]').waitFor({state:'visible',timeout:10000});
     const indexedDbResult=await page.evaluate(async()=>{
       const store=window.BBSyncV3Storage.createMetaStore({indexedDB:window.indexedDB,databaseName:'BimehBanProSyncBrowserSmoke'});
       const value={records:{customers:{c1:{value:{name:'آزمایش',photo:'x'.repeat(150000)}}}},settings:{},maps:{},order:{}};
