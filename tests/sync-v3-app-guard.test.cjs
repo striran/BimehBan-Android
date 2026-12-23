@@ -33,9 +33,11 @@ test('offline local changes keep a dirty marker and are verified before metadata
   assert.match(track,/verifyTrackedLocalData\(ST\.data,result\.meta\)/);
   assert.ok(track.indexOf('verifyTrackedLocalData(ST.data,result.meta)')<track.indexOf('await persistMeta(result.meta)'));
   assert.ok(track.indexOf('V3.outbox.reconcile(pending)')<track.indexOf("localStorage.removeItem(LOCAL_DIRTY_KEY)"));
-  const save=source.match(/save=function\(\)\{([\\s\\S]*?)\\n  \\};root\\.save=save;/);
-  assert.ok(save,'v3 save wrapper must exist');
-  assert.match(save[1],/localStorage\\.setItem\\(LOCAL_DIRTY_KEY,'1'\\)/);
+  const saveStart=source.indexOf('save=function(){');
+  const saveEnd=source.indexOf('};root.save=save;',saveStart);
+  const save=source.slice(saveStart,saveEnd);
+  assert.ok(saveStart>=0&&saveEnd>saveStart,'v3 save wrapper must exist');
+  assert.match(save,/localStorage\.setItem\(LOCAL_DIRTY_KEY,'1'\)/);
 });
 
 test('local V3 metadata is persisted before every pending outbox enqueue',()=>{
