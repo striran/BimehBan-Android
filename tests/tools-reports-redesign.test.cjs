@@ -11,7 +11,8 @@ test('tools page has three professional workspaces and real analysis sections',(
 });
 test('report builder covers six datasets, filters, charts, saved presets, print and detailed CSV',()=>{
   for(const token of ["['customers','مشتریان']","['policies','بیمه‌نامه‌ها']","['installments','اقساط']","['renewals','تمدیدها']","['reminders','یادآوری‌ها']","['campaigns','کمپین‌ها و جشنواره‌ها']",'bbfDetail(rows,c.dataset)','function bbfCSV()','function bbfPrint()','bbflexdelete','bbflexsave','bbflexload','bbflexcsv','bbflexprint'])assert.ok(html.includes(token),'missing report feature '+token);
-  for(const id of ['bbf-city','bbf-company','bbf-type','bbf-status','bbf-query','bbf-metric','bbf-group','bbf-chart'])assert.ok(html.includes("bbfOpts('"+id+"'"),'missing report filter '+id);
+  for(const id of ['bbf-city','bbf-company','bbf-type','bbf-status','bbf-metric','bbf-group','bbf-chart'])assert.ok(html.includes("bbfOpts('"+id+"'"),'missing report filter '+id);
+  assert.ok(html.includes("bbfText('bbf-query'"),'missing report query filter');
   for(const id of ['bbf-from','bbf-to'])assert.ok(html.includes("bbfDate('"+id+"'"),'missing report date filter '+id);
 });
 test('report builders use real customer/policy/installment/reminder/campaign sources and existing calculator',()=>{
