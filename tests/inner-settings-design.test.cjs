@@ -31,5 +31,5 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v66-inner-settings-polish'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v67-device-local-preferences'));
 });
