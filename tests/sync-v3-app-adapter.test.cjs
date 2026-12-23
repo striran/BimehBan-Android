@@ -91,6 +91,10 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   assert.doesNotMatch(html,/راهنمای بخش‌ها/,'redundant settings guide must stay removed');
   assert.match(html,/function backupSavePicker/,'backup save picker helper must be available');
   assert.ok(html.includes('window.showSaveFilePicker'),'backups must request a user-selected save location when supported');
+  const encryptedStart=html.indexOf('function beginEncryptedBackup()');
+  const encryptedPicker=html.indexOf("backupSavePicker(filename,'application/octet-stream'",encryptedStart);
+  const encryptedPrompt=html.indexOf("encPrompt('export')",encryptedStart);
+  assert.ok(encryptedStart>=0&&encryptedPicker>encryptedStart&&encryptedPrompt>encryptedPicker,'encrypted backup must ask for save location before prompting for password');
   assert.match(html,/data-a="encpass-toggle"/,'encrypted backup password visibility control must be present');
   assert.match(html,/case 'encpass-toggle'/,'encrypted backup password visibility control must be wired');
   const scripts=[...html.matchAll(/<script src="(\.\/sync-v3-[^"]+\.js)"><\/script>/g)].map(x=>x[1]);
