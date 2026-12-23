@@ -348,3 +348,75 @@ test('pendingOperations recovers every unacknowledged local revision and omits a
   withRemote.records.policies.p1=core.stamp({id:'p1',customerId:'c1',label:'remote'},999,'other-device');
   assert.equal(engine.pendingOperations(withRemote,'phone').some(op=>op.path==='records/policies/p1'),false);
 });
+
+
+test('device presentation preferences are local-only while business settings remain synchronized',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  const local={
+    theme:'light',accent:'rose',font:'Vazirmatn',fsize:3,tint:2,currency:'rial',
+    viewMode:'mobile',dash:'modern',settingsCollapsed:['s0','s4'],
+    reminderGrouped:false,reminderOpen:true,installmentsOpenByDefault:true,appMark:'car',last:'2026-12-23',
+    agent:'نماینده',agency:'نمایندگی نمونه',tpl:'متن تمدید',tpli:'متن قسط',remDays:12,
+    goal:500000000,finance:{fixedMonthly:1200000,variablePct:7},
+    xsig:'signature-data',xstamp:'stamp-data',xshow:true,
+    bbReportPresets:[{title:'گزارش من'}]
+  };
+  const result=engine.trackData(x.state.data,x.meta,clock,local);
+  assert.equal(Object.keys(result.meta.settings).some(engine.isDevicePresentationSetting),false);
+  const deviceKeys=engine.DEVICE_PRESENTATION_SETTINGS;
+  assert.equal(result.operations.some(op=>op.path.startsWith('settings/')&&deviceKeys.includes(op.path.slice(9))),false);
+  for(const key of ['agent','agency','tpl','tpli','remDays','goal','finance','xsig','xstamp','xshow','bbReportPresets']){
+    assert.ok(result.meta.settings[key],key+' should stay synchronized');
+  }
+  assert.ok(result.operations.some(op=>op.path==='settings/agency'));
+});
+
+test('legacy device-only setting records and conflicts are removed from sync metadata',()=>{
+  const x=seeded();
+  x.meta.settings.settingsCollapsed=core.stamp(['s0'],110,'pc');
+  x.meta.conflicts.push({
+    scope:'settings',id:'settingsCollapsed',key:'settings:settingsCollapsed:110:pc:111:phone',
+    local:core.stamp(['s0'],110,'pc'),remote:core.stamp(['s1'],111,'phone')
+  });
+  const result=engine.trackData(x.state.data,x.meta,core.createClock('pc',120),{agent:'نماینده'});
+  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'settingsCollapsed'),false);
+  assert.equal(result.meta.conflicts.some(item=>item.scope==='settings'&&item.id==='settingsCollapsed'),false);
+  assert.equal(result.operations.some(op=>op.path==='settings/settingsCollapsed'),false);
+});
+
+test('remote device-only setting events from older app versions are ignored',()=>{
+  const x=seeded();
+  const remote=core.stamp(['s0','s2'],130,'old-client');
+  const result=engine.applyRemoteKeyedEvent(x.meta,'settings',{
+    event:'put',data:{path:'/settingsCollapsed',data:remote}
+  },core,keyed,null);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'settingsCollapsed'),false);
+  assert.equal(result.conflicts.length,0);
+  assert.equal(result.operations.length,0);
+});
+
+test('remote settings snapshots discard device-only keys but retain shared business settings',()=>{
+  const x=seeded();
+  const result=engine.applyRemoteKeyedEvent(x.meta,'settings',{
+    event:'put',data:{path:'/',data:{
+      settingsCollapsed:core.stamp(['s0'],130,'old-client'),
+      theme:core.stamp('light',130,'old-client'),
+      agency:core.stamp('نمایندگی مشترک',130,'peer')
+    }}
+  },core,keyed,null);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'settingsCollapsed'),false);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'theme'),false);
+  assert.equal(result.meta.settings.agency.value,'نمایندگی مشترک');
+});
+
+test('remote shared settings merge with this device presentation preferences without overwriting shared values',()=>{
+  const local={theme:'light',accent:'rose',currency:'rial',settingsCollapsed:['s4'],agency:'old agency'};
+  const remote={theme:'dark',accent:'blue',currency:'toman',agency:'new agency',tpl:'shared template'};
+  const merged=engine.mergeDeviceSettings(remote,local);
+  assert.equal(merged.theme,'light');
+  assert.equal(merged.accent,'rose');
+  assert.equal(merged.currency,'rial');
+  assert.deepEqual(merged.settingsCollapsed,['s4']);
+  assert.equal(merged.agency,'new agency');
+  assert.equal(merged.tpl,'shared template');
+});
