@@ -3792,7 +3792,7 @@ function cmpSearchApply() {
   var q = norm(ui.cmpSearch || ''), cards = $$('#cmp-results .bb-cmp-card'), visible = 0;
   cards.forEach(function (card) {
     var match = !q || norm(card.getAttribute('data-search') || '').indexOf(q) >= 0;
-    card.hidden = !match;
+    card.style.display = match ? '' : 'none';
     if (match) visible++;
   });
   var searchEmpty = $('#cmpSearchEmpty'), filterEmpty = $('#cmpFilterEmpty');
