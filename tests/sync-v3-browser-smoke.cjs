@@ -98,6 +98,8 @@ const {chromium}=require('playwright');
     // Verify the redesigned Campaigns page, four-stage form, duplicate draft, details and responsive layouts.
     await page.goto('http://127.0.0.1:4173/#/campaigns',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-campaign-page').waitFor({state:'visible',timeout:10000});
+    // Keep the floating install prompt from intercepting campaign wizard controls in this isolated test.
+    await page.locator('#pwaInstallBtn').evaluate(el=>el.remove()).catch(()=>{});
     assert.equal(await page.locator('.bb-cmp-kpi').count(),4,'campaign page must show four summary indicators');
     assert.ok(await page.locator('.bb-cmp-filter-panel').isVisible(),'campaign search and filters must be visible');
     await page.locator('.bb-cmp-hero [data-a="kadd"]').click();
