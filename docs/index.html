@@ -7293,8 +7293,28 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   }
   var originalDrawDrawer=drawDrawer;
   function bbEnhanceCustomerDrawer(){
-    var root=$('#dwr .drw'),db=root&&root.querySelector('.db');if(!root||!db||db.getAttribute('data-bb-customer-drawer')==='1')return;
-    db.setAttribute('data-bb-customer-drawer','1');root.classList.add('bb-customer-drawer');
+    var root=$('#dwr .drw'),db=root&&root.querySelector('.db'),customer=cust(ui.drawer);
+    if(!root||!db||!customer||db.getAttribute('data-bb-customer-drawer')==='1')return;
+    db.setAttribute('data-bb-customer-drawer','1');db.classList.add('bb-customer-dossier-body');root.classList.add('bb-customer-drawer');
+
+    // Turn the plain drawer header into a clear customer identity block.
+    var head=root.querySelector('.dh2');
+    if(head){
+      head.classList.add('bb-customer-dossier-header');
+      var logo=head.querySelector('.brand'),title=head.querySelector('h3'),identity=title&&title.parentNode,close=head.querySelector('.x');
+      var person=document.createElement('div');person.className='bb-customer-dossier-person';
+      if(logo)person.appendChild(logo);
+      if(identity){
+        identity.classList.add('bb-customer-dossier-identity');
+        var eyebrow=document.createElement('span');eyebrow.className='bb-customer-dossier-eyebrow';eyebrow.textContent='پرونده مشتری';
+        if(title)identity.insertBefore(eyebrow,title);
+        var meta=identity.querySelector('small');if(meta)meta.classList.add('bb-customer-dossier-meta');
+        person.appendChild(identity);
+      }
+      if(close){close.classList.add('bb-customer-dossier-close');head.insertBefore(person,close);}
+      else head.appendChild(person);
+    }
+
     var nodes=Array.prototype.slice.call(db.children);
     var dact=nodes.filter(function(n){return n.classList.contains('dact');})[0];
     var dstat=nodes.filter(function(n){return n.classList.contains('dstat');})[0];
@@ -7302,19 +7322,58 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var policyTitle=nodes.filter(function(n){return n.classList.contains('dst');})[0];
     var policies=nodes.filter(function(n){return n.classList.contains('dpols');})[0];
     var notes=nodes.filter(function(n){return n.classList.contains('note');});
+    var balanceNote=notes.filter(function(n){var b=n.querySelector('b');return b&&b.textContent.indexOf('اقساط وصول‌نشده')>=0;})[0];
+    var profileNotes=notes.filter(function(n){return n!==balanceNote;});
     var crm=nodes.filter(function(n){return n.classList.contains('crm-panel');});
+
+    if(dact){
+      dact.classList.add('bb-customer-dossier-actions');
+      var danger=dact.querySelector('[data-a="delcust"]');if(danger)danger.classList.add('bb-customer-dossier-danger');
+    }
+    if(dstat)dstat.classList.add('bb-customer-dossier-stats');
+    if(balanceNote)balanceNote.classList.add('bb-customer-installment-alert');
+
+    var summary=document.createElement('section');summary.className='bb-customer-dossier-summary';
+    var summaryHead=document.createElement('div');summaryHead.className='bb-customer-dossier-summary-head';
+    summaryHead.innerHTML='<div><b>خلاصه پرونده</b><small>نمای کلی وضعیت بیمه‌نامه‌ها و عملکرد مالی مشتری</small></div><span>به‌روزرسانی‌شده</span>';
+    summary.appendChild(summaryHead);
+    if(dstat)summary.appendChild(dstat);
+    if(balanceNote)summary.appendChild(balanceNote);
+
     var profile=document.createElement('section');profile.className='bb-customer-pane is-active';profile.setAttribute('data-bb-pane','profile');
     var policyPane=document.createElement('section');policyPane.className='bb-customer-pane';policyPane.setAttribute('data-bb-pane','policies');
     var activity=document.createElement('section');activity.className='bb-customer-pane';activity.setAttribute('data-bb-pane','activity');
-    if(info)profile.appendChild(info);notes.forEach(function(n){profile.appendChild(n);});
+
+    var profileHeading=document.createElement('div');profileHeading.className='bb-customer-pane-heading';
+    profileHeading.innerHTML='<span class="bb-customer-pane-heading-icon">'+ic('user',18)+'</span><span><b>اطلاعات هویتی و تماس</b><small>مشخصات ثبت‌شده و راه‌های ارتباط با مشتری</small></span>';
+    profile.appendChild(profileHeading);
+    if(info)profile.appendChild(info);
+    profileNotes.forEach(function(n){profile.appendChild(n);});
     if(policyTitle)policyPane.appendChild(policyTitle);if(policies)policyPane.appendChild(policies);
+
+    var activityHeading=document.createElement('div');activityHeading.className='bb-customer-pane-heading';
+    activityHeading.innerHTML='<span class="bb-customer-pane-heading-icon">'+ic('msg',18)+'</span><span><b>ارتباطات و آرشیو مشتری</b><small>گفت‌وگوها، پیگیری‌ها و مدارک ثبت‌شده</small></span>';
+    activity.appendChild(activityHeading);
     crm.forEach(function(n){activity.appendChild(n);});
-    nodes.forEach(function(n){if(n!==dact&&n!==dstat&&n!==info&&n!==policyTitle&&n!==policies&&notes.indexOf(n)<0&&crm.indexOf(n)<0)profile.appendChild(n);});
+
+    nodes.forEach(function(n){
+      if(n===dact||n===dstat||n===info||n===policyTitle||n===policies||n===balanceNote||notes.indexOf(n)>=0||crm.indexOf(n)>=0)return;
+      profile.appendChild(n);
+    });
+
     var nav=document.createElement('nav');nav.className='bb-customer-drawer-tabs';nav.setAttribute('aria-label','بخش‌های پرونده مشتری');
-    nav.innerHTML='<button type="button" class="active" data-a="bbcust-pane" data-pane="profile">'+ic('user',15)+'<span>مشخصات</span></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="policies">'+ic('shield',15)+'<span>بیمه‌نامه‌ها</span><b>'+fa(polsOf(cust(ui.drawer).id).length)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="activity">'+ic('msg',15)+'<span>ارتباطات و آرشیو</span></button>';
-    if(dact&&dact.parentNode===db&&dstat&&dstat.parentNode===db)db.insertBefore(nav,dstat.nextSibling);else db.insertBefore(nav,db.firstChild);
+    var fileCount=(D().files||[]).filter(function(f){return f.customerId===customer.id;}).length;
+    var activityCount=(customer.interactions||[]).length+fileCount;
+    nav.innerHTML='<button type="button" class="active" data-a="bbcust-pane" data-pane="profile">'+ic('user',16)+'<span>مشخصات</span></button>'+
+      '<button type="button" data-a="bbcust-pane" data-pane="policies">'+ic('shield',16)+'<span>بیمه‌نامه‌ها</span><b>'+fa(polsOf(customer.id).length)+'</b></button>'+
+      '<button type="button" data-a="bbcust-pane" data-pane="activity">'+ic('msg',16)+'<span>ارتباطات و آرشیو</span><b>'+fa(activityCount)+'</b></button>';
+    var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
+    var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
+    navTitle.innerHTML='<b>بخش‌های پرونده</b><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
+    navWrap.appendChild(navTitle);navWrap.appendChild(nav);
+
+    if(dact)db.appendChild(dact);
+    db.appendChild(summary);db.appendChild(navWrap);
     db.appendChild(profile);db.appendChild(policyPane);db.appendChild(activity);
     root.setAttribute('data-bb-customer-drawer','1');
     applyCurrencyLabels(db);
@@ -7467,6 +7526,62 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     '}'+
     '@media(max-width:380px){#app .bb-customer-card-actions .bb-customer-action>small{font-size:.51rem}#app .bb-customer-hero-meta{gap:7px;font-size:.58rem}#dwr .bb-customer-drawer-tabs button{font-size:.55rem}}';
   document.head.appendChild(css);
+  var dossierCss=document.createElement('style');dossierCss.id='bb-customer-dossier-premium-css';
+  dossierCss.textContent=
+    '@media(min-width:768px){'+
+      '#dwr .bb-customer-drawer{top:50%;bottom:auto;left:50%;right:auto;width:min(1220px,calc(100vw - 56px));height:min(880px,calc(100dvh - 42px));max-height:calc(100dvh - 42px);transform:translate(-50%,-48%) scale(.985);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--ln2);border-radius:28px;box-shadow:0 36px 110px rgba(0,0,0,.38);background:var(--bg2)}'+
+      '#dwr.open .bb-customer-drawer{transform:translate(-50%,-50%) scale(1)}'+
+      '#dwr .bb-customer-drawer .dh2{flex:none;display:flex;align-items:center;gap:18px;padding:22px 28px;background:radial-gradient(ellipse at 92% 0,rgba(var(--g1),.2),transparent 48%),linear-gradient(115deg,var(--sf2),var(--bg2));border-bottom:1px solid var(--ln)}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-person{display:flex;align-items:center;gap:16px;flex:1;min-width:0}'+
+      '#dwr .bb-customer-drawer .dh2 .brand{width:68px;height:68px;min-width:68px;border-radius:20px;box-shadow:0 9px 24px rgba(0,0,0,.13);border:1px solid rgba(var(--g1),.18)}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-identity{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-eyebrow{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:rgba(var(--g1),.13);color:rgb(var(--pt));font-size:.62rem;font-weight:950;letter-spacing:.1px}'+
+      '#dwr .bb-customer-drawer .dh2 h3{font-size:1.3rem;line-height:1.5;font-weight:950;letter-spacing:-.3px}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-meta{display:block;color:var(--tx3);font-size:.69rem;line-height:1.9}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-close{width:44px;height:44px;min-width:44px;border:1px solid var(--ln);border-radius:14px;background:var(--sf);color:var(--tx2)}'+
+      '#dwr .bb-customer-drawer .db{display:flex;flex:1;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 28px 32px}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(94px,.7fr);gap:9px;margin:0}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-actions .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:9px 12px;border:1px solid var(--ln);border-radius:13px;font-size:.72rem;font-weight:900;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.035)}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-actions .btn-p{border-color:rgba(var(--g1),.32);background:linear-gradient(120deg,rgba(var(--g1),.17),rgba(var(--g1),.08));color:rgb(var(--pt))}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-actions .bb-customer-dossier-danger{background:rgba(var(--bdF),.055);border-color:rgba(var(--bdF),.2);color:var(--bdT)}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-summary{padding:16px 18px;border:1px solid rgba(var(--g1),.2);border-radius:20px;background:radial-gradient(ellipse at 96% 0,rgba(var(--g1),.1),transparent 48%),linear-gradient(120deg,var(--sf2),var(--sf));box-shadow:0 10px 28px rgba(0,0,0,.045)}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-summary-head>div{display:flex;flex-direction:column;gap:3px}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-summary-head b{font-size:.84rem;font-weight:950}#dwr .bb-customer-drawer .bb-customer-dossier-summary-head small{color:var(--tx3);font-size:.63rem}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-summary-head>span{padding:5px 9px;border:1px solid var(--ln);border-radius:999px;background:var(--bg2);font-size:.59rem;color:var(--tx3)}'+
+      '#dwr .bb-customer-drawer .dstat{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}'+
+      '#dwr .bb-customer-drawer .dsc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:82px;padding:11px 9px;border:1px solid var(--ln);border-radius:15px;background:var(--bg2);box-shadow:0 5px 16px rgba(0,0,0,.035)}'+
+      '#dwr .bb-customer-drawer .dsc b{font-size:1.04rem!important;line-height:1.7!important;font-weight:950}#dwr .bb-customer-drawer .dsc small{font-size:.65rem;color:var(--tx3)}'+
+      '#dwr .bb-customer-drawer .bb-customer-installment-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0!important;padding:10px 13px;border:1px solid rgba(var(--wnF),.3);border-radius:12px;background:rgba(var(--wnF),.075);font-size:.7rem}'+
+      '#dwr .bb-customer-drawer .bb-customer-installment-alert>b,#dwr .bb-customer-drawer .bb-customer-installment-alert>span{min-width:0}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-nav-wrap{display:grid;grid-template-columns:minmax(180px,.55fr) minmax(0,1.45fr);align-items:center;gap:18px;padding:12px 14px;border:1px solid var(--ln);border-radius:18px;background:var(--sf)}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-nav-title{display:flex;flex-direction:column;gap:3px;min-width:0}'+
+      '#dwr .bb-customer-drawer .bb-customer-dossier-nav-title>b{font-size:.78rem;font-weight:950}#dwr .bb-customer-drawer .bb-customer-dossier-nav-title>small{font-size:.61rem;color:var(--tx3);line-height:1.7}'+
+      '#dwr .bb-customer-drawer .bb-customer-drawer-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;padding:5px;border:1px solid var(--ln);border-radius:14px;background:var(--sf2)}'+
+      '#dwr .bb-customer-drawer .bb-customer-drawer-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;padding:8px;border:1px solid transparent;border-radius:10px;color:var(--tx2);font-size:.68rem;font-weight:900;white-space:nowrap}'+
+      '#dwr .bb-customer-drawer .bb-customer-drawer-tabs button.active{border-color:rgba(var(--g1),.33);background:var(--bg2);color:rgb(var(--pt));box-shadow:0 4px 13px rgba(0,0,0,.07)}'+
+      '#dwr .bb-customer-drawer .bb-customer-drawer-tabs button>b{min-width:20px;padding:2px 6px;border-radius:7px;background:var(--sf3);font-size:.59rem}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane{min-width:0;padding:4px 1px 8px}#dwr .bb-customer-drawer .bb-customer-pane.is-active{animation:bbDossierIn .2s ease-out}'+
+      '@keyframes bbDossierIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane-heading{display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:0 1px 12px;border-bottom:1px solid var(--ln)}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane-heading-icon{display:grid;place-items:center;width:39px;height:39px;flex:none;border:1px solid rgba(var(--g1),.2);border-radius:12px;background:rgba(var(--g1),.1);color:rgb(var(--pt))}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane-heading>span:last-child{display:flex;flex-direction:column;gap:3px}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane-heading b{font-size:.84rem;font-weight:950}#dwr .bb-customer-drawer .bb-customer-pane-heading small{font-size:.64rem;color:var(--tx3)}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .dinfo{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .dir{grid-template-columns:20px minmax(55px,auto) minmax(0,1fr) auto;gap:9px;min-height:58px;padding:11px 12px;border:1px solid var(--ln);border-radius:13px;background:var(--sf)}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .dir svg{color:rgb(var(--pt));opacity:.8}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .dir .l{font-size:.63rem;white-space:nowrap}#dwr .bb-customer-drawer .bb-customer-pane .dir>b{font-size:.72rem;text-align:start}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .note{margin:12px 0;padding:13px 15px;border-radius:14px}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .dst{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--sf)}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .dpols{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .dpols .pc{padding:16px;border:1px solid var(--ln);border-radius:17px;background:var(--sf);box-shadow:0 8px 22px rgba(0,0,0,.045)}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .dpols .pch{padding-bottom:10px;border-bottom:1px solid var(--ln)}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .crm-panel{margin:0 0 13px;padding:16px;border:1px solid var(--ln);border-radius:17px;background:var(--sf)}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .crm-head{align-items:center;margin-bottom:13px}#dwr .bb-customer-drawer .bb-customer-pane .crm-head>span{font-size:.82rem;font-weight:950}'+
+      '#dwr .bb-customer-drawer .bb-customer-pane .crm-item{padding:13px 14px;border-radius:13px;background:var(--bg2)}'+
+    '}'+
+    '@media(min-width:768px) and (max-width:980px){#dwr .bb-customer-drawer .bb-customer-pane .dinfo{grid-template-columns:repeat(2,minmax(0,1fr))}#dwr .bb-customer-drawer .bb-customer-pane .dpols{grid-template-columns:1fr}}';
+  document.head.appendChild(dossierCss);
   var compactModeCss=document.createElement('style');compactModeCss.id='bb-customer-view-mode-css';
   compactModeCss.textContent=
     'html.view-mobile #app .bb-customer-hero{align-items:flex-start;flex-direction:column;padding:16px;gap:13px}'+
@@ -7478,6 +7593,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     'html.view-mobile #app .bb-customer-results .cgrid{grid-template-columns:1fr}'+
     'html.view-mobile #app .bb-customer-row{grid-template-columns:35px minmax(0,1fr) 18px;gap:8px}html.view-mobile #app .bb-customer-row-summary{grid-column:2/-1}html.view-mobile #app .bb-customer-row .cra{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--ln);padding-top:7px}'+
     'html.view-mobile #dwr .bb-customer-drawer{width:100vw;max-width:100vw;border-radius:20px 0 0 0}'+
+    'html.view-mobile #dwr .bb-customer-drawer{top:auto;bottom:0;left:0;right:0;height:93vh;max-height:93vh;transform:translateY(102%)}'+
+    'html.view-mobile #dwr.open .bb-customer-drawer{transform:none}'+
     'html.view-mobile .ml.bb-customer-modal{align-items:flex-end;padding:5px}html.view-mobile .ml.bb-customer-modal .mwrap{max-width:none;max-height:calc(100vh - 5px);border-radius:22px 22px 0 0}html.view-mobile .ml.bb-customer-modal .mp{max-height:calc(100vh - 5px);border-radius:22px 22px 0 0}html.view-mobile .ml.bb-customer-modal .bb-customer-form-grid{grid-template-columns:1fr}';
   document.head.appendChild(compactModeCss);
 })();
