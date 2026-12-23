@@ -79,7 +79,7 @@ const {chromium}=require('playwright');
       return null;
     });
     assert.ok(policyCustomerId,'browser smoke fixture must contain a customer with at least one policy');
-    const policyCustomerCard=page.locator('[data-a="open"][data-id="'+policyCustomerId+'"]');
+    const policyCustomerCard=page.locator('.bb-customer-card[data-a="open"][data-id="'+policyCustomerId+'"]');
     await policyCustomerCard.click();
     const customerDrawer=page.locator('#dwr .bb-customer-drawer');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
