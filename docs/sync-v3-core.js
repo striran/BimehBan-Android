@@ -47,6 +47,9 @@
     return !!e && typeof e === 'object' && e.version && Number.isFinite(Number(e.version.clock)) &&
       typeof e.version.device === 'string' && (!e.baseVersion || (Number.isSafeInteger(Number(e.baseVersion.clock)) && Number(e.baseVersion.clock)>=1 && typeof e.baseVersion.device==='string' && !!e.baseVersion.device)) && (e.deleted === true || (e.deleted === false && Object.prototype.hasOwnProperty.call(e,'value')));
   }
+  function sameVersion(a,b) {
+    return !!a&&!!b&&Number(a.clock)===Number(b.clock)&&String(a.device)===String(b.device);
+  }
   function mergeMaps(local, remote) {
     local = local || {}; remote = remote || {};
     var merged = Object.create(null), toRemote = Object.create(null), toLocal = Object.create(null), conflicts = [], ids = Object.create(null);
@@ -63,6 +66,24 @@
       var sameDevice=String(l.version.device)===String(r.version.device);
       var sameRevision=sameClock&&sameDevice;
       var contentSame=sameContent(l,r),base = l.baseVersion;
+      // A revision whose recorded base is exactly the other revision is a proven
+      // descendant. Prefer that child even when its business content differs.
+      var localDescendsRemote=sameVersion(l.baseVersion,r.version);
+      var remoteDescendsLocal=sameVersion(r.baseVersion,l.version);
+      if(!contentSame&&localDescendsRemote!==remoteDescendsLocal){
+        if(localDescendsRemote){merged[id]=clone(l);toRemote[id]=clone(l);}
+        else{merged[id]=clone(r);toLocal[id]=clone(r);}
+        return;
+      }
+      // A single installation uses one persistent Lamport clock across its
+      // records. When two different-clock branches from that same device share
+      // the same base, the higher clock is the later local revision, not a
+      // cross-device concurrency conflict. Equal-clock collisions remain guarded.
+      if(!contentSame&&sameDevice&&!sameClock&&sameVersion(l.baseVersion,r.baseVersion)){
+        if(c>0){merged[id]=clone(l);toRemote[id]=clone(l);}
+        else{merged[id]=clone(r);toLocal[id]=clone(r);}
+        return;
+      }
       // Concurrent revisions from different devices can share a Lamport clock.
       // A device-id tie-break is useful for deterministic ordering, but it must
       // never silently decide between different business content (especially a
