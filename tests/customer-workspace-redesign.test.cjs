@@ -24,6 +24,25 @@ test('customer dossier presents a premium customer identity, overview and deskto
   for(const token of ['window.syncCustomerFollow(nc)','D().customers.push(nc)','D().order.unshift(nc.id)','commit() === false','c.fields = fields'])assert.ok(html.includes(token),'existing customer save or rollback path must remain '+token);
   assert.ok(html.includes('p.insurer')&&html.includes('c.address')&&html.includes('c.plate'),'quick search must cover the extended customer and policy fields');
 });
+
+test('customer policy cards organize cover validity, policy details, financials, installments and existing actions',()=>{
+  const start=html.indexOf('function drawDrawer()');
+  const end=html.indexOf('/* ---------- CRM Pro + customer archive ---------- */',start);
+  assert.ok(start>=0&&end>start,'customer policy renderer must remain available');
+  const renderer=html.slice(start,end);
+  for(const token of ['bb-policy-card','bb-policy-validity','bb-policy-progress','bb-policy-info-grid','bb-policy-number','bb-policy-financial-grid','bb-policy-payment','bb-policy-installment-summary','bb-policy-reminder','bb-policy-actions','currencyUnit()'])assert.ok(renderer.includes(token),'missing professional policy card section '+token);
+  for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol'])assert.ok(renderer.includes('data-a="'+action+'"'),'existing policy action must remain '+action);
+  assert.ok(renderer.includes('instListHtml(p)')&&renderer.includes('shownFields(p)'),'installments and custom policy fields must remain visible');
+});
+test('mobile customer form footer keeps all complete labels and responsive layout without changing wizard action hooks',()=>{
+  for(const label of ['انصراف','مرحله قبل','ادامه مرحله','ذخیره مشتری'])assert.ok(html.includes(label),'missing complete customer form button label '+label);
+  for(const cls of ['bb-customer-cancel','bb-customer-prev','bb-customer-next','bb-customer-save'])assert.ok(html.includes(cls),'missing customer footer style hook '+cls);
+  assert.ok(html.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'mobile footer must use a readable two-column layout');
+  assert.ok(html.includes('#fc[data-bb-step="2"] .bb-customer-form-footer [data-a="bbcust-next"]'),'the next-step action must occupy a full row when all three buttons are visible');
+  assert.ok(html.includes('overflow:visible;text-overflow:clip'),'button labels must not be clipped');
+  for(const hook of ['data-a="mclose"','data-a="bbcust-prev"','data-a="bbcust-next"','data-bb-customer-save'])assert.ok(html.includes(hook),'existing form footer action must remain '+hook);
+});
+
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v79-premium-customer-dossier'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v80-policy-cards-mobile-form'));
 });
