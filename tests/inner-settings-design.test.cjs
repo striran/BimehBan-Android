@@ -31,7 +31,7 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v71-insurance-types-design'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v72-type-modal-redesign'));
 });
 
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {
@@ -91,5 +91,21 @@ test('insurance types page uses a premium responsive card layout while preservin
   assert.ok(html.includes('D().types'));
   assert.ok(html.includes('D().policies'));
   assert.ok(html.includes('@media(max-width:760px)'));
+  assert.ok(html.includes('prefers-reduced-motion:reduce'));
+});
+
+test('type create/edit modal is redesigned while retaining the existing type form hooks', () => {
+  for (const token of ['bb-type-modal-redesign','bb-type-modal','bb-type-preview','bb-type-editor-grid','bb-type-custom-color','bb-type-selected-icon']) {
+    assert.ok(html.includes(token), 'missing type modal design: ' + token);
+  }
+  for (const hook of ['id="ft"', 'id="t-n"', 'data-tn', 'id="iconQ"', 'data-in="iconq"', 'id="ig"', 'id="cs"', 'data-a="ipick"', 'data-a="cpick"', 'data-a="mclose"']) {
+    assert.ok(html.includes(hook), 'existing type form hook was removed: ' + hook);
+  }
+  assert.ok(html.includes("layerClass: 'bb-type-modal'"));
+  assert.ok(html.includes("k === 'typecolor'"));
+  assert.ok(html.includes('function onSubmit(e)'));
+  assert.ok(html.includes("f.id === 'ft'"));
+  assert.ok(html.includes('guardForm(\'ft\''));
+  assert.ok(html.includes('@media(max-width:700px)'));
   assert.ok(html.includes('prefers-reduced-motion:reduce'));
 });
