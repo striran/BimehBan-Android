@@ -1374,6 +1374,40 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
   .bb-doc-preview-actions .btn{flex:1;justify-content:center}
 }
 </style>
+<style id="bb-signature-stamp-presets">
+.bb-xstyle-intro{margin:4px 0 13px!important;font-size:.77rem!important}
+.bb-xstyle-section{padding:13px 0;border-top:1px solid var(--ln)}
+.bb-xstyle-title{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+.bb-xstyle-title>b{font-size:.82rem;color:var(--tx);font-weight:900}
+.bb-xstyle-title>small{font-size:.68rem;color:var(--tx3)}
+.bb-xstyle-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.bb-xstyle-card{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:9px 7px;border:1px solid var(--ln);border-radius:13px;background:var(--sf);color:var(--tx2);cursor:pointer;text-align:center;transition:border-color .18s,background .18s,transform .18s,box-shadow .18s}
+.bb-xstyle-card:hover{border-color:rgba(var(--g1),.5);transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.06)}
+.bb-xstyle-card.active{border-color:rgba(var(--g1),.72);background:rgba(var(--g1),.09);box-shadow:inset 0 0 0 1px rgba(var(--g1),.18),0 5px 15px rgba(var(--g1),.08);color:var(--tx)}
+.bb-xstyle-art{width:100%;height:72px;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:linear-gradient(145deg,#fff,#f1f5f9);border:1px solid #e2e8f0}
+.bb-xstyle-signatures .bb-xstyle-art{height:65px}
+.bb-xstyle-art img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.bb-xstyle-signatures .bb-xstyle-art img{width:100%;height:auto}
+.bb-xstyle-stamps .bb-xstyle-art img{width:70px;height:70px}
+.bb-xstyle-card>b{font-size:.7rem;line-height:1.55;font-weight:900}
+.bb-xstyle-card>small{font-size:.61rem;line-height:1.5;color:var(--tx3)}
+.bb-xstyle-current{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:13px;border:1px solid var(--ln);border-radius:15px;background:var(--sf)}
+.bb-xstyle-current>div{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:120px}
+.bb-xstyle-current>div:first-child img{width:96px;height:96px;object-fit:contain}
+.bb-xstyle-current>div:nth-child(2) img{width:170px;height:78px;object-fit:contain}
+.bb-xstyle-current>div>b{font-size:.67rem;color:var(--tx2)}
+.bb-xstyle-current>small{flex:1 1 100%;text-align:center;line-height:1.8;color:var(--tx3);font-size:.65rem}
+@media(max-width:900px){.bb-xstyle-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){
+ .bb-xstyle-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .bb-xstyle-card{padding:8px 6px}
+ .bb-xstyle-art{height:64px}
+ .bb-xstyle-signatures .bb-xstyle-art{height:56px}
+ .bb-xstyle-current{gap:10px;padding:10px}
+ .bb-xstyle-current>div:first-child img{width:78px;height:78px}
+ .bb-xstyle-current>div:nth-child(2) img{width:145px;height:68px}
+}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -1908,7 +1942,7 @@ var ui = {
   docs: { tid: null, cust: '', note: 'لطفاً موارد بالا را به‌صورت واضح (تصویر یا متن) ارسال فرمایید.', noteOn: true, tick: true }, calDate: ''
 };
 function defS() {
-  return { theme: 'dark', accent: 'teal', font: 'Vazirmatn', fsize: 1, tint: 1, remDays: 7, currency: 'toman', viewMode: 'auto', tpl: TPL0, tpli: TPLI, agent: '', agency: '', last: null };
+  return { theme: 'dark', accent: 'teal', font: 'Vazirmatn', fsize: 1, tint: 1, remDays: 7, currency: 'toman', viewMode: 'auto', tpl: TPL0, tpli: TPLI, agent: '', agency: '', xsigStyle: '', xstampStyle: '', last: null };
 }
 function emptyD() {
   return { customers: [], policies: [], types: [], rem: [], views: [], order: [], logos: {}, tint: {}, campaigns: [], claims: [], files: [], tomb: {} };
@@ -6532,8 +6566,55 @@ function xsigSvg() {
     '<path stroke-width="2.6" d="M14 58C26 22 42 14 48 30 54 46 30 70 24 54 20 42 60 20 76 38 86 50 70 66 80 62 96 56 98 30 112 28 126 26 114 56 130 52 146 48 148 22 164 26 178 30 162 58 182 50 196 45 206 36 226 20"/>' +
     '<path stroke-width="1.8" d="M30 74C90 62 160 64 226 58"/><path stroke-width="1.3" opacity=".7" d="M150 71C170 69 190 71 212 67"/></g></svg>';
 }
+function xsigStyleSvg(style) {
+  if (style === 'flow') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90" width="240" height="90"><g fill="none" stroke="#164275" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="2.8" d="M10 58C20 48 28 17 42 17 58 17 32 65 28 61 24 56 50 24 64 28 78 32 54 63 70 60 88 57 92 20 106 23 119 26 96 62 117 55 133 50 140 18 153 24 168 30 151 61 174 49 190 41 204 30 229 22"/><path stroke-width="1.7" d="M25 76C86 63 159 67 229 58"/><path stroke-width="1.2" opacity=".65" d="M150 76C174 71 199 72 220 67"/></g></svg>';
+  }
+  if (style === 'loop') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90" width="240" height="90"><g fill="none" stroke="#245b60" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="2.7" d="M12 57C26 18 55 13 54 34 52 54 24 67 25 52 26 39 61 18 75 37 88 56 58 66 66 56 75 45 89 21 101 26 116 32 91 61 113 57 136 53 131 15 148 20 165 26 145 63 165 54 185 44 198 30 225 25"/><path stroke-width="1.8" d="M22 76C77 68 152 64 229 61"/></g></svg>';
+  }
+  if (style === 'minimal') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90" width="240" height="90"><g fill="none" stroke="#293b58" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3" d="M14 58C31 51 35 28 48 28 61 28 38 62 51 59 64 56 72 31 84 32 99 33 79 58 98 57 118 56 119 29 136 28 152 27 140 57 157 54 180 50 190 41 226 23"/><path stroke-width="2" d="M48 75C97 70 163 66 225 61"/></g></svg>';
+  }
+  if (style === 'bold') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90" width="240" height="90"><g fill="none" stroke="#49346f" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3.8" d="M12 58C29 20 48 12 55 31 62 50 25 70 27 51 29 34 60 21 77 36 94 51 65 70 83 63 102 56 101 24 117 23 136 22 107 62 129 57 149 53 151 20 168 23 186 27 164 61 190 52 207 46 214 36 229 20"/><path stroke-width="2.1" d="M25 78C90 61 166 65 230 58"/></g></svg>';
+  }
+  return xsigSvg();
+}
+function xstampStyleSvg(style) {
+  if (style === 'classic') return xstampSvg();
+  var n = String(agentName()), safeName = esc(n);
+  var fs = n.length > 19 ? 12 : n.length > 14 ? 15 : 18;
+  var navy = '#1c416f', teal = '#17665f', purple = '#5a477d', slate = '#334155';
+  if (style === 'rect') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><g fill="none" stroke="' + navy + '" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="39" width="180" height="122" rx="14" stroke-width="4"/><rect x="17" y="46" width="166" height="108" rx="9" stroke-width="1.4"/><path d="M35 72H165M35 137H165" stroke-width="1.2"/><path d="M100 79l12 5v9c0 10-7 16-12 19-5-3-12-9-12-19v-9z" stroke-width="1.8"/><path d="M94 93l5 5 8-10" stroke-width="2"/></g><g fill="' + navy + '" font-family="Vazirmatn,Tahoma,Arial,sans-serif" text-anchor="middle"><text x="100" y="62" font-size="12" font-weight="800">بیمه‌بان پرو</text><text x="100" y="126" font-size="' + fs + '" font-weight="900">' + safeName + '</text><text x="100" y="149" font-size="11.5" font-weight="700">مهر نمایندگی</text></g></svg>';
+  }
+  if (style === 'oval') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><g fill="none" stroke="' + teal + '" stroke-linecap="round"><ellipse cx="100" cy="100" rx="94" ry="69" stroke-width="4"/><ellipse cx="100" cy="100" rx="85" ry="60" stroke-width="1.5"/><path d="M45 77H155M45 126H155" stroke-width="1.2"/><path d="M34 100l8-5 8 5-8 5zM150 100l8-5 8 5-8 5z" stroke-width="1.4"/></g><g fill="' + teal + '" font-family="Vazirmatn,Tahoma,Arial,sans-serif" text-anchor="middle"><text x="100" y="69" font-size="11.5" font-weight="800">بیمه‌بان پرو</text><text x="100" y="105" font-size="' + fs + '" font-weight="900">' + safeName + '</text><text x="100" y="145" font-size="12" font-weight="800">مهر نمایندگی</text></g></svg>';
+  }
+  if (style === 'shield') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><g fill="none" stroke="' + purple + '" stroke-linejoin="round" stroke-linecap="round"><path d="M100 8L174 36 188 106 100 191 12 106 26 36z" stroke-width="4"/><path d="M100 19L164 43 176 101 100 176 24 101 36 43z" stroke-width="1.5"/><path d="M100 45l18 7v13c0 14-10 23-18 28-8-5-18-14-18-28V52z" stroke-width="2.2"/><path d="M91 68l7 7 12-14" stroke-width="2.4"/><path d="M42 117H158" stroke-width="1.2"/></g><g fill="' + purple + '" font-family="Vazirmatn,Tahoma,Arial,sans-serif" text-anchor="middle"><text x="100" y="111" font-size="' + fs + '" font-weight="900">' + safeName + '</text><text x="100" y="137" font-size="12" font-weight="800">مهر نمایندگی</text><text x="100" y="155" font-size="10.5" font-weight="600">بیمه‌بان پرو</text></g></svg>';
+  }
+  if (style === 'round2') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><g fill="none" stroke="' + slate + '" stroke-linecap="round"><circle cx="100" cy="100" r="95" stroke-width="3.5"/><circle cx="100" cy="100" r="84" stroke-width="1.5"/><circle cx="100" cy="100" r="72" stroke-width="1" stroke-dasharray="2 4"/><path d="M35 78H165M35 126H165" stroke-width="1.3"/><path d="M100 34l6 9 11 1-7 8 2 11-12-5-12 5 2-11-7-8 11-1z" stroke-width="1.5"/></g><g fill="' + slate + '" font-family="Vazirmatn,Tahoma,Arial,sans-serif" text-anchor="middle"><text x="100" y="73" font-size="12" font-weight="800">بیمه‌بان پرو</text><text x="100" y="108" font-size="' + fs + '" font-weight="900">' + safeName + '</text><text x="100" y="146" font-size="12" font-weight="800">مهر نمایندگی</text></g></svg>';
+  }
+  return xstampSvg();
+}
+function xstyleCurrent(kind) {
+  var key = kind === 'sig' ? 'xsigStyle' : 'xstampStyle';
+  var imageKey = kind === 'sig' ? 'xsig' : 'xstamp';
+  var style = ST.settings[key] || '';
+  var allowed = kind === 'sig' ? ['classic', 'flow', 'loop', 'minimal', 'bold'] : ['classic', 'round2', 'rect', 'oval', 'shield'];
+  if (style === 'custom' && ST.settings[imageKey]) return 'custom';
+  if (allowed.indexOf(style) >= 0) return style;
+  return ST.settings[imageKey] ? 'custom' : 'classic';
+}
 var XI = {};
-function xsrc(k) { return k === 'sig' ? (ST.settings.xsig || xuri(xsigSvg())) : (ST.settings.xstamp || xuri(xstampSvg())); }
+function xsrc(k) {
+  var style = xstyleCurrent(k), imageKey = k === 'sig' ? 'xsig' : 'xstamp';
+  if (style === 'custom' && ST.settings[imageKey]) return ST.settings[imageKey];
+  return xuri(k === 'sig' ? xsigStyleSvg(style) : xstampStyleSvg(style));
+}
 function xloadI() {
   ['sig', 'stamp'].forEach(function (k) {
     var s = xsrc(k);
@@ -6580,6 +6661,30 @@ function xsetHtml() {
   var L = xl(XK.lock, null), S = xl(XK.sync, {}), B = xl(XK.bk, { days: 7 }), s = ST.settings;
   var sid = S.id || ('bb-' + Math.random().toString(36).slice(2, 12));
   function opt(v, t, cur) { return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + t + '</option>'; }
+  var currentSigStyle = xstyleCurrent('sig'), currentStampStyle = xstyleCurrent('stamp');
+  var sigOptions = [
+    { id: 'classic', label: 'کلاسیک', desc: 'کشیده و رسمی' },
+    { id: 'flow', label: 'روان و ظریف', desc: 'خط پیوسته و نرم' },
+    { id: 'loop', label: 'حلقه‌دار', desc: 'فرم هنری و روان' },
+    { id: 'minimal', label: 'مینیمال', desc: 'ساده و خوانا' },
+    { id: 'bold', label: 'شاخص و پررنگ', desc: 'خط برجسته‌تر' }
+  ];
+  var stampOptions = [
+    { id: 'classic', label: 'دایره کلاسیک', desc: 'حلقه و نشان مرکزی' },
+    { id: 'round2', label: 'دایره دوحلقه', desc: 'جزئیات ظریف‌تر' },
+    { id: 'rect', label: 'مستطیلی اداری', desc: 'قاب منظم و رسمی' },
+    { id: 'oval', label: 'بیضی ظریف', desc: 'قالب افقی' },
+    { id: 'shield', label: 'نشان سپری', desc: 'فرم نمادین' }
+  ];
+  function presetCard(kind, item, selected, image) {
+    var action = kind === 'sig' ? 'sigpreset' : 'stamppreset';
+    return '<button type="button" class="bb-xstyle-card' + (selected ? ' active' : '') + '" data-x="' + action + '" data-v="' + item.id + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+      '<span class="bb-xstyle-art"><img src="' + esc(image) + '" alt=""></span><b>' + item.label + '</b><small>' + item.desc + '</small></button>';
+  }
+  var sigCards = sigOptions.map(function (item) { return presetCard('sig', item, currentSigStyle === item.id, xuri(xsigStyleSvg(item.id))); }).join('');
+  if (s.xsig) sigCards += presetCard('sig', { id: 'custom', label: 'امضای ذخیره‌شده من', desc: 'بازگشت به امضای دست‌نویس' }, currentSigStyle === 'custom', s.xsig);
+  var stampCards = stampOptions.map(function (item) { return presetCard('stamp', item, currentStampStyle === item.id, xuri(xstampStyleSvg(item.id))); }).join('');
+  if (s.xstamp) stampCards += presetCard('stamp', { id: 'custom', label: 'مهر ذخیره‌شده من', desc: 'بازگشت به مهر آپلودشده' }, currentStampStyle === 'custom', s.xstamp);
   return '<div class="card" id="xset" style="margin-top:0"><div class="xdh"><b>مدیریت همگام‌سازی، نسخه ابری و امضای نماینده</b></div>' +
     '<div class="xsec"><h4>🔒 رمز ورود به برنامه</h4>' + (L && L.h ?
       '<p class="xok">رمز فعال است.</p><div class="xtb"><label style="font-size:.8rem">قفل خودکار بعد از:</label><select class="inp sm" id="xlm" style="width:auto">' + opt(1, '۱ دقیقه', L.mins) + opt(5, '۵ دقیقه', L.mins) + opt(15, '۱۵ دقیقه', L.mins) + opt(30, '۳۰ دقیقه', L.mins) + opt(0, 'هرگز', L.mins) + '</select>' +
@@ -6603,12 +6708,20 @@ function xsetHtml() {
     '<p class="hint">در گوشی همسرتان فقط یک بار «ثبت اطلاعات همین دستگاه» را اجرا کنید. سپس روی گوشی شما و کامپیوتر، «دریافت نسخه اصلی ابر» را بزنید. پیش از هر جایگزینی از اطلاعات محلی همان دستگاه پشتیبان گرفته می‌شود.</p></div>' +
     '<div class="xsec"><h4>💾 یادآوری پشتیبان‌گیری</h4><div class="xtb"><label style="font-size:.8rem">یادآوری اگر پشتیبان نگرفتم بعد از:</label><select class="inp sm" id="xbd" style="width:auto">' + opt(3, '۳ روز', B.days) + opt(7, '۷ روز', B.days) + opt(14, '۱۴ روز', B.days) + opt(30, '۳۰ روز', B.days) + opt(0, 'خاموش', B.days) + '</select>' +
     '<button class="btn btn-g btn-sm" data-x="bkdl">' + ic('down', 15) + ' دانلود پشتیبان</button><button class="btn btn-g btn-sm" data-x="mergef"' + (syncControlsUnlocked ? '' : ' hidden') + '>ادغام فایل پشتیبان</button></div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">ادغام فایل پشتیبان فقط پس از بازکردن قفل کنترل‌های حساس در دسترس است.</p>' : '') + '</div>' +
-    '<div class="xsec"><h4>✍️ امضا و مهر نماینده (برای چاپ و PDF مدارک)</h4>' +
+    '<div class="xsec bb-x-signature-stamp"><h4>✍️ انتخاب امضا و مهر نماینده (برای چاپ و PDF مدارک)</h4>' +
     '<label class="chip" style="margin-bottom:10px"><input type="checkbox" id="xsh"' + (s.xshow === false ? '' : ' checked') + '> نمایش امضا و مهر در پیش‌نمایش و PDF</label>' +
-    '<p>امضای دست‌نویس خود را در کادر بکشید (اگر نکشید، امضای پیش‌فرض استفاده می‌شود):</p><canvas id="xpad"></canvas>' +
-    '<div class="xft" style="justify-content:flex-start"><button class="btn btn-p btn-sm" data-x="sigsave">ثبت امضا</button><button class="btn btn-g btn-sm" data-x="sigclr">پاک کردن کادر</button><button class="btn btn-g btn-sm" data-x="sigdef">امضای پیش‌فرض</button>' +
-    '<button class="btn btn-g btn-sm" data-x="stampup">آپلود مهر واقعی</button><button class="btn btn-g btn-sm" data-x="stampdef">مهر پیش‌فرض</button></div>' +
-    '<div class="xpv"><img src="' + xsrc('stamp') + '" alt=""><img src="' + xsrc('sig') + '" alt=""><small style="color:#64748b">پیش‌نمایش (نام روی مهر از «نام نمایندگی» در بخش بالا گرفته می‌شود)</small></div></div></div>';
+    '<p class="bb-xstyle-intro">از طرح‌های آماده انتخاب کن. نام نمایندگی روی مهر درج می‌شود و انتخاب‌ها در هر سه دستگاه همگام می‌شوند.</p>' +
+    '<div class="bb-xstyle-section"><div class="bb-xstyle-title"><b>۱. انتخاب طرح امضا</b><small>چند سبک گرافیکی آماده؛ یا امضای دست‌نویس خودت</small></div>' +
+      '<div class="bb-xstyle-grid bb-xstyle-signatures" id="xSigStyles">' + sigCards + '</div></div>' +
+    '<div class="bb-xstyle-section"><div class="bb-xstyle-title"><b>۲. انتخاب طرح مهر نمایندگی</b><small>قالب‌های دایره‌ای، مستطیلی، بیضی و نشان‌دار</small></div>' +
+      '<div class="bb-xstyle-grid bb-xstyle-stamps" id="xStampStyles">' + stampCards + '</div></div>' +
+    '<div class="bb-xstyle-section"><div class="bb-xstyle-title"><b>۳. ثبت امضای واقعی خودت</b><small>می‌توانی با انگشت یا ماوس امضا کنی و هر زمان به آن برگردی.</small></div>' +
+      '<canvas id="xpad"></canvas>' +
+      '<div class="xft" style="justify-content:flex-start"><button class="btn btn-p btn-sm" data-x="sigsave">ثبت امضای دست‌نویس</button><button class="btn btn-g btn-sm" data-x="sigclr">پاک کردن کادر</button><button class="btn btn-g btn-sm" data-x="sigdef">بازگشت به امضای کلاسیک</button>' +
+      '<button class="btn btn-g btn-sm" data-x="stampup">آپلود تصویر مهر واقعی</button><button class="btn btn-g btn-sm" data-x="stampdef">بازگشت به مهر کلاسیک</button></div>' +
+    '</div>' +
+    '<div class="xpv bb-xstyle-current"><div><img data-x-preview="stamp" src="' + xsrc('stamp') + '" alt=""><b>مهر انتخاب‌شده</b></div><div><img data-x-preview="signature" src="' + xsrc('sig') + '" alt=""><b>امضای انتخاب‌شده</b></div>' +
+      '<small>این طرح‌های آماده نمونهٔ گرافیکی هستند و جایگزین امضای واقعی یا مهر ثبت‌شدهٔ نمایندگی نیستند. برای اسناد رسمی از امضا و مهر واقعی و مجاز خود استفاده کن.</small></div></div></div>';
 }
 function xafter() {
   xloadI();
@@ -6683,11 +6796,23 @@ document.addEventListener('click', function (e) {
     case 'fbadopt': fbAdoptCloud(); break;
     case 'syncoff': fbDisconnect(); xstat('اتصال قطع شد'); render(); toast('اتصال این دستگاه قطع شد. اطلاعات محلی پاک نمی‌شود.'); break;
     case 'mergef': $('#xmf').click(); break;
-    case 'sigsave': var cv = $('#xpad'); if (!cv || !cv.__d) { toast('ابتدا امضا را در کادر بکشید', { type: 'bad' }); break; } ST.settings.xsig = cv.toDataURL('image/png'); save(); render(); toast('امضا ثبت شد ✓'); break;
+    case 'sigpreset': {
+      var sigChoice = t.getAttribute('data-v');
+      if (sigChoice === 'custom' && !ST.settings.xsig) { toast('ابتدا امضای دست‌نویس خود را ثبت کن.', { type: 'warn' }); break; }
+      if (['classic','flow','loop','minimal','bold','custom'].indexOf(sigChoice) < 0) break;
+      ST.settings.xsigStyle = sigChoice; save(); render(); toast('طرح امضا انتخاب شد ✓'); break;
+    }
+    case 'stamppreset': {
+      var stampChoice = t.getAttribute('data-v');
+      if (stampChoice === 'custom' && !ST.settings.xstamp) { toast('ابتدا تصویر مهر خود را بارگذاری کن.', { type: 'warn' }); break; }
+      if (['classic','round2','rect','oval','shield','custom'].indexOf(stampChoice) < 0) break;
+      ST.settings.xstampStyle = stampChoice; save(); render(); toast('طرح مهر انتخاب شد ✓'); break;
+    }
+    case 'sigsave': var cv = $('#xpad'); if (!cv || !cv.__d) { toast('ابتدا امضا را در کادر بکشید', { type: 'bad' }); break; } ST.settings.xsig = cv.toDataURL('image/png'); ST.settings.xsigStyle = 'custom'; save(); render(); toast('امضای دست‌نویس ذخیره شد؛ هر زمان می‌توانی به طرح‌های آماده برگردی ✓'); break;
     case 'sigclr': var c4 = $('#xpad'); if (c4) { c4.getContext('2d').clearRect(0, 0, 340, 120); c4.__d = 0; } break;
-    case 'sigdef': delete ST.settings.xsig; save(); render(); break;
+    case 'sigdef': ST.settings.xsigStyle = 'classic'; save(); render(); toast('امضای کلاسیک انتخاب شد؛ امضای ذخیره‌شده پاک نشده است.'); break;
     case 'stampup': $('#xsf').click(); break;
-    case 'stampdef': delete ST.settings.xstamp; save(); render(); break;
+    case 'stampdef': ST.settings.xstampStyle = 'classic'; save(); render(); toast('مهر کلاسیک انتخاب شد؛ تصویر مهر ذخیره‌شده پاک نشده است.'); break;
   }
 }, false);
 document.addEventListener('change', function (e) {
@@ -6696,7 +6821,7 @@ document.addEventListener('change', function (e) {
   if(t.id==='enc-file'){var ef=t.files&&t.files[0];if(ef){window.__bbEncFile=ef;encPrompt('import');}return;}
   if(t.hasAttribute&&t.hasAttribute('data-customer-file')){var cid=t.getAttribute('data-customer-file'),fl=Array.prototype.slice.call(t.files||[]);fl.forEach(function(f){addCustomerFile(cid,f);});t.value='';return;}
   if (t.id === 'xfi') { var f = t.files; xaddFiles(f, XS.tg || {}); t.value = ''; return; }
-  if (t.id === 'xsf') { var sf = t.files[0]; t.value = ''; if (sf) ximg(sf, 420, 0, true).then(function (u) { ST.settings.xstamp = u; save(); render(); toast('مهر ثبت شد ✓'); }); return; }
+  if (t.id === 'xsf') { var sf = t.files[0]; t.value = ''; if (sf) ximg(sf, 420, 0, true).then(function (u) { ST.settings.xstamp = u; ST.settings.xstampStyle = 'custom'; save(); render(); toast('مهر واقعی ذخیره شد؛ هر زمان می‌توانی طرح‌های آماده را انتخاب کنی ✓'); }); return; }
   if (t.id === 'xmf') {
     var mf = t.files[0]; t.value = ''; if (!mf) return;
     var rd = new FileReader();
