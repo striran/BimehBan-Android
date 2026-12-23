@@ -62,7 +62,7 @@ test('legacy-to-v3-to-app materialization preserves the complete production stat
   const meta=engine.seedMeta(v3);
   const materialized=engine.materializeData(meta,core);
   assert.deepEqual(materialized.data,legacy.data);
-  assert.deepEqual(materialized.settings,legacy.settings);
+  assert.deepEqual(materialized.settings,engine.sharedSettings(legacy.settings));
   const restored=migration.fromV3(v3);
   assert.deepEqual(restored.data,legacy.data);
   assert.deepEqual(restored.settings,legacy.settings);
@@ -87,7 +87,7 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const eventLog=html.indexOf('<script src="./sync-v3-event-log.js"></script>');
   assert.ok(eventLog>app,'persistent event logger must load after the app runtime');
   assert.match(syncApp,/data-bbv3-conflict-signature/,'unchanged conflict review panel must remain stable during status updates');
-  assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v66-inner-settings-polish'"),'PWA cache must refresh after Jalali date input fixes');
+  assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v66-inner-settings-polish'"),'PWA cache must refresh after device-local settings changes');
   const finalSettingsRenderer=html.lastIndexOf('PF.settings=pSettings;');
   const deepSettingsRenderer=html.indexOf('var bbDeepSettingsBase=pSettings');
   assert.ok(finalSettingsRenderer>deepSettingsRenderer,'final settings category renderer must be connected to the active page');
