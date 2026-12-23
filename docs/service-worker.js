@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v68-settings-card-hover';
+const CACHE_NAME = 'bimehban-pro-enterprise-v69-nested-settings-cards';
 const APP_SHELL = [
   './',
   './index.html',
