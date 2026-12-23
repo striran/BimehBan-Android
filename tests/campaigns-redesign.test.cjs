@@ -22,6 +22,7 @@ test('campaign manager has full page, live filters and all four card actions', (
     assert.ok(html.includes('data-a="' + action + '"'), 'missing campaign action ' + action);
   }
   assert.ok(html.includes('function cmpSearchApply()'));
+  assert.ok(bodyOf('cmpSearchApply', 'pCampaigns').includes("card.style.display = match ? '' : 'none'"),'search must explicitly hide non-matching campaign cards');
 });
 
 test('campaign create/edit is a four-stage wizard and retains the existing form field hooks', () => {
