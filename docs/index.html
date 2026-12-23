@@ -6107,11 +6107,11 @@ function xsetHtml() {
     '<p>پایگاه داده فقط از مسیر <b dir="ltr">bimehban/shared/state</b> و فقط برای حساب مجاز قابل خواندن و نوشتن است. هیچ حالت دسترسی عمومی لازم نیست.</p>' +
     '<p class="xbad">در اتصال نخست، اگر نسخه ابری وجود داشته باشد، می‌توانید آن را جایگزین اطلاعات محلی این دستگاه کنید. اگر اطلاعات جداگانه‌ای روی دستگاه دارید، پیش از اتصال از آن پشتیبان بگیرید. لغو پنجره تأیید، همگام‌سازی را متوقف می‌کند.</p>' +
     '<p>همگام‌سازی خودکار هنگام تغییر اطلاعات و نیز هنگام بازگشت به برنامه انجام می‌شود؛ برای دستگاه‌های دیگر نیز تغییرات معمولاً در فاصله حداکثر حدود ۲۰ ثانیه دریافت می‌شوند.</p></details></div>' +
-    '<div class="xsec"><h4>🛡️ مدیریت نسخه اصلی و بازیابی ابری</h4>' +
-    '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">این بخش برای تعیین نسخه مرجع اطلاعات مشترک است. فایل JSON پشتیبان خود را انتخاب کنید تا تمام اطلاعات Firebase با همان فایل جایگزین شود؛ مشتریان نمونه و اطلاعات قبلی ابر در این عملیات کنار گذاشته می‌شوند. پیش از جایگزینی، نسخه فعلی ابر به‌صورت فایل JSON دانلود می‌شود. فقط زمانی اجرا کنید که سایر دستگاه‌ها هم‌زمان در حال تغییر اطلاعات نباشند.</p>' +
-    '<div class="xft xft-master"' + (syncControlsUnlocked ? '' : ' hidden') + '><button type="button" class="btn btn-p btn-sm" data-x="fbmasterlocal">ثبت اطلاعات همین دستگاه به‌عنوان نسخه مرجع</button><button type="button" class="btn btn-g btn-sm" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button type="button" class="btn btn-g btn-sm" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">ثبت نسخه مرجع، جایگزینی اطلاعات ابری و دریافت نسخه مرجع تا زمان بازکردن قفل کنترل‌های حساس پنهان هستند.</p>' : '') +
-        '<input id="fb-master-file" type="file" accept=".json,application/json" hidden>' +
-    '<p class="hint">در گوشی همسرتان فقط یک بار «ثبت اطلاعات همین دستگاه» را اجرا کنید. سپس روی گوشی شما و کامپیوتر، «دریافت نسخه اصلی ابر» را بزنید؛ پیش از هر جایگزینی از اطلاعات محلی همان دستگاه پشتیبان گرفته می‌شود. تمام فایل‌های پشتیبان را در محل امن نگه دارید. «انتخاب فایل» فقط برای جایگزینی با یک فایل JSON جداگانه است.</p></div>' +
+    (syncControlsUnlocked ? '<div class="xsec bb-master-operations"><h4>🛡️ مدیریت نسخه اصلی و بازیابی ابری</h4>' +
+    '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">این عملیات پیشرفته برای تعیین نسخه مرجع اطلاعات مشترک است. جایگزینی کامل اطلاعات ابری یا این دستگاه فقط با بازکردن قفل کنترل‌های حساس در دسترس است. پیش از هر جایگزینی، نسخه فعلی ابر به‌صورت فایل پشتیبان دریافت می‌شود. فقط زمانی اجرا کنید که سایر دستگاه‌ها هم‌زمان در حال تغییر اطلاعات نباشند.</p>' +
+    '<div class="xft xft-master"><button type="button" class="btn btn-p btn-sm" data-x="fbmasterlocal">ثبت اطلاعات همین دستگاه به‌عنوان نسخه مرجع</button><button type="button" class="btn btn-g btn-sm" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button type="button" class="btn btn-g btn-sm" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' +
+    '<input id="fb-master-file" type="file" accept=".json,application/json" hidden>' +
+    '<p class="hint">در گوشی همسرتان فقط یک بار «ثبت اطلاعات همین دستگاه» را اجرا کنید. سپس روی گوشی شما و کامپیوتر، «دریافت نسخه اصلی ابر» را بزنید. پیش از هر جایگزینی از اطلاعات محلی همان دستگاه پشتیبان گرفته می‌شود.</p></div>' : '') +
     '<div class="xsec"><h4>💾 یادآوری پشتیبان‌گیری</h4><div class="xtb"><label style="font-size:.8rem">یادآوری اگر پشتیبان نگرفتم بعد از:</label><select class="inp sm" id="xbd" style="width:auto">' + opt(3, '۳ روز', B.days) + opt(7, '۷ روز', B.days) + opt(14, '۱۴ روز', B.days) + opt(30, '۳۰ روز', B.days) + opt(0, 'خاموش', B.days) + '</select>' +
     '<button class="btn btn-g btn-sm" data-x="bkdl">' + ic('down', 15) + ' دانلود پشتیبان</button><button class="btn btn-g btn-sm" data-x="mergef"' + (syncControlsUnlocked ? '' : ' hidden') + '>ادغام فایل پشتیبان</button></div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">ادغام فایل پشتیبان فقط پس از بازکردن قفل کنترل‌های حساس در دسترس است.</p>' : '') + '</div>' +
     '<div class="xsec"><h4>✍️ امضا و مهر نماینده (برای چاپ و PDF مدارک)</h4>' +
@@ -6639,11 +6639,12 @@ try {
   function toggleSettingsSection(header){
     var card=header&&header.parentElement;
     if(!card||!card.hasAttribute('data-settings-card'))return;
-    var id=card.getAttribute('data-settings-card'),arr=ST.settings.settingsCollapsed||[],idx=arr.indexOf(id);
+    var id=card.getAttribute('data-settings-card'),arr=Array.isArray(ST.settings.settingsCollapsed)?ST.settings.settingsCollapsed:[],idx=Array.isArray(ST.settings.settingsCollapsed)?ST.settings.settingsCollapsed.indexOf(id):-1;
     if(idx>=0)arr.splice(idx,1);else arr.push(id);
     ST.settings.settingsCollapsed=arr;
-    card.classList.toggle('is-collapsed',arr.indexOf(id)>=0);
-    header.setAttribute('aria-expanded',arr.indexOf(id)<0?'true':'false');
+    var closed=arr.indexOf(id)>=0;
+    card.classList.toggle('is-collapsed',closed);
+    header.setAttribute('aria-expanded',closed?'false':'true');
     save();
   }
   document.addEventListener('click',function(e){
@@ -6714,9 +6715,9 @@ try {
   function bbSNav(active){return '<nav class="bb-settings-nav">'+bbSettingsGroups.map(function(g){return '<button class="'+(g.id===active?'active':'')+'" data-a="bbsettingscat" data-cat="'+g.id+'"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,16)+'</i>'+g.title+'<b>‹</b></button>';}).join('')+'</nav>';}
   pSettings=function(){
    var old=bbSettingsBaseRenderer(),c=ui.settingsCategory;
-   if(!c)return '<div class="bb-settings-view bb-settings-home" data-category="home"><header class="bb-settings-hero"><div class="bb-settings-welcome"><small>WORKSPACE / PREFERENCES</small><h2>تنظیمات و شخصی‌سازی</h2><p>محیط کار بیمه‌بان را دقیقاً مطابق نیازتان مدیریت کنید.</p><div class="bb-settings-pills"><span>'+bbSI('shield',13)+' فضای امن و اختصاصی</span><span>'+bbSI('palette',13)+' شخصی‌سازی کامل</span><span>'+bbSI('building',13)+' مدیریت یکپارچه</span></div></div><span class="bb-settings-hero-art">'+bbSI('shield',47)+'</span><footer><span>مرکز کنترل برنامه</span><b>۵ فضای مدیریتی</b></footer></header><div class="bb-settings-overview"><div><small>تنظیمات شما</small><b>همه‌چیز در یک نگاه</b></div><span>برای شروع، یکی از فضاهای زیر را انتخاب کنید</span></div><section class="bb-settings-grid">'+bbSettingsGroups.map(bbSCard).join('')+'</section><div class="bb-settings-original">'+old+'</div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره بیمه‌بان پرو</b><small>مشاهده نسخه برنامه و تغییرات اخیر</small></span><b>←</b></button></div>';
+   if(!c)return '<div class="bb-settings-view bb-settings-home" data-category="home"><header class="bb-settings-hero"><div class="bb-settings-welcome"><small>مرکز تنظیمات</small><h2>تنظیمات بیمه‌بان پرو</h2><p>تنظیمات هر بخش را در فضای اختصاصی خودش، سریع و منظم مدیریت کنید.</p><div class="bb-settings-pills"><span>'+bbSI('shield',13)+' فضای امن و اختصاصی</span><span>'+bbSI('palette',13)+' شخصی‌سازی کامل</span><span>'+bbSI('building',13)+' مدیریت یکپارچه</span></div></div><span class="bb-settings-hero-art">'+bbSI('shield',47)+'</span><footer><span>مرکز کنترل برنامه</span><b>۵ فضای مدیریتی</b></footer></header><div class="bb-settings-overview"><div><small>تنظیمات شما</small><b>همه‌چیز در یک نگاه</b></div><span>برای شروع، یکی از فضاهای زیر را انتخاب کنید</span></div><section class="bb-settings-grid">'+bbSettingsGroups.map(bbSCard).join('')+'</section><div class="bb-settings-original">'+old+'</div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره بیمه‌بان پرو</b><small>مشاهده نسخه برنامه و تغییرات اخیر</small></span><b>←</b></button></div>';
    var g=bbSettingsGroups.filter(function(x){return x.id===c;})[0];if(!g){ui.settingsCategory=null;return pSettings();}
-   return '<div class="bb-settings-view" data-category="'+g.id+'"><header class="bb-settings-subhero"><div class="bb-settings-subtop"><button data-a="bbsettingsback">'+ic('arrow-right',16)+' همه تنظیمات</button><small>تنظیمات / '+g.title+'</small></div><div class="bb-settings-subtitle"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,25)+'</i><div><small>SETTINGS WORKSPACE</small><h2>'+g.title+'</h2><p>'+g.desc+'</p></div></div></header><div class="bb-settings-workspace"><aside class="bb-settings-aside"><b>دسته‌های تنظیمات</b>'+bbSNav(g.id)+'<small>تغییرات تنظیمات در برنامه ذخیره می‌شوند.</small></aside><main class="bb-settings-original"><div class="bb-settings-content-title"><div><small>فضای کاری تنظیمات</small><b>مدیریت '+g.title+'</b></div><span>'+g.metric()+'</span></div><div class="bb-settings-live-intro"><span class="bb-settings-live-icon">'+bbSI(g.icon,21)+'</span><div><b>کنترل و مدیریت '+g.title+'</b><small>گزینه‌های این بخش را از پنل‌های زیر تغییر دهید. تغییرات طبق روال قبلی برنامه ذخیره می‌شوند.</small></div></div>'+old+'</main></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره برنامه و تاریخچه نسخه‌ها</b><small>نسخه ۱۴.۰.۶۱ · مشاهده تغییرات اخیر</small></span><b>←</b></button></div>';
+   return '<div class="bb-settings-view" data-category="'+g.id+'"><header class="bb-settings-subhero"><div class="bb-settings-subtop"><button data-a="bbsettingsback">'+ic('arrow-right',16)+' همه تنظیمات</button><small>تنظیمات / '+g.title+'</small></div><div class="bb-settings-subtitle"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,25)+'</i><div><small>فضای تنظیمات</small><h2>'+g.title+'</h2><p>'+g.desc+'</p></div></div></header><div class="bb-settings-workspace"><aside class="bb-settings-aside"><b>دسته‌های تنظیمات</b>'+bbSNav(g.id)+'<small>تغییرات تنظیمات در برنامه ذخیره می‌شوند.</small></aside><main class="bb-settings-original"><div class="bb-settings-content-title"><div><small>فضای کاری تنظیمات</small><b>مدیریت '+g.title+'</b></div><span>'+g.metric()+'</span></div><div class="bb-settings-live-intro"><span class="bb-settings-live-icon">'+bbSI(g.icon,21)+'</span><div><b>کنترل و مدیریت '+g.title+'</b><small>گزینه‌های این بخش را از پنل‌های زیر تغییر دهید. تغییرات طبق روال قبلی برنامه ذخیره می‌شوند.</small></div></div>'+old+'</main></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره برنامه و تاریخچه نسخه‌ها</b><small>نسخه ۱۴.۰.۶۱ · مشاهده تغییرات اخیر</small></span><b>←</b></button></div>';
   };
   var bbSPrevClick=onClick;
   onClick=function(e){var a=e.target.closest&&e.target.closest('[data-a]');if(a&&a.getAttribute('data-a')==='bbsettingscat'){e.preventDefault();ui.settingsCategory=a.getAttribute('data-cat');window.scrollTo(0,0);render();return;}if(a&&a.getAttribute('data-a')==='bbsettingsback'){e.preventDefault();ui.settingsCategory=null;window.scrollTo(0,0);render();return;}if(a&&a.getAttribute('data-a')==='nav'&&a.getAttribute('data-p')==='settings')ui.settingsCategory=null;bbSPrevClick(e);};
@@ -6908,11 +6909,21 @@ try {
     var raw=bbDeepSettingsBase(), host=document.createElement('div');
     host.innerHTML=raw;
     var panels=host.querySelectorAll('.card.sec');
+    var collapsed=Array.isArray(ST.settings.settingsCollapsed)?ST.settings.settingsCollapsed:[];
     Array.prototype.forEach.call(panels,function(panel,index){
       panel.classList.add('bb-settings-panel');
       panel.setAttribute('data-bb-panel-index',String(index+1));
+      if(panel.id){
+        panel.setAttribute('data-settings-card',panel.id);
+        panel.classList.toggle('is-collapsed',collapsed.indexOf(panel.id)>=0);
+      }
       var head=panel.querySelector(':scope > .st');
-      if(head)head.classList.add('bb-settings-panel-head');
+      if(head){
+        head.classList.add('bb-settings-panel-head');
+        head.setAttribute('role','button');
+        head.setAttribute('tabindex','0');
+        head.setAttribute('aria-expanded',panel.classList.contains('is-collapsed')?'false':'true');
+      }
       Array.prototype.forEach.call(panel.querySelectorAll(':scope > .srow'),function(row,i){
         if(row.parentNode.classList.contains('bb-control-tile'))return;
         var tile=document.createElement('div');
@@ -7004,6 +7015,116 @@ try {
    #app .bb-settings-original #s3,#app .bb-settings-original #s4{display:block!important}
   `;
   document.head.appendChild(bbDeepStyle);
+
+  /* Unified settings workspace: real category visibility, consistent cards and working collapsible panels. */
+  var bbSettingsR62Style=document.createElement('style');
+  bbSettingsR62Style.id='bb-settings-r62-style';
+  bbSettingsR62Style.textContent=`
+    #app .bb-settings-view{max-width:1460px;margin:0 auto;padding:10px 0 34px;min-width:0}
+    #app .bb-settings-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:164px;padding:27px 30px;margin:0 0 23px;border:1px solid var(--ln);border-radius:24px;background:linear-gradient(112deg,color-mix(in srgb,var(--sf) 91%,rgb(var(--g1)) 9%),var(--sf) 68%,color-mix(in srgb,var(--sf) 94%,rgb(var(--g2)) 6%));box-shadow:0 10px 28px rgba(0,0,0,.055);overflow:hidden}
+    #app .bb-settings-hero:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(180deg,rgb(var(--g1)),rgb(var(--g2)))}
+    #app .bb-settings-welcome{position:relative;z-index:1;min-width:0}
+    #app .bb-settings-hero small{display:inline-flex;padding:5px 10px;border:1px solid rgba(var(--g1),.2);border-radius:99px;background:rgba(var(--g1),.08);font-size:.67rem;font-weight:800;letter-spacing:0;color:rgb(var(--pt))}
+    #app .bb-settings-hero h2{margin-top:9px;font-size:clamp(1.35rem,2.2vw,1.9rem);font-weight:900;letter-spacing:-.3px}
+    #app .bb-settings-hero p{margin-top:6px;color:var(--tx2);font-size:.82rem;line-height:1.9}
+    #app .bb-settings-pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+    #app .bb-settings-pills span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--ln);border-radius:99px;background:var(--sf2);font-size:.65rem;color:var(--tx2)}
+    #app .bb-settings-hero .bb-settings-hero-art{position:relative;left:auto;top:auto;transform:none;width:86px;height:86px;display:grid;place-items:center;flex:none;border:1px solid rgba(var(--g1),.2);border-radius:24px;background:linear-gradient(145deg,rgba(var(--g1),.14),rgba(var(--g2),.08));color:rgb(var(--pt));box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+    #app .bb-settings-hero .bb-settings-hero-art:before{content:"";position:absolute;inset:9px;border:1px dashed rgba(var(--g1),.25);border-radius:17px}
+    #app .bb-settings-hero footer{position:absolute;right:30px;left:30px;bottom:12px;display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--ln);font-size:.63rem;color:var(--tx3)}
+    #app .bb-settings-overview{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 2px 14px}
+    #app .bb-settings-overview>div{display:grid;gap:2px}
+    #app .bb-settings-overview small{color:rgb(var(--pt));font-size:.66rem;font-weight:800}
+    #app .bb-settings-overview b{font-size:1.08rem;font-weight:900}
+    #app .bb-settings-overview>span{font-size:.68rem;color:var(--tx3)}
+    #app .bb-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    #app .bb-settings-category{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;gap:0 13px;min-width:0;min-height:178px;padding:18px;border:1px solid var(--ln);border-radius:20px;background:var(--sf);box-shadow:0 6px 19px rgba(0,0,0,.045);text-align:right;overflow:hidden;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+    #app .bb-settings-category:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--bb-tone)}
+    #app .bb-settings-category:after{content:"";position:absolute;left:-42px;bottom:-62px;width:138px;height:138px;border-radius:50%;background:var(--bb-tone);opacity:.055;pointer-events:none}
+    #app .bb-settings-category:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--bb-tone) 42%,var(--ln));box-shadow:0 13px 28px rgba(0,0,0,.085)}
+    #app .bb-settings-icon{grid-row:1/3;width:52px;height:52px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--bb-tone) 23%,var(--ln));border-radius:16px;background:color-mix(in srgb,var(--bb-tone) 12%,var(--sf2));color:var(--bb-tone)}
+    #app .bb-settings-copy{display:flex;flex-direction:column;gap:5px;margin:1px 0 0;min-width:0}
+    #app .bb-settings-copy b{font-size:.91rem;font-weight:900}
+    #app .bb-settings-copy small{font-size:.72rem;line-height:1.85;color:var(--tx2)}
+    #app .bb-settings-copy em{font-size:.64rem;line-height:1.8;color:var(--tx3);font-style:normal}
+    #app .bb-settings-foot{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px;padding-top:10px;border-top:1px solid var(--ln);font-size:.66rem;color:var(--tx3)}
+    #app .bb-settings-foot b{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:color-mix(in srgb,var(--bb-tone) 12%,var(--sf2));color:var(--bb-tone)}
+    #app .bb-tone-blue{--bb-tone:#2995d6}#app .bb-tone-violet{--bb-tone:#8b72dc}#app .bb-tone-teal{--bb-tone:#159f91}#app .bb-tone-amber{--bb-tone:#c58a27}#app .bb-tone-rose{--bb-tone:#d65e7f}
+    #app .bb-settings-subhero{padding:18px 21px;margin:0 0 14px;border:1px solid var(--ln);border-radius:19px;background:linear-gradient(110deg,color-mix(in srgb,var(--sf) 90%,rgb(var(--g1)) 10%),var(--sf) 72%);box-shadow:0 7px 21px rgba(0,0,0,.045)}
+    #app .bb-settings-subtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+    #app .bb-settings-subtop button{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--ln);border-radius:11px;background:var(--sf2);font-size:.71rem;font-weight:800}
+    #app .bb-settings-subtop small{font-size:.66rem;color:var(--tx3)}
+    #app .bb-settings-subtitle{display:flex;align-items:center;gap:13px}
+    #app .bb-settings-subtitle>i{width:52px;height:52px;display:grid;place-items:center;flex:none;border:1px solid color-mix(in srgb,var(--bb-tone) 22%,var(--ln));border-radius:16px;background:color-mix(in srgb,var(--bb-tone) 13%,var(--sf2));color:var(--bb-tone)}
+    #app .bb-settings-subtitle small{font-size:.65rem;color:rgb(var(--pt));font-weight:800}
+    #app .bb-settings-subtitle h2{font-size:1.22rem;font-weight:900}
+    #app .bb-settings-subtitle p{margin-top:3px;font-size:.73rem;color:var(--tx2)}
+    #app .bb-settings-workspace{display:grid;grid-template-columns:228px minmax(0,1fr);gap:17px;align-items:start;direction:rtl}
+    #app .bb-settings-aside{position:sticky;top:calc(var(--top) + 10px);padding:13px;border:1px solid var(--ln);border-radius:18px;background:var(--sf);box-shadow:0 5px 16px rgba(0,0,0,.04)}
+    #app .bb-settings-aside>b{display:block;margin:2px 5px 10px;font-size:.77rem;font-weight:900}
+    #app .bb-settings-nav{display:grid;gap:5px}
+    #app .bb-settings-nav button{display:flex;align-items:center;gap:8px;width:100%;min-height:43px;padding:7px 8px;border:1px solid transparent;border-radius:11px;text-align:right;font-size:.69rem;color:var(--tx2);transition:background .15s,border-color .15s}
+    #app .bb-settings-nav button.active{border-color:rgba(var(--g1),.23);background:rgba(var(--g1),.09);color:rgb(var(--pt));font-weight:800}
+    #app .bb-settings-nav i{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:9px;background:color-mix(in srgb,var(--bb-tone) 13%,var(--sf2));color:var(--bb-tone)}
+    #app .bb-settings-nav button>b{margin-inline-start:auto;color:var(--tx3)}
+    #app .bb-settings-aside>small{display:block;margin-top:11px;padding:9px;border-radius:10px;background:var(--sf2);font-size:.62rem;line-height:1.8;color:var(--tx3)}
+    #app .bb-settings-content-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 4px 11px;border-bottom:1px solid var(--ln)}
+    #app .bb-settings-content-title>div{display:grid;gap:3px}
+    #app .bb-settings-content-title small{font-size:.65rem;color:rgb(var(--pt));font-weight:800}
+    #app .bb-settings-content-title b{font-size:.92rem;font-weight:900}
+    #app .bb-settings-content-title>span{padding:6px 10px;border-radius:10px;background:rgba(var(--g1),.09);font-size:.65rem;color:rgb(var(--pt));white-space:nowrap}
+    #app .bb-settings-live-intro{display:flex;align-items:center;gap:11px;margin:12px 0;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--sf2)}
+    #app .bb-settings-live-icon{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:11px;background:rgba(var(--g1),.12);color:rgb(var(--pt))}
+    #app .bb-settings-live-intro>div{display:grid;gap:2px}
+    #app .bb-settings-live-intro b{font-size:.77rem;font-weight:900}
+    #app .bb-settings-live-intro small{font-size:.66rem;line-height:1.8;color:var(--tx3)}
+    #app .bb-settings-original{display:block;min-width:0}
+    #app .bb-settings-view[data-category="home"] .bb-settings-original{display:none!important}
+    #app .bb-settings-view .bb-settings-original>.settings-group,
+    #app .bb-settings-view .bb-settings-original>.card.sec,
+    #app .bb-settings-view .bb-settings-original>#bb-security-center,
+    #app .bb-settings-view .bb-settings-original>.bb-version-history-card{display:none!important}
+    #app .bb-settings-view[data-category="companies"] .bb-settings-original>#s0,
+    #app .bb-settings-view[data-category="appearance"] .bb-settings-original>#s1,
+    #app .bb-settings-view[data-category="appearance"] .bb-settings-original>#s2,
+    #app .bb-settings-view[data-category="appearance"] .bb-settings-original>#s11,
+    #app .bb-settings-view[data-category="messages"] .bb-settings-original>#s3,
+    #app .bb-settings-view[data-category="messages"] .bb-settings-original>#s4,
+    #app .bb-settings-view[data-category="messages"] .bb-settings-original>#s5,
+    #app .bb-settings-view[data-category="messages"] .bb-settings-original>#s10,
+    #app .bb-settings-view[data-category="profile"] .bb-settings-original>#s6,
+    #app .bb-settings-view[data-category="backup"] .bb-settings-original>#bb-security-center{display:block!important}
+    #app .bb-settings-original .bb-settings-panel{display:block!important;position:relative!important;min-width:0!important;padding:15px!important;margin:0 0 14px!important;border:1px solid var(--ln)!important;border-radius:18px!important;background:var(--sf)!important;box-shadow:0 6px 18px rgba(0,0,0,.045)!important;overflow:hidden!important}
+    #app .bb-settings-original .bb-settings-panel-head{display:flex!important;align-items:center!important;gap:11px!important;position:relative!important;min-height:52px!important;margin:0 0 13px!important;padding:10px 13px!important;border:1px solid var(--ln)!important;border-radius:13px!important;background:linear-gradient(100deg,rgba(var(--g1),.09),var(--sf2))!important;box-shadow:none!important;font-size:.91rem!important;font-weight:900!important;cursor:pointer!important;user-select:none}
+    #app .bb-settings-original .bb-settings-panel-head:before{content:"";position:absolute;right:0;top:11px;bottom:11px;width:3px;border-radius:9px;background:linear-gradient(180deg,rgb(var(--g1)),rgb(var(--g2)))}
+    #app .bb-settings-original .bb-settings-panel-head:after{content:"⌄"!important;position:static!important;display:grid!important;place-items:center!important;width:27px;height:27px;flex:none;margin-inline-start:auto!important;border:1px solid var(--ln)!important;border-radius:8px!important;background:var(--sf)!important;color:var(--tx2)!important;font-size:17px!important;transition:transform .18s!important}
+    #app .bb-settings-original .bb-settings-panel.is-collapsed>.bb-settings-panel-head{margin-bottom:0!important}
+    #app .bb-settings-original .bb-settings-panel.is-collapsed>.bb-settings-panel-head:after{transform:rotate(90deg)!important}
+    #app .bb-settings-original .bb-settings-panel.is-collapsed>:not(.bb-settings-panel-head){display:none!important}
+    #app .bb-settings-original .bb-control-tile{margin:8px 0!important;padding:2px!important;border:1px solid var(--ln)!important;border-radius:13px!important;background:var(--sf2)!important;box-shadow:none!important}
+    #app .bb-settings-original .bb-control-tile .srow{padding:12px 13px!important;border:0!important;background:transparent!important}
+    #app .bb-settings-original .bb-control-tile .srow>div:first-child{min-width:0}
+    #app .bb-settings-original .bb-brand-tile{margin:9px 0!important;padding:11px!important;border:1px solid var(--ln)!important;border-radius:14px!important;background:var(--sf2)!important}
+    #app .bb-settings-original .bb-font-tile{border:1px solid var(--ln)!important;border-radius:14px!important;background:var(--sf2)!important}
+    #app .bb-settings-original .bb-mark-tile{border:1px solid var(--ln)!important;border-radius:14px!important;background:var(--sf2)!important}
+    #app .bb-settings-original .bb-settings-panel .desc{font-size:.75rem!important;line-height:1.9!important;color:var(--tx2)!important}
+    #app .bb-settings-original .bb-settings-panel .bb-stat-tile{border:1px solid var(--ln)!important;border-radius:12px!important;background:var(--sf2)!important}
+    #app .bb-settings-original #bb-security-center{display:block!important;padding:15px!important;border:1px solid var(--ln)!important;border-radius:19px!important;background:var(--sf)!important;box-shadow:0 6px 18px rgba(0,0,0,.045)!important}
+    #app .bb-settings-original #bb-security-center>.settings-group{display:none!important}
+    #app .bb-settings-original #bb-security-center>#s7x,
+    #app .bb-settings-original #bb-security-center>#s7{margin:0 0 12px!important;padding:14px!important;border:1px solid var(--ln)!important;border-radius:16px!important;background:var(--sf2)!important}
+    #app .bb-settings-original #bb-security-center>#xset{margin-top:12px!important;padding:14px!important;border:1px solid var(--ln)!important;border-radius:16px!important;background:var(--sf2)!important}
+    #app .bb-settings-original #xset .xsec{margin:10px 0!important;padding:13px!important;border:1px solid var(--ln)!important;border-radius:13px!important;background:var(--sf)!important}
+    #app .bb-settings-original #xset .xsec h4{font-size:.83rem!important;font-weight:900!important}
+    #app .bb-settings-original .bb-settings-about{display:flex!important;margin-top:14px!important;padding:13px 15px!important;border:1px solid var(--ln)!important;border-radius:14px!important;background:var(--sf)!important}
+    @media(min-width:1200px){#app .bb-settings-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:900px){#app .bb-settings-workspace{grid-template-columns:1fr;gap:10px}#app .bb-settings-aside{position:static;padding:9px}#app .bb-settings-nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#app .bb-settings-nav::-webkit-scrollbar{display:none}#app .bb-settings-nav button{flex:0 0 auto;width:auto;max-width:190px;padding:6px 8px;white-space:nowrap}#app .bb-settings-nav button>b,#app .bb-settings-aside>small{display:none}}
+    @media(max-width:700px){#app .bb-settings-view{padding:0 0 22px}#app .bb-settings-hero{min-height:150px;padding:18px 15px 40px;margin-bottom:16px;border-radius:18px;gap:10px}#app .bb-settings-hero h2{font-size:1.18rem;max-width:100%}#app .bb-settings-hero p{font-size:.69rem;line-height:1.8}#app .bb-settings-hero .bb-settings-hero-art{width:56px;height:56px;border-radius:15px}#app .bb-settings-hero .bb-settings-hero-art svg{width:29px;height:29px}#app .bb-settings-hero footer{right:15px;left:15px;bottom:9px;font-size:.57rem}#app .bb-settings-pills{gap:4px;margin-top:8px}#app .bb-settings-pills span{font-size:.56rem;padding:4px 7px}#app .bb-settings-overview{display:grid;gap:3px;margin-bottom:10px}#app .bb-settings-overview b{font-size:.95rem}#app .bb-settings-overview>span{font-size:.61rem}#app .bb-settings-grid{grid-template-columns:1fr;gap:9px}#app .bb-settings-category{min-height:120px;padding:13px;border-radius:16px;grid-template-columns:43px minmax(0,1fr);column-gap:10px}#app .bb-settings-icon{width:43px;height:43px;border-radius:13px}#app .bb-settings-copy b{font-size:.82rem}#app .bb-settings-copy small{font-size:.65rem}#app .bb-settings-copy em{font-size:.58rem}#app .bb-settings-foot{font-size:.59rem;margin-top:8px;padding-top:7px}#app .bb-settings-subhero{padding:12px;border-radius:15px;margin-bottom:10px}#app .bb-settings-subtop{margin-bottom:9px}#app .bb-settings-subtitle>i{width:43px;height:43px;border-radius:12px}#app .bb-settings-subtitle h2{font-size:.98rem}#app .bb-settings-subtitle p{font-size:.62rem}#app .bb-settings-nav button{font-size:.59rem;min-height:35px}#app .bb-settings-nav i{width:24px;height:24px}#app .bb-settings-content-title b{font-size:.76rem}#app .bb-settings-content-title>span{font-size:.58rem}#app .bb-settings-live-intro{padding:9px;margin:9px 0}#app .bb-settings-live-intro b{font-size:.7rem}#app .bb-settings-live-intro small{font-size:.59rem}#app .bb-settings-original .bb-settings-panel{padding:10px!important;margin-bottom:10px!important;border-radius:15px!important}#app .bb-settings-original .bb-settings-panel-head{min-height:45px!important;padding:8px 10px!important;margin-bottom:9px!important;font-size:.8rem!important}#app .bb-settings-original .bb-control-tile{margin:6px 0!important}#app .bb-settings-original .bb-control-tile .srow{padding:10px 9px!important}#app .bb-settings-original #bb-security-center{padding:9px!important}#app .bb-settings-original #xset .xsec{padding:10px!important}#app .bb-settings-original .bb-settings-about{margin-top:10px!important;padding:10px!important}}
+    @media(prefers-reduced-motion:reduce){#app .bb-settings-category{transition:none!important}}
+  `;
+  document.head.appendChild(bbSettingsR62Style);
+  PF.settings=pSettings;
+
 
   $('#gs').addEventListener('focus', showSd);
   render();
