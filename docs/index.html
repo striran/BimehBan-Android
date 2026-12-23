@@ -7462,7 +7462,7 @@ try {
     if(c.dataset==='customers')D().customers.forEach(function(cu){
       var ps=polsOf(cu.id),last=cu.createdAt||'',r=make(cu,null,null,last),names=[];
       ps.forEach(function(p){var t=typ(p.typeId);if(t&&names.indexOf(t.name)<0)names.push(t.name);if(!last||p.start>last)last=p.start;r.premium+=+p.premium||0;r.commission+=+p.commission||0;r.down+=+p.down||0;(p.installments||[]).forEach(function(i){r.installment+=+i.amount||0;if(i.paid)r.paid+=+i.amount||0;else r.unpaid+=+i.amount||0;});});
-      r.date=last;r.policies=ps.length;r.typeName=names.length?names.join('، '):'بدون بیمه‌نامه';r.status=cstat(cu);r.statusLabel=r.status==='none'?'بدون بیمه‌نامه':r.status==='soon'?'نزدیک تمدید':r.status==='expired'?'دارای بیمه منقضی':'دارای بیمه فعال';r.searchText=[cu.name,cu.phone,cu.city,cu.plate,cu.address,cu.note,names.join(' ')].join(' ');if(accept(r))out.push(r);
+      r.date=last;r.policies=ps.length;r.typeId=c.type&&ps.some(function(p){return p.typeId===c.type;})?c.type:'';r.typeName=names.length?names.join('، '):'بدون بیمه‌نامه';r.status=cstat(cu);r.statusLabel=r.status==='none'?'بدون بیمه‌نامه':r.status==='soon'?'نزدیک تمدید':r.status==='expired'?'دارای بیمه منقضی':'دارای بیمه فعال';r.searchText=[cu.name,cu.phone,cu.city,cu.plate,cu.address,cu.note,names.join(' ')].join(' ');if(accept(r))out.push(r);
     });
     else if(c.dataset==='policies'||c.dataset==='renewals')D().policies.forEach(function(p){
       var cu=cust(p.customerId);if(!cu)return;var t=typ(p.typeId),date=c.dataset==='renewals'?p.end:p.start,r=make(cu,p,t,date);r.status=pstat(p);r.statusLabel=r.status==='expired'?'منقضی':r.status==='soon'?'تا ۳۰ روز':'فعال';
@@ -7571,7 +7571,7 @@ try {
   document.addEventListener('click',function(e){
     var el=e.target&&e.target.closest?e.target.closest('[data-a]'):null;if(!el)return;
     var action=el.getAttribute('data-a');
-    if(action==='bbtooltab'){e.preventDefault();e.stopImmediatePropagation();ui.toolsTab=el.getAttribute('data-tab')||'overview';window.scrollTo(0,0);render();return;}
+    if(action==='bbtooltab'){e.preventDefault();e.stopImmediatePropagation();ui.toolsTab=el.getAttribute('data-tab')||'overview';window.scrollTo(0,0);render();if(ui.toolsTab==='reports'&&ui.toolReportDraft)setTimeout(function(){bbfRun();},0);return;}
     if(action==='bbquick'){e.preventDefault();e.stopImmediatePropagation();bbfFill(bbfQuickConfig(el.getAttribute('data-preset')));return;}
     if(action==='bbflexrun'){e.preventDefault();e.stopImmediatePropagation();bbfRun();return;}
     if(action==='bbflexsave'){
