@@ -281,6 +281,26 @@
     renderConflicts();
     return meta;
   }
+  var LOCAL_DIRTY_KEY='bb_sync_v3_local_dirty';
+  function verifyTrackedLocalData(data,meta){
+    var collections=BBSyncV3Engine.COLLECTIONS||[];
+    collections.forEach(function(name){
+      var rows=data&&data[name],records=meta&&meta.records&&meta.records[name]||{},seen=Object.create(null);
+      if(!Array.isArray(rows))throw new Error('مجموعهٔ محلی '+name+' قابل بررسی نیست؛ تغییرات حفظ شدند.');
+      rows.forEach(function(row){
+        if(!row||typeof row.id!=='string'||!row.id)throw new Error('شناسهٔ یک رکورد در '+name+' معتبر نیست؛ تغییرات حفظ شدند.');
+        seen[row.id]=1;
+        var envelope=records[row.id];
+        if(!envelope||envelope.deleted||BBSyncV3Engine.hash(row)!==BBSyncV3Engine.hash(envelope.value))
+          throw new Error('یک تغییر محلی در '+name+' هنوز در نسخهٔ همگام‌سازی ثبت نشده است؛ دریافت نسخهٔ دستگاه دیگر متوقف شد تا اطلاعات از بین نرود.');
+      });
+      Object.keys(records).forEach(function(id){
+        var envelope=records[id];
+        if(envelope&&!envelope.deleted&&!seen[id])
+          throw new Error('حذف محلی یک رکورد در '+name+' هنوز در نسخهٔ همگام‌سازی ثبت نشده است؛ دریافت نسخهٔ دستگاه دیگر متوقف شد تا اطلاعات از بین نرود.');
+      });
+    });
+  }
   var trackLocalQueue=Promise.resolve();
   function trackLocal(skipFlush){
     async function run(){
@@ -288,11 +308,17 @@
       var meta=V3.meta;
       if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
       var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings);
+      // Verify every live collection row is represented by the durable V3
+      // metadata before any peer snapshot is allowed to replace local state.
+      verifyTrackedLocalData(ST.data,result.meta);
       await persistMeta(result.meta);
       var pending=BBSyncV3Engine.pendingOperations(result.meta,V3.bootstrap.getDeviceId());
       // The durable metadata is authoritative. Drop obsolete queue entries and
       // rebuild the outbox from every change that is still unacknowledged.
       V3.outbox.reconcile(pending);
+      // Clear the synchronous dirty marker only after both metadata and outbox
+      // have been safely persisted. On any failure it survives for a retry.
+      try{localStorage.removeItem(LOCAL_DIRTY_KEY);}catch(_){}
       if(!skipFlush&&V3.session&&V3.outbox.list().length)V3.session.flush();
       return pending.length;
     }
@@ -411,7 +437,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.23-r56');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.23-r59');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
@@ -518,7 +544,11 @@
     if(FB.v3Active){
       try{if(typeof root.bbV3TrackLegacyChanges!=='function')throw new Error('تابع ردیابی تغییرات برنامه در دسترس نیست.');root.bbV3TrackLegacyChanges();}catch(e){status('ردیابی تغییرات ناموفق بود؛ همگام‌سازی اجرا نشد: '+errorMessage(e));return false;}
       if(_save()===false){status('ذخیره محلی تأیید نشد؛ برای جلوگیری از ناهماهنگی، ارسال انجام نشد.');return false;}
-      if(!FB.applying){trackLocal().catch(function(e){status('اطلاعات محلی ذخیره شد؛ ثبت صف همگام‌سازی برای تلاش بعدی باقی ماند. '+errorMessage(e));});}
+      if(!FB.applying){
+        try{localStorage.setItem(LOCAL_DIRTY_KEY,'1');}
+        catch(e){status('علامت تغییر محلی ذخیره نشد؛ داده روی گوشی حفظ شد و همگام‌سازی تا بررسی متوقف است. '+errorMessage(e));}
+        trackLocal().catch(function(e){status('اطلاعات محلی ذخیره شد؛ ثبت صف همگام‌سازی انجام نشد و دریافت نسخهٔ دیگر تا تلاش مجدد محافظت می‌شود. '+errorMessage(e));});
+      }
       return true;
     }
     return oldSave.apply(this,arguments);
