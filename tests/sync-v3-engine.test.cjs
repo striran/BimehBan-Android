@@ -10,7 +10,7 @@ function sample(){
   return {schema:2,data:{customers:[{id:'c1',name:'A',_u:10}],policies:[{id:'p1',customerId:'c1'}],
     types:[{id:'t1',name:'Type'}],rem:[],views:[],campaigns:[],claims:[],files:[{id:'f1',img:'data:image/png;base64,AAAA'}],
     order:['c1'],logos:{logoA:'data:image/png;base64,BBBB'},tint:{logoA:'#abc'},tomb:{}},
-    settings:{theme:'dark',currency:'toman'},settingsMeta:{theme:10,currency:10},mapMeta:{logos:{logoA:10},tint:{logoA:10}}};
+    settings:{theme:'dark',currency:'toman',agency:'Base agency'},settingsMeta:{theme:10,currency:10,agency:10},mapMeta:{logos:{logoA:10},tint:{logoA:10}}};
 }
 function seeded(){
   const v3=migration.toV3(sample());
@@ -82,10 +82,10 @@ test('editing an existing file image is detected as a record change',()=>{
 });
 test('settings, map deletion and custom order are tracked independently',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
-  x.state.settings.theme='light';delete x.state.data.logos.logoA;x.state.data.order=['c9'];
+  x.state.settings.agency='light';delete x.state.data.logos.logoA;x.state.data.order=['c9'];
   const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
   const paths=result.operations.map(o=>o.path).sort();
-  assert.deepEqual(paths,['maps/logos/logoA','order/customerOrder','settings/theme']);
+  assert.deepEqual(paths,['maps/logos/logoA','order/customerOrder','settings/agency']);
 });
 test('materialization restores collections, maps, settings and explicit order',()=>{
   const x=seeded(),out=engine.materializeData(x.meta,core);
@@ -229,19 +229,19 @@ test('successful upload acknowledgement advances the base revision for future cl
 test('remote settings and order events update metadata without rewriting record arrays',()=>{
   const x=seeded();
   const remoteSetting=core.stamp('light',101,'pc');
-  const settings=engine.applyRemoteKeyedEvent(x.meta,'settings',{event:'put',data:{path:'/theme',data:remoteSetting}},core,require('../docs/sync-v3-keyed-events.js'));
+  const settings=engine.applyRemoteKeyedEvent(x.meta,'settings',{event:'put',data:{path:'/agency',data:remoteSetting}},core,require('../docs/sync-v3-keyed-events.js'));
   const remoteOrder=core.stamp(['c1'],102,'pc');
   const order=engine.applyRemoteKeyedEvent(settings.meta,'order',{event:'put',data:{path:'/customerOrder',data:remoteOrder}},core,require('../docs/sync-v3-keyed-events.js'));
   const state=engine.materializeData(order.meta,core);
-  assert.equal(state.settings.theme,'light');
+  assert.equal(state.settings.agency,'light');
   assert.deepEqual(state.data.order,['c1']);
 });
 test('offline settings conflict is retained and can be resolved explicitly',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
-  x.state.settings.theme='offline';
+  x.state.settings.agency='offline';
   const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
   const remote=core.stamp('online',102,'pc');
-  const applied=engine.applyRemoteKeyedEvent(tracked.meta,'settings',{event:'put',data:{path:'/theme',data:remote}},core,require('../docs/sync-v3-keyed-events.js'));
+  const applied=engine.applyRemoteKeyedEvent(tracked.meta,'settings',{event:'put',data:{path:'/agency',data:remote}},core,require('../docs/sync-v3-keyed-events.js'));
   assert.equal(applied.conflicts.length,1);
   const resolved=engine.resolveConflict(applied.meta,applied.meta.conflicts[0].key,'local','phone',core);
   assert.equal(resolved.envelope.value,'offline');
@@ -273,10 +273,10 @@ test('deleting a record after an offline edit keeps the original server base ver
 
 test('multiple offline setting edits preserve the original server base version',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
-  x.state.settings.theme='first';
+  x.state.settings.agency='first';
   const first=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
-  const originalBase=x.meta.settings.theme.version;
-  x.state.settings.theme='second';
+  const originalBase=x.meta.settings.agency.version;
+  x.state.settings.agency='second';
   const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
   assert.deepEqual(second.meta.settings.theme.baseVersion,originalBase);
 });
@@ -293,12 +293,12 @@ test('a received remote record revision becomes the base for the next local edit
 });
 
 test('a received remote setting revision becomes the base for the next local edit',()=>{
-  const x=seeded(),remoteBase=x.meta.settings.theme.version;
+  const x=seeded(),remoteBase=x.meta.settings.agency.version;
   const remote=core.stamp('remote-theme',101,'pc',remoteBase);
-  const applied=engine.applyRemoteKeyedEvent(x.meta,'settings',{event:'put',data:{path:'/theme',data:remote}},core,require('../docs/sync-v3-keyed-events.js'));
-  assert.deepEqual(applied.meta.settings.theme.baseVersion,applied.meta.settings.theme.version);
+  const applied=engine.applyRemoteKeyedEvent(x.meta,'settings',{event:'put',data:{path:'/agency',data:remote}},core,require('../docs/sync-v3-keyed-events.js'));
+  assert.deepEqual(applied.meta.settings.agency.baseVersion,applied.meta.settings.agency.version);
   const state=engine.materializeData(applied.meta,core);
-  state.settings.theme='local-theme';
+  state.settings.agency='local-theme';
   const tracked=engine.trackData(state.data,applied.meta,core.createClock('phone',101),state.settings);
   assert.deepEqual(tracked.meta.settings.theme.baseVersion,remote.version);
 });
@@ -333,7 +333,7 @@ test('conflict keys distinguish different peer devices with identical logical cl
 test('pendingOperations recovers every unacknowledged local revision and omits acknowledged or remote records',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
   x.state.data.customers[0].name='Offline pending';
-  x.state.settings.theme='local theme';
+  x.state.settings.agency='local theme';
   x.state.data.order=['c1','c2'];
   x.state.data.customers.push({id:'c2',name:'New local'});
   const tracked=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
