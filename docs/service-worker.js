@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v59-offline-local-queue-guard';
+const CACHE_NAME = 'bimehban-pro-enterprise-v60-auto-conflict-reconcile';
 const APP_SHELL = [
   './',
   './index.html',

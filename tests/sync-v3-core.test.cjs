@@ -208,3 +208,47 @@ test('same device revision with different content is never silently tie-broken',
   assert.equal(Object.keys(merged.toRemote).length,0);
   assert.equal(Object.keys(merged.toLocal).length,0);
 });
+
+
+test('a later same-device sibling revision from the same base automatically supersedes the older revision',()=>{
+  const base=core.stamp({id:'r',value:'base'},100,'pc');
+  const older=core.stamp({id:'r',value:'older'},101,'pc',base.version);
+  const newer=core.stamp({id:'r',value:'newer'},102,'pc',base.version);
+  const merged=core.mergeMaps({r:older},{r:newer});
+  assert.equal(merged.conflicts.length,0);
+  assert.deepEqual(merged.records.r,newer);
+  assert.deepEqual(Object.keys(merged.toLocal),['r']);
+  assert.deepEqual(Object.keys(merged.toRemote),[]);
+});
+
+test('same-device sibling reconciliation is symmetric when the newer branch is local',()=>{
+  const base=core.stamp({id:'r',value:'base'},100,'pc');
+  const older=core.stamp({id:'r',value:'older'},101,'pc',base.version);
+  const newer=core.stamp({id:'r',value:'newer'},102,'pc',base.version);
+  const merged=core.mergeMaps({r:newer},{r:older});
+  assert.equal(merged.conflicts.length,0);
+  assert.deepEqual(merged.records.r,newer);
+  assert.deepEqual(Object.keys(merged.toRemote),['r']);
+  assert.deepEqual(Object.keys(merged.toLocal),[]);
+});
+
+test('a revision explicitly based on the other device revision is treated as its descendant',()=>{
+  const base=core.stamp({id:'r',value:'base'},100,'legacy');
+  const parent=core.stamp({id:'r',value:'first'},101,'phone',base.version);
+  const child=core.stamp({id:'r',value:'second'},102,'pc',parent.version);
+  const merged=core.mergeMaps({r:parent},{r:child});
+  assert.equal(merged.conflicts.length,0);
+  assert.deepEqual(merged.records.r,child);
+  assert.deepEqual(Object.keys(merged.toLocal),['r']);
+});
+
+test('different devices changing different clocks from a shared base remain an explicit conflict',()=>{
+  const base=core.stamp({id:'r',value:'base'},100,'legacy');
+  const local=core.stamp({id:'r',value:'phone edit'},101,'phone',base.version);
+  const remote=core.stamp({id:'r',value:'pc edit'},102,'pc',base.version);
+  const merged=core.mergeMaps({r:local},{r:remote});
+  assert.equal(merged.conflicts.length,1,'a later clock alone cannot prove which cross-device edit should win');
+  assert.deepEqual(merged.records.r,local);
+  assert.deepEqual(Object.keys(merged.toLocal),[]);
+  assert.deepEqual(Object.keys(merged.toRemote),[]);
+});
