@@ -63,6 +63,7 @@ const {chromium}=require('playwright');
     assert.ok(directLog.includes('نمونه مسیر فنی برای آزمون'),'direct status errors must retain technical details');
     assert.ok(directLog.includes('آزمون توابع داخلی'),'direct status errors must retain their source');
     await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('[data-a="bbsettingscat"][data-cat="backup"]').click();
     await page.waitForSelector('[data-bbevent-panel]',{timeout:10000});
     const persistedLog=await page.evaluate(()=>window.BBEventLog.exportText());
     assert.ok(persistedLog.includes('آزمایش ثبت خطای ماندگار'),'event log must persist after a page reload');
