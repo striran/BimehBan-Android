@@ -3281,10 +3281,7 @@ function pTypes() {
 }
 function pSettings() {
   var s = ST.settings, kb = Math.ceil(JSON.stringify(ST).length / 1024);
-  var nav = [['s0', 'مدیریت شرکت‌ها'], ['s1', 'ظاهر برنامه'], ['s3', 'پیامک و یادآوری'], ['s6', 'پروفایل'], ['s7x', 'پشتیبان و امنیت']];
-  var h = '<div class="snav" data-st style="--i:0">' + nav.map(function (x) {
-    return '<button class="chip" data-a="goto" data-t="' + x[0] + '">' + x[1] + '</button>';
-  }).join('') + '</div>';
+  var h = '';
   h += '<div class="settings-group" data-st><span class="settings-group-icon">' + ic('building', 17) + '</span><div><b>مدیریت شرکت‌ها</b><small>رنگ‌بندی کارت‌ها و هویت بصری شرکت‌های بیمه</small></div></div>';
   h += '<div class="card sec" id="s0" data-st style="--i:1"><div class="st"><span class="tile">' + ic('palette', 16) + '</span>شرکت‌های من و رنگ کارت‌ها' +
     '<small>رنگ هر شرکت، پس‌زمینهٔ کارت مشتری‌هایش می‌شود</small></div>' +
@@ -4183,24 +4180,72 @@ function move(id, dir) {
   var t = o[i]; o[i] = o[j]; o[j] = t;
   commit();
 }
-function encPrompt(mode){modal(mhead(mode==='export'?'lock':'shield','پشتیبان رمزنگاری‌شده','فایل با AES‑GCM و گذرواژه دلخواه محافظت می‌شود.')+'<form id="fenc"><div class="mbd"><input type="hidden" name="mode" value="'+mode+'">'+fld('enc-pass','گذرواژه (حداقل ۸ نویسه)','<input class="inp" type="password" name="password" autocomplete="new-password" required minlength="8">')+'<p class="hint">گذرواژه را در جای امن نگه دارید؛ بدون آن بازیابی فایل ممکن نیست. گذرواژه در برنامه ذخیره نمی‌شود.</p></div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button><button class="btn btn-p">'+(mode==='export'?'ساخت فایل رمزنگاری‌شده':'بازیابی امن')+'</button></div></form>',{size:'sm'});}
-function encryptedBackup(pass){if(!pass){encPrompt('export');return;}if(!window.crypto||!crypto.subtle){toast('رمزنگاری امن در این مرورگر/مبدأ در دسترس نیست؛ از پشتیبان JSON استفاده کنید.',{type:'warn'});return;}
- var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),te=new TextEncoder(),payload={app:'bimehban',format:'bimehban-aes-gcm',version:1,at:new Date().toISOString(),settings:ST.settings,data:ST.data};
- crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt']);}).then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,te.encode(JSON.stringify(payload)));}).then(function(ct){var out={app:'bimehban-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:xb64(salt),iv:xb64(iv),ciphertext:xb64(ct)};var a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/octet-stream'}));a.href=u;a.download='bimehban-encrypted-'+today()+'.bbenc';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);toast('پشتیبان رمزنگاری‌شده ساخته شد ✓');}).catch(function(){toast('ساخت پشتیبان رمزنگاری‌شده ناموفق بود',{type:'bad'});});}
+function backupSavePicker(filename,mime,extension,description){
+  if(typeof window.showSaveFilePicker!=='function')return Promise.resolve(null);
+  var accept={};accept[mime]=[extension];
+  return window.showSaveFilePicker({suggestedName:filename,types:[{description:description,accept:accept}]});
+}
+function writeBackupBlob(blob,filename,handle){
+  if(handle){
+    return handle.createWritable().then(function(writable){
+      return writable.write(blob).then(function(){return writable.close();},function(err){
+        try{writable.abort();}catch(ignore){}
+        throw err;
+      });
+    });
+  }
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  return Promise.resolve();
+}
+function backupSaveFailed(err){
+  if(err&&err.name==='AbortError'){toast('ذخیره فایل لغو شد',{type:'warn'});return;}
+  toast('ذخیره فایل ناموفق بود؛ دوباره تلاش کنید.',{type:'bad'});
+}
+function encPrompt(mode){
+  modal(mhead(mode==='export'?'lock':'shield','پشتیبان رمزنگاری‌شده','فایل با AES‑GCM و گذرواژه دلخواه محافظت می‌شود.')+
+    '<form id="fenc"><div class="mbd"><input type="hidden" name="mode" value="'+mode+'">'+
+    fld('enc-pass','گذرواژه (حداقل ۸ نویسه)','<div style="position:relative"><input class="inp" id="enc-password" type="password" name="password" autocomplete="new-password" required minlength="8" style="padding-left:52px"><button type="button" data-a="encpass-toggle" aria-label="نمایش گذرواژه" aria-pressed="false" title="نمایش یا پنهان کردن گذرواژه" style="position:absolute;left:7px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--tx2);font-size:21px;padding:5px 8px;cursor:pointer">👁</button></div>')+
+    '<p class="hint">گذرواژه را در جای امن نگه دارید؛ بدون آن بازیابی فایل ممکن نیست. گذرواژه در برنامه ذخیره نمی‌شود.</p></div>'+
+    '<div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button><button class="btn btn-p">'+(mode==='export'?'ساخت فایل رمزنگاری‌شده':'بازیابی امن')+'</button></div></form>',{size:'sm'});
+}
+function encryptedBackup(pass){
+  if(!pass){encPrompt('export');return;}
+  if(!window.crypto||!crypto.subtle){toast('رمزنگاری امن در این مرورگر/مبدأ در دسترس نیست؛ از پشتیبان JSON استفاده کنید.',{type:'warn'});return;}
+  var filename='bimehban-encrypted-'+today()+'.bbenc',target;
+  try{target=backupSavePicker(filename,'application/octet-stream','.bbenc','پشتیبان رمزنگاری‌شده بیمه‌بان پرو');}
+  catch(err){backupSaveFailed(err);return;}
+  Promise.resolve(target).then(function(handle){
+    if(!handle)toast('انتخاب محل ذخیره در این مرورگر پشتیبانی نمی‌شود؛ فایل در پوشه دانلودها قرار می‌گیرد.',{type:'warn'});
+    var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),te=new TextEncoder(),
+      payload={app:'bimehban',format:'bimehban-aes-gcm',version:1,at:new Date().toISOString(),settings:ST.settings,data:ST.data};
+    return crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey'])
+      .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt']);})
+      .then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,te.encode(JSON.stringify(payload)));})
+      .then(function(ct){
+        var out={app:'bimehban-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:xb64(salt),iv:xb64(iv),ciphertext:xb64(ct)};
+        var blob=new Blob([JSON.stringify(out)],{type:'application/octet-stream'});
+        return writeBackupBlob(blob,filename,handle);
+      });
+  }).then(function(){toast('پشتیبان رمزنگاری‌شده ساخته و ذخیره شد ✓');}).catch(backupSaveFailed);
+}
 function decryptBackup(file,pass){if(!file||!window.crypto||!crypto.subtle){toast('بازیابی رمزنگاری‌شده در این مرورگر پشتیبانی نمی‌شود',{type:'warn'});return;}var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(o.app!=='bimehban-encrypted'||o.cipher!=='AES-256-GCM'||o.iterations!==310000)throw 0;var te=new TextEncoder();crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:xunb64(o.salt),iterations:o.iterations,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);}).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:xunb64(o.iv)},k,xunb64(o.ciphertext));}).then(function(buf){var j=JSON.parse(new TextDecoder().decode(buf)),d=j.data;if(!d||!d.customers||!d.policies||!d.types)throw 0;confirmD({title:'بازیابی پشتیبان رمزنگاری‌شده',icon:'shield',msg:'اطلاعات فایل پس از رمزگشایی جایگزین اطلاعات فعلی می‌شود. ادامه می‌دهید؟',ok:'بازیابی'}).then(function(ok){if(!ok)return;ST.data=Object.assign(emptyD(),d);ST.settings=Object.assign(defS(),j.settings||ST.settings);migrate();xrebuild();commit();apply();toast('بازیابی امن با موفقیت انجام شد ✓');});}).catch(function(){toast('گذرواژه اشتباه است یا فایل آسیب دیده است',{type:'bad'});});}catch(e){toast('ساختار فایل رمزنگاری‌شده معتبر نیست',{type:'bad'});}};rd.readAsText(file);}
 
 function backup() {
-  var payload = { app: 'bimehban', v: 6, at: new Date().toISOString(), settings: ST.settings, data: ST.data };
-  var b = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(b);
-  a.download = 'bimehban-' + today() + '.json';
-  document.body.appendChild(a); a.click();
-  setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 500);
-  ST.settings.last = today(); save();
-  var l = $('#lbk');
-  if (l) l.textContent = fj(today());
-  toast('فایل پشتیبان دانلود شد 📥');
+  var filename='bimehban-'+today()+'.json',target;
+  try{target=backupSavePicker(filename,'application/json','.json','پشتیبان اطلاعات بیمه‌بان پرو');}
+  catch(err){backupSaveFailed(err);return;}
+  Promise.resolve(target).then(function(handle){
+    if(!handle)toast('انتخاب محل ذخیره در این مرورگر پشتیبانی نمی‌شود؛ فایل در پوشه دانلودها قرار می‌گیرد.',{type:'warn'});
+    var payload={app:'bimehban',v:6,at:new Date().toISOString(),settings:ST.settings,data:ST.data};
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    return writeBackupBlob(blob,filename,handle);
+  }).then(function(){
+    ST.settings.last=today();save();
+    var l=$('#lbk');if(l)l.textContent=fj(today());
+    toast('فایل پشتیبان ذخیره شد 📥');
+  }).catch(backupSaveFailed);
 }
 function restore(file) {
   var rd = new FileReader();
@@ -4274,6 +4319,17 @@ function onClick(e) {
     case 'fileopen': openCustomerFile(id); break;
     case 'filedel': D().files=D().files.filter(function(f){return f.id!==id;}); commit(); toast('مدرک حذف شد'); break;
     case 'finconfig': financeForm(); break;
+    case 'encpass-toggle': {
+      var passInput=$('#enc-password');
+      if(passInput){
+        var reveal=passInput.type==='password';
+        passInput.type=reveal?'text':'password';
+        el.setAttribute('aria-pressed',reveal?'true':'false');
+        el.setAttribute('aria-label',reveal?'پنهان کردن گذرواژه':'نمایش گذرواژه');
+        passInput.focus();
+      }
+      break;
+    }
     case 'encbackup': encryptedBackup(); break;
     case 'encrestore': $('#enc-file').click(); break;
     case 'delcust': e.stopPropagation(); delCust(id); break;
@@ -6324,8 +6380,7 @@ try {
     ];
     var chosen=ST.settings.appMark||'shieldc', chosenItem=icons.filter(function(x){return x.id===chosen;})[0]||icons[0];
     html+='<div class="card sec" id="s11" data-st><div class="st"><span class="tile" style="--tc:var(--v2)">'+ic('spark',16)+'</span>نشان ظاهری برنامه<small>۱۰ طرح حرفه‌ای و اختصاصی</small></div><p class="desc">نشان دلخواه را انتخاب کنید تا در سربرگ و بخش‌های اصلی برنامه نمایش داده شود. برای آیکون نصب‌شده اندروید، لازم است فایل APK جداگانه به‌روزرسانی شود.</p><div class="bb-mark-grid">'+icons.map(function(x){return '<button type="button" class="bb-mark-option '+(x.id===chosen?'on':'')+'" data-a="bbmark" data-v="'+x.id+'" aria-pressed="'+(x.id===chosen?'true':'false')+'"><span class="bb-mark-art '+x.tone+'">'+ic(x.id,29)+'</span><span class="bb-mark-copy"><b>'+x.name+'</b><small>'+x.desc+'</small></span><span class="bb-mark-check">'+ic('check',13)+'</span></button>';}).join('')+'</div><div class="bb-mark-current"><span class="bb-mark-current-art">'+ic(chosenItem.id,20)+'</span><span>نشان انتخاب‌شده: <b id="bb-mark-preview">'+chosenItem.name+'</b></span></div></div>';
-    var help='<div class="bb-helpall"><b>راهنمای بخش‌ها</b><p>شرکت‌ها و رنگ کارت: رنگ‌بندی مشتریان هر شرکت. ظاهر: تم، رنگ اصلی، اندازه و قالب نمایش. فونت: انتخاب قلم نوشته‌ها. پیامک‌ها: متن‌های آماده و متغیرهای قابل درج. یادآوری: زمان پیش‌فرض پیگیری. پروفایل: مشخصات نمایندگی در خروجی‌ها. پشتیبان: تهیه و بازیابی نسخه اطلاعات.</p></div>';
-    html=html.replace('<div class="snav"',help+'<div class="snav"');
+
     return html;
   };
 
