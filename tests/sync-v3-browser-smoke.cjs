@@ -18,6 +18,23 @@ const {chromium}=require('playwright');
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
+    await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
+    await page.locator('.bb-insurance-view').waitFor({state:'visible',timeout:10000});
+    assert.ok(await page.locator('.bb-insurance-card').count()>0,'insurance type cards must render');
+    assert.equal(await page.locator('[data-a="tadd"]').count(),1,'one clear Add Insurance Type action must be present');
+    for(const action of ['dsel2','tfilter','tedit','tdel']){
+      assert.ok(await page.locator('.bb-insurance-card [data-a="'+action+'"]').count()>0,'existing insurance action '+action+' must remain available');
+    }
+    await page.setViewportSize({width:1366,height:900});
+    const desktopTypeColumns=await page.locator('.bb-insurance-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    assert.equal(desktopTypeColumns,2,'insurance cards must use a two-column desktop layout');
+    await page.setViewportSize({width:390,height:844});
+    const mobileTypeLayout=await page.locator('.bb-insurance-grid').evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,overflow:el.scrollWidth>el.clientWidth}));
+    assert.equal(mobileTypeLayout.columns,1,'insurance cards must stack on mobile');
+    assert.equal(mobileTypeLayout.overflow,false,'insurance cards must not overflow the mobile viewport');
+    await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     // The redesigned Settings home is a category landing page; enter Backup & Security before testing sync controls.
     await page.locator('[data-a="bbsettingscat"][data-cat="backup"]').click();
     await page.waitForFunction(()=>{
