@@ -19,7 +19,7 @@ test('customer creation and editing use a three-step form while preserving exist
   assert.ok(html.includes("guardForm('fc',function(){return ui.cfld;})"),'customer form must retain unsaved-change protection');
 });
 test('customer dossier groups profile, policies and interactions in tabs without changing the saved data pipeline',()=>{
-  for(const token of ['bb-customer-drawer-tabs','data-a="bbcust-pane"','data-bb-pane="profile"','data-bb-pane="policies"','data-bb-pane="activity"','crmPanel(c)','customerArchive(c)'])assert.ok(html.includes(token),'missing customer dossier section '+token);
+  for(const token of ['bb-customer-drawer-tabs','data-a="bbcust-pane"','setAttribute('data-bb-pane','profile')','setAttribute('data-bb-pane','policies')','setAttribute('data-bb-pane','activity')','crmPanel(c)','customerArchive(c)'])assert.ok(html.includes(token),'missing customer dossier section '+token);
   for(const token of ['window.syncCustomerFollow(nc)','D().customers.push(nc)','D().order.unshift(nc.id)','commit() === false','c.fields = fields'])assert.ok(html.includes(token),'existing customer save or rollback path must remain '+token);
   assert.ok(html.includes('p.insurer')&&html.includes('c.address')&&html.includes('c.plate'),'quick search must cover the extended customer and policy fields');
 });
