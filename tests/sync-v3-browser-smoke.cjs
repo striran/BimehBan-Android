@@ -63,7 +63,7 @@ const {chromium}=require('playwright');
     assert.ok(mobileModalBox.left>=0&&mobileModalBox.right<=mobileModalBox.viewport,'type modal must not overflow on mobile');
     assert.ok(mobileModalBox.bottom<=mobileModalBox.height+1,'mobile modal must fit the screen height');
     assert.ok(mobileModalBox.scroll<=mobileModalBox.client+1,'type modal must not create horizontal overflow on mobile');
-    await page.locator('.ml.bb-type-modal [data-a="mclose"]').click();
+    await page.locator('.ml.bb-type-modal .bb-type-modal-footer [data-a="mclose"]').click();
     await page.locator('.ml.bb-type-modal').waitFor({state:'detached',timeout:10000});
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
