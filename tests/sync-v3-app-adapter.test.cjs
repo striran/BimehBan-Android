@@ -99,7 +99,7 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   assert.ok(html.includes('#app .bb-settings-view .bb-settings-original>#s4'),'installment SMS template must be hidden outside its category');
   assert.ok(html.includes('#app .bb-settings-view[data-category="appearance"] .bb-settings-original>#s11'),'appearance category must include the app icon panel');
   assert.ok(html.includes('#app .bb-settings-view[data-category="backup"] .bb-settings-original>#bb-security-center'),'backup category must contain the complete backup and sync center');
-  assert.ok(html.includes("syncControlsUnlocked ? '<div class=\"xsec bb-master-operations\">"),'master cloud restore guidance must only appear with its actionable controls');
+  assert.ok(html.includes("'<div class=\"xsec bb-master-operations\"' + (syncControlsUnlocked ? '' : ' hidden')"),'master cloud restore panel must be hidden until its actionable controls are unlocked');
   assert.match(eventLogSource,/bb-el-first-row/,'event log must isolate the newest event in its first row');
   assert.match(eventLogSource,/data-bbevent-action', 'toggle-more'/,'event log must provide an explicit expand control');
   assert.match(eventLogSource,/more\.hidden = !expanded/,'additional event cards must be collapsed by default');
