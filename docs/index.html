@@ -2562,7 +2562,7 @@ function tpv() {
   if (colorCode) colorCode.textContent = String(ui.draft.c).toUpperCase();
   var colorPicker = $('#bb-type-custom-color');
   if (colorPicker && colorPicker.value.toLowerCase() !== String(ui.draft.c).toLowerCase()) colorPicker.value = ui.draft.c;
-  $('#cs .sw').forEach(function (b) {
+  $$('#cs .sw').forEach(function (b) {
     var active = b.getAttribute('data-c').toLowerCase() === String(ui.draft.c).toLowerCase();
     b.classList.toggle('on', active); b.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
