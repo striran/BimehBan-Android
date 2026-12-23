@@ -883,6 +883,20 @@ html.lock,html.lock body{overflow:hidden}
 .xtb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .xsec{border:1px solid var(--ln);border-radius:16px;padding:14px;margin-top:12px;background:var(--sf2)}.xsec h4{margin-bottom:8px;font-size:.95rem}.xsec p,.xsec li{font-size:.8rem;color:var(--tx2);line-height:1.9}
 .xsec ol{padding-inline-start:20px}.xok{color:var(--okT)}.xbad{color:var(--bdT)}
+/* Unified backup and sync control centre; visual guard only, not account authentication. */
+.bb-security-center{border:1px solid var(--ln);border-radius:20px;padding:14px;margin:14px 0 20px;background:var(--sf);box-shadow:0 10px 28px rgba(15,23,42,.06)}
+.bb-security-center>.settings-group{margin:0 0 6px!important;padding-top:2px!important}
+.bb-security-center>#s7x,.bb-security-center>#s7,.bb-security-center>#xset{margin:0!important;border:0!important;border-top:1px solid var(--ln)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:14px 2px!important}
+.bb-security-center>#xset{margin-top:0!important}
+.bb-sync-guardbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--ln);background:var(--sf2);border-radius:14px;padding:12px;margin:12px 0}
+.bb-sync-guardbar b{display:block;font-size:.88rem}.bb-sync-guardbar small{display:block;color:var(--tx2);font-size:.75rem;line-height:1.8;margin-top:3px}
+.bb-sync-guardbar button{white-space:nowrap;min-height:40px}
+.bb-security-center [hidden]{display:none!important}
+.bb-sync-statusline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bb-sync-safehint{font-size:.76rem;color:var(--tx2);line-height:1.85;margin:8px 0}
+.bb-security-center .xft{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.bb-security-center .xft button{flex:1 1 180px;min-width:0}
+@media(max-width:600px){.bb-security-center{padding:10px;border-radius:16px}.bb-security-center .xft button{flex:1 1 100%;width:100%}.bb-sync-guardbar{align-items:stretch}.bb-sync-guardbar button{width:100%}}
 #xbk .xbn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;border-radius:16px;background:rgba(var(--wnF),.14);border:1px solid rgba(var(--wnF),.4);font-size:.86rem}
 #xbk .xbn b{flex:1;min-width:180px}
 #xlk{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -3355,20 +3369,21 @@ function pSettings() {
     fld('pf1', 'نام شما', '<input class="inp" id="pf1" name="agent" value="' + esc(s.agent) + '" placeholder="علی محمدی">') +
     fld('pf2', 'نام نمایندگی', '<input class="inp" id="pf2" name="agency" value="' + esc(s.agency) + '" placeholder="نمایندگی بیمه محمدی">') +
     '</div><div style="margin-top:13px"><button type="submit" class="btn btn-p btn-sm">' + ic('save', 14) + ' ذخیره</button></div></form></div>';
-  h += '<div class="settings-group" data-st><span class="settings-group-icon">' + ic('shield', 17) + '</span><div><b>پشتیبان‌گیری و امنیت اطلاعات</b><small>ساخت نسخه پشتیبان، بازیابی و محافظت از داده‌ها</small></div></div>';
-  h += '<div class="card sec" id="s7x" data-st><div class="st">' + ic('shield',16) + ' پشتیبان رمزنگاری‌شده</div><p class="desc">نسخه قابل‌انتقال با رمزنگاری AES‑256‑GCM؛ گذرواژه فقط هنگام عملیات دریافت می‌شود.</p><div class="row"><button class="btn btn-p" data-a="encbackup">ساخت پشتیبان رمزنگاری‌شده</button><button class="btn btn-s" data-a="encrestore">بازیابی فایل رمزنگاری‌شده</button></div><input id="enc-file" type="file" accept=".bbenc,application/octet-stream" hidden></div>';
+  h += '<div id="bb-security-center" class="bb-security-center" data-st><div class="settings-group"><span class="settings-group-icon">' + ic('shield', 17) + '</span><div><b>مرکز پشتیبان‌گیری و همگام‌سازی</b><small>پشتیبان‌ها، اتصال سه دستگاه و مدیریت نسخه ابری در یک بخش</small></div></div>';
+  h += '<div class="card sec" id="s7x" data-st><div class="st">' + ic('shield',16) + ' پشتیبان رمزنگاری‌شده</div><p class="desc">نسخه قابل‌انتقال با رمزنگاری AES‑256‑GCM؛ گذرواژه فقط هنگام عملیات دریافت می‌شود.</p><div class="row"><button class="btn btn-p" data-a="encbackup">ساخت پشتیبان رمزنگاری‌شده</button>' + '<button class="btn btn-s" data-a="encrestore"' + (syncControlsUnlocked ? '' : ' hidden') + '>بازیابی فایل رمزنگاری‌شده</button>' + '</div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">بازیابی فایل فقط پس از بازکردن قفل کنترل‌های حساس نمایش داده می‌شود. دانلود پشتیبان همیشه در دسترس است.</p>' : '') + '<input id="enc-file" type="file" accept=".bbenc,application/octet-stream" hidden></div>';
   h += '<div class="card sec" id="s7" data-st><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('db', 16) + '</span>پشتیبان‌گیری و بازیابی</div>' +
     '<p class="desc">اطلاعات فقط در حافظه همین مرورگر است. آخرین پشتیبان: <b class="num" id="lbk">' + (s.last ? fj(s.last) : '—') + '</b></p>' +
     '<div class="bstats"><div class="bs"><b class="num">' + fa(D().customers.length) + '</b><small>مشتری</small></div>' +
     '<div class="bs"><b class="num">' + fa(D().policies.length) + '</b><small>بیمه‌نامه</small></div>' +
     '<div class="bs"><b class="num">' + fa(kb) + '</b><small>کیلوبایت</small></div></div>' +
     '<div class="bbtn"><button class="btn btn-p btn-sm" data-a="bdownload">' + ic('down', 15) + ' دانلود پشتیبان</button>' +
-    '<button class="btn btn-s btn-sm" data-a="brestore">' + ic('up', 15) + ' بازیابی</button>' +
-    '<button class="btn btn-g btn-sm" data-a="seed">' + ic('spark', 15) + ' داده نمونه</button></div>' +
-    '<div class="card dz"><div style="display:flex;align-items:center;gap:11px;flex-wrap:wrap">' +
+    '<button class="btn btn-s btn-sm" data-a="brestore"' + (syncControlsUnlocked ? '' : ' hidden') + '>' + ic('up', 15) + ' بازیابی</button>' +
+    '<button class="btn btn-g btn-sm" data-a="seed"' + (syncControlsUnlocked ? '' : ' hidden') + '>' + ic('spark', 15) + ' داده نمونه</button></div>' +
+    (!syncControlsUnlocked ? '<p class="bb-sync-safehint">بازیابی، افزودن داده نمونه و حذف اطلاعات تا زمان بازکردن قفل کنترل‌های حساس پنهان هستند.</p>' : '') +
+    '<div class="card dz"' + (syncControlsUnlocked ? '' : ' hidden') + '><div style="display:flex;align-items:center;gap:11px;flex-wrap:wrap">' +
     '<span class="tile" style="--tc:var(--bdT)">' + ic('alert', 19) + '</span>' +
     '<div style="flex:1"><b style="font-size:.88rem">حذف همه اطلاعات</b><div class="hint">تا چند ثانیه قابل بازگردانی</div></div>' +
-    '<button class="btn btn-d btn-sm" data-a="wipe">' + ic('trash', 14) + ' حذف همه</button></div></div></div>';
+    '<button class="btn btn-d btn-sm" data-a="wipe">' + ic('trash', 14) + ' حذف همه</button></div></div></div></div>';
   var settingSections=['s0','s1','s2','s3','s4','s5','s6','s7x','s7'];
   var collapsedSections=Array.isArray(s.settingsCollapsed)?s.settingsCollapsed:[];
   settingSections.forEach(function(id){
@@ -6004,19 +6019,22 @@ function xpad() {
 }
 
 /* ---- settings card ---- */
+var syncControlsUnlocked = false;
 function xsetHtml() {
   var L = xl(XK.lock, null), S = xl(XK.sync, {}), B = xl(XK.bk, { days: 7 }), s = ST.settings;
   var sid = S.id || ('bb-' + Math.random().toString(36).slice(2, 12));
   function opt(v, t, cur) { return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + t + '</option>'; }
-  return '<div class="card" id="xset" style="margin-top:18px"><div class="xdh"><b>🚀 قابلیت‌های نسخه ۶ — امنیت، همگام‌سازی و امضا</b></div>' +
+  return '<div class="card" id="xset" style="margin-top:0"><div class="xdh"><b>مدیریت همگام‌سازی، نسخه ابری و امضای نماینده</b></div>' +
     '<div class="xsec"><h4>🔒 رمز ورود به برنامه</h4>' + (L && L.h ?
       '<p class="xok">رمز فعال است.</p><div class="xtb"><label style="font-size:.8rem">قفل خودکار بعد از:</label><select class="inp sm" id="xlm" style="width:auto">' + opt(1, '۱ دقیقه', L.mins) + opt(5, '۵ دقیقه', L.mins) + opt(15, '۱۵ دقیقه', L.mins) + opt(30, '۳۰ دقیقه', L.mins) + opt(0, 'هرگز', L.mins) + '</select>' +
       '<button class="btn btn-g btn-sm" data-x="lockoff">غیرفعال‌سازی</button></div><p>برای تغییر رمز، ابتدا غیرفعال و دوباره فعال کنید.</p>' :
       '<div class="xr"><input class="inp sm" id="xl1" type="password" placeholder="رمز جدید"><input class="inp sm" id="xl2" type="password" placeholder="تکرار رمز"></div><div class="xft"><button class="btn btn-p btn-sm" data-x="lockset">فعال‌سازی رمز</button></div><p>رمز فقط ورود به برنامه را روی همین دستگاه قفل می‌کند.</p>') + '</div>' +
-    '<div class="xsec"><h4>☁️ همگام‌سازی امن گوشی و کامپیوتر <span id="xsst" class="' + (XS.bad ? 'xbad' : 'xok') + '" style="font-size:.78rem;font-weight:500">' + esc((xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken) ? (XS.st || 'حساب متصل؛ آماده همگام‌سازی') : 'اتصال برقرار نیست') + '</span></h4>' +
-    '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">با حساب مشترک Firebase وارد شوید. اطلاعات همه بخش‌های برنامه بین دستگاه‌ها هماهنگ می‌شود. هنگام اتصال دستگاه جدید، اگر اطلاعات ابری موجود باشد، ابتدا امکان دریافت نسخه اصلی و جایگزینی اطلاعات محلی نمایش داده می‌شود.</p>' +
-    '<div class="xft"><button class="btn btn-p btn-sm" data-x="fbsetup">تنظیم حساب و اتصال امن</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button>' + (xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '</div>' +
-    '<div class="xsec" style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px"><h4 style="margin:0 0 6px">⚡ همگام‌سازی کم‌مصرف</h4><p style="font-size:.8rem;line-height:1.8;margin:4px 0 8px">این قابلیت پس از افزودن دو مسیر مجاز به قوانین Firebase و آماده‌شدن هر سه دستگاه فعال می‌شود. تا آن زمان روش فعلی بدون تغییر کار می‌کند.</p><div id="bbv3status" class="xmuted" style="font-size:.8rem;line-height:1.8;margin:6px 0">' + (FB.v3Active ? 'همگام‌سازی افزایشی فعال است.' : (FB.v3Paused ? 'همگام‌سازی قدیمی موقتاً متوقف است.' : 'برای آماده‌سازی نسخه کم‌مصرف، ابتدا قوانین جدید Firebase باید اضافه شوند.')) + '</div><div id="bbv3conflicts" hidden style="margin-top:8px"></div><div class="xft"><button class="btn btn-g btn-sm" data-x="v3diagnose">گزارش تشخیصی اختلاف</button><button class="btn btn-p btn-sm" data-x="v3ready">ثبت آمادگی این دستگاه</button><button class="btn btn-g btn-sm" data-x="v3pause">توقف موقت همگام‌سازی قدیمی</button><button class="btn btn-g btn-sm" data-x="v3activate">مهاجرت و فعال‌سازی</button><button class="btn btn-g btn-sm" data-x="v3resume">لغو توقف و بازگشت</button></div></div>' +
+    '<div class="xsec" id="bb-sync-panel"><div class="bb-sync-statusline"><h4>☁️ همگام‌سازی امن گوشی و کامپیوتر</h4><span id="xsst" class="' + (XS.bad ? 'xbad' : 'xok') + '" style="font-size:.78rem;font-weight:500">' + esc((xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken) ? (XS.st || 'حساب متصل؛ آماده همگام‌سازی') : 'اتصال برقرار نیست') + '</span></div>' +
+    '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">وضعیت اتصال و دریافت رویدادها در این قسمت قابل مشاهده است. برای جلوگیری از کلیک اشتباهی، عملیات مدیریتی تا زمان بازکردن قفل پنهان هستند.</p>' +
+    '<div class="bb-sync-guardbar"><div><b>' + (syncControlsUnlocked ? 'قفل کنترل‌های حساس باز است' : 'کنترل‌های حساس قفل هستند') + '</b><small>این قفل برای جلوگیری از لمس تصادفی است و جایگزین رمز حساب یا حفاظت امنیتی Firebase نیست. با خروج از تنظیمات یا بارگذاری دوباره، خودکار بسته می‌شود.</small></div><button class="btn ' + (syncControlsUnlocked ? 'btn-g' : 'btn-p') + ' btn-sm" data-x="syncguard" aria-pressed="' + (syncControlsUnlocked ? 'true' : 'false') + '">' + ic(syncControlsUnlocked ? 'lock' : 'unlock', 14) + (syncControlsUnlocked ? ' قفل‌کردن کنترل‌ها' : ' بازکردن قفل کنترل‌ها') + '</button></div>' +
+    '<div class="bb-sync-statusline"><div id="bbv3status" class="xmuted" style="font-size:.8rem;line-height:1.8;margin:6px 0">' + (FB.v3Active ? 'همگام‌سازی افزایشی فعال است.' : (FB.v3Paused ? 'همگام‌سازی قدیمی موقتاً متوقف است.' : 'همگام‌سازی افزایشی هنوز فعال نشده است.')) + '</div><button class="btn btn-g btn-sm" data-x="v3diagnose">' + ic('clipboard-list', 14) + ' گزارش تشخیصی</button></div>' +
+    '<div id="bbv3conflicts" hidden style="margin-top:8px"></div>' +
+    '<div class="xft"' + (syncControlsUnlocked ? '' : ' hidden') + '><button class="btn btn-p btn-sm" data-x="fbsetup">تنظیم حساب و اتصال امن</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button>' + (xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '<button class="btn btn-g btn-sm" data-x="v3ready">ثبت آمادگی این دستگاه</button><button class="btn btn-g btn-sm" data-x="v3pause">توقف موقت همگام‌سازی قدیمی</button><button class="btn btn-g btn-sm" data-x="v3activate">مهاجرت و فعال‌سازی</button><button class="btn btn-g btn-sm" data-x="v3resume">لغو توقف و بازگشت</button></div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">برای نمایش دکمه‌های اتصال، قطع اتصال، همگام‌سازی دستی و مدیریت نسخه، قفل کنترل‌ها را باز کنید.</p>' : '') +
     '<details><summary style="cursor:pointer;font-size:.82rem;font-weight:700">وضعیت و راهنمای اتصال</summary>' +
     '<p>از همان حساب ایمیل و رمز Firebase در هر سه دستگاه استفاده کنید. رمز فقط برای ورود به Firebase به کار می‌رود و در برنامه ذخیره نمی‌شود؛ نشانه ورود امن (Refresh Token) روی همان دستگاه نگهداری می‌شود.</p>' +
     '<p>پایگاه داده فقط از مسیر <b dir="ltr">bimehban/shared/state</b> و فقط برای حساب مجاز قابل خواندن و نوشتن است. هیچ حالت دسترسی عمومی لازم نیست.</p>' +
@@ -6024,11 +6042,11 @@ function xsetHtml() {
     '<p>همگام‌سازی خودکار هنگام تغییر اطلاعات و نیز هنگام بازگشت به برنامه انجام می‌شود؛ برای دستگاه‌های دیگر نیز تغییرات معمولاً در فاصله حداکثر حدود ۲۰ ثانیه دریافت می‌شوند.</p></details></div>' +
     '<div class="xsec"><h4>🛡️ مدیریت نسخه اصلی و بازیابی ابری</h4>' +
     '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">این بخش برای تعیین نسخه مرجع اطلاعات مشترک است. فایل JSON پشتیبان خود را انتخاب کنید تا تمام اطلاعات Firebase با همان فایل جایگزین شود؛ مشتریان نمونه و اطلاعات قبلی ابر در این عملیات کنار گذاشته می‌شوند. پیش از جایگزینی، نسخه فعلی ابر به‌صورت فایل JSON دانلود می‌شود. فقط زمانی اجرا کنید که سایر دستگاه‌ها هم‌زمان در حال تغییر اطلاعات نباشند.</p>' +
-    '<div class="xft xft-master" style="display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px;width:100%;"><button type="button" class="btn btn-p btn-sm" style="box-sizing:border-box!important;display:flex!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;flex:none!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important;padding:10px 14px!important;" data-x="fbmasterlocal">ثبت اطلاعات همین دستگاه به‌عنوان نسخه مرجع</button><button type="button" class="btn btn-g btn-sm" style="box-sizing:border-box!important;display:flex!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;flex:none!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important;padding:10px 14px!important;" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button type="button" class="btn btn-g btn-sm" style="box-sizing:border-box!important;display:flex!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;flex:none!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important;padding:10px 14px!important;" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' +
-    '<input id="fb-master-file" type="file" accept=".json,application/json" hidden>' +
+    '<div class="xft xft-master"' + (syncControlsUnlocked ? '' : ' hidden') + '><button type="button" class="btn btn-p btn-sm" data-x="fbmasterlocal">ثبت اطلاعات همین دستگاه به‌عنوان نسخه مرجع</button><button type="button" class="btn btn-g btn-sm" data-x="fbmasterpick">انتخاب فایل و جایگزینی کامل اطلاعات ابری</button><button type="button" class="btn btn-g btn-sm" data-x="fbadopt">دریافت نسخه اصلی ابر و جایگزینی این دستگاه</button></div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">ثبت نسخه مرجع، جایگزینی اطلاعات ابری و دریافت نسخه مرجع تا زمان بازکردن قفل کنترل‌های حساس پنهان هستند.</p>' : '') +
+        '<input id="fb-master-file" type="file" accept=".json,application/json" hidden>' +
     '<p class="hint">در گوشی همسرتان فقط یک بار «ثبت اطلاعات همین دستگاه» را اجرا کنید. سپس روی گوشی شما و کامپیوتر، «دریافت نسخه اصلی ابر» را بزنید؛ پیش از هر جایگزینی از اطلاعات محلی همان دستگاه پشتیبان گرفته می‌شود. تمام فایل‌های پشتیبان را در محل امن نگه دارید. «انتخاب فایل» فقط برای جایگزینی با یک فایل JSON جداگانه است.</p></div>' +
     '<div class="xsec"><h4>💾 یادآوری پشتیبان‌گیری</h4><div class="xtb"><label style="font-size:.8rem">یادآوری اگر پشتیبان نگرفتم بعد از:</label><select class="inp sm" id="xbd" style="width:auto">' + opt(3, '۳ روز', B.days) + opt(7, '۷ روز', B.days) + opt(14, '۱۴ روز', B.days) + opt(30, '۳۰ روز', B.days) + opt(0, 'خاموش', B.days) + '</select>' +
-    '<button class="btn btn-g btn-sm" data-x="bkdl">' + ic('down', 15) + ' دانلود پشتیبان</button><button class="btn btn-g btn-sm" data-x="mergef">ادغام فایل پشتیبان</button></div></div>' +
+    '<button class="btn btn-g btn-sm" data-x="bkdl">' + ic('down', 15) + ' دانلود پشتیبان</button><button class="btn btn-g btn-sm" data-x="mergef"' + (syncControlsUnlocked ? '' : ' hidden') + '>ادغام فایل پشتیبان</button></div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">ادغام فایل پشتیبان فقط پس از بازکردن قفل کنترل‌های حساس در دسترس است.</p>' : '') + '</div>' +
     '<div class="xsec"><h4>✍️ امضا و مهر نماینده (برای چاپ و PDF مدارک)</h4>' +
     '<label class="chip" style="margin-bottom:10px"><input type="checkbox" id="xsh"' + (s.xshow === false ? '' : ' checked') + '> نمایش امضا و مهر در پیش‌نمایش و PDF</label>' +
     '<p>امضای دست‌نویس خود را در کادر بکشید (اگر نکشید، امضای پیش‌فرض استفاده می‌شود):</p><canvas id="xpad"></canvas>' +
@@ -6039,9 +6057,11 @@ function xsetHtml() {
 function xafter() {
   xloadI();
   var m = $('#app'), b = $('#xbk');
+  var priorXset = $('#xset'); if (priorXset) priorXset.remove();
+  if (ui.page !== 'settings') syncControlsUnlocked = false;
   if (!b) { b = document.createElement('div'); b.id = 'xbk'; m.parentNode.insertBefore(b, m); }
   b.innerHTML = xbkHtml();
-  if (ui.page === 'settings') { m.insertAdjacentHTML('beforeend', xsetHtml()); xpad(); applyCurrencyLabels(m); }
+  if (ui.page === 'settings') { m.insertAdjacentHTML('beforeend', xsetHtml()); var center = $('#bb-security-center'), advanced = $('#xset'); if (center && advanced) center.appendChild(advanced); xpad(); applyCurrencyLabels(m); }
   var L = xl(XK.lock, null), lb = $('#xlkb');
   if (L && L.h && !lb) { lb = document.createElement('button'); lb.className = 'ib'; lb.id = 'xlkb'; lb.title = 'قفل برنامه'; lb.setAttribute('data-x', 'lock'); lb.textContent = '🔒'; var ta = $('.ta'); ta.insertBefore(lb, ta.firstChild); }
   if (!(L && L.h) && lb) lb.parentNode.removeChild(lb);
@@ -6057,6 +6077,10 @@ document.addEventListener('click', function (e) {
   e.preventDefault(); e.stopImmediatePropagation();
   switch (a) {
     case 'close': xclose(); break;
+    case 'syncguard':
+      if (syncControlsUnlocked) { syncControlsUnlocked = false; render(); toast('کنترل‌های حساس دوباره قفل شدند.'); }
+      else confirmD({ title: 'بازکردن قفل کنترل‌های حساس', icon: 'shield', msg: 'پس از بازکردن قفل، دکمه‌های اتصال و قطع اتصال، همگام‌سازی دستی، مدیریت نسخه ابری و بازیابی نمایش داده می‌شوند. این قفل فقط برای جلوگیری از کلیک اشتباهی است. ادامه می‌دهید؟', ok: 'بازکردن قفل' }).then(function (ok) { if (!ok) return; syncControlsUnlocked = true; render(); toast('کنترل‌های حساس باز شدند؛ پس از خروج از تنظیمات دوباره قفل می‌شوند.'); });
+      break;
     case 'cf': ui.xcf = t.getAttribute('data-v'); render(); break;
     case 'claim': xclaimForm(id); break;
     case 'claimsave': xclaimSave(id); break;
