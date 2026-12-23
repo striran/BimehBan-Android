@@ -106,7 +106,7 @@ const {chromium}=require('playwright');
     assert.equal(await firstCustomerPolicy.locator('.bb-policy-detail').count(),4,'policy card must display the policy number, insurer and both dates');
     assert.equal(await firstCustomerPolicy.locator('.bb-policy-money').count(),2,'policy card must display premium and commission');
     for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol'])assert.equal(await firstCustomerPolicy.locator('[data-a="'+action+'"]').count(),1,'policy card must retain '+action+' action');
-    const desktopPolicyOverflow=await firstPolicy.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
+    const desktopPolicyOverflow=await firstCustomerPolicy.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(desktopPolicyOverflow.scroll<=desktopPolicyOverflow.client+1,'desktop policy card must not overflow horizontally: '+JSON.stringify(desktopPolicyOverflow));
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="activity"]').click();
     assert.equal(await customerDrawer.locator('[data-bb-pane="activity"]').isVisible(),true,'activity tab must reveal CRM and archive sections');
