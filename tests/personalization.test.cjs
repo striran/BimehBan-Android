@@ -57,7 +57,7 @@ test('appearance controls apply corner radius, density, depth, glow, sidebar, ch
   assert.ok(html.includes('h.style.setProperty(\'--ui-radius\''),'corner radius must affect the document styles');
   assert.ok(html.includes('h.style.setProperty(\'--side\''),'sidebar width must affect the desktop layout');
   assert.ok(html.includes('DC = bbPalette('),'chart palette selection must update chart colors');
-  assert.ok(html.includes('function bbPlayUiSound()')&&html.includes('AudioContext'),'optional event sound must be implemented without requiring an audio file');
+  assert.ok(html.includes('function bbPlayUiSound(kind)')&&html.includes('AudioContext')&&html.includes('soundEvents'),'optional event-specific sound must be generated locally without requiring an audio file');
 });
 
 test('dark document preview and reminder customer cards use the active dark theme',()=>{
