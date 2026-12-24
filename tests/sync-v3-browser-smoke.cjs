@@ -102,6 +102,7 @@ const {chromium}=require('playwright');
     assert.equal(await customerForm.locator('[data-cust-step-panel="1"]').isVisible(),true,'new customer form must begin at step one');
     assert.equal(await customerForm.locator('.bb-customer-form-stepper button').count(),3,'customer form must provide three clear steps');
     const customerFooter=customerForm.locator('.bb-customer-form-footer');
+    await page.evaluate(async()=>{if(document.fonts&&document.fonts.ready)await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
     async function checkCustomerFooterButton(selector,label){
       const button=customerFooter.locator(selector);
       assert.equal(await button.isVisible(),true,'customer footer button '+label+' must be visible');
