@@ -20,7 +20,82 @@ const {chromium}=require('playwright');
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     // Keep the floating PWA install prompt from intercepting unrelated form controls in this isolated browser test.
     await page.locator('#pwaInstallBtn').evaluate(el=>el.remove()).catch(()=>{});
+    // Verify the executive dashboard refinements at desktop and phone widths before other workflows.
+    await page.setViewportSize({width:1366,height:900});
+    await page.goto('http://127.0.0.1:4173/#/dashboard',{waitUntil:'domcontentloaded'});
+    await page.locator('.bb-executive-dashboard').waitFor({state:'visible',timeout:10000});
+    await page.locator('.bb-resource-center .bb-traffic-body').waitFor({state:'visible',timeout:10000});
+    async function inspectExecutiveDashboard(width,height){
+      await page.setViewportSize({width,height});
+      await page.waitForTimeout(250);
+      return page.evaluate(()=>{
+        const root=document.querySelector('.bb-executive-dashboard');
+        const ops=Array.from(document.querySelectorAll('.bb-dash-ops-card'));
+        const installment=ops[1];
+        const item=installment&&installment.querySelector('.bb-rem-item');
+        const name=item&&item.querySelector('.rim');
+        const actions=item&&item.querySelector('.ris');
+        const traffic=document.querySelector('.bb-traffic-body');
+        const stats=traffic&&traffic.querySelector('.bb-traffic-stats');
+        const management=document.querySelector('.bb-dash-management-grid');
+        const managementCards=management?Array.from(management.children):[];
+        const trendButtons=Array.from(document.querySelectorAll('.bb-dash-trend-card .bb-dash-chart-tabs button,.bb-dash-trend-card .bb-dash-range button'));
+        const portfolioButtons=Array.from(document.querySelectorAll('.bb-dash-portfolio>.bb-dash-chart-tabs button'));
+        const barColors=Array.from(document.querySelectorAll('.bb-dash-bar-col>i')).map(el=>el.style.getPropertyValue('--bar-top')).filter(Boolean);
+        const overflow=el=>!!el&&el.scrollWidth>el.clientWidth+2;
+        const rowGeometry=item&&name&&actions?{nameBottom:name.getBoundingClientRect().bottom,actionsTop:actions.getBoundingClientRect().top}:null;
+        return {
+          viewport:{width:innerWidth,height:innerHeight},
+          rootVisible:!!root,
+          opsCards:ops.length,
+          installmentRowDisplay:item?getComputedStyle(item).display:null,
+          installmentActionsBelow:rowGeometry?rowGeometry.actionsTop>=rowGeometry.nameBottom-1:true,
+          installmentListOverflow:overflow(installment&&installment.querySelector('.bb-dash-op-list')),
+          trafficPresent:!!traffic,
+          trafficStatsCount:stats?stats.children.length:0,
+          trafficStatsOverflow:overflow(stats),
+          oldTrafficRingCount:traffic?traffic.querySelectorAll('.bb-traffic-ring').length:0,
+          trafficHasDailyHistory:!!(traffic&&traffic.querySelector('.bb-traffic-history')),
+          currentDeviceLabel:!!(traffic&&traffic.textContent.includes('این دستگاه')),
+          allDevicesExplicitlyUnavailable:!!(traffic&&traffic.textContent.includes('همه دستگاه‌ها · غیرفعال')),
+          managementCardCount:managementCards.length,
+          managementCardOverflow:managementCards.some(overflow),
+          trendControlMinHeight:trendButtons.length?Math.min(...trendButtons.map(el=>el.getBoundingClientRect().height)):0,
+          portfolioControlMinHeight:portfolioButtons.length?Math.min(...portfolioButtons.map(el=>el.getBoundingClientRect().height)):0,
+          distinctCommissionBarColors:new Set(barColors).size,
+          dashboardOverflow:overflow(root)
+        };
+      });
+    }
+    const desktopDashboard=await inspectExecutiveDashboard(1366,900);
+    assert.equal(desktopDashboard.rootVisible,true,'executive dashboard must render in desktop mode');
+    assert.equal(desktopDashboard.opsCards,3,'desktop operations must render all three cards');
+    assert.ok(desktopDashboard.trafficPresent&&desktopDashboard.trafficStatsCount===4,'traffic panel must show four advanced statistics');
+    assert.equal(desktopDashboard.oldTrafficRingCount,0,'traffic chart must not use the overlapping doughnut label layout');
+    assert.equal(desktopDashboard.trafficHasDailyHistory,true,'traffic panel must show the daily usage history area');
+    assert.equal(desktopDashboard.currentDeviceLabel,true,'traffic measurement scope must identify the current device');
+    assert.equal(desktopDashboard.allDevicesExplicitlyUnavailable,true,'traffic panel must clearly disclose that multi-device totals are not yet available');
+    assert.ok(desktopDashboard.managementCardCount>=4,'management modules must render as separate cards');
+    assert.equal(desktopDashboard.managementCardOverflow,false,'desktop management cards must not overflow');
+    assert.ok(desktopDashboard.trendControlMinHeight>=38,'desktop trend and period selectors must be larger and tappable');
+    assert.ok(desktopDashboard.portfolioControlMinHeight>=38,'desktop portfolio filters must be larger and tappable');
+    assert.ok(desktopDashboard.distinctCommissionBarColors>=4,'six-month commission bars must use multiple distinct colors');
+    assert.equal(desktopDashboard.installmentRowDisplay,'grid','dashboard installment rows must use the wrapped two-row layout');
+    assert.equal(desktopDashboard.installmentActionsBelow,true,'installment actions must be placed below the descriptive text');
+    assert.equal(desktopDashboard.installmentListOverflow,false,'desktop installment content must not overflow its card');
+    assert.equal(desktopDashboard.dashboardOverflow,false,'desktop dashboard must not overflow horizontally');
+    const mobileDashboard=await inspectExecutiveDashboard(390,844);
+    assert.equal(mobileDashboard.rootVisible,true,'executive dashboard must remain rendered in phone mode');
+    assert.equal(mobileDashboard.trafficStatsCount,4,'mobile traffic panel must retain all four statistics');
+    assert.equal(mobileDashboard.trafficStatsOverflow,false,'mobile traffic statistics must not overlap or overflow');
+    assert.equal(mobileDashboard.managementCardOverflow,false,'mobile management cards must not overflow');
+    assert.ok(mobileDashboard.trendControlMinHeight>=38,'mobile trend selectors must remain touch friendly');
+    assert.ok(mobileDashboard.portfolioControlMinHeight>=38,'mobile portfolio filters must remain touch friendly');
+    assert.equal(mobileDashboard.installmentActionsBelow,true,'mobile installment actions must remain below the text');
+    assert.equal(mobileDashboard.installmentListOverflow,false,'mobile installment content must not overflow its card');
+    assert.equal(mobileDashboard.dashboardOverflow,false,'mobile dashboard must not overflow horizontally');
     // Verify the redesigned customer workspace, three-step form and tabbed customer dossier.
+, three-step form and tabbed customer dossier.
     await page.goto('http://127.0.0.1:4173/#/customers',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-customer-workspace').waitFor({state:'visible',timeout:10000});
     assert.equal(await page.locator('.bb-customer-kpi').count(),4,'customer workspace must show four live summary indicators');
