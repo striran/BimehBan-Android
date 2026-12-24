@@ -4234,6 +4234,140 @@ function kpiHtml(i, f, v, n, l, sub, a, ex, icn) {
     '<span class="tile">' + ic(icn, 21) + '</span><span class="kn num" data-cnt="' + n + '">' + fa(n) + '</span>' +
     '<span class="kl">' + l + '</span><span class="ks">' + sub + '</span></button>';
 }
+var BB_CLOUD_USAGE_KEY = 'bb_firebase_shared_path_usage_v1';
+var BB_PLATFORM_METRICS_KEY = 'bb_platform_metrics_v1';
+var BB_PLATFORM_METRICS_BUSY = null;
+function bbCloudUsageRecord(value) {
+  if (value == null) return;
+  try {
+    var bytes = bbTrafficBytes(JSON.stringify(value));
+    xs(BB_CLOUD_USAGE_KEY, { bytes: bytes, measuredAt: Date.now() });
+    bbResourcePatch();
+  } catch (e) {}
+}
+function bbCloudUsageData() {
+  return xl(BB_CLOUD_USAGE_KEY, null) || null;
+}
+function bbGithubJson(url) {
+  return fetch(url, {
+    method: 'GET',
+    headers: { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    cache: 'no-store'
+  }).then(function (r) {
+    if (!r.ok) {
+      var error = new Error('GitHub API پاسخ ' + r.status + ' برگرداند.');
+      error.status = r.status;
+      throw error;
+    }
+    return r.json();
+  });
+}
+function bbPlatformMetricsLoad(force) {
+  var old = xl(BB_PLATFORM_METRICS_KEY, null), now = Date.now();
+  if (!navigator.onLine) { bbResourcePatch(); return Promise.resolve(old); }
+  if (!force && old && old.fetchedAt && now - old.fetchedAt < 6 * 60 * 60 * 1000) return Promise.resolve(old);
+  if (!force && old && old.attemptedAt && now - old.attemptedAt < 10 * 60 * 1000 && old.error) return Promise.resolve(old);
+  if (BB_PLATFORM_METRICS_BUSY) return BB_PLATFORM_METRICS_BUSY;
+  bbResourcePatch(true);
+  var base = 'https://api.github.com/repos/striran/BimehBan-Android';
+  var work = Promise.all([
+    bbGithubJson(base),
+    bbGithubJson(base + '/actions/artifacts?per_page=100&page=1')
+  ]).then(function (first) {
+    var repoData = first[0], firstPage = first[1];
+    var pages = Math.min(10, Math.max(1, Math.ceil((+firstPage.total_count || 0) / 100)));
+    var requests = [];
+    for (var i = 2; i <= pages; i++) requests.push(bbGithubJson(base + '/actions/artifacts?per_page=100&page=' + i));
+    return Promise.all(requests).then(function (rest) {
+      var all = (firstPage.artifacts || []).slice();
+      rest.forEach(function (page) { all = all.concat(page.artifacts || []); });
+      var active = all.filter(function (x) { return !x.expired; });
+      return {
+        repoSizeKB: Math.max(0, +repoData.size || 0),
+        repoBytes: Math.max(0, +repoData.size || 0) * 1024,
+        artifactBytes: active.reduce(function (sum, x) { return sum + Math.max(0, +x.size_in_bytes || 0); }, 0),
+        artifactCount: active.length,
+        totalArtifacts: +firstPage.total_count || all.length,
+        scannedArtifacts: all.length,
+        partial: all.length < (+firstPage.total_count || 0),
+        repoUpdatedAt: repoData.updated_at || '',
+        fetchedAt: Date.now(),
+        attemptedAt: Date.now(),
+        error: ''
+      };
+    });
+  }).catch(function (e) {
+    var failed = old ? Object.assign({}, old) : {
+      repoSizeKB: 0, repoBytes: 0, artifactBytes: 0, artifactCount: 0,
+      totalArtifacts: 0, scannedArtifacts: 0, partial: false, repoUpdatedAt: ''
+    };
+    failed.attemptedAt = Date.now();
+    failed.error = e && e.message ? e.message : 'دریافت آمار GitHub ناموفق بود.';
+    xs(BB_PLATFORM_METRICS_KEY, failed);
+    return failed;
+  }).then(function (result) {
+    if (result && !result.error) xs(BB_PLATFORM_METRICS_KEY, result);
+    BB_PLATFORM_METRICS_BUSY = null;
+    bbResourcePatch();
+    return result;
+  }, function (e) {
+    BB_PLATFORM_METRICS_BUSY = null;
+    throw e;
+  });
+  BB_PLATFORM_METRICS_BUSY = work;
+  return work;
+}
+function bbResourcePatch(loading) {
+  var cloud = bbCloudUsageData(), gh = xl(BB_PLATFORM_METRICS_KEY, null), traffic = bbTrafficTotals('month');
+  var storageLimit = 1000000000, downloadLimit = 10000000000;
+  var size = cloud ? Math.max(0, +cloud.bytes || 0) : 0;
+  var storagePct = Math.min(100, Math.round(size / storageLimit * 100));
+  var downloadPct = Math.min(100, Math.round(traffic.down / downloadLimit * 100));
+  var el = $('#bb-fb-path-size'); if (el) el.textContent = cloud ? bbTrafficFormat(size) : 'پس از نخستین همگام‌سازی';
+  el = $('#bb-fb-storage-percent'); if (el) el.textContent = cloud ? fa(storagePct) + '٪ از مرجع ۱ گیگابایت' : 'هنوز اندازه‌گیری نشده';
+  el = $('#bb-fb-storage-bar'); if (el) el.style.width = storagePct + '%';
+  el = $('#bb-fb-storage-remaining'); if (el) el.textContent = cloud ? bbTrafficFormat(Math.max(0, storageLimit - size)) : '—';
+  el = $('#bb-fb-download-size'); if (el) el.textContent = bbTrafficFormat(traffic.down);
+  el = $('#bb-fb-download-percent'); if (el) el.textContent = fa(downloadPct) + '٪ از مرجع ماهانه ۱۰ گیگابایت';
+  el = $('#bb-fb-download-bar'); if (el) el.style.width = downloadPct + '%';
+  el = $('#bb-fb-cloud-date'); if (el) el.textContent = cloud && cloud.measuredAt ? 'آخرین اندازه‌گیری: ' + fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})) : 'با همگام‌سازی بعدی اندازه‌گیری می‌شود';
+  el = $('#bb-gh-repo-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(gh.repoBytes) : 'در انتظار دریافت';
+  el = $('#bb-gh-artifact-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(gh.artifactBytes) : 'در انتظار دریافت';
+  el = $('#bb-gh-artifact-count'); if (el) el.textContent = gh && gh.fetchedAt ? fa(gh.artifactCount) + ' فایل فعال از ' + fa(gh.totalArtifacts) + ' فایل' : 'در انتظار دریافت';
+  el = $('#bb-gh-state');
+  if (el) {
+    if (loading || BB_PLATFORM_METRICS_BUSY) el.textContent = 'در حال دریافت آمار از GitHub…';
+    else if (gh && gh.error) el.textContent = 'به‌روزرسانی نشد؛ ' + gh.error + (gh.fetchedAt ? ' · نمایش آخرین اطلاعات ذخیره‌شده' : '');
+    else if (gh && gh.fetchedAt) el.textContent = 'به‌روزرسانی: ' + fa(new Date(gh.fetchedAt).toLocaleDateString('fa-IR')) + (gh.partial ? ' · فهرست فایل‌ها ناقص است' : ' · همه فایل‌های فعال بررسی شدند');
+    else el.textContent = 'برای دریافت اندازه مخزن و فایل‌های ذخیره‌شده، آمار را تازه‌سازی کنید.';
+  }
+}
+function bbResourcePanel() {
+  var cloud = bbCloudUsageData(), gh = xl(BB_PLATFORM_METRICS_KEY, null);
+  var traffic = bbTrafficTotals('month'), storageLimit=1000000000, downloadLimit=10000000000;
+  var size = cloud ? Math.max(0,+cloud.bytes||0) : 0;
+  var storagePct = Math.min(100,Math.round(size/storageLimit*100));
+  var downloadPct = Math.min(100,Math.round(traffic.down/downloadLimit*100));
+  var githubReady = !!(gh && gh.fetchedAt);
+  return '<section class="bb-resource-center bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('server',18) + '</span><div><b>سلامت و مصرف منابع برنامه</b><small>برآورد داده همگام‌سازی و فضای مخزن نرم‌افزار</small></div><button class="btn btn-s btn-xs" data-a="bbmetrics-refresh">' + ic('refresh',13) + ' تازه‌سازی GitHub</button></div>' +
+    '<div class="bb-resource-columns">' +
+      '<article class="bb-resource-card firebase"><div class="bb-resource-card-head"><span class="bb-resource-logo fb">F</span><div><b>Firebase Realtime Database</b><small>پروژه bimehban-pro</small></div><span class="bb-resource-live">همگام‌سازی</span></div>' +
+        '<div class="bb-resource-metric-grid"><div><small>اندازه مسیر داده مشترک برنامه</small><b class="num" id="bb-fb-path-size">' + (cloud?bbTrafficFormat(size):'پس از نخستین همگام‌سازی') + '</b></div><div><small>مانده مرجع ذخیره‌سازی</small><b class="num" id="bb-fb-storage-remaining">' + (cloud?bbTrafficFormat(Math.max(0,storageLimit-size)):'—') + '</b></div></div>' +
+        '<div class="bb-resource-progress"><div><span>ذخیره‌سازی مسیر برنامه</span><b class="num" id="bb-fb-storage-percent">' + (cloud?fa(storagePct)+'٪ از مرجع ۱ گیگابایت':'هنوز اندازه‌گیری نشده') + '</b></div><i><em id="bb-fb-storage-bar" style="width:' + storagePct + '%"></em></i></div>' +
+        '<div class="bb-resource-progress"><div><span>داده دانلودشده روی این دستگاه در ماه جاری</span><b class="num" id="bb-fb-download-percent">' + fa(downloadPct) + '٪ از مرجع ماهانه ۱۰ گیگابایت</b></div><i><em id="bb-fb-download-bar" style="width:' + downloadPct + '%"></em></i></div>' +
+        '<div class="bb-resource-device"><span>دانلود ثبت‌شده این دستگاه</span><b class="num" id="bb-fb-download-size">' + bbTrafficFormat(traffic.down) + '</b></div>' +
+        '<div class="bb-resource-foot"><small id="bb-fb-cloud-date">' + (cloud&&cloud.measuredAt?'آخرین اندازه‌گیری: '+fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})):'با همگام‌سازی بعدی اندازه‌گیری می‌شود') + '</small><a href="https://console.firebase.google.com/project/bimehban-pro/database" target="_blank" rel="noopener">گزارش رسمی Firebase ' + ic('external',12) + '</a></div>' +
+      '</article>' +
+      '<article class="bb-resource-card github"><div class="bb-resource-card-head"><span class="bb-resource-logo gh">GH</span><div><b>GitHub Repository</b><small>striran / BimehBan-Android</small></div><span class="bb-resource-public">مخزن عمومی</span></div>' +
+        '<div class="bb-resource-metric-grid"><div><small>اندازه مخزن کد</small><b class="num" id="bb-gh-repo-size">' + (githubReady?bbTrafficFormat(gh.repoBytes):'در انتظار دریافت') + '</b></div><div><small>حجم Artifacts فعال</small><b class="num" id="bb-gh-artifact-size">' + (githubReady?bbTrafficFormat(gh.artifactBytes):'در انتظار دریافت') + '</b></div></div>' +
+        '<div class="bb-resource-gh-count" id="bb-gh-artifact-count">' + (githubReady?fa(gh.artifactCount)+' فایل فعال از '+fa(gh.totalArtifacts)+' فایل':'آمار فایل‌های ذخیره‌شده هنوز دریافت نشده') + '</div>' +
+        '<div class="bb-resource-gh-quota"><span>' + ic('info',14) + '</span><p>سهمیه باقی‌مانده حساب GitHub از API عمومی مخزن قابل‌مشاهده نیست؛ این پنل اندازه مخزن و Artifacts همین مخزن را نشان می‌دهد، نه کل سهمیه حساب.</p></div>' +
+        '<div class="bb-resource-foot"><small id="bb-gh-state">' + (githubReady?'آخرین دریافت اطلاعات مخزن و فایل‌ها':'برای دریافت آمار، تازه‌سازی را بزنید') + '</small><a href="https://github.com/settings/billing" target="_blank" rel="noopener">بررسی سهمیه حساب GitHub ' + ic('external',12) + '</a></div>' +
+      '</article>' +
+    '</div>' +
+    '<p class="bb-resource-disclaimer">توضیح دقت آمار: اندازه Firebase مربوط به پاسخ مسیر همگام‌سازی همین برنامه است و کل پایگاه‌داده یا ترافیک سایر دستگاه‌ها را شامل نمی‌شود. دانلود Firebase در اینجا فقط روی همین دستگاه و از زمان فعال‌شدن شمارنده ثبت می‌شود. برای آمار رسمی کل پروژه از کنسول Firebase استفاده کنید. اعداد GitHub از API عمومی مخزن گرفته می‌شوند؛ فضای مخزن با سهمیه حساب یا فضای Cache یکسان نیست.</p>' +
+  '</section>';
+}
 function bbDashTrendChart(a, mobile) {
   var metric = ui.dashMetric || 'prem';
   var range = ui.dashRange || (mobile ? '6' : '12');
@@ -4922,6 +5056,7 @@ function render() {
       $$('.pfill').forEach(function (b) { b.style.width = (b.getAttribute('data-w') || 0) + '%'; });
     });
   });
+  if (ui.page === 'dashboard') bbPlatformMetricsLoad(false);
   if (ui.page === 'settings') { loadFonts(); tplPreview(); }
   if (ui.focus) {
     var q = $('#cq');
@@ -5467,6 +5602,9 @@ function onClick(e) {
     case 'cmetric': ui.cmetric = el.getAttribute('data-m') || 'commission'; render(); break;
     case 'pmetric': ui.pmetric = el.getAttribute('data-m') || 'total'; render(); break;
     case 'trafficrange': ui.trafficRange = el.getAttribute('data-m') === 'today' ? 'today' : 'month'; render(); break;
+    case 'dashmetric': ui.dashMetric = el.getAttribute('data-m') || 'prem'; render(); break;
+    case 'dashrange': ui.dashRange = el.getAttribute('data-m') === '6' ? '6' : '12'; render(); break;
+    case 'bbmetrics-refresh': bbPlatformMetricsLoad(true).then(function (m) { toast(m && !m.error ? 'آمار GitHub به‌روزرسانی شد ✓' : (m && m.error ? m.error : 'دریافت آمار ممکن نشد'), {type:m && !m.error?'ok':'warn'}); }); break;
     case 'vins': {
       var tin = el.getAttribute('data-t'), ta = $('#' + tin);
       if (ta) {
@@ -6230,6 +6368,7 @@ function fbDbFetch(method, token, body, etag) {
       return r.text().then(function (t) {
         bbTrafficAdd('down', bbTrafficBytes(t));
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (r.ok && method === 'GET' && j != null) { try { bbCloudUsageRecord(j); } catch (_) {} }
         if (!r.ok) {
           if (r.status === 401) throw new Error('نشست Firebase منقضی شده یا حساب مجاز نیست.');
           if (r.status === 403) throw new Error('دسترسی پایگاه‌داده رد شد؛ Rules باید فقط UID حساب مشترک را مجاز کند.');
