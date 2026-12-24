@@ -207,7 +207,7 @@ const {chromium}=require('playwright');
       await button.click();
       assert.ok((await button.getAttribute('class')).includes('on'),'installment filter '+filter+' must be selectable');
     }
-    const installmentSearch=installmentsPage.locator('[data-inst-search]');
+    const installmentSearch=installmentsPage.locator('input[data-inst-search]');
     await installmentSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await installmentsPage.locator('.bb-inst-search-empty').isVisible(),true,'installment search must show a clear empty state');
     assert.equal(await installmentsPage.locator('.bb-inst-customer-card:visible').count(),0,'installment search must hide unrelated customer cards');
