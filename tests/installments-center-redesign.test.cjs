@@ -51,9 +51,16 @@ test('payment and SMS actions continue to use existing installment workflows wit
   assert.ok(page.includes('p.installments.filter')&&page.includes('D().policies.filter'),'installment values must come from the existing policy/installment records');
 });
 
+test('installment KPI and customer balances are readable in words and customer initials are colorful',()=>{
+  const page=bodyOf('function pInstallments() {','/* ---------- قالب‌های داشبورد ---------- */');
+  for(const token of ['amountWords(displayAmount(totals.open))','amountWords(displayAmount(totals.overdue))','amountWords(displayAmount(totals.today+totals.next7))','amountWords(displayAmount(totals.paid))','bb-inst-summary-words','amountWords(displayAmount(g.remaining))','amountWords(displayAmount(g.late))','esc(initial)'])assert.ok(page.includes(token),'installment amount/identity UI missing '+token);
+  const style=bodyOf('<style id="bb-reminders-installments-claims-phase3-css">','</style>');
+  for(const token of ['.bb-inst-kpi:before','height:6px','.bb-inst-avatar','html[data-theme="dark"] #app .bb-inst-customer-card','.bb-inst-kpi-words','@media(max-width:380px)'])assert.ok(style.includes(token),'installment premium styling missing '+token);
+});
+
 test('installments workspace has responsive mobile styling and an updated PWA cache',()=>{
   for(const token of ['bb-installments-page','bb-inst-hero','bb-inst-kpis','bb-inst-customer-grid','bb-installments-accordion-css','bb-inst-summary-stats','bb-inst-row','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive installments style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v91-dashboard-analytics'),'service worker cache must be bumped for the new installments workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v92-three-centers'),'service worker cache must be bumped for the new installments workspace');
 });
