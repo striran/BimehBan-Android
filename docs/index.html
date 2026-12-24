@@ -2372,16 +2372,16 @@ function shownFields(o, max) {
   }).join('') + '</div>';
 }
 function portData(mode) {
-  var cnt = {}, tot = D().policies.length, arr;
+  var cnt = {}, allPolicies = D().policies, linkedPolicies = allPolicies.filter(function (p) { return !!cust(p.customerId); }),
+    orphanCount = allPolicies.length - linkedPolicies.length, tot = mode === 'city' ? D().customers.length : linkedPolicies.length, arr;
   if (mode === 'city') {
     D().customers.forEach(function (c) { var k = String(c.city || '').trim() || 'ثبت‌نشده'; cnt[k] = (cnt[k] || 0) + 1; });
-    tot = D().customers.length;
     arr = Object.keys(cnt).map(function (k, i) { return { n: k, v: cnt[k], c: ['#38BDF8','#2DD4BF','#A78BFA','#F59E0B','#FB7185','#84CC16'][i % 6], id: k, city: true }; });
   } else if (mode === 'brand') {
-    D().policies.forEach(function (p) { var c = cust(p.customerId), k = c ? c.platform : 'other'; cnt[k] = (cnt[k] || 0) + 1; });
+    linkedPolicies.forEach(function (p) { var c = cust(p.customerId), k = c.platform; cnt[k] = (cnt[k] || 0) + 1; });
     arr = BRANDS.map(function (b) { return { n: b.name, v: cnt[b.id] || 0, c: tintOf(b.id), id: b.id, brand: true }; });
   } else {
-    D().policies.forEach(function (p) { cnt[p.typeId] = (cnt[p.typeId] || 0) + 1; });
+    linkedPolicies.forEach(function (p) { cnt[p.typeId] = (cnt[p.typeId] || 0) + 1; });
     arr = D().types.map(function (t) { return { n: t.name, v: cnt[t.id] || 0, c: t.color, id: t.id }; });
   }
   arr = arr.filter(function (x) { return x.v; }).sort(function (a, b) { return b.v - a.v; });
@@ -2390,7 +2390,7 @@ function portData(mode) {
     arr = arr.slice(0, 6);
     arr.push({ n: 'سایر', v: rest.reduce(function (s, x) { return s + x.v; }, 0), c: '#8299b5', id: '' });
   }
-  return { arr: arr, total: tot };
+  return { arr: arr, total: tot, orphans: orphanCount };
 }
 function donut(arr, total, size, r, sw) {
   var C = 2 * Math.PI * r, off = 0, c = size / 2;
@@ -4639,7 +4639,8 @@ function bbDashPortfolio() {
         var pct = Math.round(x.v/pd.total*100);
         return '<div class="bb-dash-legend-row"><i style="background:' + x.c + '"></i><span>' + esc(x.n) + '</span><b class="num">' + fa(x.v) + '</b><small>' + fa(pct) + '٪</small></div>';
       }).join('') + '</div></div>' : '<div class="bb-dash-empty"><span>' + ic('chart',24) + '</span><b>داده‌ای برای تحلیل وجود ندارد</b><small>پس از ثبت بیمه‌نامه یا تکمیل شهر مشتریان، نمودار ساخته می‌شود.</small></div>') +
-    '<p class="bb-dash-chart-note">ترکیب ' + labels[mode] + ' بر اساس سوابق فعلی برنامه.</p></div>';
+    '<p class="bb-dash-chart-note">ترکیب ' + labels[mode] + ' بر اساس سوابق متصل به پروندهٔ مشتری.</p>' +
+    (pd.orphans && mode !== 'city' ? '<p class="bb-dash-chart-note" style="color:var(--wnT)">' + fa(pd.orphans) + ' بیمه‌نامه بدون مشتری در بخش ابزار قابل بررسی است و در نمودار پرتفوی محاسبه نشده است.</p>' : '') + '</div>';
 }
 function bbDashBrandRows() {
   return BRANDS.map(function (b) {
@@ -5209,6 +5210,19 @@ function csv(kind) {
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 500);
 }
+function orphanPolicyList() {
+  var rows = D().policies.filter(function (p) { return !cust(p.customerId); });
+  if (!rows.length) return '<p class="hint">هیچ بیمه‌نامهٔ بدون مشتری وجود ندارد.</p>';
+  return '<p class="hint">' + fa(rows.length) + ' رکورد بیمه‌نامه بدون پروندهٔ مشتری پیدا شد. این موارد در نمودار پرتفوی محاسبه نمی‌شوند. پیش از حذف، مشخصات هر ردیف را بررسی کنید.</p>' +
+    rows.slice(0, 30).map(function (p) {
+      var t = typ(p.typeId);
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)">' +
+        '<span style="display:grid;gap:4px;min-width:0"><b>' + esc(t ? t.name : 'نوع بیمه ثبت‌نشده') + '</b>' +
+        '<small>' + esc(p.insurer || 'شرکت ثبت‌نشده') + ' · شروع ' + fj(p.start) + ' · پایان ' + fj(p.end) + '</small>' +
+        '<small>شماره: ' + esc(p.number || 'ثبت نشده') + ' · حق بیمه: ' + money(p.premium || 0) + ' ' + currencyUnit() + '</small></span>' +
+        '<button class="btn btn-d btn-sm" type="button" data-a="delpol" data-id="' + esc(p.id) + '">حذف رکورد معلق</button></div>';
+    }).join('');
+}
 function pTools() {
   var an = analytics(), goal = +ST.settings.goal || 0, pct = goal ? Math.round(an.cur.prem / goal * 100) : 0;
   function inp(id, label, val, attr) { return '<label class="tl-f">' + label + '<input class="inp num" id="' + id + '" inputmode="numeric" value="' + val + '" ' + attr + '></label>'; }
@@ -5216,6 +5230,7 @@ function pTools() {
     box('هدف فروش این ماه', gauge(Math.min(pct, 100), goal ? fa(pct) + '٪ از هدف محقق شده' : 'هدف تعیین نشده') + inp('tl-goal', 'هدف ماه (' + currencyUnit() + ')', goal ? money(goal) : '', 'data-goal') + '<p class="hint">فروش این ماه: ' + money(an.cur.prem) + ' تومان</p>') +
     box('ماشین‌حساب اقساط', inp('cv-p', 'قیمت بیمه (' + currencyUnit() + ')', '', 'data-calc') + inp('cv-d', 'پیش‌پرداخت (' + currencyUnit() + ')', '', 'data-calc') + inp('cv-n', 'تعداد اقساط', '۶', 'data-calc') + '<p class="tl-out" id="cv-out">' + calcOut() + '</p>') +
     box('خروجی اکسل', '<div class="tl-x">' + [['cust', 'مشتریان', 'c1'], ['pol', 'بیمه‌نامه‌ها', 'c2'], ['inst', 'اقساط', 'c3']].map(function (x) { return '<button class="db-tile ' + x[2] + '" data-a="csv" data-m="' + x[0] + '">' + ic('down', 22) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div>', 'tl-full') +
+    box('بیمه‌نامه‌های بدون مشتری', orphanPolicyList(), 'tl-full') +
     box('همه بیمه‌نامه‌ها', '<input class="inp" data-tq placeholder="نام، شماره، نوع یا شرکت" value="' + esc(ui.tq || '') + '"><div class="tl-chips">' +
       [['all', 'همه'], ['active', 'فعال'], ['soon', 'تا ۳۰ روز'], ['expired', 'منقضی']].map(function (x) { return '<button class="chip' + ((ui.tf || 'all') === x[0] ? ' on' : '') + '" data-a="tfil" data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div id="tl-list">' + polList() + '</div>', 'tl-full') + '</div>';
 }
@@ -11690,15 +11705,15 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 <script src="./sync-v3-master.js"></script>
 <script src="./sync-v3-outbox.js"></script>
 <script src="./sync-v3-events.js"></script>
-<script src="./sync-v3-engine.js?v=sync-v3-r60"></script>
+<script src="./sync-v3-engine.js?v=sync-v3-r61"></script>
 <script src="./sync-v3-sender.js"></script>
 <script src="./sync-v3-keyed-events.js"></script>
 <script src="./sync-v3-session.js"></script>
 <script src="./sync-v3-rollout.js"></script>
-<script src="./sync-v3-bootstrap.js?v=sync-v3-r60"></script>
+<script src="./sync-v3-bootstrap.js?v=sync-v3-r61"></script>
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
-<script src="./sync-v3-app.js?v=sync-v3-r60"></script>
+<script src="./sync-v3-app.js?v=sync-v3-r61"></script>
 <script src="./sync-v3-event-log.js"></script>
 
 <style id="bb-dashboard-final-polish-v87">
