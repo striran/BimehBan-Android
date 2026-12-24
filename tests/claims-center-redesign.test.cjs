@@ -32,7 +32,7 @@ test('claims filters derive document completeness and outstanding approved amoun
 
 test('claim cards are collapsible and retain their original workflow, checklist, attachments and communication actions',()=>{
   const card=bodyOf('function xclaimCard(c) {','function claimSearchApply(');
-  for(const token of ['<details class="bb-claim-card"','<summary class="bb-claim-summary"','bb-claim-financials','bb-claim-doc-grid','XCHK.map','xthumbs(fl)','data-xs="cst"','data-x="addimg"','data-x="claim"','data-x="delclaim"','data-x="open"','href="sms:']) {
+  for(const token of ['<details class="bb-claim-card"','<summary class="bb-claim-summary"','bb-claim-financials','bb-claim-doc-grid','XCHK.map','xthumbs(fl)','data-xs="cst"','data-x="addimg"','data-x="claim"','data-x="delclaim"','data-a="open"','href="sms:']) {
     assert.ok(card.includes(token),'claim detail must include '+token);
   }
   assert.ok(card.includes("var balance = Math.max(0, estimated - alreadyPaid)"),'claim summary must show remaining amount without mutating source records');
