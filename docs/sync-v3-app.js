@@ -352,13 +352,22 @@
       var meta=V3.meta;
       if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
       var deleteIntents=readDeleteIntents();
+      var beforeRows={
+        customers:Array.isArray(ST.data.customers)?ST.data.customers.slice():[],
+        policies:Array.isArray(ST.data.policies)?ST.data.policies.slice():[],
+        rem:Array.isArray(ST.data.rem)?ST.data.rem.slice():[],
+        order:Array.isArray(ST.data.order)?ST.data.order.slice():ST.data.order
+      };
       var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings,{authorizedDeletes:deleteIntents});
       // If a row vanished without a matching, persisted user-delete action,
       // restore its last synchronized copy locally instead of emitting a tombstone.
-      if(result.restored&&result.restored.length){
+      var hasRestored=!!(result.restored&&result.restored.length),hasCascaded=!!(result.cascaded&&result.cascaded.length);
+      if(hasRestored||hasCascaded){
         if(typeof root.bbV3TrackLegacyChanges==='function')root.bbV3TrackLegacyChanges();
-        if(typeof _save!=='function'||_save()===false)
-          throw new Error('رکوردهای مفقودشده بازیابی شدند اما ذخیره محلی تأیید نشد؛ هیچ حذف ابری ارسال نشد.');
+        if(typeof _save!=='function'||_save()===false){
+          ST.data.customers=beforeRows.customers;ST.data.policies=beforeRows.policies;ST.data.rem=beforeRows.rem;ST.data.order=beforeRows.order;
+          throw new Error('اصلاح یکپارچگی رکوردها در حافظه گوشی ذخیره نشد؛ اطلاعات قبلی بازگردانده شد و هیچ حذف ابری ارسال نشد.');
+        }
       }
       // Verify every live collection row is represented by the durable V3
       // metadata before any peer snapshot is allowed to replace local state.
@@ -372,11 +381,15 @@
       // Clear the synchronous dirty marker only after metadata, outbox and
       // deletion-intent cleanup have all been safely persisted.
       try{localStorage.removeItem(LOCAL_DIRTY_KEY);}catch(_){}
-      if(result.restored&&result.restored.length){
+      if(hasRestored){
         status('برای جلوگیری از حذف ناخواسته، '+result.restored.length+' رکورد از آخرین نسخه همگام‌شده بازگردانده شد؛ هیچ نشانگر حذفی برای آن‌ها ارسال نشد.',true);
         if(typeof toast==='function')toast('یک یا چند رکوردِ بدون فرمان حذف، به‌صورت امن بازگردانده شد.',{type:'warn'});
-        if(typeof root.render==='function')root.render();
       }
+      if(hasCascaded){
+        status('برای حفظ یکپارچگی اطلاعات، '+result.cascaded.length+' بیمه‌نامه یا یادآوری وابسته به مشتریِ حذف‌شده نیز حذف و همگام‌سازی شد.',true);
+        if(typeof toast==='function')toast('وابستگی‌های مشتری حذف‌شده نیز به‌صورت امن پاک‌سازی شدند.',{type:'success'});
+      }
+      if((hasRestored||hasCascaded)&&typeof root.render==='function')root.render();
       if(!skipFlush&&V3.session&&V3.outbox.list().length)V3.session.flush();
       return pending.length;
     }
@@ -495,7 +508,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.24-r60');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.24-r61');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}
