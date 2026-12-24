@@ -2777,7 +2777,7 @@ function typeForm(id) {
         '<div class="bb-type-editor-grid">' +
           '<section class="bb-type-panel bb-type-icon-panel"><div class="bb-type-section-title"><span>۲</span><div><b>انتخاب آیکون</b><small>' + fa(ICONS.length) + ' نماد برای رشته‌های مختلف</small></div></div>' +
             '<label class="bb-type-search">' + ic('search', 16) + '<input class="inp sm" id="iconQ" data-in="iconq" placeholder="جست‌وجو؛ خودرو، آتش، درمان..." autocomplete="off"></label>' +
-            '<div class="bb-type-selected-icon"><span>' + ic('check-circle', 14) + ' آیکون انتخاب‌شده</span><b id="bb-type-selected-icon">' + esc(selected ? selected[1] : 'انتخاب نشده') + '</b></div>' +
+            '<div class="bb-type-selected-icon"><span>' + ic('checkc', 14) + ' آیکون انتخاب‌شده</span><b id="bb-type-selected-icon">' + esc(selected ? selected[1] : 'انتخاب نشده') + '</b></div>' +
             '<div class="igrid" id="ig" role="group" aria-label="انتخاب آیکون">' + iconGrid() + '</div>' +
           '</section>' +
           '<section class="bb-type-panel bb-type-color-panel"><div class="bb-type-section-title"><span>۳</span><div><b>انتخاب رنگ</b><small>رنگ شاخص این رشته بیمه</small></div></div>' +
@@ -4063,7 +4063,7 @@ function pDocs() {
       '<div class="dprev bb-doc-preview-pane" data-st style="--i:4"><div class="card bb-doc-preview-card">' +
         '<div class="bb-doc-preview-head"><div><span>' + ic('file-text', 18) + ' پیش‌نمایش زنده</span><small>تغییرات فهرست بلافاصله در برگهٔ خروجی دیده می‌شوند.</small></div>' +
           '<div class="bb-doc-preview-actions"><button class="btn btn-p btn-sm" data-a="dpdf">' + ic('pdf', 14) + ' PDF</button><button class="btn btn-g btn-sm" data-a="dprint">' + ic('printer', 14) + ' چاپ</button>' +
-          '<button class="btn btn-g btn-sm" data-a="dcopy">' + ic('copy', 14) + ' کپی متن</button><button class="btn btn-g btn-sm" data-a="dwa">' + ic('message-circle', 14) + ' واتساپ</button></div>' +
+          '<button class="btn btn-g btn-sm" data-a="dcopy">' + ic('copy', 14) + ' کپی متن</button><button class="btn btn-g btn-sm" data-a="dwa">' + ic('msg', 14) + ' واتساپ</button></div>' +
         '</div><div id="docPrev">' + docsTableHtml(ui.docs.tid, docsOpts()) + '</div>' +
       '</div></div>' +
     '</div>' +
@@ -4616,13 +4616,13 @@ function pInstallments() {
       '<span class="bb-inst-eyebrow">' + ic('coins',14) + ' مرکز مدیریت دریافت‌ها</span>' +
       '<h2>مدیریت هوشمند اقساط</h2>' +
       '<p>وضعیت وصول، سررسیدهای نزدیک و اقساط معوق همه بیمه‌نامه‌های اقساطی را یکجا ببینید.</p>' +
-      '<small>' + ic('shield-check',13) + ' ثبت پرداخت از مسیر اصلی بیمه‌نامه انجام می‌شود و سوابق قبلی حفظ می‌شوند.</small>' +
+      '<small>' + ic('shieldc',13) + ' ثبت پرداخت از مسیر اصلی بیمه‌نامه انجام می‌شود و سوابق قبلی حفظ می‌شوند.</small>' +
     '</div><div class="bb-inst-hero-mark">' + ic('wallet',34) + '<span>وصول و پیگیری</span></div></section>' +
     '<section class="bb-inst-kpis" aria-label="خلاصه مالی اقساط">' +
       '<article class="bb-inst-kpi balance"><span>' + ic('wallet',16) + ' مانده کل وصول‌نشده</span><b class="num">' + money(totals.open) + ' <small>ت</small></b><small>' + fa(totals.openCount) + ' قسط باز</small></article>' +
       '<article class="bb-inst-kpi overdue"><span>' + ic('alert',16) + ' مبلغ عقب‌افتاده</span><b class="num">' + money(totals.overdue) + ' <small>ت</small></b><small>' + fa(totals.overdueCount) + ' قسط معوق</small></article>' +
-      '<article class="bb-inst-kpi upcoming"><span>' + ic('calendar-clock',16) + ' سررسید تا ۷ روز</span><b class="num">' + money(totals.today+totals.next7) + ' <small>ت</small></b><small>' + fa(totals.todayCount) + ' امروز · ' + fa(totals.next7Count) + ' در روزهای آینده</small></article>' +
-      '<article class="bb-inst-kpi received"><span>' + ic('badge-check',16) + ' مجموع وصول‌شده</span><b class="num">' + money(totals.paid) + ' <small>ت</small></b><small>' + fa(totals.paidCount) + ' قسط پرداخت‌شده</small></article>' +
+      '<article class="bb-inst-kpi upcoming"><span>' + ic('cal',16) + ' سررسید تا ۷ روز</span><b class="num">' + money(totals.today+totals.next7) + ' <small>ت</small></b><small>' + fa(totals.todayCount) + ' امروز · ' + fa(totals.next7Count) + ' در روزهای آینده</small></article>' +
+      '<article class="bb-inst-kpi received"><span>' + ic('checkc',16) + ' مجموع وصول‌شده</span><b class="num">' + money(totals.paid) + ' <small>ت</small></b><small>' + fa(totals.paidCount) + ' قسط پرداخت‌شده</small></article>' +
     '</section>' +
     '<section class="bb-inst-workspace" data-st>' +
       '<div class="bb-inst-section-head"><div><b>فهرست اقساط</b><small>برای دیدن جزئیات هر مشتری، کارت او را بررسی کنید.</small></div><span class="bb-inst-total-count">' + fa(groups.length) + ' مشتری</span></div>' +
@@ -4630,12 +4630,12 @@ function pInstallments() {
         filterDefs.map(function (x) { return '<button type="button" class="bb-inst-filter' + (f === x[0] ? ' on' : '') + '" data-a="xfilter" data-f="' + x[0] + '"><span>' + x[1] + '</span><b class="num">' + fa(x[2]) + '</b></button>'; }).join('') +
       '</div>' +
       '<div class="bb-inst-toolbar"><label class="bb-inst-search">' + ic('search',16) + '<input type="search" data-inst-search placeholder="جستجو نام مشتری، تلفن، شماره بیمه‌نامه یا شرکت..." aria-label="جستجوی اقساط"><button type="button" data-a="instsearchclear" aria-label="پاک کردن جستجو" title="پاک کردن جستجو">' + ic('x',14) + '</button></label>' +
-        '<label class="bb-inst-sort"><span>' + ic('arrow-down-wide-narrow',15) + ' مرتب‌سازی</span><select data-inst-sort aria-label="مرتب‌سازی اقساط"><option value="due"' + (sort === 'due' ? ' selected' : '') + '>نزدیک‌ترین سررسید</option><option value="amount"' + (sort === 'amount' ? ' selected' : '') + '>بیشترین مانده</option><option value="customer"' + (sort === 'customer' ? ' selected' : '') + '>نام مشتری</option></select></label>' +
+        '<label class="bb-inst-sort"><span>' + ic('list',15) + ' مرتب‌سازی</span><select data-inst-sort aria-label="مرتب‌سازی اقساط"><option value="due"' + (sort === 'due' ? ' selected' : '') + '>نزدیک‌ترین سررسید</option><option value="amount"' + (sort === 'amount' ? ' selected' : '') + '>بیشترین مانده</option><option value="customer"' + (sort === 'customer' ? ' selected' : '') + '>نام مشتری</option></select></label>' +
       '</div><div class="bb-inst-results"><span id="bb-inst-search-count" aria-live="polite">' + fa(groups.length) + ' مشتری</span><span>مبالغ به ' + (currencyUnit() === 'rial' ? 'ریال' : 'تومان') + '</span></div>' +
       '<div class="bb-inst-customer-grid">' + groups.map(function (g, gi) {
         var c = g.c;
         return '<article class="bb-inst-customer-card" data-inst-search="' + esc(norm([c.name,c.phone,c.city].concat(g.ps.map(function (x) { var t=typ(x.p.typeId); return [x.p.number,x.p.insurer,t&&t.name].join(' '); })).join(' ')) ) + '" data-st style="--i:' + Math.min(gi+1,8) + '">' +
-          '<header class="bb-inst-customer-head"><div class="bb-inst-customer-identity"><span class="bb-inst-avatar">' + ic('user-round',18) + '</span><div><b>' + esc(c.name) + '</b><small>' + (c.phone ? esc(c.phone) : 'شماره تماس ثبت نشده') + '</small></div></div><button type="button" class="bb-inst-open-customer" data-a="open" data-id="' + c.id + '">' + ic('folder-open',14) + ' پرونده مشتری</button></header>' +
+          '<header class="bb-inst-customer-head"><div class="bb-inst-customer-identity"><span class="bb-inst-avatar">' + ic('user',18) + '</span><div><b>' + esc(c.name) + '</b><small>' + (c.phone ? esc(c.phone) : 'شماره تماس ثبت نشده') + '</small></div></div><button type="button" class="bb-inst-open-customer" data-a="open" data-id="' + c.id + '">' + ic('folder',14) + ' پرونده مشتری</button></header>' +
           '<div class="bb-inst-customer-stats"><span><small>مانده مشتری</small><b class="num">' + money(g.remaining) + ' ت</b></span><span><small>معوق</small><b class="num">' + money(g.late) + ' ت</b></span><span><small>بیمه‌نامه اقساطی</small><b class="num">' + fa(g.ps.length) + '</b></span></div>' +
           '<div class="bb-inst-policy-list">' + g.ps.map(function (x) {
             var p=x.p,t=typ(p.typeId),paid=p.installments.filter(function(i){return i.paid;}).length,total=p.installments.length;
@@ -4647,12 +4647,12 @@ function pInstallments() {
                 var st=statusOf(i),amt=money(i.amount),label=st==='paid'?'پرداخت‌شده':st==='overdue'?'عقب‌افتاده':st==='today'?'سررسید امروز':st==='soon'?'تا ۷ روز آینده':'در انتظار سررسید';
                 var sub=st==='paid'?(i.paidAt?'ثبت پرداخت: '+fj(i.paidAt):'پرداخت ثبت شده'):st==='overdue'?'موعد گذشته':st==='today'?'موعد پرداخت امروز':st==='soon'?'تا '+fa(diff(T,i.due))+' روز دیگر':'سررسید '+fj(i.due);
                 return '<div class="bb-inst-row ' + st + '"><span class="bb-inst-row-no num">' + fa(i.no) + '</span><div class="bb-inst-row-main"><div class="bb-inst-row-top"><b class="num">' + amt + ' <small>ت</small></b><span class="bb-inst-status ' + st + '">' + label + '</span></div><small>' + sub + (st==='paid'?'':' · '+fj(i.due)) + '</small></div>' +
-                  (i.paid ? '<span class="bb-inst-paid-mark">' + ic('check-circle',17) + '</span>' : '<div class="bb-inst-actions"><button type="button" data-a="smsinst" data-pid="' + p.id + '" data-iid="' + i.id + '" title="ارسال پیامک قسط" aria-label="ارسال پیامک قسط ' + fa(i.no) + '">' + ic('message-circle',14) + '<span>پیامک</span></button><button type="button" class="pay" data-a="instpay" data-pid="' + p.id + '" data-iid="' + i.id + '" title="ثبت پرداخت قسط" aria-label="ثبت پرداخت قسط ' + fa(i.no) + '">' + ic('check',14) + '<span>ثبت پرداخت</span></button></div>') +
+                  (i.paid ? '<span class="bb-inst-paid-mark">' + ic('checkc',17) + '</span>' : '<div class="bb-inst-actions"><button type="button" data-a="smsinst" data-pid="' + p.id + '" data-iid="' + i.id + '" title="ارسال پیامک قسط" aria-label="ارسال پیامک قسط ' + fa(i.no) + '">' + ic('msg',14) + '<span>پیامک</span></button><button type="button" class="pay" data-a="instpay" data-pid="' + p.id + '" data-iid="' + i.id + '" title="ثبت پرداخت قسط" aria-label="ثبت پرداخت قسط ' + fa(i.no) + '">' + ic('check',14) + '<span>ثبت پرداخت</span></button></div>') +
                 '</div>';
               }).join('') + '</div></section>';
           }).join('') + '</div></article>';
       }).join('') + '</div>' +
-      '<div class="bb-inst-search-empty" id="bb-inst-search-empty" hidden><span>' + ic('search-x',27) + '</span><b>مشتری‌ای با این عبارت پیدا نشد</b><small>نام، شماره تماس یا شماره بیمه‌نامه را کوتاه‌تر جستجو کنید.</small></div>' +
+      '<div class="bb-inst-search-empty" id="bb-inst-search-empty" hidden><span>' + ic('search',27) + '</span><b>مشتری‌ای با این عبارت پیدا نشد</b><small>نام، شماره تماس یا شماره بیمه‌نامه را کوتاه‌تر جستجو کنید.</small></div>' +
     '</section></div>';
   if (!groups.length) {
     var empty = f === 'all' ? 'هنوز بیمه‌نامه اقساطی ثبت نشده است.' : 'در این وضعیت، قسطی برای نمایش وجود ندارد.';
