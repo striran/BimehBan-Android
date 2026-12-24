@@ -4234,102 +4234,162 @@ function kpiHtml(i, f, v, n, l, sub, a, ex, icn) {
     '<span class="tile">' + ic(icn, 21) + '</span><span class="kn num" data-cnt="' + n + '">' + fa(n) + '</span>' +
     '<span class="kl">' + l + '</span><span class="ks">' + sub + '</span></button>';
 }
-function pDashboard() {
-  var s = stats(), nm = ST.settings.agent ? esc(ST.settings.agent) : 'همکار عزیز', d = new Date();
-  var h = '<div class="hero" data-st style="--i:0"><div><h2>' + greet() + '، ' + nm + ' 👋</h2>' +
-    '<div class="dt">' + ic('cal', 15) + ' ' + WD[d.getDay()] + '، ' + fj(today(), true) + '</div></div>' +
-    '<div class="ha"><button class="btn btn-p" data-a="newcust">' + ic('uplus', 17) + ' مشتری جدید</button>' +
-    '<button class="btn btn-v" data-a="nav" data-p="docs">' + ic('clip', 16) + ' مدارک لازم</button>' +
-    '<button class="btn btn-g" data-a="bdownload">' + ic('down', 16) + ' پشتیبان</button></div></div>';
-  if (s.need) {
-    h += '<div class="banner" data-st style="--i:1"><span class="tile">' + ic('ring', 21) + '</span>' +
-      '<div><b>' + fa(s.need) + ' مورد نیاز به پیگیری</b><p>' + fa(s.over) + ' عقب‌افتاده • ' + fa(s.td) + ' امروز' +
-      (s.instM ? ' • ' + fa(s.instM) + ' قسط این ماه' : '') + '</p></div>' +
-      '<button class="btn btn-s btn-sm" data-a="gorem" data-f="needs">' + ic('eye', 15) + ' پیگیری</button></div>';
-  } else if (s.pn) {
-    h += '<div class="banner calm" data-st style="--i:1"><span class="tile">' + ic('checkc', 21) + '</span>' +
-      '<div><b>همه‌چیز به‌روز است ✨</b><p>موردی برای پیگیری فوری نیست</p></div></div>';
-  }
-  (D().campaigns || []).filter(function (c) { return cmpCalc(c).st === 'won'; }).slice(0, 2).forEach(function (c) {
-    var k = cmpCalc(c);
-    h += '<div class="banner win" data-st style="--i:2"><span class="tile">' + ic('award', 21) + '</span>' +
-      '<div><b>هدف «' + esc(c.title) + '» محقق شد! 🎉</b><p>' + fmtGoal(c.metric, k.v) + ' از ' + fmtGoal(c.metric, k.goal) +
-      ' • جایزه: ' + esc(c.reward) + '</p></div>' +
-      '<button class="btn btn-w btn-sm" data-a="kclaim" data-id="' + c.id + '">' + ic('gift', 15) + ' ثبت دریافت جایزه</button></div>';
+function bbDashTrendChart(a, mobile) {
+  var metric = ui.dashMetric || 'prem';
+  var range = ui.dashRange || (mobile ? '6' : '12');
+  var rows = a.months.slice(-(range === '6' ? 6 : 12));
+  var labels = { prem:'حق بیمه صادرشده', comm:'کارمزد', n:'تعداد صدور' };
+  var vals = rows.map(function (x) { return +x[metric] || 0; });
+  var max = Math.max(1, Math.max.apply(null, vals));
+  var x0 = 34, x1 = 686, y0 = 24, y1 = 184;
+  var points = rows.map(function (x, i) {
+    var px = x0 + (rows.length > 1 ? i / (rows.length - 1) : .5) * (x1 - x0);
+    var py = y1 - (vals[i] / max) * (y1 - y0);
+    return { x:px, y:py, row:x, value:vals[i] };
   });
-  h += '<div class="stats">' +
-    kpiHtml(3, 1, 1, s.n, 'مشتریان', fa(s.pn) + ' بیمه‌نامه', 'nav', 'data-p="customers"', 'users') +
-    kpiHtml(4, 2, 2, s.act, 'بیمه‌نامه فعال', fa(s.instN) + ' اقساطی', 'gocus', '', 'shieldc') +
-    kpiHtml(5, 3, 3, s.need, 'نیاز به اقدام', fa(s.over) + ' عقب‌افتاده • ' + fa(s.td) + ' امروز', 'gorem', 'data-f="needs"', 'ring') +
-    kpiHtml(6, 4, 4, s.instM, 'اقساط این ماه', money(s.instMA) + ' تومان', 'gorem', 'data-f="instm"', 'coins') + '</div>';
-  h += '<div class="money"><div class="mc" data-st style="--i:7"><div class="mch">' + ic('shieldc', 18) + ' کل بیمه‌نامه‌های صادرشده</div>' +
-    '<div class="mcv num">' + money(s.prem) + ' <small>تومان</small></div><div class="mcr">' +
-    '<span>میانگین: <b class="num">' + money(s.pn ? Math.round(s.prem / s.pn) : 0) + '</b></span><span>تعداد: <b class="num">' + fa(s.pn) + '</b></span></div></div>' +
-    '<div class="mc gold" data-st style="--i:8"><div class="mch">' + ic('coins', 18) + ' کارمزد من</div>' +
-    '<div class="mcv num">' + money(s.comm) + ' <small>تومان</small></div><div class="mcr">' +
-    '<span>نرخ میانگین: <b class="num">' + fa(s.rate) + '٪</b></span><span>وصول اقساط: <b class="num">' + money(s.coll) + '</b></span>' +
-    '<span>مانده: <b class="num">' + money(s.left) + '</b></span></div></div>' +
-    '<div class="mc prize" data-st style="--i:9"><div class="mch">' + ic('gift', 18) + ' سود کمپین‌ها</div>' +
-    '<div class="mcv num">' + money(s.prizeWon) + ' <small>تومان</small></div><div class="mcr">' +
-    '<span>دریافت‌شده: <b class="num">' + money(s.prizeClaimed) + '</b></span><span>در انتظار: <b class="num">' + money(s.prizePending) + '</b></span>' +
-    '<span>در جریان: <b class="num">' + money(s.prizeActive) + '</b></span></div></div></div>';
-  h += '<div class="total" data-st style="--i:9"><span class="tile">' + ic('sum', 22) + '</span>' +
-    '<div><div class="tl">سود کل من (کارمزد + جایزه کمپین)</div><div class="tv num">' + money(s.totalProfit) + ' <small>تومان</small></div></div>' +
-    '<div class="parts"><span>کارمزد: <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین: <b class="num">' + money(s.prizeWon) + '</b></span>' +
-    '<span>کمپین فعال: <b class="num">' + fa(s.cmpActive) + '</b></span></div></div>';
-  var tc = topCampaigns(3);
-  if (tc.length) {
-    h += '<div class="card" data-st style="--i:10;margin-bottom:16px"><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('gift', 16) + '</span>کمپین‌ها و جشنواره‌های شرکت‌ها' +
-      '<small>' + fa(s.cmpActive) + ' در جریان <button class="btn btn-g btn-sm" data-a="nav" data-p="campaigns">مدیریت</button></small></div>' +
-      '<div class="cmpstrip">' + tc.map(function (x, i) { return cmpCard(x.c, i); }).join('') + '</div></div>';
+  var line = points.map(function (p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+  var area = 'M ' + x0 + ' ' + y1 + ' L ' + points.map(function (p) { return p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' L ') + ' L ' + x1 + ' ' + y1 + ' Z';
+  var grid = [0,1,2,3,4].map(function (i) {
+    var y = y0 + (y1-y0)*i/4;
+    return '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) + '" stroke="var(--ln)" stroke-width="1" stroke-dasharray="3 6"/>';
+  }).join('');
+  var dots = points.map(function (p) {
+    return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (p.row === a.cur ? 5 : 3.5) + '" fill="#60a5fa" stroke="var(--sf)" stroke-width="2"><title>' + esc(p.row.l) + ': ' + (metric === 'n' ? fa(p.value) + ' بیمه‌نامه' : money(p.value) + ' ' + currencyUnit()) + '</title></circle>';
+  }).join('');
+  var current = rows[rows.length-1] || { prem:0, comm:0, n:0, l:'' };
+  var currentValue = +current[metric] || 0;
+  var unit = metric === 'n' ? 'بیمه‌نامه' : currencyUnit();
+  var control = '<div class="bb-dash-chart-tabs">' +
+    [['prem','حق بیمه'],['comm','کارمزد'],['n','تعداد']].map(function(x){return '<button type="button" class="' + (metric===x[0]?'on':'') + '" data-a="dashmetric" data-m="' + x[0] + '">' + x[1] + '</button>';}).join('') +
+    '</div><div class="bb-dash-range">' +
+    [['6','۶ ماه'],['12','۱۲ ماه']].map(function(x){return '<button type="button" class="' + (range===x[0]?'on':'') + '" data-a="dashrange" data-m="' + x[0] + '">' + x[1] + '</button>';}).join('') +
+    '</div>';
+  return '<div class="bb-dash-trend">' +
+    '<div class="bb-dash-chart-head"><div><small>مقدار ' + labels[metric] + ' در ماه جاری</small><b class="num">' + (metric==='n'?fa(currentValue):money(currentValue)) + ' <small>' + unit + '</small></b>' +
+      '<span class="bb-dash-growth ' + (a.grow===null?'neutral':a.grow>=0?'positive':'negative') + '">' + (a.grow===null?'اطلاعات ماه قبل کافی نیست':(a.grow>=0?'↑ رشد ':'↓ کاهش ') + fa(Math.abs(a.grow)) + '٪ نسبت به ماه قبل') + '</span></div>' + control + '</div>' +
+    '<svg class="bb-dash-trend-svg" viewBox="0 0 720 220" role="img" aria-label="نمودار روند ' + labels[metric] + '">' +
+      '<defs><linearGradient id="bbDashArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa" stop-opacity=".34"/><stop offset="100%" stop-color="#60a5fa" stop-opacity=".015"/></linearGradient><linearGradient id="bbDashLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient></defs>' +
+      grid + '<path d="' + area + '" fill="url(#bbDashArea)"/><polyline points="' + line + '" fill="none" stroke="url(#bbDashLine)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' + dots +
+    '</svg><div class="bb-dash-month-labels" style="grid-template-columns:repeat(' + rows.length + ',minmax(0,1fr))">' +
+      rows.map(function(x){return '<span>' + esc(x.l) + '</span>';}).join('') +
+    '</div><div class="bb-dash-chart-foot"><span>کمترین مقدار: <b class="num">' + (metric==='n'?fa(Math.min.apply(null,vals)):money(Math.min.apply(null,vals))) + '</b></span><span>بیشترین مقدار: <b class="num">' + (metric==='n'?fa(Math.max.apply(null,vals)):money(Math.max.apply(null,vals))) + '</b></span></div>' +
+  '</div>';
+}
+function bbDashPortfolio() {
+  var mode = ui.dmode || 'type';
+  var pd = portData(mode);
+  var labels = { type:'نوع بیمه', brand:'شرکت بیمه', city:'شهر مشتریان' };
+  var tabs = [['type','نوع بیمه'],['brand','شرکت'],['city','شهر']].map(function(x){
+    return '<button type="button" class="' + (mode===x[0]?'on':'') + '" data-a="dmode" data-m="' + x[0] + '">' + x[1] + '</button>';
+  }).join('');
+  return '<div class="bb-dash-portfolio"><div class="bb-dash-chart-tabs">' + tabs + '</div>' +
+    (pd.total ? '<div class="bb-dash-portfolio-body"><div class="bb-dash-donut"><div class="dbox">' + donut(pd.arr,pd.total,164,58,17) +
+      '<div class="dctr"><b class="num">' + fa(pd.total) + '</b><small>' + (mode==='city'?'مشتری':'بیمه‌نامه') + '</small></div></div></div>' +
+      '<div class="bb-dash-portfolio-legend">' + pd.arr.map(function(x){
+        var pct = Math.round(x.v/pd.total*100);
+        return '<div class="bb-dash-legend-row"><i style="background:' + x.c + '"></i><span>' + esc(x.n) + '</span><b class="num">' + fa(x.v) + '</b><small>' + fa(pct) + '٪</small></div>';
+      }).join('') + '</div></div>' : '<div class="bb-dash-empty"><span>' + ic('chart',24) + '</span><b>داده‌ای برای تحلیل وجود ندارد</b><small>پس از ثبت بیمه‌نامه یا تکمیل شهر مشتریان، نمودار ساخته می‌شود.</small></div>') +
+    '<p class="bb-dash-chart-note">ترکیب ' + labels[mode] + ' بر اساس سوابق فعلی برنامه.</p></div>';
+}
+function bbDashBrandRows() {
+  return BRANDS.map(function (b) {
+    var v=0,n=0,pz=0;
+    D().policies.forEach(function(p){var c=cust(p.customerId);if(c&&c.platform===b.id){v+=+p.commission||0;n++;}});
+    (D().campaigns||[]).forEach(function(c){if(c.brand!==b.id)return;var k=cmpCalc(c);if(k.st==='won'||k.st==='claimed')pz+=+c.rewardValue||0;});
+    return {b:b,v:v,n:n,pz:pz};
+  }).sort(function(a,b){return (b.v+b.pz)-(a.v+a.pz);});
+}
+function bbDashCommissionChart() {
+  var rows=commBars(), metric=ui.cmetric||'commission';
+  var labels={commission:'مبلغ کارمزد',count:'تعداد صدور',average:'میانگین کارمزد'};
+  var vals=rows.map(function(x){return metric==='count'?x.n:metric==='average'?(x.n?Math.round(x.v/x.n):0):x.v;});
+  var max=Math.max(1,Math.max.apply(null,vals));
+  return '<div class="bb-dash-commission"><div class="bb-dash-chart-tabs">' +
+    [['commission','کارمزد'],['count','تعداد صدور'],['average','میانگین']].map(function(x){return '<button type="button" class="' + (metric===x[0]?'on':'') + '" data-a="cmetric" data-m="' + x[0] + '">' + x[1] + '</button>';}).join('') +
+    '</div><div class="bb-dash-bars">' + rows.map(function(x,i){
+      var v=vals[i],height=Math.max(3,v/max*100);
+      return '<div class="bb-dash-bar-col' + (x.now?' now':'') + '" title="' + esc(x.l) + ': ' + (metric==='count'?fa(v)+' بیمه‌نامه':money(v)+' '+currencyUnit()) + '">' +
+        '<b class="num">' + (metric==='count'?fa(v):shortM(v)) + '</b><i style="height:' + height + '%;--bar-delay:' + (i*65) + 'ms"></i><small>' + esc(x.l) + '</small></div>';
+    }).join('') + '</div><div class="bb-dash-chart-note">' + labels[metric] + ' در شش ماه اخیر، بر اساس تاریخ صدور.</div></div>';
+}
+function bbDashOperations() {
+  var T=today();
+  var renewals=rems().filter(function(r){return !r.done&&r.k!=='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;}).slice(0,5);
+  var installments=rems().filter(function(r){return !r.done&&r.k==='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;}).slice(0,5);
+  var claims=(D().claims||[]).filter(function(c){return c.status!=='paid'&&c.status!=='rejected';}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+  var missing=claims.filter(function(c){return XCHK.filter(function(k){return c.chk&&c.chk[k];}).length<XCHK.length;}).length;
+  function list(items,empty){
+    return items.length?items.map(function(r,i){return remItem(r,i,true);}).join(''):'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>' + empty + '</b></div>';
   }
-  var pd = portData(ui.dmode);
-  h += '<div class="charts"><div class="card cc" data-st style="--i:11"><div class="st"><span class="tile">' + ic('grid', 16) + '</span>ترکیب پرتفوی' +
-    '<small><div class="seg sm"><button class="' + (ui.dmode === 'type' ? 'on' : '') + '" data-a="dmode" data-m="type">نوع</button>' +
-    '<button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button>' +
-    '<button class="' + (ui.dmode === 'city' ? 'on' : '') + '" data-a="dmode" data-m="city">شهر</button></div></small></div>' +
-    (pd.total ? '<div class="dflex"><div class="dbox">' + donut(pd.arr, pd.total, 148, 52, 15) +
-      '<div class="dctr"><b class="num">' + fa(pd.total) + '</b><small>بیمه‌نامه</small></div></div><div class="legend">' +
-      pd.arr.map(function (x) {
-        return '<span class="lg' + (x.city ? ' lg-city' : '') + '">' +
-          '<span class="d" style="background:' + x.c + '"></span>' + esc(x.n) + '<span class="n num">' + fa(x.v) + (x.city ? ' نفر' : '') + '</span>' +
-          '<small class="num">' + fa(Math.round(x.v / pd.total * 100)) + '٪</small></span>';
-      }).join('') + '</div></div>' : '<div class="empty" style="padding:18px"><p>بیمه‌نامه‌ای ثبت نشده</p></div>') + '</div>';
-  var bd = commBars(), mx = Math.max.apply(null, [1].concat(bd.map(function (x) { return x.v; })));
-  h += '<div class="card cc cc-commission" data-st style="--i:12"><div class="st"><span class="tile" style="--tc:var(--v3)">' + ic('trend', 16) + '</span>کارمزد ۶ ماه اخیر<small>بر اساس ماه صدور</small></div><div class="bars">' +
-    bd.map(function (x, i) {
-      return '<div class="bcol' + (x.now ? ' now' : '') + '" title="' + x.l + ': ' + money(x.v) + ' تومان"><span class="bv num">' + shortM(x.v) + '</span>' +
-        '<div class="bfill" style="height:' + Math.max(3, x.v / mx * 100) + '%;--d:' + (i * 70) + 'ms"></div><span class="bm">' + x.l + '</span></div>';
-    }).join('') + '</div></div>';
-  var bc = BRANDS.map(function (b) {
-    var v = 0, n = 0, pz = 0;
-    D().policies.forEach(function (p) { var c = cust(p.customerId); if (c && c.platform === b.id) { v += +p.commission || 0; n++; } });
-    (D().campaigns || []).forEach(function (c) { if (c.brand !== b.id) return; var k = cmpCalc(c); if (k.st === 'won' || k.st === 'claimed') pz += +c.rewardValue || 0; });
-    return { b: b, v: v, n: n, pz: pz };
-  }).sort(function (a, b2) { return (b2.v + b2.pz) - (a.v + a.pz); });
-  h += '<div class="card cc cc-profit fin" data-st style="--i:13"><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('case', 16) + '</span>سود به تفکیک شرکت<small>کارمزد + جایزه</small></div>' +
-    bc.map(function (x) {
-      return '<button class="finr" data-a="bfilter" data-id="' + x.b.id + '" style="background:rgba(' + tintRgb(x.b.id) + ',.12)">' +
-        '<span style="display:flex;align-items:center;gap:7px">' + brandLogo(x.b.id, 24) + esc(x.b.name) + ' <span class="hint">(' + fa(x.n) + ')</span></span>' +
-        '<b class="num">' + money(x.v + x.pz) + ' ت<small class="money-words bb-words">به حروف: ' + amountWords(displayAmount(x.v + x.pz)) + ' ' + currencyUnit() + '</small></b></button>';
-    }).join('') +
-    '<div class="finr" style="background:rgba(var(--f5),.16)"><span>سود کل</span><b class="num">' + money(s.totalProfit) + ' ت<small class="money-words bb-words">به حروف: ' + amountWords(displayAmount(s.totalProfit)) + ' ' + currencyUnit() + '</small></b></div></div></div>';
-  var up = rems().filter(function (r) { return !r.done && r.k !== 'i' && diff(today(), r.date) >= 0 && diff(today(), r.date) <= 30; })
-    .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
-  var ui2 = rems().filter(function (r) { return !r.done && r.k === 'i'; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
-  h += '<div class="dgrid"><div class="card" data-st style="--i:14"><div class="st"><span class="tile" style="--tc:var(--v3)">' + ic('bell', 16) + '</span>تمدیدهای نزدیک (۳۰ روز)' +
-    '<small><button class="btn btn-g btn-sm" data-a="nav" data-p="reminders">همه</button></small></div><div class="mlist">' +
-    (up.length ? up.map(function (r, i) { return remItem(r, i, true); }).join('') : '<div class="empty" style="padding:18px"><p>تمدید نزدیکی نیست 🎉</p></div>') + '</div></div>' +
-    '<div class="card" data-st style="--i:15"><div class="st"><span class="tile" style="--tc:var(--v4)">' + ic('coins', 16) + '</span>اقساط در پیش' +
-    '<small><button class="btn btn-g btn-sm" data-a="gorem" data-f="instm">گزارش ماهانه</button></small></div><div class="mlist">' +
-    (ui2.length ? ui2.map(function (r, i) { return remItem(r, i, true); }).join('') : '<div class="empty" style="padding:18px"><p>قسطی در پیش نیست</p></div>') + '</div></div></div>';
-  h += '<div class="card" data-st style="--i:16;margin-top:14px"><div class="st"><span class="tile">' + ic('zap', 16) + '</span>دسترسی سریع</div><div class="qrow">' +
-    '<button class="qb" data-a="newcust">' + ic('uplus', 18) + ' مشتری جدید</button>' +
-    '<button class="qb" data-a="addpol">' + ic('file', 18) + ' بیمه‌نامه جدید</button>' +
-    '<button class="qb" data-a="nav" data-p="docs">' + ic('clip', 18) + ' مدارک لازم / PDF</button>' +
-    '<button class="qb" data-a="kadd">' + ic('gift', 18) + ' کمپین جدید</button></div></div>';
+  var claimHtml=claims.slice(0,4).map(function(c){
+    var customer=cust(c.cid),status=xst(c.status);
+    return '<button type="button" class="bb-dash-claim-row" data-a="nav" data-p="claims"><span class="bb-dash-claim-icon">' + ic('shielda',16) + '</span><span><b>' + esc(customer?customer.name:'مشتری حذف‌شده') + '</b><small>' + esc(c.kind||'خسارت') + ' · ' + fj(c.date) + '</small></span><em style="--claim-tone:var(' + status[2] + ')">' + status[1] + '</em></button>';
+  }).join('');
+  return '<div class="bb-dash-ops-grid">' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('bell',17) + '</span><div><b>تمدیدها و یادآوری‌ها</b><small>' + fa(renewals.length) + ' مورد در فهرست نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="reminders">همه</button></div><div class="bb-dash-op-list">' + list(renewals,'موردی برای تمدید نزدیک نیست') + '</div></section>' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('coins',17) + '</span><div><b>اقساط در پیش</b><small>' + fa(installments.length) + ' قسط نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="installments">همه</button></div><div class="bb-dash-op-list">' + list(installments,'قسط نزدیکی ثبت نشده') + '</div></section>' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('shielda',17) + '</span><div><b>پرونده‌های خسارت باز</b><small>' + fa(claims.length) + ' باز · ' + fa(missing) + ' با مدارک ناقص</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="claims">همه</button></div><div class="bb-dash-op-list">' + (claimHtml||'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>پرونده بازی وجود ندارد</b></div>') + '</div></section>' +
+  '</div>';
+}
+function bbExecutiveDashboard(mobile) {
+  var s=stats(),a=analytics(),name=ST.settings.agent?esc(ST.settings.agent):'همکار عزیز',d=new Date();
+  var pending=topCampaigns(3),brands=bbDashBrandRows(),profitTotal=brands.reduce(function(x,r){return x+r.v+r.pz;},0);
+  var totalClaim=(D().claims||[]).filter(function(c){return c.status!=='paid'&&c.status!=='rejected';}).length;
+  var h='<div class="bb-executive-dashboard">' +
+    '<section class="bb-dash-hero" data-st><div class="bb-dash-hero-glow"></div><div class="bb-dash-hero-main">' +
+      '<span class="bb-dash-eyebrow">' + ic('grid',14) + ' مرکز فرماندهی نمایندگی</span><h2>' + greet() + '، ' + name + ' 👋</h2>' +
+      '<p>نمای یکپارچه فروش، درآمد، وصول و فعالیت‌های نمایندگی</p><div class="bb-dash-date">' + ic('cal',14) + ' ' + WD[d.getDay()] + '، ' + fj(today(),true) + '</div></div>' +
+      '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><span>' + currencyUnit() + ' · کارمزد + جوایز دریافتنی</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div></div>' +
+      '<div class="bb-dash-hero-actions"><button class="btn btn-p" data-a="newcust">' + ic('uplus',15) + ' مشتری جدید</button><button class="btn btn-v" data-a="addpol">' + ic('file',15) + ' بیمه‌نامه جدید</button><button class="btn btn-g" data-a="bdownload">' + ic('down',15) + ' پشتیبان</button></div></section>';
+  if(s.need){
+    h+='<button class="bb-dash-alert" data-a="gorem" data-f="needs"><span class="bb-dash-alert-icon">' + ic('ring',19) + '</span><span><b>' + fa(s.need) + ' مورد نیازمند اقدام</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز · ' + fa(s.instM) + ' قسط این ماه</small></span><strong>مشاهده پیگیری‌ها ' + ic('cl',15) + '</strong></button>';
+  } else {
+    h+='<div class="bb-dash-alert calm"><span class="bb-dash-alert-icon">' + ic('checkc',19) + '</span><span><b>مورد فوری برای پیگیری وجود ندارد</b><small>وضعیت یادآوری‌ها و سررسیدهای ثبت‌شده به‌روز است.</small></span></div>';
+  }
+  h+='<section class="bb-dash-kpis" aria-label="شاخص‌های اصلی نمایندگی">' +
+    '<button class="bb-dash-kpi customers" data-a="nav" data-p="customers"><span>' + ic('users',17) + ' مشتریان</span><b class="num">' + fa(s.n) + '</b><small>' + fa(s.pn) + ' بیمه‌نامه ثبت‌شده</small></button>' +
+    '<button class="bb-dash-kpi policies" data-a="gocus"><span>' + ic('shieldc',17) + ' بیمه‌نامه فعال</span><b class="num">' + fa(s.act) + '</b><small>' + fa(s.instN) + ' بیمه‌نامه اقساطی</small></button>' +
+    '<div class="bb-dash-kpi sales"><span>' + ic('trend',17) + ' فروش ماه جاری</span><b class="num">' + money(a.cur.prem) + '</b><small>' + (a.grow===null?'داده ماه قبل کافی نیست':(a.grow>=0?'رشد ':'کاهش ') + fa(Math.abs(a.grow)) + '٪ نسبت به ماه قبل') + '</small></div>' +
+    '<div class="bb-dash-kpi commission"><span>' + ic('coins',17) + ' کارمزد ماه جاری</span><b class="num">' + money(a.cur.comm) + '</b><small>' + fa(a.cur.n) + ' بیمه‌نامه صادرشده در ماه</small></div>' +
+    '<button class="bb-dash-kpi overdue" data-a="nav" data-p="installments"><span>' + ic('alert',17) + ' بدهی اقساط معوق</span><b class="num">' + money(a.over) + '</b><small>مانده اقساط عقب‌افتاده</small></button>' +
+    '<button class="bb-dash-kpi action" data-a="gorem" data-f="needs"><span>' + ic('bell',17) + ' نیازمند اقدام</span><b class="num">' + fa(s.need) + '</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز</small></button>' +
+  '</section>';
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>01 · عملکرد</span><h3>روند فروش و ترکیب پرتفوی</h3><small>تحلیل ماهانه و سهم هر رشته بیمه</small></div><span class="bb-dash-period-note">۱۲ ماه اخیر</span></div>' +
+    '<div class="bb-dash-chart-grid"><article class="bb-dash-card bb-dash-trend-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('chart',17) + '</span><div><b>روند عملکرد ماهانه</b><small>حق بیمه، کارمزد یا تعداد صدور</small></div></div>' + bbDashTrendChart(a,mobile) + '</article>' +
+    '<article class="bb-dash-card bb-dash-portfolio-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon violet">' + ic('pie',17) + '</span><div><b>تحلیل پرتفوی</b><small>توزیع مشتریان و بیمه‌نامه‌ها</small></div></div>' + bbDashPortfolio() + '</article></div></section>';
+  h+='<section class="bb-dash-finance-overview"><div class="bb-dash-finance-card premium"><span>' + ic('shieldc',17) + ' کل حق بیمه صادرشده</span><b class="num">' + money(s.prem) + '</b><small>' + fa(s.pn) + ' بیمه‌نامه · میانگین ' + money(s.pn?Math.round(s.prem/s.pn):0) + '</small></div>' +
+    '<div class="bb-dash-finance-card fee"><span>' + ic('coins',17) + ' کارمزد کل نمایندگی</span><b class="num">' + money(s.comm) + '</b><small>نرخ میانگین ' + fa(s.rate) + '٪</small></div>' +
+    '<div class="bb-dash-finance-card received"><span>' + ic('checkc',17) + ' اقساط وصول‌شده</span><b class="num">' + money(s.coll) + '</b><small>مانده کل ' + money(s.left) + '</small></div>' +
+    '<div class="bb-dash-finance-card rewards"><span>' + ic('gift',17) + ' جوایز کمپین</span><b class="num">' + money(s.prizeWon) + '</b><small>دریافت‌شده ' + money(s.prizeClaimed) + ' · در انتظار ' + money(s.prizePending) + '</small></div></section>';
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>02 · درآمد</span><h3>تحلیل کارمزد و سود شرکت‌های بیمه</h3><small>مقایسه عملکرد شرکت‌ها و روند وصول</small></div></div>' +
+    '<div class="bb-dash-chart-grid"><article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon green">' + ic('trend',17) + '</span><div><b>کارمزد شش ماه اخیر</b><small>تعداد صدور، میانگین یا مبلغ</small></div></div>' + bbDashCommissionChart() + '</article>' +
+    '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('case',17) + '</span><div><b>سود به تفکیک شرکت بیمه</b><small>کارمزد به‌علاوه جوایز کمپین</small></div></div>' + profitByBrandChart(brands,profitTotal,mobile) + '<p class="bb-dash-chart-note">با انتخاب هر شرکت، فهرست مشتریان آن شرکت باز می‌شود.</p></article></div></section>';
+  if(pending.length){
+    h+='<section class="bb-dash-card bb-dash-campaigns"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('gift',17) + '</span><div><b>کمپین‌ها و جشنواره‌های فعال</b><small>' + fa(s.cmpActive) + ' کمپین در جریان</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="campaigns">مدیریت کمپین‌ها</button></div><div class="cmpstrip">' + pending.map(function(x,i){return cmpCard(x.c,i);}).join('') + '</div></section>';
+  }
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>03 · عملیات</span><h3>میز پیگیری روزانه</h3><small>تمدیدها، اقساط و خسارت‌هایی که نیاز به اقدام دارند</small></div></div>' + bbDashOperations() + '</section>';
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>04 · سلامت مالی و رشد</span><h3>کنترل وصول و فرصت‌های فروش</h3><small>تحلیل بدهی، پیش‌بینی دریافتی و ظرفیت رشد مشتریان</small></div></div>' +
+    '<div class="bb-dash-insight-grid">' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon green">' + ic('checkc',17) + '</span><div><b>وضعیت کل اقساط</b><small>تفکیک وصول‌شده، آینده و معوق</small></div></div>' + money3(a) + '</article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('clock',17) + '</span><div><b>سن مطالبات معوق</b><small>مدت‌زمان گذشته از سررسید</small></div></div>' + agingBox(a).replace('<section class="db-box w4">','<div class="bb-dash-embedded">').replace('</section>','</div>') + '</article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('calendar',17) + '</span><div><b>پیش‌بینی وصول شش ماه</b><small>اقساط سررسیدنشده</small></div></div>' + bars(a.next,true) + '</article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon violet">' + ic('users',17) + '</span><div><b>فرصت فروش مکمل</b><small>مشتریان تک‌بیمه‌ای</small></div></div><div class="bb-dash-opportunity-rings">' + ring(s.n?Math.round(a.multi/s.n*100):0,'مشتریان چندبیمه‌ای','#a78bfa') + ring(a.pn?Math.round(a.instN/a.pn*100):0,'سهم فروش اقساطی','#fb923c') + '</div><p class="bb-dash-chart-note">' + fa(a.single) + ' مشتری فقط یک بیمه‌نامه دارند و می‌توانند مخاطب پیشنهاد فروش مکمل باشند.</p></article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('trophy',17) + '</span><div><b>مشتریان برتر</b><small>بر اساس جمع حق بیمه صادرشده</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="customers">همه مشتریان</button></div>' + people(a.top,'v',function(r){return fa(r.n)+' بیمه‌نامه';}) + '</article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon red">' + ic('alert',17) + '</span><div><b>بیشترین بدهی اقساط</b><small>مشتریان دارای اقساط معوق</small></div></div>' + people(a.debtors,'debt',function(r){return esc(r.c.phone||'بدون شماره تماس');}) + '</article>' +
+    '</div></section>';
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و کنترل منابع</h3><small>سود خالص برآوردی، هدف فروش و منابع فنی برنامه</small></div></div>' +
+    '<div class="bb-dash-management-grid">' + insightPanel() + predictivePanel() + financePanel() + targetPanel() + '</div>' +
+    bbResourcePanel() +
+  '</section>';
+  h+='<section class="bb-dash-card bb-dash-quick-access"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('zap',17) + '</span><div><b>دسترسی سریع</b><small>عملیات پرکاربرد نمایندگی</small></div></div><div class="bb-dash-quick-grid">' +
+    '<button data-a="newcust">' + ic('uplus',18) + ' مشتری جدید</button><button data-a="addpol">' + ic('file',18) + ' بیمه‌نامه جدید</button><button data-x="claim">' + ic('shielda',18) + ' ثبت خسارت</button><button data-a="kadd">' + ic('gift',18) + ' کمپین جدید</button><button data-a="nav" data-p="docs">' + ic('clip',18) + ' مدارک لازم / PDF</button><button data-a="bdownload">' + ic('down',18) + ' پشتیبان‌گیری</button></div></section>' +
+  '</div>';
   return h;
 }
+function pDashboard() { return bbExecutiveDashboard(false); }
+function phoneLayout() { return window.innerWidth < 768 || (ST && ST.settings && ST.settings.viewMode === 'mobile' && window.innerWidth >= 768); }
+function isCompact() { return phoneLayout() && ui.page === 'dashboard'; }
+
 function phoneLayout() { return window.innerWidth < 768 || (ST && ST.settings && ST.settings.viewMode === 'mobile' && window.innerWidth >= 768); }
 function isCompact() { return phoneLayout() && ui.page === 'dashboard'; }
 function profitByBrandChart(rows, total, mobile) {
@@ -4436,106 +4496,7 @@ function bbTrafficSection() {
     '</div>';
 }
 
-function pDashMobile() {
-  var s = stats(), nm = ST.settings.agent ? esc(ST.settings.agent) : 'همکار عزیز', d = new Date();
-  function sec(title, body, btn) {
-    var meta = {
-      'وضعیت مالی': ['wallet', 'teal'],
-      'تمدیدها و یادآوری‌ها': ['bell', 'blue'],
-      'اقساط در پیش': ['coins', 'amber'],
-      'ترکیب پرتفوی': ['chart', 'violet'],
-      'کارمزد ۶ ماه اخیر': ['trend', 'green'],
-      'سود به تفکیک شرکت': ['bld', 'rose'],
-      'مصرف اینترنت همگام‌سازی': ['wifi', 'blue']
-    }[String(title).replace(/<[^>]*>/g, '')];
-    var head = meta
-      ? '<div class="hm-h hm-dash-header hm-dash-' + meta[1] + '"><span class="tile">' + ic(meta[0], 17) + '</span><h3>' + title + '</h3>' + (btn || '') + '</div>'
-      : '<div class="hm-h"><h3>' + title + '</h3>' + (btn || '') + '</div>';
-    return '<section class="hm-card">' + head + body + '</section>';
-  }
-  function more(attr, label) { return '<button class="hm-more" ' + attr + '>' + label + '</button>'; }
-  function kv(l, v) { return '<div class="hm-kv"><span>' + l + '</span><b class="num">' + v + '</b></div>'; }
-  var h = '<div class="hm"><div class="hm-hero"><b class="hm-hi">' + greet() + '، ' + nm + ' 👋</b><small>' + WD[d.getDay()] + '، ' + fj(today(), true) + '</small>' +
-    '<span class="hm-lbl">سود کل من</span><div class="hm-big num">' + money(s.totalProfit) + ' <small>تومان</small></div>' +
-    '<div class="hm-split"><div><span>کارمزد</span><b class="num">' + money(s.comm) + '</b></div><div><span>جایزه کمپین</span><b class="num">' + money(s.prizeWon) + '</b></div></div></div>';
-  function q(a, i, l, ex) { return '<button class="hm-q" data-a="' + a + '" ' + (ex || '') + '><span>' + ic(i, 22) + '</span>' + l + '</button>'; }
-  h += '<div class="hm-quick">' + q('newcust', 'uplus', 'مشتری جدید') + q('addpol', 'file', 'بیمه‌نامه') + q('nav', 'clip', 'مدارک', 'data-p="docs"') +
-    q('kadd', 'gift', 'کمپین') + q('bdownload', 'down', 'پشتیبان') + q('nav', 'sliders', 'تنظیمات', 'data-p="settings"') + '</div>';
-  if (s.need) h += '<button class="hm-alert" data-a="gorem" data-f="needs">' + ic('ring', 20) + '<span><b>' + fa(s.need) + ' مورد نیاز به پیگیری</b><small>' + fa(s.over) + ' عقب‌افتاده، ' + fa(s.td) + ' امروز</small></span>' + ic('cl', 16) + '</button>';
-  (D().campaigns || []).filter(function (c) { return cmpCalc(c).st === 'won'; }).slice(0, 2).forEach(function (c) {
-    h += sec('🎉 هدف «' + esc(c.title) + '» محقق شد', '<p class="hint">جایزه: ' + esc(c.reward) + '</p><button class="btn btn-w btn-sm" data-a="kclaim" data-id="' + c.id + '">ثبت دریافت جایزه</button>');
-  });
-  function stat(n, l, sub, i, v, a, ex) {
-    return '<button class="hm-stat" style="--c:var(--v' + v + ')" data-a="' + a + '" ' + (ex || '') + '><span class="hm-ic">' + ic(i, 18) + '</span><b class="num">' + fa(n) + '</b><span class="hm-sl">' + l + '</span><small>' + sub + '</small></button>';
-  }
-  h += '<div class="hm-grid">' + stat(s.n, 'مشتریان', fa(s.pn) + ' بیمه‌نامه', 'users', 1, 'nav', 'data-p="customers"') +
-    stat(s.act, 'بیمه فعال', fa(s.instN) + ' اقساطی', 'shieldc', 2, 'gocus') +
-    stat(s.need, 'نیاز به اقدام', fa(s.over) + ' عقب‌افتاده', 'ring', 3, 'gorem', 'data-f="needs"') +
-    stat(s.instM, 'اقساط این ماه', money(s.instMA) + ' تومان', 'coins', 4, 'nav', 'data-p="installments"') + '</div>';
-  h += sec('مصرف اینترنت همگام‌سازی', bbTrafficSection(), '<span class="bb-traffic-scope">فقط این دستگاه</span>');
-  h += sec('وضعیت مالی', kv('کل بیمه‌نامه‌های صادرشده', money(s.prem)) + kv('میانگین هر بیمه‌نامه', money(s.pn ? Math.round(s.prem / s.pn) : 0)) +
-    kv('نرخ میانگین کارمزد', fa(s.rate) + '٪') + kv('اقساط وصول‌شده', money(s.coll)) + kv('مانده اقساط', money(s.left)) +
-    kv('جایزه دریافت‌شده', money(s.prizeClaimed)) + kv('جایزه در انتظار', money(s.prizePending)) + kv('جایزه در جریان', money(s.prizeActive)));
-  function list(rows, empty) {
-    if (!rows.length) return '<p class="hint">' + empty + '</p>';
-    return rows.map(function (r) {
-      var dd = dl(r.date);
-      return '<button class="hm-row" data-a="ropen" data-k="' + r.k + '" data-id="' + (r.pid || r.id) + '">' + (r.c ? brandLogo(r.c.platform, 36) : tl(r.t, 36)) +
-        '<span class="hm-tx"><b>' + esc(r.title) + '</b><small>' + (r.k === 'i' ? money(r.amount) + ' تومان، ' : '') + fj(r.date) + '</small>' +
-        '<span class="badge ' + dd.c + '">' + dd.t + '</span></span></button>';
-    }).join('');
-  }
-  var open = rems().filter(function (r) { return !r.done; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-  h += sec('تمدیدها و یادآوری‌ها', list(open.filter(function (r) { return r.k !== 'i'; }).slice(0, 4), 'تمدید نزدیکی نیست'), more('data-a="nav" data-p="reminders"', 'همه'));
-  h += sec('اقساط در پیش', list(open.filter(function (r) { return r.k === 'i'; }).slice(0, 4), 'قسطی در پیش نیست'), more('data-a="nav" data-p="installments"', 'همه'));
-  var tc = topCampaigns(3);
-  if (tc.length) h += '<section class="hm-card hm-campaign-feature" data-st><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('gift', 16) + '</span>کمپین‌ها و جشنواره‌های شرکت‌ها' +
-    '<small>' + fa(s.cmpActive) + ' در جریان <button class="btn btn-g btn-sm" data-a="nav" data-p="campaigns">مدیریت</button></small></div>' +
-    '<div class="cmpstrip hm-campaign-strip">' + tc.map(function (x, i) { return cmpCard(x.c, i); }).join('') + '</div></section>';
-  var pd = portData(ui.dmode);
-  h += sec('ترکیب پرتفوی', '<div class="hm-seg"><button class="' + (ui.dmode === 'type' ? 'on' : '') + '" data-a="dmode" data-m="type">نوع بیمه</button><button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button><button class="' + (ui.dmode === 'city' ? 'on' : '') + '" data-a="dmode" data-m="city">شهر</button></div>' +
-    (pd.total ? '<div class="hm-port"><div class="dbox">' + donut(pd.arr, pd.total, 136, 47, 14) +
-      '<div class="dctr"><b class="num">' + fa(pd.total) + '</b><small>' + (ui.dmode === 'city' ? 'مشتری' : 'بیمه‌نامه') + '</small></div></div><div class="legend">' +
-      pd.arr.map(function (x) {
-        return '<span class="lg' + (x.city ? ' lg-city' : '') + '"><span class="d" style="background:' + x.c + '"></span>' + esc(x.n) +
-          '<span class="n num">' + fa(x.v) + (x.city ? ' نفر' : '') + '</span><small class="num">' + fa(Math.round(x.v / pd.total * 100)) + '٪</small></span>';
-      }).join('') + '</div></div>' : '<p class="hint">بیمه‌نامه‌ای ثبت نشده</p>'));
-  var bd = commBars();
-  var metricTitles = { commission: 'کارمزد', count: 'تعداد صدور', average: 'میانگین کارمزد' };
-  var metricValues = bd.map(function (x) { return ui.cmetric === 'count' ? x.n : ui.cmetric === 'average' ? (x.n ? Math.round(x.v / x.n) : 0) : x.v; });
-  var mx = Math.max.apply(null, [1].concat(metricValues));
-  var metricUnit = ui.cmetric === 'count' ? 'بیمه‌نامه' : 'تومان';
-  var commissionTabs = '<div class="hm-seg"><button class="' + (ui.cmetric === 'commission' ? 'on' : '') + '" data-a="cmetric" data-m="commission">کارمزد</button><button class="' + (ui.cmetric === 'count' ? 'on' : '') + '" data-a="cmetric" data-m="count">تعداد</button><button class="' + (ui.cmetric === 'average' ? 'on' : '') + '" data-a="cmetric" data-m="average">میانگین</button></div>';
-  var commissionBars = '<div class="hm-commission-chart" role="img" aria-label="نمودار ' + metricTitles[ui.cmetric] + ' شش ماه اخیر"><div class="bars">' + bd.map(function (x, i) {
-    var value = metricValues[i], label = ui.cmetric === 'count' ? fa(value) : shortM(value);
-    return '<div class="bcol' + (x.now ? ' now' : '') + '" title="' + esc(x.l) + ': ' + (ui.cmetric === 'count' ? fa(value) + ' بیمه‌نامه' : money(value) + ' تومان') + '"><span class="bv num">' + label + '</span><div class="bfill in" style="height:' + Math.max(3, value / mx * 100) + '%;--d:' + (i * 70) + 'ms"></div><span class="bm">' + esc(x.l) + '</span></div>';
-  }).join('') + '</div><div class="hm-chart-unit">' + metricUnit + '</div></div>';
-  h += sec('کارمزد ۶ ماه اخیر', commissionTabs + commissionBars);
-  var mobileProfitRows = BRANDS.map(function (b) {
-    var v = 0, n = 0, pz = 0;
-    D().policies.forEach(function (p) { var c = cust(p.customerId); if (c && c.platform === b.id) { v += +p.commission || 0; n++; } });
-    (D().campaigns || []).forEach(function (c) { if (c.brand !== b.id) return; var k = cmpCalc(c); if (k.st === 'won' || k.st === 'claimed') pz += +c.rewardValue || 0; });
-    return { b: b, v: v, n: n, pz: pz };
-  });
-  var profitKey = ui.pmetric === 'commission' ? 'v' : ui.pmetric === 'prize' ? 'pz' : 'total';
-  mobileProfitRows.forEach(function (x) { x.total = x.v + x.pz; });
-  mobileProfitRows.sort(function (a, b) { return b[profitKey] - a[profitKey]; });
-  var profitTotal = mobileProfitRows.reduce(function (a, x) { return a + x[profitKey]; }, 0);
-  var profitTabs = '<div class="hm-seg"><button class="' + (ui.pmetric === 'total' ? 'on' : '') + '" data-a="pmetric" data-m="total">سود کل</button><button class="' + (ui.pmetric === 'commission' ? 'on' : '') + '" data-a="pmetric" data-m="commission">کارمزد</button><button class="' + (ui.pmetric === 'prize' ? 'on' : '') + '" data-a="pmetric" data-m="prize">جایزه</button></div>';
-  var profitRowsHtml = mobileProfitRows.map(function (x, i) {
-    var value = x[profitKey], share = profitTotal ? Math.round(value / profitTotal * 100) : 0;
-    var width = profitTotal ? Math.max(value > 0 ? 2 : 0, value / profitTotal * 100) : 0;
-    var color = tintRgb(x.b.id);
-    return '<button class="hm-profit-item" data-a="bfilter" data-id="' + x.b.id + '" style="--pf-color:rgb(' + color + ');--pf-width:' + width + '%;--pf-delay:' + (i * 55) + 'ms">' +
-      '<span class="hm-profit-top">' + brandLogo(x.b.id, 34) + '<span class="hm-profit-name"><b>' + esc(x.b.name) + '</b><small>' + fa(x.n) + ' بیمه‌نامه</small></span>' +
-      '<span class="hm-profit-value"><b class="num">' + money(value) + '</b><small>' + fa(share) + '٪ سهم</small></span></span>' +
-      '<span class="hm-profit-track"><i class="hm-profit-fill"></i></span></button>';
-  }).join('');
-  var profitSummaryLabel = ui.pmetric === 'commission' ? 'مجموع کارمزد' : ui.pmetric === 'prize' ? 'مجموع جایزه' : 'سود کل';
-  var profitSummary = '<div class="hm-profit-total"><span>' + profitSummaryLabel + '</span><b class="num">' + money(profitTotal) + ' <small>تومان</small></b></div>';
-  h += sec('سود به تفکیک شرکت', profitTabs + (mobileProfitRows.length ? profitSummary + '<div class="hm-profit-chart">' + profitRowsHtml + '</div>' : '<p class="hint">داده‌ای برای نمایش وجود ندارد</p>'));
-  return h + '</div>';
-}
+function pDashMobile() { return bbExecutiveDashboard(true); }
 
 /* ---------- صفحه اقساط ---------- */
 function installmentSearchApply(value) {
@@ -4790,15 +4751,14 @@ function tplBento() {
 }
 function dashShell() {
   var t = ST.settings.dash || 'classic';
-  var pick = '<div class="db-pick">' + DBT.map(function (x) { return '<button class="p-' + x[0] + (t === x[0] ? ' on' : '') + '" data-a="dashset" data-m="' + x[0] + '" aria-pressed="' + (t === x[0]) + '"><i></i><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></button>'; }).join('') + '</div>';
-  if (t === 'classic') {
-    var a = analytics();
-    return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + (isCompact() ? pDashMobile() : pDashboard()) + '<div class="db db-extra">' + kpis(a) + money3(a) + box('نقدی و اقساطی', payPie(a)) + box('وضعیت وصول', '<div class="db-rings">' + ring(a.rate, 'وصول اقساط سررسیدشده', '#22c55e') + '</div>', 'w4') + agingBox(a) +
-      box('پیش‌بینی وصول ۶ ماه', bars(a.next, true), 'w4') + box('مشتریان برتر', people(a.top, 'v', function (r) { return fa(r.n) + ' بیمه‌نامه'; })) + box('بیمه‌های رو به پایان', expTiles(a)) + '</div>';
-  }
+  var pick = '<div class="db-pick bb-dash-view-picker">' + DBT.map(function (x) {
+    var label = x[0] === 'classic' ? 'مدیریتی' : x[1];
+    var desc = x[0] === 'classic' ? 'اتاق فرمان کامل نمایندگی' : x[2];
+    return '<button class="p-' + x[0] + (t === x[0] ? ' on' : '') + '" data-a="dashset" data-m="' + x[0] + '" aria-pressed="' + (t === x[0]) + '"><i></i><span><b>' + label + '</b><small>' + desc + '</small></span></button>';
+  }).join('') + '</div>';
+  if (t === 'classic') return pick + (isCompact() ? pDashMobile() : pDashboard());
   var alternate = '<div class="db">' + (t === 'pulse' ? tplPulse() : t === 'today' ? tplToday() : tplBento()) + '</div>';
-  if (isCompact()) alternate += '<div class="hm"><section class="hm-card"><div class="hm-h hm-dash-header hm-dash-blue"><span class="tile">' + ic('wifi', 17) + '</span><h3>مصرف اینترنت همگام‌سازی</h3><span class="bb-traffic-scope">فقط این دستگاه</span></div>' + bbTrafficSection() + '</section></div>';
-  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + alternate;
+  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + alternate + bbResourcePanel();
 }
 
 /* ---------- گزارش و ابزار ---------- */
