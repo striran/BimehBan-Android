@@ -28,7 +28,7 @@ test('the mobile dock provides all ten destinations in a native horizontal swipe
 test('navigation and dashboard ordering are saved as local presentation settings only',()=>{
   const defaults=bodyOf('function defS()', 'function emptyD()');
   for(const key of ['navOrder','dashOrder','radius','density','depth','glow','sideWidth','chartPalette','sounds','motion','contrast'])assert.ok(defaults.includes(key+':'),'missing local setting '+key);
-  assert.ok(html.includes('data-order-list="navOrder"')&&html.includes('data-order-list="dashOrder"'),'both sortable editors must be present');
+  assert.ok(html.includes("bbOrderEditor('navOrder'")&&html.includes("bbOrderEditor('dashOrder'"),'both sortable editors must be present');
   assert.ok(html.includes('data-a="order-move"')&&html.includes('data-order-handle'),'ordering must support accessible controls and touch dragging');
   assert.ok(html.includes("case 'order-reset'")&&html.includes("case 'order-move'"),'order change and reset actions must be wired');
   const sync=bodyOf('var XCOLS = [','var XS =');
