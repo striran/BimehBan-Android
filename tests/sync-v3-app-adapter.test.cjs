@@ -88,7 +88,7 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const eventLog=html.indexOf('<script src="./sync-v3-event-log.js"></script>');
   assert.ok(eventLog>app,'persistent event logger must load after the app runtime');
   assert.match(syncApp,/data-bbv3-conflict-signature/,'unchanged conflict review panel must remain stable during status updates');
-  assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v96-diagnostic-actions'"),'PWA cache must refresh after direct nested settings controls');
+  assert.ok(sw.includes("const CACHE_NAME = 'bimehban-pro-enterprise-v97-semantic-button-palette'"),'PWA cache must refresh after direct nested settings controls');
   const finalSettingsRenderer=html.lastIndexOf('PF.settings=pSettings;');
   const deepSettingsRenderer=html.indexOf('var bbDeepSettingsBase=pSettings');
   assert.ok(finalSettingsRenderer>deepSettingsRenderer,'final settings category renderer must be connected to the active page');
