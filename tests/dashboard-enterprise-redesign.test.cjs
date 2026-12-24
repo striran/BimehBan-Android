@@ -99,5 +99,16 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v84-executive-dashboard'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v85-dashboard-repair'),'service worker cache must be bumped for the executive dashboard');
+});
+
+
+test('dashboard repair keeps the traffic chart visible and spells out the four financial summary amounts',()=>{
+  const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
+  for(const token of ['bb-dash-money-words','amountWords(displayAmount(s.prem))','amountWords(displayAmount(s.comm))','amountWords(displayAmount(s.coll))','amountWords(displayAmount(s.prizeWon))']) assert.ok(page.includes(token),'financial cards must spell out '+token);
+  const panel=bodyOf('function bbResourcePanel()', 'function bbDashTrendChart(a, mobile)');
+  assert.ok(panel.includes('bbTrafficSection()'),'Firebase resource panel must include the upload/download traffic chart');
+  assert.ok(panel.includes('مصرف اینترنت این دستگاه'),'traffic chart must be clearly labelled per device');
+  const style=bodyOf('<style id="bb-dashboard-enterprise-premium-css">','</style>');
+  for(const token of ['#app .bb-dash-portfolio-body{grid-template-columns:minmax(0,1fr)','transform:scaleY(1)','align-items:start','@media(max-width:767px)','#app .profit-chart-layout']) assert.ok(style.includes(token),'dashboard repair CSS must include '+token);
 });
