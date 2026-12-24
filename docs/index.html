@@ -2261,8 +2261,10 @@ function commBars() {
 }
 
 /* ---------- toast / modal / drawer ---------- */
+function bbPlayUiSound(){try{if(!ST||!ST.settings||!ST.settings.sounds)return;var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(740,c.currentTime);o.frequency.exponentialRampToValueAtTime(1040,c.currentTime+.09);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.045,c.currentTime+.018);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.14);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.15);o.onended=function(){c.close();};}catch(_){}}
 function toast(msg, o) {
   o = o || {};
+  if(o.type!=='bad'&&o.type!=='warn')bbPlayUiSound();
   // Record messages at the closure-scoped source used by the SPA.
   try {
     if (window.BBEventLog && typeof window.BBEventLog.record === 'function') {
@@ -5256,6 +5258,20 @@ function apply() {
   h.style.fontSize = ['15px', '16px', '17.5px', '19px'][s.fsize] || '16px';
   h.style.setProperty('--font', "'" + s.font + "'");
   h.style.setProperty('--bta', [0, .07, .12, .19][s.tint == null ? 1 : s.tint]);
+  h.style.setProperty('--ui-radius', ({compact:'13px',medium:'18px',round:'24px'}[s.radius||'medium']));
+  h.style.setProperty('--side', ({narrow:'224px',standard:'262px',wide:'300px'}[s.sideWidth||'standard']));
+  h.style.setProperty('--ui-shadow', ({low:'0 4px 12px rgba(0,0,0,.06)',medium:'0 10px 28px rgba(0,0,0,.12)',high:'0 16px 38px rgba(0,0,0,.2)'}[s.depth||'medium']));
+  h.style.setProperty('--ui-glow', ({off:'0',soft:'.10',high:'.2'}[s.glow||'soft']));
+  h.classList.toggle('ui-density-compact',s.density==='compact');
+  h.classList.toggle('ui-density-comfortable',s.density==='comfortable');
+  h.classList.toggle('ui-depth-low',s.depth==='low');
+  h.classList.toggle('ui-depth-high',s.depth==='high');
+  h.classList.toggle('ui-glow-off',s.glow==='off');
+  h.classList.toggle('ui-glow-high',s.glow==='high');
+  h.classList.toggle('ui-motion-off',s.motion==='off');
+  h.classList.toggle('ui-motion-dynamic',s.motion==='dynamic');
+  h.classList.toggle('ui-contrast-high',s.contrast==='high');
+  if (typeof DC !== 'undefined') DC = bbPalette(s.chartPalette || 'classic');
   var m = document.querySelector('meta[name=theme-color]');
   if (m) m.setAttribute('content', s.theme === 'dark' ? '#070d16' : '#e9eff7');
 }
@@ -5528,6 +5544,23 @@ function onClick(e) {
   var v = el.getAttribute('data-v');
   var ix = +el.getAttribute('data-i');
   switch (a) {
+    case 'appearance': {
+      var prefKey=el.getAttribute('data-k'),prefValue=el.getAttribute('data-v');
+      var allowed={radius:['compact','medium','round'],density:['compact','standard','comfortable'],depth:['low','medium','high'],glow:['off','soft','high'],sideWidth:['narrow','standard','wide'],chartPalette:['classic','ocean','forest','sunset','mono'],motion:['off','standard','dynamic'],contrast:['normal','high'],sounds:['off','on']};
+      if(allowed[prefKey]&&allowed[prefKey].indexOf(prefValue)>=0){ST.settings[prefKey]=prefKey==='sounds'?prefValue==='on':prefValue;save();apply();render();toast('تنظیم ظاهر ذخیره شد');}
+      break;
+    }
+    case 'order-move': {
+      var orderKey=el.getAttribute('data-k'),orderId=el.getAttribute('data-id'),orderDelta=+(el.getAttribute('data-d')||0);
+      if(bbMoveOrder(orderKey,orderId,orderDelta)){save();render();toast('ترتیب ذخیره شد');}
+      break;
+    }
+    case 'order-reset': {
+      var resetKey=el.getAttribute('data-k');
+      ST.settings[resetKey]=resetKey==='navOrder'?bbDefaultNavOrder():bbDefaultDashOrder();
+      save();render();toast('ترتیب پیش‌فرض بازگردانده شد');break;
+    }
+    case 'dashlayout': ui.dashLayoutEdit=!ui.dashLayoutEdit; render(); if(!ui.dashLayoutEdit)toast('چیدمان داشبورد ذخیره شد'); break;
     case 'nav': nav(el.getAttribute('data-p')); break;
     case 'dashset': ST.settings.dash = el.getAttribute('data-m'); save(); ui.anim = true; render(); break;
     case 'viewmode': ST.settings.viewMode = v || 'auto'; save(); render(); toast('قالب نمایش ذخیره شد'); break;
