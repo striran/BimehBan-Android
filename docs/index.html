@@ -9271,6 +9271,62 @@ try {
     '@media(prefers-reduced-motion:reduce){.bb-sync-statusline [data-x="v3diagnose"],#s7 .bbtn [data-a="bdownload"],.xsec .xtb [data-x="bkdl"],.xbn [data-x="bkdl"],.bbt-builder-actions [data-a="bbflexcsv"],.bbt-builder-actions [data-a="bbflexprint"],.mh>.ib[data-a="mclose"],.dh2>.ib.x[data-a="dclose"],.xdh>.ib[data-x="close"],#bbv3-report-dialog .bbv3-report-close,#bbv3-report-dialog .bbv3-report-copy{transition:none!important}}';
   document.head.appendChild(bbActionClosePolishCss);
 
+  var bbButtonSemanticPaletteCss=document.createElement('style');
+  bbButtonSemanticPaletteCss.id='bb-button-semantic-palette';
+  bbButtonSemanticPaletteCss.textContent=`
+    /* One restrained, theme-aware semantic palette for every interactive button family. */
+    .btn{border-width:1px!important;border-style:solid!important;font-weight:750!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,filter .18s ease!important;touch-action:manipulation}
+    .btn.btn-p{background:linear-gradient(135deg,rgb(var(--d1)),rgb(var(--d2)))!important;color:#fff!important;border-color:rgba(var(--g1),.42)!important;box-shadow:0 3px 10px rgba(var(--g1),.14)!important}
+    .btn.btn-p:hover{filter:brightness(1.06)!important;box-shadow:0 5px 13px rgba(var(--g1),.19)!important}
+    .btn.btn-s{background:rgba(var(--inF),.11)!important;color:var(--inT)!important;border-color:rgba(var(--inF),.25)!important}
+    .btn.btn-g{background:var(--sf2)!important;color:var(--tx2)!important;border-color:var(--ln2)!important}
+    .btn.btn-g:hover{background:rgba(var(--inF),.08)!important;color:var(--inT)!important;border-color:rgba(var(--inF),.28)!important}
+    .btn.btn-d{background:rgba(var(--bdF),.12)!important;color:var(--bdT)!important;border-color:rgba(var(--bdF),.28)!important}
+    .btn.btn-w{background:rgba(var(--wnF),.14)!important;color:var(--wnT)!important;border-color:rgba(var(--wnF),.3)!important}
+    .btn.btn-v{background:rgba(var(--f4),.13)!important;color:var(--v4)!important;border-color:rgba(var(--f4),.28)!important}
+    .btn:disabled{opacity:.52!important;filter:saturate(.55)!important;box-shadow:none!important}
+    button[data-a]:not(.btn):not(.ib):not(.chip):not(.sw):not(.ip):not(.cal-day):not(.bb-doc-tab):not(.bb-doc-filter):not(.bb-insurance-action):not(.bb-insurance-add):not(.bb-order-handle):not(.bi):not(.db-tile):not(.bb-mark-option):not(.bb-dash-alert):not(.bb-dash-claim-row):not(.bb-dash-person-row):not(.bb-dash-kpi):not(.blg){border:1px solid rgba(var(--inF),.22)!important;background:rgba(var(--inF),.075)!important;color:var(--inT)!important;border-radius:10px!important;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease!important}
+    button[data-a]:not(.btn):not(.ib):not(.chip):not(.sw):not(.ip):not(.cal-day):not(.bb-doc-tab):not(.bb-doc-filter):not(.bb-insurance-action):not(.bb-insurance-add):not(.bb-order-handle):not(.bi):not(.db-tile):not(.bb-mark-option):not(.bb-dash-alert):not(.bb-dash-claim-row):not(.bb-dash-person-row):not(.bb-dash-kpi):not(.blg):hover{filter:brightness(1.05)!important}
+    button.ib{background:rgba(var(--inF),.075)!important;color:var(--inT)!important;border-color:rgba(var(--inF),.2)!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease!important}
+    button.ib:hover{background:rgba(var(--inF),.14)!important;border-color:rgba(var(--inF),.36)!important;color:var(--inT)!important}
+    button.ib.dg,button.ib[data-a*="del"],button[data-a="delcust"],button[data-a="delpol"],button[data-a="instdel"],button[data-a="rdel"],button[data-a="kdel"],button[data-a="tdel"],button[data-a="filedel"],button[data-a="ddel"],button[data-a="bdel"]{background:rgba(var(--bdF),.12)!important;color:var(--bdT)!important;border-color:rgba(var(--bdF),.3)!important;box-shadow:none!important}
+    button.ib.ok,button.ib[data-a="rundo"],button.ib[data-a="rdone"],button[data-a="instpay"],button[data-a="rdone"],button[data-a="kclaim"]{background:rgba(var(--okF),.13)!important;color:var(--okT)!important;border-color:rgba(var(--okF),.3)!important;box-shadow:none!important}
+    button.ib[data-a^="edit"],button.ib[data-a="remedit"],button.ib[data-a="kedit"],button.ib[data-a="tedit"],button.ib[data-a="dedit"],button.ib[data-a="kduplicate"],button.ib[data-a="kdetail-duplicate"]{background:rgba(var(--f4),.12)!important;color:var(--v4)!important;border-color:rgba(var(--f4),.28)!important}
+    button.ib[data-a*="sms"],button.ib[data-a="docsc"],button.ib[data-a="dcopy"],button.ib[data-a="dwa"]{background:rgba(var(--inF),.1)!important;color:var(--inT)!important;border-color:rgba(var(--inF),.26)!important}
+    button.ib[data-a="addpol"],button.ib[data-a="addrem"],button.ib[data-a="bbquick"]{background:rgba(var(--g1),.12)!important;color:var(--pt)!important;border-color:rgba(var(--g1),.28)!important}
+    button.chip,button.bb-doc-filter,button.bb-rem-filter,button.bb-cmp-reset,button.bb-rem-reset{background:rgba(var(--inF),.055)!important;color:var(--tx2)!important;border:1px solid rgba(var(--inF),.17)!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease,color .18s ease!important}
+    button.chip.on,button.bb-doc-filter.active,button.bb-rem-filter.on,button.bb-doc-tab.active,button.seg button.on,button.blg.on{background:rgba(var(--g1),.16)!important;color:var(--pt)!important;border-color:rgba(var(--g1),.38)!important;box-shadow:inset 0 0 0 1px rgba(var(--g1),.06)!important}
+    button.bb-doc-tab{background:var(--sf2)!important;color:var(--tx2)!important;border:1px solid var(--ln2)!important}
+    button.seg button{background:transparent!important;color:var(--tx2)!important;border:1px solid transparent!important;transition:background .18s ease,color .18s ease,border-color .18s ease!important}
+    button.seg button.on{background:rgba(var(--g1),.16)!important;color:var(--pt)!important;border-color:rgba(var(--g1),.3)!important}
+    .step button,.pb{background:rgba(var(--inF),.075)!important;color:var(--inT)!important;border:1px solid rgba(var(--inF),.2)!important}
+    .step button:hover,.pb:hover{background:rgba(var(--inF),.14)!important;border-color:rgba(var(--inF),.34)!important}
+    .bb-insurance-action{background:rgba(var(--inF),.08)!important;color:var(--inT)!important;border-color:rgba(var(--inF),.2)!important;box-shadow:none!important}
+    .bb-insurance-action.is-danger{background:rgba(var(--bdF),.12)!important;color:var(--bdT)!important;border-color:rgba(var(--bdF),.28)!important}
+    .bb-insurance-add,.bb-rem-create,.bb-cmp-create,.bb-claims-create{background:rgba(var(--g1),.13)!important;color:var(--pt)!important;border:1px solid rgba(var(--g1),.32)!important;box-shadow:none!important}
+    .bb-doc-action{background:rgba(var(--inF),.075)!important;color:var(--inT)!important;border-color:rgba(var(--inF),.2)!important}
+    .bb-doc-action.dg{background:rgba(var(--bdF),.12)!important;color:var(--bdT)!important;border-color:rgba(var(--bdF),.28)!important}
+    .bb-sync-statusline [data-x="v3diagnose"]{background:rgba(var(--inF),.12)!important;color:var(--inT)!important;border:1px solid rgba(var(--inF),.28)!important;box-shadow:none!important}
+    #s7 .bbtn [data-a="bdownload"],.xsec .xtb [data-x="bkdl"],.xbn [data-x="bkdl"],.bb-dash-hero-actions [data-a="bdownload"],.bb-dash-quick-access [data-a="bdownload"]{background:rgba(var(--okF),.13)!important;color:var(--okT)!important;border:1px solid rgba(var(--okF),.3)!important;box-shadow:none!important}
+    .bbt-builder-actions [data-a="bbflexcsv"],.bb-flex-report .row [data-a="bbcsv"],.bbt-builder-actions [data-a="bbflexprint"],#bbv3-report-dialog .bbv3-report-copy{background:rgba(var(--inF),.12)!important;color:var(--inT)!important;border:1px solid rgba(var(--inF),.28)!important;box-shadow:none!important}
+    .bbt-builder-actions [data-a="bbflexprint"]{background:rgba(var(--f4),.12)!important;color:var(--v4)!important;border-color:rgba(var(--f4),.28)!important}
+    .btn[data-a="instpay"],.btn[data-a="rdone"],.btn[data-a="kclaim"],.btn[data-a="renew"],.btn.bb-rem-complete,.btn[data-a="rundo"],.btn[data-a="confirm"]{background:rgba(var(--okF),.14)!important;color:var(--okT)!important;border-color:rgba(var(--okF),.32)!important;box-shadow:none!important}
+    .btn[data-a="dpdf"],.btn[data-a="dprint"],.btn[data-a="bbcsv"],.btn[data-a="bbflexcsv"],.btn[data-a="csv"],.btn[data-a="dcopy"],.btn[data-a="copy"],.btn[data-a="sms-copy"]{background:rgba(var(--inF),.12)!important;color:var(--inT)!important;border-color:rgba(var(--inF),.28)!important;box-shadow:none!important}
+    .btn[data-a="smswa"],.btn[data-a="dwa"],.btn[data-a="smssend"],.btn[data-a="smscust"],.btn[data-a="smspol"],.btn[data-a="smsinst"]{background:rgba(var(--okF),.12)!important;color:var(--okT)!important;border-color:rgba(var(--okF),.28)!important;box-shadow:none!important}
+    .btn[data-a="delcust"],.btn[data-a="delpol"],.btn[data-a="instdel"],.btn[data-a="rdel"],.btn[data-a="kdel"],.btn[data-a="tdel"],.btn[data-a="filedel"],.btn[data-a="ddel"],.btn[data-a="bdel"]{background:rgba(var(--bdF),.12)!important;color:var(--bdT)!important;border-color:rgba(var(--bdF),.3)!important;box-shadow:none!important}
+    .btn[data-a="editcust"],.btn[data-a="editpol"],.btn[data-a="remedit"],.btn[data-a="kedit"],.btn[data-a="tedit"],.btn[data-a="dedit"],.btn[data-a="kdetail-edit"],.btn[data-a="kduplicate"],.btn[data-a="kdetail-duplicate"]{background:rgba(var(--f4),.12)!important;color:var(--v4)!important;border-color:rgba(var(--f4),.28)!important;box-shadow:none!important}
+    .btn[data-a="smswa"],.btn[data-a="dwa"]{background:rgba(var(--okF),.13)!important;color:var(--okT)!important;border-color:rgba(var(--okF),.3)!important}
+    .mh>.ib[data-a="mclose"],.dh2>.ib.x[data-a="dclose"],.xdh>.ib[data-x="close"],#bbv3-report-dialog .bbv3-report-close{background:rgba(var(--bdF),.12)!important;color:var(--bdT)!important;border:1px solid rgba(var(--bdF),.28)!important;box-shadow:none!important}
+    #bbv3-report-dialog .bbv3-report-copy{background:rgba(var(--okF),.13)!important;color:var(--okT)!important;border-color:rgba(var(--okF),.3)!important}
+    .bb-customer-cancel{background:rgba(var(--bdF),.1)!important;color:var(--bdT)!important;border:1px solid rgba(var(--bdF),.25)!important;box-shadow:none!important}
+    #bn>.bi{transition:background .18s ease,color .18s ease,border-color .18s ease!important}
+    #bn>.bi[aria-current="page"]{background:rgba(var(--g1),.12)!important;color:var(--pt)!important}
+    .btn:focus-visible,button[data-a]:focus-visible{outline:2px solid rgba(var(--inF),.4)!important;outline-offset:2px!important}
+    @media(hover:hover) and (pointer:fine){.btn:hover,button.ib:hover,button.chip:hover,button.bb-doc-filter:hover,button.bb-doc-tab:hover{transform:translateY(-1px)}}
+    @media(prefers-reduced-motion:reduce){.btn,button.ib,button.chip,button.bb-doc-filter,button.bb-doc-tab,button[data-a]{transition:none!important}}
+  `;
+  document.head.appendChild(bbButtonSemanticPaletteCss);
+
 
   /* PF was created before this extension, so explicitly replace its captured tools renderer. */
   PF.settings = pSettings;
