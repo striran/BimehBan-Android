@@ -53,7 +53,7 @@ const {chromium}=require('playwright');
         const barColors=Array.from(document.querySelectorAll('.bb-dash-bar-col>i')).map(el=>el.style.getPropertyValue('--bar-top')).filter(Boolean);
         const overflow=el=>!!el&&el.scrollWidth>el.clientWidth+2;
         const rowGeometry=item&&name&&actions?{nameBottom:name.getBoundingClientRect().bottom,actionsTop:actions.getBoundingClientRect().top}:null;
-        return {
+        const result={
           viewport:{width:innerWidth,height:innerHeight},
           rootVisible:!!root,
           opsCards:ops.length,
@@ -74,7 +74,6 @@ const {chromium}=require('playwright');
           distinctCommissionBarColors:new Set(barColors).size,
           dashboardOverflow:overflow(root)
         };
-      }).then(result=>{
         if(fixture)fixture.remove();
         return result;
       });
