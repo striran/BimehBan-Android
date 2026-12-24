@@ -360,6 +360,27 @@ const {chromium}=require('playwright');
     assert.ok(await dashboard.locator('.bb-dash-portfolio-card .bb-dash-donut svg').isVisible(),'portfolio composition must render as a donut chart');
     assert.ok(await dashboard.locator('.bb-dash-ops-card').count()>=3,'daily operations must include renewals, installments and claims');
     assert.ok(await dashboard.locator('.bb-dash-management-grid .ai-pro').count()>=2,'existing financial/target management panels must remain visible');
+    const dashboardTraffic=dashboard.locator('.bb-resource-center .bb-traffic-body');
+    await dashboardTraffic.waitFor({state:'visible',timeout:10000});
+    assert.equal(await dashboardTraffic.locator('.bb-traffic-stat').count(),4,'traffic meter must show four advanced statistics');
+    assert.equal(await dashboardTraffic.locator('.bb-traffic-range button').count(),4,'traffic meter must offer today, 7-day, 30-day and monthly ranges');
+    for(const range of ['today','7d','30d','month']){
+      const button=dashboardTraffic.locator('.bb-traffic-range button[data-m="'+range+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'traffic range '+range+' must be selectable');
+    }
+    assert.equal(await dashboardTraffic.locator('.bb-traffic-ring').count(),0,'traffic meter must not use the overlapping ring visualization');
+    assert.equal(await dashboardTraffic.locator('.bb-traffic-share-track').count(),1,'traffic meter must show a dedicated upload/download share bar');
+    assert.equal(await dashboardTraffic.locator('.bb-traffic-history').count(),1,'traffic meter must show the daily history section');
+    assert.ok((await dashboardTraffic.innerText()).includes('همه دستگاه‌ها · غیرفعال'),'traffic meter must not invent unavailable cross-device totals');
+    assert.equal(await dashboard.locator('.bb-dash-management-grid>.bb-mgmt-card').count(),4,'management area must render four independently styled modules');
+    for(const cls of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target'])assert.equal(await dashboard.locator('.bb-dash-management-grid .'+cls).count(),1,'management module '+cls+' must be rendered');
+    const commissionBarColors=await dashboard.locator('.bb-dash-bar-col>i').evaluateAll(els=>new Set(els.map(el=>el.style.getPropertyValue('--bar-top')).filter(Boolean)).size);
+    assert.ok(commissionBarColors>=4,'six-month commission bars must use a distinct multi-color palette');
+    for(const control of await dashboard.locator('.bb-dash-trend-card [data-a="dashmetric"],.bb-dash-trend-card [data-a="dashrange"],.bb-dash-portfolio [data-a="dmode"]').all()){
+      assert.ok(await control.evaluate(el=>el.getBoundingClientRect().height>=38),'dashboard chart and portfolio controls must be at least 38px tall');
+    }
+
     assert.ok(await dashboard.locator('.bb-resource-center').isVisible(),'Firebase and GitHub resource center must be visible on the dashboard');
     for(const metric of ['comm','n','prem']){
       const button=dashboard.locator('[data-a="dashmetric"][data-m="'+metric+'"]');
@@ -394,6 +415,24 @@ const {chromium}=require('playwright');
     await page.locator('[data-a="bbmetrics-refresh"]').click();
     await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی:'),{timeout:10000});
     await page.setViewportSize({width:1366,height:900});
+    const desktopInstallmentLayout=await dashboard.locator('.bb-dash-ops-card').nth(1).evaluate(card=>{
+      const list=card.querySelector('.bb-dash-op-list');let row=list&&list.querySelector('.bb-rem-item'),created=false;
+      if(!row&&list){row=document.createElement('article');row.className='ri bb-rem-item';row.innerHTML='<div class="brand"></div><div class="rim"><b>قسط آزمایشی</b><small>متن توضیح سررسید و مبلغ برای آزمون چیدمان</small></div><div class="ris"><button class="bb-rem-complete">پرداخت شد</button></div>';list.appendChild(row);created=true;}
+      const name=row&&row.querySelector('.rim'),actions=row&&row.querySelector('.ris');
+      const out={display:row?getComputedStyle(row).display:null,actionsBelow:!!(name&&actions&&actions.getBoundingClientRect().top>=name.getBoundingClientRect().bottom-1),overflow:!!(list&&list.scrollWidth>list.clientWidth+2)};
+      if(created)row.remove();return out;
+    });
+    assert.equal(desktopInstallmentLayout.display,'grid','desktop installment rows must wrap into a clear multi-row layout');
+    assert.equal(desktopInstallmentLayout.actionsBelow,true,'desktop installment actions must sit below the description');
+    assert.equal(desktopInstallmentLayout.overflow,false,'desktop installment rows must not overflow their card');
+    const desktopRefinementMetrics=await dashboard.evaluate(el=>{
+      const traffic=el.querySelector('.bb-traffic-body'),stats=traffic&&traffic.querySelector('.bb-traffic-stats'),management=el.querySelector('.bb-dash-management-grid');
+      const cards=management?Array.from(management.children):[],overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
+      return {dashboardOverflow:overflow(el),trafficStatsOverflow:overflow(stats),managementOverflow:cards.some(overflow)};
+    });
+    assert.equal(desktopRefinementMetrics.dashboardOverflow,false,'desktop dashboard must not overflow horizontally');
+    assert.equal(desktopRefinementMetrics.trafficStatsOverflow,false,'desktop traffic statistics must not overlap or overflow');
+    assert.equal(desktopRefinementMetrics.managementOverflow,false,'desktop management cards must not overflow');
     const desktopDashboard=await dashboard.evaluate(el=>({
       overflow:el.scrollWidth>el.clientWidth,
       kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
@@ -405,6 +444,25 @@ const {chromium}=require('playwright');
     assert.equal(desktopDashboard.chartColumns,2,'desktop dashboard must show two analytics columns');
     assert.equal(desktopDashboard.resourceColumns,2,'desktop dashboard must show Firebase and GitHub side by side');
     await page.setViewportSize({width:320,height:844});
+    await page.waitForTimeout(250);
+    const mobileInstallmentLayout=await dashboard.locator('.bb-dash-ops-card').nth(1).evaluate(card=>{
+      const list=card.querySelector('.bb-dash-op-list');let row=list&&list.querySelector('.bb-rem-item'),created=false;
+      if(!row&&list){row=document.createElement('article');row.className='ri bb-rem-item';row.innerHTML='<div class="brand"></div><div class="rim"><b>قسط آزمایشی</b><small>متن توضیح سررسید و مبلغ برای آزمون چیدمان</small></div><div class="ris"><button class="bb-rem-complete">پرداخت شد</button></div>';list.appendChild(row);created=true;}
+      const name=row&&row.querySelector('.rim'),actions=row&&row.querySelector('.ris');
+      const out={display:row?getComputedStyle(row).display:null,actionsBelow:!!(name&&actions&&actions.getBoundingClientRect().top>=name.getBoundingClientRect().bottom-1),overflow:!!(list&&list.scrollWidth>list.clientWidth+2)};
+      if(created)row.remove();return out;
+    });
+    assert.equal(mobileInstallmentLayout.display,'grid','mobile installment rows must wrap into a clear multi-row layout');
+    assert.equal(mobileInstallmentLayout.actionsBelow,true,'mobile installment actions must sit below the description');
+    assert.equal(mobileInstallmentLayout.overflow,false,'mobile installment rows must not overflow their card');
+    const mobileRefinementMetrics=await dashboard.evaluate(el=>{
+      const traffic=el.querySelector('.bb-traffic-body'),stats=traffic&&traffic.querySelector('.bb-traffic-stats'),management=el.querySelector('.bb-dash-management-grid');
+      const cards=management?Array.from(management.children):[],overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
+      return {dashboardOverflow:overflow(el),trafficStatsOverflow:overflow(stats),managementOverflow:cards.some(overflow)};
+    });
+    assert.equal(mobileRefinementMetrics.dashboardOverflow,false,'mobile dashboard must not overflow horizontally');
+    assert.equal(mobileRefinementMetrics.trafficStatsOverflow,false,'mobile traffic statistics must not overlap or overflow');
+    assert.equal(mobileRefinementMetrics.managementOverflow,false,'mobile management cards must not overflow');
     const mobileDashboard=await dashboard.evaluate(el=>({
       overflow:el.scrollWidth>el.clientWidth,
       kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,

@@ -64,5 +64,5 @@ test('campaign calculation and stored schema stay intact; PWA cache is updated',
   for (const token of ['title: kt','brand: f.brand.value','kind: ui.cmp.kind','start: ks','end: ke','metric: metric','goal: kg','reward: kr','rewardValue: parseMoney','manual: man','note: f.note.value']) {
     assert.ok(html.includes(token), 'campaign saved field mapping is missing: ' + token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v85-dashboard-repair'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v86-dashboard-management-traffic'));
 });
