@@ -99,7 +99,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v86-dashboard-management-traffic'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v87-dashboard-premium-finance'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -123,4 +123,16 @@ test('dashboard refinements improve operations rows, traffic reporting, manageme
   assert.ok(commission.includes('palette')&&commission.includes('--bar-top:')&&commission.includes('--bar-bottom:'),'commission bars must use a distinct color palette');
   for(const token of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target']) assert.ok(html.includes(token),'management panel must be redesigned: '+token);
   for(const token of ['#app .bb-dash-ops-card .bb-rem-item{display:grid','bb-traffic-day-row{display:grid','bb-mgmt-card:before','min-height:38px','--bar-top']) assert.ok(html.includes(token),'refinement layout style missing '+token);
+});
+
+test('final dashboard polish keeps overdue words visible and makes finance insights actionable and clearly sourced',()=>{
+  const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
+  for(const token of ['bb-dash-kpi-words','amountWords(displayAmount(a.over))','bb-dash-insight-installments','bb-dash-insight-aging','bb-dash-insight-forecast','bb-dash-insight-crosssell','bb-dash-insight-top','bb-dash-insight-debtors','a.single/s.n*100','a.none/s.n*100','فروش جدید یا دریافتی تخمینی']) {
+    assert.ok(page.includes(token),'dashboard must include the final finance improvement '+token);
+  }
+  const styles=bodyOf('<style id="bb-dashboard-final-polish-v87">','</style>');
+  for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
+    assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
+  }
+  assert.ok(sw.includes('bimehban-pro-enterprise-v87-dashboard-premium-finance'),'service worker cache must identify the final dashboard polish');
 });
