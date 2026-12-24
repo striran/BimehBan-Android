@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v95-sync-cascade';
+const CACHE_NAME = 'bimehban-pro-enterprise-v96-diagnostic-actions';
 const APP_SHELL = [
   './',
   './index.html',
@@ -21,7 +21,7 @@ const APP_SHELL = [
   './sync-v3-bootstrap.js',
   './sync-v3-storage.js',
   './sync-v3-app-adapter.js',
-  './sync-v3-app.js',
+  './sync-v3-app.js?v=sync-v3-r61-ui2',
   './sync-v3-event-log.js'
 ];
 self.addEventListener('install', event => {
