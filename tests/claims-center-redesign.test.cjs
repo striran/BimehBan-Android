@@ -36,6 +36,7 @@ test('claim cards are collapsible and retain their original workflow, checklist,
     assert.ok(card.includes(token),'claim detail must include '+token);
   }
   assert.ok(card.includes("var balance = Math.max(0, estimated - alreadyPaid)"),'claim summary must show remaining amount without mutating source records');
+  for(const token of ['bb-claim-financial-words','amountWords(displayAmount(estimated))','amountWords(displayAmount(alreadyPaid))','amountWords(displayAmount(balance))'])assert.ok(card.includes(token),'all three expanded claim financial values must be written in words: '+token);
   assert.ok(card.includes("var missing = XCHK.length - received"),'claim summary must indicate missing documents');
   assert.ok(card.includes("ic('cd',17)"),'claim details must include a visible expand/collapse indicator');
 });
@@ -66,9 +67,19 @@ test('claim updates and attachments continue through the existing save, sync and
   assert.ok(html.includes('function xclaimSave(id)')&&html.includes('D().claims.push(o)'),'existing claim creation path must remain');
 });
 
+test('claims use customer initials, written financial balances and stronger dark-mode cards',()=>{
+  const card=bodyOf('function xclaimCard(c) {','function claimSearchApply(');
+  assert.ok(card.includes('bb-claim-avatar')&&card.includes('cu ? (Array.from(String(cu.name'),'claim card must show the customer initial');
+  assert.ok(card.includes('bb-claim-amount-words')&&card.includes('amountWords(displayAmount(balance))'),'claim balance must be displayed in words');
+  const page=bodyOf('function pClaims() {','function xclaimCard(c)');
+  assert.ok(page.includes('amountWords(displayAmount(stats.awaitingAmount))'),'approved claim balance KPI must show amount in words');
+  const style=bodyOf('<style id="bb-reminders-installments-claims-phase3-css">','</style>');
+  for(const token of ['.bb-claims-kpi:before','height:6px','.bb-claim-avatar','html[data-theme="dark"] #app .bb-claim-card','.bb-claim-amount-words','.bb-claim-financial-words','overflow-wrap:anywhere','min-height:132px'])assert.ok(style.includes(token),'claim premium styling missing '+token);
+});
+
 test('claims and installments workspaces are responsive and the PWA cache is updated',()=>{
   for(const token of ['bb-claims-center-premium-css','bb-claims-kpis','bb-claims-grid','bb-claim-summary','bb-collapsible-details-visibility-css','bb-claim-doc-grid','bb-installments-accordion-css','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive claims or installment design style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v91-dashboard-analytics'),'service worker cache must be bumped for the new claims center');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v93-claims-financial-words'),'service worker cache must be bumped for the new claims center');
 });
