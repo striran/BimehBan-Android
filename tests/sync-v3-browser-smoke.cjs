@@ -194,6 +194,49 @@ const {chromium}=require('playwright');
     const mobileReminderLayout=await remindersPage.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-rem-kpis')).gridTemplateColumns.split(' ').length}));
     assert.ok(mobileReminderLayout.scroll<=mobileReminderLayout.client+1,'reminder center must not overflow on narrow mobile screens');
     assert.equal(mobileReminderLayout.columns,2,'mobile reminders must show two KPI columns');
+    // Verify the new Installments Center filters, search, sorting and responsive layouts.
+    await page.goto('http://127.0.0.1:4173/#/installments',{waitUntil:'domcontentloaded'});
+    const installmentsPage=page.locator('.bb-installments-page');
+    await installmentsPage.waitFor({state:'visible',timeout:10000});
+    assert.equal(await installmentsPage.locator('.bb-inst-kpi').count(),4,'installments center must show four financial indicators');
+    assert.equal(await installmentsPage.locator('.bb-inst-filter').count(),6,'installments center must provide six clear status filters');
+    assert.ok(await installmentsPage.locator('.bb-inst-customer-card').count()>0,'installments center must show customers with installment policies');
+    assert.ok(await installmentsPage.locator('.bb-inst-row').count()>0,'installment rows must display individual due dates and amounts');
+    for(const filter of ['open','over','today','soon','done','all']){
+      const button=installmentsPage.locator('[data-a="xfilter"][data-f="'+filter+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'installment filter '+filter+' must be selectable');
+    }
+    const installmentSearch=installmentsPage.locator('[data-inst-search]');
+    await installmentSearch.fill('عبارت ناموجود برای آزمون');
+    assert.equal(await installmentsPage.locator('.bb-inst-search-empty').isVisible(),true,'installment search must show a clear empty state');
+    assert.equal(await installmentsPage.locator('.bb-inst-customer-card:visible').count(),0,'installment search must hide unrelated customer cards');
+    await installmentsPage.locator('[data-a="instsearchclear"]').click();
+    assert.equal(await installmentSearch.inputValue(),'','clear search must reset the installment query');
+    assert.ok(await installmentsPage.locator('.bb-inst-customer-card:visible').count()>0,'clearing search must restore installment customers');
+    for(const sort of ['amount','customer','due']){
+      await installmentsPage.locator('[data-inst-sort]').selectOption(sort);
+      assert.equal(await installmentsPage.locator('[data-inst-sort]').inputValue(),sort,'installment sort '+sort+' must be selectable');
+    }
+    await page.setViewportSize({width:1366,height:900});
+    const desktopInstallments=await installmentsPage.evaluate(el=>({
+      overflow:el.scrollWidth>el.clientWidth,
+      kpiColumns:getComputedStyle(el.querySelector('.bb-inst-kpis')).gridTemplateColumns.split(' ').length,
+      customerColumns:getComputedStyle(el.querySelector('.bb-inst-customer-grid')).gridTemplateColumns.split(' ').length
+    }));
+    assert.equal(desktopInstallments.overflow,false,'installments center must not overflow on desktop');
+    assert.equal(desktopInstallments.kpiColumns,4,'desktop installments must show four KPI columns');
+    assert.equal(desktopInstallments.customerColumns,2,'desktop installments must use two customer columns');
+    await page.setViewportSize({width:320,height:844});
+    const mobileInstallments=await installmentsPage.evaluate(el=>({
+      overflow:el.scrollWidth>el.clientWidth,
+      kpiColumns:getComputedStyle(el.querySelector('.bb-inst-kpis')).gridTemplateColumns.split(' ').length,
+      customerColumns:getComputedStyle(el.querySelector('.bb-inst-customer-grid')).gridTemplateColumns.split(' ').length
+    }));
+    assert.equal(mobileInstallments.overflow,false,'installments center must not overflow on narrow mobile screens');
+    assert.equal(mobileInstallments.kpiColumns,2,'mobile installments must show two KPI columns');
+    assert.equal(mobileInstallments.customerColumns,1,'mobile installments must stack customer cards');
+    await page.setViewportSize({width:390,height:844});
     // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
     await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-insurance-view').waitFor({state:'visible',timeout:10000});
