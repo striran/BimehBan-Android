@@ -7,7 +7,7 @@ const engine=require('../docs/sync-v3-engine.js');
 const events=require('../docs/sync-v3-events.js');
 const keyed=require('../docs/sync-v3-keyed-events.js');
 function sample(){
-  return {schema:2,data:{customers:[{id:'c1',name:'A',_u:10}],policies:[{id:'p1',customerId:'c1'}],
+  return {schema:2,data:{customers:[{id:'c1',name:'A',_u:10}],policies:[{id:'p1',customerId:'c1'}],rem:[{id:'r1',customerId:'c1',title:'Reminder'}],
     types:[{id:'t1',name:'Type'}],rem:[],views:[],campaigns:[],claims:[],files:[{id:'f1',img:'data:image/png;base64,AAAA'}],
     order:['c1'],logos:{logoA:'data:image/png;base64,BBBB'},tint:{logoA:'#abc'},tomb:{}},
     settings:{theme:'dark',currency:'toman',agency:'Base agency'},settingsMeta:{theme:10,currency:10,agency:10},mapMeta:{logos:{logoA:10},tint:{logoA:10}}};
@@ -93,6 +93,50 @@ test('unconfirmed removals across collections are restored without publishing de
   assert.deepEqual(x.state.data.policies.map(row=>row.id),['p1']);
   assert.equal(result.operations.some(o=>o.path==='records/customers/c1'||o.path==='records/policies/p1'),false);
 });
+
+test('a committed customer tombstone cascades to its policies and reminders before the peer publishes state',()=>{
+  const x=seeded(),base=x.meta.records.customers.c1;
+  x.meta.records.customers.c1=core.tombstone(base.version.clock+1,'remote-device',base.version);
+  const remoteState=engine.materializeData(x.meta,core);
+  assert.deepEqual(remoteState.data.customers,[]);
+  assert.equal(remoteState.data.policies.length,1);
+  assert.equal(remoteState.data.rem.length,1);
+  const result=engine.trackData(remoteState.data,x.meta,core.createClock('phone',200),remoteState.settings);
+  assert.deepEqual(result.cascaded,[
+    {collection:'policies',id:'p1',customerId:'c1'},
+    {collection:'rem',id:'r1',customerId:'c1'}
+  ]);
+  assert.equal(result.meta.records.policies.p1.deleted,true);
+  assert.equal(result.meta.records.rem.r1.deleted,true);
+  assert.ok(result.operations.some(operation=>operation.path==='records/policies/p1'));
+  assert.ok(result.operations.some(operation=>operation.path==='records/rem/r1'));
+  const finalState=engine.materializeData(result.meta,core);
+  assert.deepEqual(finalState.data.policies,[]);
+  assert.deepEqual(finalState.data.rem,[]);
+});
+
+test('a late-arriving policy cannot outlive an already deleted customer',()=>{
+  const x=seeded(),customerBase=x.meta.records.customers.c1,policyBase=x.meta.records.policies.p1;
+  x.meta.records.customers.c1=core.tombstone(customerBase.version.clock+1,'remote-device',customerBase.version);
+  x.meta.records.policies.p1=core.stamp({id:'p1',customerId:'c1'},customerBase.version.clock+3,'late-device',policyBase.version);
+  const state=engine.materializeData(x.meta,core);
+  assert.equal(state.data.customers.length,0);
+  assert.equal(state.data.policies.length,1);
+  const result=engine.trackData(state.data,x.meta,core.createClock('phone',200),state.settings);
+  assert.equal(result.meta.records.policies.p1.deleted,true);
+  assert.deepEqual(engine.materializeData(result.meta,core).data.policies,[]);
+});
+
+test('a missing customer without a committed tombstone does not trigger destructive orphan cleanup',()=>{
+  const x=seeded();
+  x.state.data.policies[0].customerId='unknown-customer';
+  const result=engine.trackData(x.state.data,x.meta,core.createClock('phone',100),x.state.settings);
+  assert.equal(result.meta.records.policies.p1.deleted,false);
+  assert.equal(x.state.data.policies.length,1);
+  assert.equal(x.state.data.policies[0].customerId,'unknown-customer');
+  assert.deepEqual(result.cascaded,[]);
+});
+
 test('editing an existing file image is detected as a record change',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
   x.state.data.files[0].img='data:image/png;base64,CCCC';
