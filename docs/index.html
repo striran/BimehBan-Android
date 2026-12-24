@@ -4234,102 +4234,302 @@ function kpiHtml(i, f, v, n, l, sub, a, ex, icn) {
     '<span class="tile">' + ic(icn, 21) + '</span><span class="kn num" data-cnt="' + n + '">' + fa(n) + '</span>' +
     '<span class="kl">' + l + '</span><span class="ks">' + sub + '</span></button>';
 }
-function pDashboard() {
-  var s = stats(), nm = ST.settings.agent ? esc(ST.settings.agent) : 'همکار عزیز', d = new Date();
-  var h = '<div class="hero" data-st style="--i:0"><div><h2>' + greet() + '، ' + nm + ' 👋</h2>' +
-    '<div class="dt">' + ic('cal', 15) + ' ' + WD[d.getDay()] + '، ' + fj(today(), true) + '</div></div>' +
-    '<div class="ha"><button class="btn btn-p" data-a="newcust">' + ic('uplus', 17) + ' مشتری جدید</button>' +
-    '<button class="btn btn-v" data-a="nav" data-p="docs">' + ic('clip', 16) + ' مدارک لازم</button>' +
-    '<button class="btn btn-g" data-a="bdownload">' + ic('down', 16) + ' پشتیبان</button></div></div>';
-  if (s.need) {
-    h += '<div class="banner" data-st style="--i:1"><span class="tile">' + ic('ring', 21) + '</span>' +
-      '<div><b>' + fa(s.need) + ' مورد نیاز به پیگیری</b><p>' + fa(s.over) + ' عقب‌افتاده • ' + fa(s.td) + ' امروز' +
-      (s.instM ? ' • ' + fa(s.instM) + ' قسط این ماه' : '') + '</p></div>' +
-      '<button class="btn btn-s btn-sm" data-a="gorem" data-f="needs">' + ic('eye', 15) + ' پیگیری</button></div>';
-  } else if (s.pn) {
-    h += '<div class="banner calm" data-st style="--i:1"><span class="tile">' + ic('checkc', 21) + '</span>' +
-      '<div><b>همه‌چیز به‌روز است ✨</b><p>موردی برای پیگیری فوری نیست</p></div></div>';
-  }
-  (D().campaigns || []).filter(function (c) { return cmpCalc(c).st === 'won'; }).slice(0, 2).forEach(function (c) {
-    var k = cmpCalc(c);
-    h += '<div class="banner win" data-st style="--i:2"><span class="tile">' + ic('award', 21) + '</span>' +
-      '<div><b>هدف «' + esc(c.title) + '» محقق شد! 🎉</b><p>' + fmtGoal(c.metric, k.v) + ' از ' + fmtGoal(c.metric, k.goal) +
-      ' • جایزه: ' + esc(c.reward) + '</p></div>' +
-      '<button class="btn btn-w btn-sm" data-a="kclaim" data-id="' + c.id + '">' + ic('gift', 15) + ' ثبت دریافت جایزه</button></div>';
+var BB_CLOUD_USAGE_KEY = 'bb_firebase_shared_path_usage_v1';
+var BB_PLATFORM_METRICS_KEY = 'bb_platform_metrics_v1';
+var BB_PLATFORM_METRICS_BUSY = null;
+function bbCloudUsageRecord(value) {
+  if (value == null) return;
+  try {
+    var bytes = bbTrafficBytes(JSON.stringify(value));
+    xs(BB_CLOUD_USAGE_KEY, { bytes: bytes, measuredAt: Date.now() });
+    bbResourcePatch();
+  } catch (e) {}
+}
+function bbCloudUsageData() {
+  return xl(BB_CLOUD_USAGE_KEY, null) || null;
+}
+function bbGithubJson(url) {
+  return fetch(url, {
+    method: 'GET',
+    headers: { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    cache: 'no-store'
+  }).then(function (r) {
+    if (!r.ok) {
+      var error = new Error('GitHub API پاسخ ' + r.status + ' برگرداند.');
+      error.status = r.status;
+      throw error;
+    }
+    return r.json();
   });
-  h += '<div class="stats">' +
-    kpiHtml(3, 1, 1, s.n, 'مشتریان', fa(s.pn) + ' بیمه‌نامه', 'nav', 'data-p="customers"', 'users') +
-    kpiHtml(4, 2, 2, s.act, 'بیمه‌نامه فعال', fa(s.instN) + ' اقساطی', 'gocus', '', 'shieldc') +
-    kpiHtml(5, 3, 3, s.need, 'نیاز به اقدام', fa(s.over) + ' عقب‌افتاده • ' + fa(s.td) + ' امروز', 'gorem', 'data-f="needs"', 'ring') +
-    kpiHtml(6, 4, 4, s.instM, 'اقساط این ماه', money(s.instMA) + ' تومان', 'gorem', 'data-f="instm"', 'coins') + '</div>';
-  h += '<div class="money"><div class="mc" data-st style="--i:7"><div class="mch">' + ic('shieldc', 18) + ' کل بیمه‌نامه‌های صادرشده</div>' +
-    '<div class="mcv num">' + money(s.prem) + ' <small>تومان</small></div><div class="mcr">' +
-    '<span>میانگین: <b class="num">' + money(s.pn ? Math.round(s.prem / s.pn) : 0) + '</b></span><span>تعداد: <b class="num">' + fa(s.pn) + '</b></span></div></div>' +
-    '<div class="mc gold" data-st style="--i:8"><div class="mch">' + ic('coins', 18) + ' کارمزد من</div>' +
-    '<div class="mcv num">' + money(s.comm) + ' <small>تومان</small></div><div class="mcr">' +
-    '<span>نرخ میانگین: <b class="num">' + fa(s.rate) + '٪</b></span><span>وصول اقساط: <b class="num">' + money(s.coll) + '</b></span>' +
-    '<span>مانده: <b class="num">' + money(s.left) + '</b></span></div></div>' +
-    '<div class="mc prize" data-st style="--i:9"><div class="mch">' + ic('gift', 18) + ' سود کمپین‌ها</div>' +
-    '<div class="mcv num">' + money(s.prizeWon) + ' <small>تومان</small></div><div class="mcr">' +
-    '<span>دریافت‌شده: <b class="num">' + money(s.prizeClaimed) + '</b></span><span>در انتظار: <b class="num">' + money(s.prizePending) + '</b></span>' +
-    '<span>در جریان: <b class="num">' + money(s.prizeActive) + '</b></span></div></div></div>';
-  h += '<div class="total" data-st style="--i:9"><span class="tile">' + ic('sum', 22) + '</span>' +
-    '<div><div class="tl">سود کل من (کارمزد + جایزه کمپین)</div><div class="tv num">' + money(s.totalProfit) + ' <small>تومان</small></div></div>' +
-    '<div class="parts"><span>کارمزد: <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین: <b class="num">' + money(s.prizeWon) + '</b></span>' +
-    '<span>کمپین فعال: <b class="num">' + fa(s.cmpActive) + '</b></span></div></div>';
-  var tc = topCampaigns(3);
-  if (tc.length) {
-    h += '<div class="card" data-st style="--i:10;margin-bottom:16px"><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('gift', 16) + '</span>کمپین‌ها و جشنواره‌های شرکت‌ها' +
-      '<small>' + fa(s.cmpActive) + ' در جریان <button class="btn btn-g btn-sm" data-a="nav" data-p="campaigns">مدیریت</button></small></div>' +
-      '<div class="cmpstrip">' + tc.map(function (x, i) { return cmpCard(x.c, i); }).join('') + '</div></div>';
+}
+function bbPlatformMetricsLoad(force) {
+  var old = xl(BB_PLATFORM_METRICS_KEY, null), now = Date.now();
+  if (!navigator.onLine) { bbResourcePatch(); return Promise.resolve(old); }
+  if (!force && old && old.fetchedAt && now - old.fetchedAt < 6 * 60 * 60 * 1000) return Promise.resolve(old);
+  if (!force && old && old.attemptedAt && now - old.attemptedAt < 10 * 60 * 1000 && old.error) return Promise.resolve(old);
+  if (BB_PLATFORM_METRICS_BUSY) return BB_PLATFORM_METRICS_BUSY;
+  bbResourcePatch(true);
+  var base = 'https://api.github.com/repos/striran/BimehBan-Android';
+  var work = Promise.all([
+    bbGithubJson(base),
+    bbGithubJson(base + '/actions/artifacts?per_page=100&page=1')
+  ]).then(function (first) {
+    var repoData = first[0], firstPage = first[1];
+    var pages = Math.min(10, Math.max(1, Math.ceil((+firstPage.total_count || 0) / 100)));
+    var requests = [];
+    for (var i = 2; i <= pages; i++) requests.push(bbGithubJson(base + '/actions/artifacts?per_page=100&page=' + i));
+    return Promise.all(requests).then(function (rest) {
+      var all = (firstPage.artifacts || []).slice();
+      rest.forEach(function (page) { all = all.concat(page.artifacts || []); });
+      var active = all.filter(function (x) { return !x.expired; });
+      return {
+        repoSizeKB: Math.max(0, +repoData.size || 0),
+        repoBytes: Math.max(0, +repoData.size || 0) * 1024,
+        artifactBytes: active.reduce(function (sum, x) { return sum + Math.max(0, +x.size_in_bytes || 0); }, 0),
+        artifactCount: active.length,
+        totalArtifacts: +firstPage.total_count || all.length,
+        scannedArtifacts: all.length,
+        partial: all.length < (+firstPage.total_count || 0),
+        repoUpdatedAt: repoData.updated_at || '',
+        fetchedAt: Date.now(),
+        attemptedAt: Date.now(),
+        error: ''
+      };
+    });
+  }).catch(function (e) {
+    var failed = old ? Object.assign({}, old) : {
+      repoSizeKB: 0, repoBytes: 0, artifactBytes: 0, artifactCount: 0,
+      totalArtifacts: 0, scannedArtifacts: 0, partial: false, repoUpdatedAt: ''
+    };
+    failed.attemptedAt = Date.now();
+    failed.error = e && e.message ? e.message : 'دریافت آمار GitHub ناموفق بود.';
+    xs(BB_PLATFORM_METRICS_KEY, failed);
+    return failed;
+  }).then(function (result) {
+    if (result && !result.error) xs(BB_PLATFORM_METRICS_KEY, result);
+    BB_PLATFORM_METRICS_BUSY = null;
+    bbResourcePatch();
+    return result;
+  }, function (e) {
+    BB_PLATFORM_METRICS_BUSY = null;
+    throw e;
+  });
+  BB_PLATFORM_METRICS_BUSY = work;
+  return work;
+}
+function bbResourcePatch(loading) {
+  var cloud = bbCloudUsageData(), gh = xl(BB_PLATFORM_METRICS_KEY, null), traffic = bbTrafficTotals('month');
+  var storageLimit = 1000000000, downloadLimit = 10000000000;
+  var size = cloud ? Math.max(0, +cloud.bytes || 0) : 0;
+  var storagePct = Math.min(100, Math.round(size / storageLimit * 100));
+  var downloadPct = Math.min(100, Math.round(traffic.down / downloadLimit * 100));
+  var el = $('#bb-fb-path-size'); if (el) el.textContent = cloud ? bbTrafficFormat(size) : 'پس از نخستین همگام‌سازی';
+  el = $('#bb-fb-storage-percent'); if (el) el.textContent = cloud ? fa(storagePct) + '٪ از آستانه رایگان ۱ گیگابایت' : 'هنوز اندازه‌گیری نشده';
+  el = $('#bb-fb-storage-bar'); if (el) el.style.width = storagePct + '%';
+  el = $('#bb-fb-storage-remaining'); if (el) el.textContent = cloud ? bbTrafficFormat(Math.max(0, storageLimit - size)) : '—';
+  el = $('#bb-fb-download-size'); if (el) el.textContent = bbTrafficFormat(traffic.down);
+  el = $('#bb-fb-download-percent'); if (el) el.textContent = fa(downloadPct) + '٪ از آستانه رایگان ماهانه ۱۰ گیگابایت';
+  el = $('#bb-fb-download-bar'); if (el) el.style.width = downloadPct + '%';
+  el = $('#bb-fb-cloud-date'); if (el) el.textContent = cloud && cloud.measuredAt ? 'آخرین اندازه‌گیری: ' + fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})) : 'با همگام‌سازی بعدی اندازه‌گیری می‌شود';
+  el = $('#bb-gh-repo-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(gh.repoBytes) : 'در انتظار دریافت';
+  el = $('#bb-gh-artifact-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(gh.artifactBytes) : 'در انتظار دریافت';
+  el = $('#bb-gh-artifact-count'); if (el) el.textContent = gh && gh.fetchedAt ? fa(gh.artifactCount) + ' فایل فعال از ' + fa(gh.totalArtifacts) + ' فایل' : 'در انتظار دریافت';
+  el = $('#bb-gh-state');
+  if (el) {
+    if (loading || BB_PLATFORM_METRICS_BUSY) el.textContent = 'در حال دریافت آمار از GitHub…';
+    else if (gh && gh.error) el.textContent = 'به‌روزرسانی نشد؛ ' + gh.error + (gh.fetchedAt ? ' · نمایش آخرین اطلاعات ذخیره‌شده' : '');
+    else if (gh && gh.fetchedAt) el.textContent = 'به‌روزرسانی: ' + fa(new Date(gh.fetchedAt).toLocaleDateString('fa-IR')) + (gh.partial ? ' · فهرست فایل‌ها ناقص است' : ' · همه فایل‌های فعال بررسی شدند');
+    else el.textContent = 'برای دریافت اندازه مخزن و فایل‌های ذخیره‌شده، آمار را تازه‌سازی کنید.';
   }
-  var pd = portData(ui.dmode);
-  h += '<div class="charts"><div class="card cc" data-st style="--i:11"><div class="st"><span class="tile">' + ic('grid', 16) + '</span>ترکیب پرتفوی' +
-    '<small><div class="seg sm"><button class="' + (ui.dmode === 'type' ? 'on' : '') + '" data-a="dmode" data-m="type">نوع</button>' +
-    '<button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button>' +
-    '<button class="' + (ui.dmode === 'city' ? 'on' : '') + '" data-a="dmode" data-m="city">شهر</button></div></small></div>' +
-    (pd.total ? '<div class="dflex"><div class="dbox">' + donut(pd.arr, pd.total, 148, 52, 15) +
-      '<div class="dctr"><b class="num">' + fa(pd.total) + '</b><small>بیمه‌نامه</small></div></div><div class="legend">' +
-      pd.arr.map(function (x) {
-        return '<span class="lg' + (x.city ? ' lg-city' : '') + '">' +
-          '<span class="d" style="background:' + x.c + '"></span>' + esc(x.n) + '<span class="n num">' + fa(x.v) + (x.city ? ' نفر' : '') + '</span>' +
-          '<small class="num">' + fa(Math.round(x.v / pd.total * 100)) + '٪</small></span>';
-      }).join('') + '</div></div>' : '<div class="empty" style="padding:18px"><p>بیمه‌نامه‌ای ثبت نشده</p></div>') + '</div>';
-  var bd = commBars(), mx = Math.max.apply(null, [1].concat(bd.map(function (x) { return x.v; })));
-  h += '<div class="card cc cc-commission" data-st style="--i:12"><div class="st"><span class="tile" style="--tc:var(--v3)">' + ic('trend', 16) + '</span>کارمزد ۶ ماه اخیر<small>بر اساس ماه صدور</small></div><div class="bars">' +
-    bd.map(function (x, i) {
-      return '<div class="bcol' + (x.now ? ' now' : '') + '" title="' + x.l + ': ' + money(x.v) + ' تومان"><span class="bv num">' + shortM(x.v) + '</span>' +
-        '<div class="bfill" style="height:' + Math.max(3, x.v / mx * 100) + '%;--d:' + (i * 70) + 'ms"></div><span class="bm">' + x.l + '</span></div>';
-    }).join('') + '</div></div>';
-  var bc = BRANDS.map(function (b) {
-    var v = 0, n = 0, pz = 0;
-    D().policies.forEach(function (p) { var c = cust(p.customerId); if (c && c.platform === b.id) { v += +p.commission || 0; n++; } });
-    (D().campaigns || []).forEach(function (c) { if (c.brand !== b.id) return; var k = cmpCalc(c); if (k.st === 'won' || k.st === 'claimed') pz += +c.rewardValue || 0; });
-    return { b: b, v: v, n: n, pz: pz };
-  }).sort(function (a, b2) { return (b2.v + b2.pz) - (a.v + a.pz); });
-  h += '<div class="card cc cc-profit fin" data-st style="--i:13"><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('case', 16) + '</span>سود به تفکیک شرکت<small>کارمزد + جایزه</small></div>' +
-    bc.map(function (x) {
-      return '<button class="finr" data-a="bfilter" data-id="' + x.b.id + '" style="background:rgba(' + tintRgb(x.b.id) + ',.12)">' +
-        '<span style="display:flex;align-items:center;gap:7px">' + brandLogo(x.b.id, 24) + esc(x.b.name) + ' <span class="hint">(' + fa(x.n) + ')</span></span>' +
-        '<b class="num">' + money(x.v + x.pz) + ' ت<small class="money-words bb-words">به حروف: ' + amountWords(displayAmount(x.v + x.pz)) + ' ' + currencyUnit() + '</small></b></button>';
-    }).join('') +
-    '<div class="finr" style="background:rgba(var(--f5),.16)"><span>سود کل</span><b class="num">' + money(s.totalProfit) + ' ت<small class="money-words bb-words">به حروف: ' + amountWords(displayAmount(s.totalProfit)) + ' ' + currencyUnit() + '</small></b></div></div></div>';
-  var up = rems().filter(function (r) { return !r.done && r.k !== 'i' && diff(today(), r.date) >= 0 && diff(today(), r.date) <= 30; })
-    .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
-  var ui2 = rems().filter(function (r) { return !r.done && r.k === 'i'; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
-  h += '<div class="dgrid"><div class="card" data-st style="--i:14"><div class="st"><span class="tile" style="--tc:var(--v3)">' + ic('bell', 16) + '</span>تمدیدهای نزدیک (۳۰ روز)' +
-    '<small><button class="btn btn-g btn-sm" data-a="nav" data-p="reminders">همه</button></small></div><div class="mlist">' +
-    (up.length ? up.map(function (r, i) { return remItem(r, i, true); }).join('') : '<div class="empty" style="padding:18px"><p>تمدید نزدیکی نیست 🎉</p></div>') + '</div></div>' +
-    '<div class="card" data-st style="--i:15"><div class="st"><span class="tile" style="--tc:var(--v4)">' + ic('coins', 16) + '</span>اقساط در پیش' +
-    '<small><button class="btn btn-g btn-sm" data-a="gorem" data-f="instm">گزارش ماهانه</button></small></div><div class="mlist">' +
-    (ui2.length ? ui2.map(function (r, i) { return remItem(r, i, true); }).join('') : '<div class="empty" style="padding:18px"><p>قسطی در پیش نیست</p></div>') + '</div></div></div>';
-  h += '<div class="card" data-st style="--i:16;margin-top:14px"><div class="st"><span class="tile">' + ic('zap', 16) + '</span>دسترسی سریع</div><div class="qrow">' +
-    '<button class="qb" data-a="newcust">' + ic('uplus', 18) + ' مشتری جدید</button>' +
-    '<button class="qb" data-a="addpol">' + ic('file', 18) + ' بیمه‌نامه جدید</button>' +
-    '<button class="qb" data-a="nav" data-p="docs">' + ic('clip', 18) + ' مدارک لازم / PDF</button>' +
-    '<button class="qb" data-a="kadd">' + ic('gift', 18) + ' کمپین جدید</button></div></div>';
+}
+function bbResourcePanel() {
+  var cloud = bbCloudUsageData(), gh = xl(BB_PLATFORM_METRICS_KEY, null);
+  var traffic = bbTrafficTotals('month'), storageLimit=1000000000, downloadLimit=10000000000;
+  var size = cloud ? Math.max(0,+cloud.bytes||0) : 0;
+  var storagePct = Math.min(100,Math.round(size/storageLimit*100));
+  var downloadPct = Math.min(100,Math.round(traffic.down/downloadLimit*100));
+  var githubReady = !!(gh && gh.fetchedAt);
+  return '<section class="bb-resource-center bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('cpu',18) + '</span><div><b>سلامت و مصرف منابع برنامه</b><small>برآورد داده همگام‌سازی و فضای مخزن نرم‌افزار</small></div><button class="btn btn-s btn-xs" data-a="bbmetrics-refresh">' + ic('rot',13) + ' تازه‌سازی GitHub</button></div>' +
+    '<div class="bb-resource-columns">' +
+      '<article class="bb-resource-card firebase"><div class="bb-resource-card-head"><span class="bb-resource-logo fb">F</span><div><b>Firebase Realtime Database</b><small>پروژه bimehban-pro</small></div><span class="bb-resource-live">همگام‌سازی</span></div>' +
+        '<div class="bb-resource-metric-grid"><div><small>اندازه مسیر داده مشترک برنامه</small><b class="num" id="bb-fb-path-size">' + (cloud?bbTrafficFormat(size):'پس از نخستین همگام‌سازی') + '</b></div><div><small>مانده تا آستانه رایگان</small><b class="num" id="bb-fb-storage-remaining">' + (cloud?bbTrafficFormat(Math.max(0,storageLimit-size)):'—') + '</b></div></div>' +
+        '<div class="bb-resource-progress"><div><span>ذخیره‌سازی مسیر برنامه تا آستانه رایگان</span><b class="num" id="bb-fb-storage-percent">' + (cloud?fa(storagePct)+'٪ از آستانه رایگان ۱ گیگابایت':'هنوز اندازه‌گیری نشده') + '</b></div><i><em id="bb-fb-storage-bar" style="width:' + storagePct + '%"></em></i></div>' +
+        '<div class="bb-resource-progress"><div><span>داده دانلودشده روی این دستگاه در ماه جاری</span><b class="num" id="bb-fb-download-percent">' + fa(downloadPct) + '٪ از آستانه رایگان ماهانه ۱۰ گیگابایت</b></div><i><em id="bb-fb-download-bar" style="width:' + downloadPct + '%"></em></i></div>' +
+        '<div class="bb-resource-device"><span>دانلود ثبت‌شده این دستگاه</span><b class="num" id="bb-fb-download-size">' + bbTrafficFormat(traffic.down) + '</b></div>' +
+        '<div class="bb-resource-foot"><small id="bb-fb-cloud-date">' + (cloud&&cloud.measuredAt?'آخرین اندازه‌گیری: '+fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})):'با همگام‌سازی بعدی اندازه‌گیری می‌شود') + '</small><a href="https://console.firebase.google.com/project/bimehban-pro/database" target="_blank" rel="noopener">گزارش رسمی Firebase ' + ic('globe',12) + '</a></div>' +
+      '</article>' +
+      '<article class="bb-resource-card github"><div class="bb-resource-card-head"><span class="bb-resource-logo gh">GH</span><div><b>GitHub Repository</b><small>striran / BimehBan-Android</small></div><span class="bb-resource-public">مخزن عمومی</span></div>' +
+        '<div class="bb-resource-metric-grid"><div><small>اندازه مخزن کد</small><b class="num" id="bb-gh-repo-size">' + (githubReady?bbTrafficFormat(gh.repoBytes):'در انتظار دریافت') + '</b></div><div><small>حجم Artifacts فعال</small><b class="num" id="bb-gh-artifact-size">' + (githubReady?bbTrafficFormat(gh.artifactBytes):'در انتظار دریافت') + '</b></div></div>' +
+        '<div class="bb-resource-gh-count" id="bb-gh-artifact-count">' + (githubReady?fa(gh.artifactCount)+' فایل فعال از '+fa(gh.totalArtifacts)+' فایل':'آمار فایل‌های ذخیره‌شده هنوز دریافت نشده') + '</div>' +
+        '<div class="bb-resource-gh-quota"><span>' + ic('info',14) + '</span><p>سهمیه باقی‌مانده حساب GitHub از API عمومی مخزن قابل‌مشاهده نیست؛ این پنل اندازه مخزن و Artifacts همین مخزن را نشان می‌دهد، نه کل سهمیه حساب.</p></div>' +
+        '<div class="bb-resource-foot"><small id="bb-gh-state">' + (githubReady?'آخرین دریافت اطلاعات مخزن و فایل‌ها':'برای دریافت آمار، تازه‌سازی را بزنید') + '</small><a href="https://github.com/settings/billing" target="_blank" rel="noopener">بررسی سهمیه حساب GitHub ' + ic('globe',12) + '</a></div>' +
+      '</article>' +
+    '</div>' +
+    '<p class="bb-resource-disclaimer">توضیح دقت آمار: اندازه Firebase مربوط به پاسخ مسیر همگام‌سازی همین برنامه است و کل پایگاه‌داده یا ترافیک سایر دستگاه‌ها را شامل نمی‌شود. دانلود Firebase در اینجا فقط روی همین دستگاه و از زمان فعال‌شدن شمارنده ثبت می‌شود. برای آمار رسمی کل پروژه از کنسول Firebase استفاده کنید. اعداد GitHub از API عمومی مخزن گرفته می‌شوند؛ فضای مخزن با سهمیه حساب یا فضای Cache یکسان نیست.</p>' +
+  '</section>';
+}
+function bbDashTrendChart(a, mobile) {
+  var metric = ui.dashMetric || 'prem';
+  var range = ui.dashRange || (mobile ? '6' : '12');
+  var rows = a.months.slice(-(range === '6' ? 6 : 12));
+  var labels = { prem:'حق بیمه صادرشده', comm:'کارمزد', n:'تعداد صدور' };
+  var vals = rows.map(function (x) { return +x[metric] || 0; });
+  var max = Math.max(1, Math.max.apply(null, vals));
+  var x0 = 34, x1 = 686, y0 = 24, y1 = 184;
+  var points = rows.map(function (x, i) {
+    var px = x0 + (rows.length > 1 ? i / (rows.length - 1) : .5) * (x1 - x0);
+    var py = y1 - (vals[i] / max) * (y1 - y0);
+    return { x:px, y:py, row:x, value:vals[i] };
+  });
+  var line = points.map(function (p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+  var area = 'M ' + x0 + ' ' + y1 + ' L ' + points.map(function (p) { return p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' L ') + ' L ' + x1 + ' ' + y1 + ' Z';
+  var grid = [0,1,2,3,4].map(function (i) {
+    var y = y0 + (y1-y0)*i/4;
+    return '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) + '" stroke="var(--ln)" stroke-width="1" stroke-dasharray="3 6"/>';
+  }).join('');
+  var dots = points.map(function (p) {
+    return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (p.row === a.cur ? 5 : 3.5) + '" fill="#60a5fa" stroke="var(--sf)" stroke-width="2"><title>' + esc(p.row.l) + ': ' + (metric === 'n' ? fa(p.value) + ' بیمه‌نامه' : money(p.value) + ' ' + currencyUnit()) + '</title></circle>';
+  }).join('');
+  var current = rows[rows.length-1] || { prem:0, comm:0, n:0, l:'' };
+  var currentValue = +current[metric] || 0;
+  var unit = metric === 'n' ? 'بیمه‌نامه' : currencyUnit();
+  var control = '<div class="bb-dash-chart-tabs">' +
+    [['prem','حق بیمه'],['comm','کارمزد'],['n','تعداد']].map(function(x){return '<button type="button" class="' + (metric===x[0]?'on':'') + '" data-a="dashmetric" data-m="' + x[0] + '">' + x[1] + '</button>';}).join('') +
+    '</div><div class="bb-dash-range">' +
+    [['6','۶ ماه'],['12','۱۲ ماه']].map(function(x){return '<button type="button" class="' + (range===x[0]?'on':'') + '" data-a="dashrange" data-m="' + x[0] + '">' + x[1] + '</button>';}).join('') +
+    '</div>';
+  return '<div class="bb-dash-trend">' +
+    '<div class="bb-dash-chart-head"><div><small>مقدار ' + labels[metric] + ' در ماه جاری</small><b class="num">' + (metric==='n'?fa(currentValue):money(currentValue)) + ' <small>' + unit + '</small></b>' +
+      '<span class="bb-dash-growth ' + (a.grow===null?'neutral':a.grow>=0?'positive':'negative') + '">' + (function(){var prev=a.months.length>1?a.months[a.months.length-2]:null;var prevValue=prev?(+prev[metric]||0):0;var delta=prevValue?Math.round((currentValue-prevValue)/prevValue*100):(currentValue?100:null);return delta===null?'اطلاعات ماه قبل کافی نیست':(delta>=0?'↑ رشد ':'↓ کاهش ')+fa(Math.abs(delta))+'٪ نسبت به ماه قبل';})() + '</span></div>' + control + '</div>' +
+    '<svg class="bb-dash-trend-svg" viewBox="0 0 720 220" role="img" aria-label="نمودار روند ' + labels[metric] + '">' +
+      '<defs><linearGradient id="bbDashArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa" stop-opacity=".34"/><stop offset="100%" stop-color="#60a5fa" stop-opacity=".015"/></linearGradient><linearGradient id="bbDashLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient></defs>' +
+      grid + '<path d="' + area + '" fill="url(#bbDashArea)"/><polyline points="' + line + '" fill="none" stroke="url(#bbDashLine)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' + dots +
+    '</svg><div class="bb-dash-month-labels" style="grid-template-columns:repeat(' + rows.length + ',minmax(0,1fr))">' +
+      rows.map(function(x){return '<span>' + esc(x.l) + '</span>';}).join('') +
+    '</div><div class="bb-dash-chart-foot"><span>کمترین مقدار: <b class="num">' + (metric==='n'?fa(Math.min.apply(null,vals)):money(Math.min.apply(null,vals))) + '</b></span><span>بیشترین مقدار: <b class="num">' + (metric==='n'?fa(Math.max.apply(null,vals)):money(Math.max.apply(null,vals))) + '</b></span></div>' +
+  '</div>';
+}
+function bbDashPortfolio() {
+  var mode = ui.dmode || 'type';
+  var pd = portData(mode);
+  var labels = { type:'نوع بیمه', brand:'شرکت بیمه', city:'شهر مشتریان' };
+  var tabs = [['type','نوع بیمه'],['brand','شرکت'],['city','شهر']].map(function(x){
+    return '<button type="button" class="' + (mode===x[0]?'on':'') + '" data-a="dmode" data-m="' + x[0] + '">' + x[1] + '</button>';
+  }).join('');
+  return '<div class="bb-dash-portfolio"><div class="bb-dash-chart-tabs">' + tabs + '</div>' +
+    (pd.total ? '<div class="bb-dash-portfolio-body"><div class="bb-dash-donut"><div class="dbox">' + donut(pd.arr,pd.total,164,58,17) +
+      '<div class="dctr"><b class="num">' + fa(pd.total) + '</b><small>' + (mode==='city'?'مشتری':'بیمه‌نامه') + '</small></div></div></div>' +
+      '<div class="bb-dash-portfolio-legend">' + pd.arr.map(function(x){
+        var pct = Math.round(x.v/pd.total*100);
+        return '<div class="bb-dash-legend-row"><i style="background:' + x.c + '"></i><span>' + esc(x.n) + '</span><b class="num">' + fa(x.v) + '</b><small>' + fa(pct) + '٪</small></div>';
+      }).join('') + '</div></div>' : '<div class="bb-dash-empty"><span>' + ic('chart',24) + '</span><b>داده‌ای برای تحلیل وجود ندارد</b><small>پس از ثبت بیمه‌نامه یا تکمیل شهر مشتریان، نمودار ساخته می‌شود.</small></div>') +
+    '<p class="bb-dash-chart-note">ترکیب ' + labels[mode] + ' بر اساس سوابق فعلی برنامه.</p></div>';
+}
+function bbDashBrandRows() {
+  return BRANDS.map(function (b) {
+    var v=0,n=0,pz=0;
+    D().policies.forEach(function(p){var c=cust(p.customerId);if(c&&c.platform===b.id){v+=+p.commission||0;n++;}});
+    (D().campaigns||[]).forEach(function(c){if(c.brand!==b.id)return;var k=cmpCalc(c);if(k.st==='won'||k.st==='claimed')pz+=+c.rewardValue||0;});
+    return {b:b,v:v,n:n,pz:pz};
+  }).sort(function(a,b){return (b.v+b.pz)-(a.v+a.pz);});
+}
+function bbDashCommissionChart() {
+  var rows=commBars(), metric=ui.cmetric||'commission';
+  var labels={commission:'مبلغ کارمزد',count:'تعداد صدور',average:'میانگین کارمزد'};
+  var vals=rows.map(function(x){return metric==='count'?x.n:metric==='average'?(x.n?Math.round(x.v/x.n):0):x.v;});
+  var max=Math.max(1,Math.max.apply(null,vals));
+  return '<div class="bb-dash-commission"><div class="bb-dash-chart-tabs">' +
+    [['commission','کارمزد'],['count','تعداد صدور'],['average','میانگین']].map(function(x){return '<button type="button" class="' + (metric===x[0]?'on':'') + '" data-a="cmetric" data-m="' + x[0] + '">' + x[1] + '</button>';}).join('') +
+    '</div><div class="bb-dash-bars">' + rows.map(function(x,i){
+      var v=vals[i],height=Math.max(3,v/max*100);
+      return '<div class="bb-dash-bar-col' + (x.now?' now':'') + '" title="' + esc(x.l) + ': ' + (metric==='count'?fa(v)+' بیمه‌نامه':money(v)+' '+currencyUnit()) + '">' +
+        '<b class="num">' + (metric==='count'?fa(v):shortM(v)) + '</b><i style="height:' + height + '%;--bar-delay:' + (i*65) + 'ms"></i><small>' + esc(x.l) + '</small></div>';
+    }).join('') + '</div><div class="bb-dash-chart-note">' + labels[metric] + ' در شش ماه اخیر، بر اساس تاریخ صدور.</div></div>';
+}
+function bbDashOperations() {
+  var T=today();
+  var renewals=rems().filter(function(r){return !r.done&&r.k!=='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;}).slice(0,5);
+  var installments=rems().filter(function(r){return !r.done&&r.k==='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;}).slice(0,5);
+  var claims=(D().claims||[]).filter(function(c){return c.status!=='paid'&&c.status!=='rejected';}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+  var missing=claims.filter(function(c){return XCHK.filter(function(k){return c.chk&&c.chk[k];}).length<XCHK.length;}).length;
+  function list(items,empty){
+    return items.length?items.map(function(r,i){return remItem(r,i,true);}).join(''):'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>' + empty + '</b></div>';
+  }
+  var claimHtml=claims.slice(0,4).map(function(c){
+    var customer=cust(c.cid),status=xst(c.status);
+    return '<button type="button" class="bb-dash-claim-row" data-a="nav" data-p="claims"><span class="bb-dash-claim-icon">' + ic('shielda',16) + '</span><span><b>' + esc(customer?customer.name:'مشتری حذف‌شده') + '</b><small>' + esc(c.kind||'خسارت') + ' · ' + fj(c.date) + '</small></span><em style="--claim-tone:var(' + status[2] + ')">' + status[1] + '</em></button>';
+  }).join('');
+  return '<div class="bb-dash-ops-grid">' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('bell',17) + '</span><div><b>تمدیدها و یادآوری‌ها</b><small>' + fa(renewals.length) + ' مورد در فهرست نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="reminders">همه</button></div><div class="bb-dash-op-list">' + list(renewals,'موردی برای تمدید نزدیک نیست') + '</div></section>' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('coins',17) + '</span><div><b>اقساط در پیش</b><small>' + fa(installments.length) + ' قسط نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="installments">همه</button></div><div class="bb-dash-op-list">' + list(installments,'قسط نزدیکی ثبت نشده') + '</div></section>' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('shielda',17) + '</span><div><b>پرونده‌های خسارت باز</b><small>' + fa(claims.length) + ' باز · ' + fa(missing) + ' با مدارک ناقص</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="claims">همه</button></div><div class="bb-dash-op-list">' + (claimHtml||'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>پرونده بازی وجود ندارد</b></div>') + '</div></section>' +
+  '</div>';
+}
+function bbExecutiveDashboard(mobile) {
+  var s=stats(),a=analytics(),name=ST.settings.agent?esc(ST.settings.agent):'همکار عزیز',d=new Date();
+  var pending=topCampaigns(3),brands=bbDashBrandRows(),profitTotal=brands.reduce(function(x,r){return x+r.v+r.pz;},0);
+  var totalClaim=(D().claims||[]).filter(function(c){return c.status!=='paid'&&c.status!=='rejected';}).length;
+  var h='<div class="bb-executive-dashboard">' +
+    '<section class="bb-dash-hero" data-st><div class="bb-dash-hero-glow"></div><div class="bb-dash-hero-main">' +
+      '<span class="bb-dash-eyebrow">' + ic('grid',14) + ' مرکز فرماندهی نمایندگی</span><h2>' + greet() + '، ' + name + ' 👋</h2>' +
+      '<p>نمای یکپارچه فروش، درآمد، وصول و فعالیت‌های نمایندگی</p><div class="bb-dash-date">' + ic('cal',14) + ' ' + WD[d.getDay()] + '، ' + fj(today(),true) + '</div></div>' +
+      '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><span>' + currencyUnit() + ' · کارمزد + جوایز محقق‌شده</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div></div>' +
+      '<div class="bb-dash-hero-actions"><button class="btn btn-p" data-a="newcust">' + ic('uplus',15) + ' مشتری جدید</button><button class="btn btn-v" data-a="addpol">' + ic('file',15) + ' بیمه‌نامه جدید</button><button class="btn btn-g" data-a="bdownload">' + ic('down',15) + ' پشتیبان</button></div></section>';
+  if(s.need){
+    h+='<button class="bb-dash-alert" data-a="gorem" data-f="needs"><span class="bb-dash-alert-icon">' + ic('ring',19) + '</span><span><b>' + fa(s.need) + ' مورد نیازمند اقدام</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز · ' + fa(s.instM) + ' قسط این ماه</small></span><strong>مشاهده پیگیری‌ها ' + ic('cl',15) + '</strong></button>';
+  } else {
+    h+='<div class="bb-dash-alert calm"><span class="bb-dash-alert-icon">' + ic('checkc',19) + '</span><span><b>مورد فوری برای پیگیری وجود ندارد</b><small>وضعیت یادآوری‌ها و سررسیدهای ثبت‌شده به‌روز است.</small></span></div>';
+  }
+  h+='<section class="bb-dash-kpis" aria-label="شاخص‌های اصلی نمایندگی">' +
+    '<button class="bb-dash-kpi customers" data-a="nav" data-p="customers"><span>' + ic('users',17) + ' مشتریان</span><b class="num">' + fa(s.n) + '</b><small>' + fa(s.pn) + ' بیمه‌نامه ثبت‌شده</small></button>' +
+    '<button class="bb-dash-kpi policies" data-a="gocus"><span>' + ic('shieldc',17) + ' بیمه‌نامه فعال</span><b class="num">' + fa(s.act) + '</b><small>' + fa(s.instN) + ' بیمه‌نامه اقساطی</small></button>' +
+    '<div class="bb-dash-kpi sales"><span>' + ic('trend',17) + ' فروش ماه جاری</span><b class="num">' + money(a.cur.prem) + '</b><small>' + (a.grow===null?'داده ماه قبل کافی نیست':(a.grow>=0?'رشد ':'کاهش ') + fa(Math.abs(a.grow)) + '٪ نسبت به ماه قبل') + '</small></div>' +
+    '<div class="bb-dash-kpi commission"><span>' + ic('coins',17) + ' کارمزد ماه جاری</span><b class="num">' + money(a.cur.comm) + '</b><small>' + fa(a.cur.n) + ' بیمه‌نامه صادرشده در ماه</small></div>' +
+    '<button class="bb-dash-kpi overdue" data-a="nav" data-p="installments"><span>' + ic('alert',17) + ' بدهی اقساط معوق</span><b class="num">' + money(a.over) + '</b><small>مانده اقساط عقب‌افتاده</small></button>' +
+    '<button class="bb-dash-kpi action" data-a="gorem" data-f="needs"><span>' + ic('bell',17) + ' نیازمند اقدام</span><b class="num">' + fa(s.need) + '</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز</small></button>' +
+  '</section>';
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>01 · عملکرد</span><h3>روند فروش و ترکیب پرتفوی</h3><small>تحلیل ماهانه و سهم هر رشته بیمه</small></div><span class="bb-dash-period-note">۱۲ ماه اخیر</span></div>' +
+    '<div class="bb-dash-chart-grid"><article class="bb-dash-card bb-dash-trend-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('chart',17) + '</span><div><b>روند عملکرد ماهانه</b><small>حق بیمه، کارمزد یا تعداد صدور</small></div></div>' + bbDashTrendChart(a,mobile) + '</article>' +
+    '<article class="bb-dash-card bb-dash-portfolio-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon violet">' + ic('chart',17) + '</span><div><b>تحلیل پرتفوی</b><small>توزیع مشتریان و بیمه‌نامه‌ها</small></div></div>' + bbDashPortfolio() + '</article></div></section>';
+  h+='<section class="bb-dash-finance-overview"><div class="bb-dash-finance-card premium"><span>' + ic('shieldc',17) + ' کل حق بیمه صادرشده</span><b class="num">' + money(s.prem) + '</b><small>' + fa(s.pn) + ' بیمه‌نامه · میانگین ' + money(s.pn?Math.round(s.prem/s.pn):0) + '</small></div>' +
+    '<div class="bb-dash-finance-card fee"><span>' + ic('coins',17) + ' کارمزد کل نمایندگی</span><b class="num">' + money(s.comm) + '</b><small>نرخ میانگین ' + fa(s.rate) + '٪</small></div>' +
+    '<div class="bb-dash-finance-card received"><span>' + ic('checkc',17) + ' اقساط وصول‌شده</span><b class="num">' + money(s.coll) + '</b><small>مانده کل ' + money(s.left) + '</small></div>' +
+    '<div class="bb-dash-finance-card rewards"><span>' + ic('gift',17) + ' جوایز کمپین</span><b class="num">' + money(s.prizeWon) + '</b><small>دریافت‌شده ' + money(s.prizeClaimed) + ' · در انتظار ' + money(s.prizePending) + '</small></div></section>';
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>02 · درآمد</span><h3>تحلیل کارمزد و سود شرکت‌های بیمه</h3><small>مقایسه عملکرد شرکت‌ها و روند وصول</small></div></div>' +
+    '<div class="bb-dash-chart-grid"><article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon green">' + ic('trend',17) + '</span><div><b>کارمزد شش ماه اخیر</b><small>تعداد صدور، میانگین یا مبلغ</small></div></div>' + bbDashCommissionChart() + '</article>' +
+    '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('case',17) + '</span><div><b>سود به تفکیک شرکت بیمه</b><small>کارمزد به‌علاوه جوایز کمپین</small></div></div>' + profitByBrandChart(brands,profitTotal,mobile) + '<p class="bb-dash-chart-note">با انتخاب هر شرکت، فهرست مشتریان آن شرکت باز می‌شود.</p></article></div></section>';
+  var wonCampaigns=(D().campaigns||[]).filter(function(c){return cmpCalc(c).st==='won';}).slice(0,3);
+  if(wonCampaigns.length){
+    h+='<section class="bb-dash-card bb-dash-won-campaigns"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('award',17) + '</span><div><b>جایزه‌های آماده ثبت دریافت</b><small>' + fa(wonCampaigns.length) + ' هدف محقق‌شده نیازمند ثبت دریافت</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="campaigns">همه کمپین‌ها</button></div><div class="bb-dash-won-list">' +
+      wonCampaigns.map(function(c){var k=cmpCalc(c);return '<div class="bb-dash-won-row"><span><b>' + esc(c.title) + '</b><small>' + fmtGoal(c.metric,k.v) + ' از ' + fmtGoal(c.metric,k.goal) + ' · جایزه ' + esc(c.reward) + '</small></span><button class="btn btn-w btn-xs" data-a="kclaim" data-id="' + c.id + '">' + ic('gift',13) + ' ثبت دریافت</button></div>';}).join('') +
+    '</div></section>';
+  }
+  if(pending.length){
+    h+='<section class="bb-dash-card bb-dash-campaigns"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('gift',17) + '</span><div><b>کمپین‌ها و جشنواره‌های فعال</b><small>' + fa(s.cmpActive) + ' کمپین در جریان</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="campaigns">مدیریت کمپین‌ها</button></div><div class="cmpstrip">' + pending.map(function(x,i){return cmpCard(x.c,i);}).join('') + '</div></section>';
+  }
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>03 · عملیات</span><h3>میز پیگیری روزانه</h3><small>تمدیدها، اقساط و خسارت‌هایی که نیاز به اقدام دارند</small></div></div>' + bbDashOperations() + '</section>';
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>04 · سلامت مالی و رشد</span><h3>کنترل وصول و فرصت‌های فروش</h3><small>تحلیل بدهی، پیش‌بینی دریافتی و ظرفیت رشد مشتریان</small></div></div>' +
+    '<div class="bb-dash-insight-grid">' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon green">' + ic('checkc',17) + '</span><div><b>وضعیت کل اقساط</b><small>تفکیک وصول‌شده، آینده و معوق</small></div></div>' + money3(a) + '</article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('clock',17) + '</span><div><b>سن مطالبات معوق</b><small>مدت‌زمان گذشته از سررسید</small></div></div>' + agingBox(a).replace('<section class="db-box w4">','<div class="bb-dash-embedded">').replace('</section>','</div>') + '</article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('calendar',17) + '</span><div><b>پیش‌بینی وصول شش ماه</b><small>اقساط سررسیدنشده</small></div></div>' + bars(a.next,true) + '</article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon violet">' + ic('users',17) + '</span><div><b>فرصت فروش مکمل</b><small>مشتریان تک‌بیمه‌ای</small></div></div><div class="bb-dash-opportunity-rings">' + ring(s.n?Math.round(a.multi/s.n*100):0,'مشتریان چندبیمه‌ای','#a78bfa') + ring(a.pn?Math.round(a.instN/a.pn*100):0,'سهم فروش اقساطی','#fb923c') + '</div><p class="bb-dash-chart-note">' + fa(a.single) + ' مشتری فقط یک بیمه‌نامه دارند و می‌توانند مخاطب پیشنهاد فروش مکمل باشند.</p></article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('award',17) + '</span><div><b>مشتریان برتر</b><small>بر اساس جمع حق بیمه صادرشده</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="customers">همه مشتریان</button></div>' + people(a.top,'v',function(r){return fa(r.n)+' بیمه‌نامه';}) + '</article>' +
+      '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon red">' + ic('alert',17) + '</span><div><b>بیشترین بدهی اقساط</b><small>مشتریان دارای اقساط معوق</small></div></div>' + people(a.debtors,'debt',function(r){return esc(r.c.phone||'بدون شماره تماس');}) + '</article>' +
+    '</div></section>';
+  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و کنترل منابع</h3><small>سود خالص برآوردی، هدف فروش و منابع فنی برنامه</small></div></div>' +
+    '<div class="bb-dash-management-grid">' + insightPanel() + predictivePanel() + financePanel() + targetPanel() + '</div>' +
+    bbResourcePanel() +
+  '</section>';
+  h+='<section class="bb-dash-card bb-dash-quick-access"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('zap',17) + '</span><div><b>دسترسی سریع</b><small>عملیات پرکاربرد نمایندگی</small></div></div><div class="bb-dash-quick-grid">' +
+    '<button data-a="newcust">' + ic('uplus',18) + ' مشتری جدید</button><button data-a="addpol">' + ic('file',18) + ' بیمه‌نامه جدید</button><button data-x="claim">' + ic('shielda',18) + ' ثبت خسارت</button><button data-a="kadd">' + ic('gift',18) + ' کمپین جدید</button><button data-a="nav" data-p="docs">' + ic('clip',18) + ' مدارک لازم / PDF</button><button data-a="bdownload">' + ic('down',18) + ' پشتیبان‌گیری</button></div></section>' +
+  '</div>';
   return h;
 }
+function pDashboard() { return bbExecutiveDashboard(false); }
+function phoneLayout() { return window.innerWidth < 768 || (ST && ST.settings && ST.settings.viewMode === 'mobile' && window.innerWidth >= 768); }
+function isCompact() { return phoneLayout() && ui.page === 'dashboard'; }
+
 function phoneLayout() { return window.innerWidth < 768 || (ST && ST.settings && ST.settings.viewMode === 'mobile' && window.innerWidth >= 768); }
 function isCompact() { return phoneLayout() && ui.page === 'dashboard'; }
 function profitByBrandChart(rows, total, mobile) {
@@ -4436,106 +4636,7 @@ function bbTrafficSection() {
     '</div>';
 }
 
-function pDashMobile() {
-  var s = stats(), nm = ST.settings.agent ? esc(ST.settings.agent) : 'همکار عزیز', d = new Date();
-  function sec(title, body, btn) {
-    var meta = {
-      'وضعیت مالی': ['wallet', 'teal'],
-      'تمدیدها و یادآوری‌ها': ['bell', 'blue'],
-      'اقساط در پیش': ['coins', 'amber'],
-      'ترکیب پرتفوی': ['chart', 'violet'],
-      'کارمزد ۶ ماه اخیر': ['trend', 'green'],
-      'سود به تفکیک شرکت': ['bld', 'rose'],
-      'مصرف اینترنت همگام‌سازی': ['wifi', 'blue']
-    }[String(title).replace(/<[^>]*>/g, '')];
-    var head = meta
-      ? '<div class="hm-h hm-dash-header hm-dash-' + meta[1] + '"><span class="tile">' + ic(meta[0], 17) + '</span><h3>' + title + '</h3>' + (btn || '') + '</div>'
-      : '<div class="hm-h"><h3>' + title + '</h3>' + (btn || '') + '</div>';
-    return '<section class="hm-card">' + head + body + '</section>';
-  }
-  function more(attr, label) { return '<button class="hm-more" ' + attr + '>' + label + '</button>'; }
-  function kv(l, v) { return '<div class="hm-kv"><span>' + l + '</span><b class="num">' + v + '</b></div>'; }
-  var h = '<div class="hm"><div class="hm-hero"><b class="hm-hi">' + greet() + '، ' + nm + ' 👋</b><small>' + WD[d.getDay()] + '، ' + fj(today(), true) + '</small>' +
-    '<span class="hm-lbl">سود کل من</span><div class="hm-big num">' + money(s.totalProfit) + ' <small>تومان</small></div>' +
-    '<div class="hm-split"><div><span>کارمزد</span><b class="num">' + money(s.comm) + '</b></div><div><span>جایزه کمپین</span><b class="num">' + money(s.prizeWon) + '</b></div></div></div>';
-  function q(a, i, l, ex) { return '<button class="hm-q" data-a="' + a + '" ' + (ex || '') + '><span>' + ic(i, 22) + '</span>' + l + '</button>'; }
-  h += '<div class="hm-quick">' + q('newcust', 'uplus', 'مشتری جدید') + q('addpol', 'file', 'بیمه‌نامه') + q('nav', 'clip', 'مدارک', 'data-p="docs"') +
-    q('kadd', 'gift', 'کمپین') + q('bdownload', 'down', 'پشتیبان') + q('nav', 'sliders', 'تنظیمات', 'data-p="settings"') + '</div>';
-  if (s.need) h += '<button class="hm-alert" data-a="gorem" data-f="needs">' + ic('ring', 20) + '<span><b>' + fa(s.need) + ' مورد نیاز به پیگیری</b><small>' + fa(s.over) + ' عقب‌افتاده، ' + fa(s.td) + ' امروز</small></span>' + ic('cl', 16) + '</button>';
-  (D().campaigns || []).filter(function (c) { return cmpCalc(c).st === 'won'; }).slice(0, 2).forEach(function (c) {
-    h += sec('🎉 هدف «' + esc(c.title) + '» محقق شد', '<p class="hint">جایزه: ' + esc(c.reward) + '</p><button class="btn btn-w btn-sm" data-a="kclaim" data-id="' + c.id + '">ثبت دریافت جایزه</button>');
-  });
-  function stat(n, l, sub, i, v, a, ex) {
-    return '<button class="hm-stat" style="--c:var(--v' + v + ')" data-a="' + a + '" ' + (ex || '') + '><span class="hm-ic">' + ic(i, 18) + '</span><b class="num">' + fa(n) + '</b><span class="hm-sl">' + l + '</span><small>' + sub + '</small></button>';
-  }
-  h += '<div class="hm-grid">' + stat(s.n, 'مشتریان', fa(s.pn) + ' بیمه‌نامه', 'users', 1, 'nav', 'data-p="customers"') +
-    stat(s.act, 'بیمه فعال', fa(s.instN) + ' اقساطی', 'shieldc', 2, 'gocus') +
-    stat(s.need, 'نیاز به اقدام', fa(s.over) + ' عقب‌افتاده', 'ring', 3, 'gorem', 'data-f="needs"') +
-    stat(s.instM, 'اقساط این ماه', money(s.instMA) + ' تومان', 'coins', 4, 'nav', 'data-p="installments"') + '</div>';
-  h += sec('مصرف اینترنت همگام‌سازی', bbTrafficSection(), '<span class="bb-traffic-scope">فقط این دستگاه</span>');
-  h += sec('وضعیت مالی', kv('کل بیمه‌نامه‌های صادرشده', money(s.prem)) + kv('میانگین هر بیمه‌نامه', money(s.pn ? Math.round(s.prem / s.pn) : 0)) +
-    kv('نرخ میانگین کارمزد', fa(s.rate) + '٪') + kv('اقساط وصول‌شده', money(s.coll)) + kv('مانده اقساط', money(s.left)) +
-    kv('جایزه دریافت‌شده', money(s.prizeClaimed)) + kv('جایزه در انتظار', money(s.prizePending)) + kv('جایزه در جریان', money(s.prizeActive)));
-  function list(rows, empty) {
-    if (!rows.length) return '<p class="hint">' + empty + '</p>';
-    return rows.map(function (r) {
-      var dd = dl(r.date);
-      return '<button class="hm-row" data-a="ropen" data-k="' + r.k + '" data-id="' + (r.pid || r.id) + '">' + (r.c ? brandLogo(r.c.platform, 36) : tl(r.t, 36)) +
-        '<span class="hm-tx"><b>' + esc(r.title) + '</b><small>' + (r.k === 'i' ? money(r.amount) + ' تومان، ' : '') + fj(r.date) + '</small>' +
-        '<span class="badge ' + dd.c + '">' + dd.t + '</span></span></button>';
-    }).join('');
-  }
-  var open = rems().filter(function (r) { return !r.done; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-  h += sec('تمدیدها و یادآوری‌ها', list(open.filter(function (r) { return r.k !== 'i'; }).slice(0, 4), 'تمدید نزدیکی نیست'), more('data-a="nav" data-p="reminders"', 'همه'));
-  h += sec('اقساط در پیش', list(open.filter(function (r) { return r.k === 'i'; }).slice(0, 4), 'قسطی در پیش نیست'), more('data-a="nav" data-p="installments"', 'همه'));
-  var tc = topCampaigns(3);
-  if (tc.length) h += '<section class="hm-card hm-campaign-feature" data-st><div class="st"><span class="tile" style="--tc:var(--v5)">' + ic('gift', 16) + '</span>کمپین‌ها و جشنواره‌های شرکت‌ها' +
-    '<small>' + fa(s.cmpActive) + ' در جریان <button class="btn btn-g btn-sm" data-a="nav" data-p="campaigns">مدیریت</button></small></div>' +
-    '<div class="cmpstrip hm-campaign-strip">' + tc.map(function (x, i) { return cmpCard(x.c, i); }).join('') + '</div></section>';
-  var pd = portData(ui.dmode);
-  h += sec('ترکیب پرتفوی', '<div class="hm-seg"><button class="' + (ui.dmode === 'type' ? 'on' : '') + '" data-a="dmode" data-m="type">نوع بیمه</button><button class="' + (ui.dmode === 'brand' ? 'on' : '') + '" data-a="dmode" data-m="brand">شرکت</button><button class="' + (ui.dmode === 'city' ? 'on' : '') + '" data-a="dmode" data-m="city">شهر</button></div>' +
-    (pd.total ? '<div class="hm-port"><div class="dbox">' + donut(pd.arr, pd.total, 136, 47, 14) +
-      '<div class="dctr"><b class="num">' + fa(pd.total) + '</b><small>' + (ui.dmode === 'city' ? 'مشتری' : 'بیمه‌نامه') + '</small></div></div><div class="legend">' +
-      pd.arr.map(function (x) {
-        return '<span class="lg' + (x.city ? ' lg-city' : '') + '"><span class="d" style="background:' + x.c + '"></span>' + esc(x.n) +
-          '<span class="n num">' + fa(x.v) + (x.city ? ' نفر' : '') + '</span><small class="num">' + fa(Math.round(x.v / pd.total * 100)) + '٪</small></span>';
-      }).join('') + '</div></div>' : '<p class="hint">بیمه‌نامه‌ای ثبت نشده</p>'));
-  var bd = commBars();
-  var metricTitles = { commission: 'کارمزد', count: 'تعداد صدور', average: 'میانگین کارمزد' };
-  var metricValues = bd.map(function (x) { return ui.cmetric === 'count' ? x.n : ui.cmetric === 'average' ? (x.n ? Math.round(x.v / x.n) : 0) : x.v; });
-  var mx = Math.max.apply(null, [1].concat(metricValues));
-  var metricUnit = ui.cmetric === 'count' ? 'بیمه‌نامه' : 'تومان';
-  var commissionTabs = '<div class="hm-seg"><button class="' + (ui.cmetric === 'commission' ? 'on' : '') + '" data-a="cmetric" data-m="commission">کارمزد</button><button class="' + (ui.cmetric === 'count' ? 'on' : '') + '" data-a="cmetric" data-m="count">تعداد</button><button class="' + (ui.cmetric === 'average' ? 'on' : '') + '" data-a="cmetric" data-m="average">میانگین</button></div>';
-  var commissionBars = '<div class="hm-commission-chart" role="img" aria-label="نمودار ' + metricTitles[ui.cmetric] + ' شش ماه اخیر"><div class="bars">' + bd.map(function (x, i) {
-    var value = metricValues[i], label = ui.cmetric === 'count' ? fa(value) : shortM(value);
-    return '<div class="bcol' + (x.now ? ' now' : '') + '" title="' + esc(x.l) + ': ' + (ui.cmetric === 'count' ? fa(value) + ' بیمه‌نامه' : money(value) + ' تومان') + '"><span class="bv num">' + label + '</span><div class="bfill in" style="height:' + Math.max(3, value / mx * 100) + '%;--d:' + (i * 70) + 'ms"></div><span class="bm">' + esc(x.l) + '</span></div>';
-  }).join('') + '</div><div class="hm-chart-unit">' + metricUnit + '</div></div>';
-  h += sec('کارمزد ۶ ماه اخیر', commissionTabs + commissionBars);
-  var mobileProfitRows = BRANDS.map(function (b) {
-    var v = 0, n = 0, pz = 0;
-    D().policies.forEach(function (p) { var c = cust(p.customerId); if (c && c.platform === b.id) { v += +p.commission || 0; n++; } });
-    (D().campaigns || []).forEach(function (c) { if (c.brand !== b.id) return; var k = cmpCalc(c); if (k.st === 'won' || k.st === 'claimed') pz += +c.rewardValue || 0; });
-    return { b: b, v: v, n: n, pz: pz };
-  });
-  var profitKey = ui.pmetric === 'commission' ? 'v' : ui.pmetric === 'prize' ? 'pz' : 'total';
-  mobileProfitRows.forEach(function (x) { x.total = x.v + x.pz; });
-  mobileProfitRows.sort(function (a, b) { return b[profitKey] - a[profitKey]; });
-  var profitTotal = mobileProfitRows.reduce(function (a, x) { return a + x[profitKey]; }, 0);
-  var profitTabs = '<div class="hm-seg"><button class="' + (ui.pmetric === 'total' ? 'on' : '') + '" data-a="pmetric" data-m="total">سود کل</button><button class="' + (ui.pmetric === 'commission' ? 'on' : '') + '" data-a="pmetric" data-m="commission">کارمزد</button><button class="' + (ui.pmetric === 'prize' ? 'on' : '') + '" data-a="pmetric" data-m="prize">جایزه</button></div>';
-  var profitRowsHtml = mobileProfitRows.map(function (x, i) {
-    var value = x[profitKey], share = profitTotal ? Math.round(value / profitTotal * 100) : 0;
-    var width = profitTotal ? Math.max(value > 0 ? 2 : 0, value / profitTotal * 100) : 0;
-    var color = tintRgb(x.b.id);
-    return '<button class="hm-profit-item" data-a="bfilter" data-id="' + x.b.id + '" style="--pf-color:rgb(' + color + ');--pf-width:' + width + '%;--pf-delay:' + (i * 55) + 'ms">' +
-      '<span class="hm-profit-top">' + brandLogo(x.b.id, 34) + '<span class="hm-profit-name"><b>' + esc(x.b.name) + '</b><small>' + fa(x.n) + ' بیمه‌نامه</small></span>' +
-      '<span class="hm-profit-value"><b class="num">' + money(value) + '</b><small>' + fa(share) + '٪ سهم</small></span></span>' +
-      '<span class="hm-profit-track"><i class="hm-profit-fill"></i></span></button>';
-  }).join('');
-  var profitSummaryLabel = ui.pmetric === 'commission' ? 'مجموع کارمزد' : ui.pmetric === 'prize' ? 'مجموع جایزه' : 'سود کل';
-  var profitSummary = '<div class="hm-profit-total"><span>' + profitSummaryLabel + '</span><b class="num">' + money(profitTotal) + ' <small>تومان</small></b></div>';
-  h += sec('سود به تفکیک شرکت', profitTabs + (mobileProfitRows.length ? profitSummary + '<div class="hm-profit-chart">' + profitRowsHtml + '</div>' : '<p class="hint">داده‌ای برای نمایش وجود ندارد</p>'));
-  return h + '</div>';
-}
+function pDashMobile() { return bbExecutiveDashboard(true); }
 
 /* ---------- صفحه اقساط ---------- */
 function installmentSearchApply(value) {
@@ -4790,15 +4891,14 @@ function tplBento() {
 }
 function dashShell() {
   var t = ST.settings.dash || 'classic';
-  var pick = '<div class="db-pick">' + DBT.map(function (x) { return '<button class="p-' + x[0] + (t === x[0] ? ' on' : '') + '" data-a="dashset" data-m="' + x[0] + '" aria-pressed="' + (t === x[0]) + '"><i></i><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></button>'; }).join('') + '</div>';
-  if (t === 'classic') {
-    var a = analytics();
-    return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + (isCompact() ? pDashMobile() : pDashboard()) + '<div class="db db-extra">' + kpis(a) + money3(a) + box('نقدی و اقساطی', payPie(a)) + box('وضعیت وصول', '<div class="db-rings">' + ring(a.rate, 'وصول اقساط سررسیدشده', '#22c55e') + '</div>', 'w4') + agingBox(a) +
-      box('پیش‌بینی وصول ۶ ماه', bars(a.next, true), 'w4') + box('مشتریان برتر', people(a.top, 'v', function (r) { return fa(r.n) + ' بیمه‌نامه'; })) + box('بیمه‌های رو به پایان', expTiles(a)) + '</div>';
-  }
+  var pick = '<div class="db-pick bb-dash-view-picker">' + DBT.map(function (x) {
+    var label = x[0] === 'classic' ? 'مدیریتی' : x[1];
+    var desc = x[0] === 'classic' ? 'اتاق فرمان کامل نمایندگی' : x[2];
+    return '<button class="p-' + x[0] + (t === x[0] ? ' on' : '') + '" data-a="dashset" data-m="' + x[0] + '" aria-pressed="' + (t === x[0]) + '"><i></i><span><b>' + label + '</b><small>' + desc + '</small></span></button>';
+  }).join('') + '</div>';
+  if (t === 'classic') return pick + (isCompact() ? pDashMobile() : pDashboard());
   var alternate = '<div class="db">' + (t === 'pulse' ? tplPulse() : t === 'today' ? tplToday() : tplBento()) + '</div>';
-  if (isCompact()) alternate += '<div class="hm"><section class="hm-card"><div class="hm-h hm-dash-header hm-dash-blue"><span class="tile">' + ic('wifi', 17) + '</span><h3>مصرف اینترنت همگام‌سازی</h3><span class="bb-traffic-scope">فقط این دستگاه</span></div>' + bbTrafficSection() + '</section></div>';
-  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + alternate;
+  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + alternate + bbResourcePanel();
 }
 
 /* ---------- گزارش و ابزار ---------- */
@@ -4962,6 +5062,7 @@ function render() {
       $$('.pfill').forEach(function (b) { b.style.width = (b.getAttribute('data-w') || 0) + '%'; });
     });
   });
+  if (ui.page === 'dashboard') bbPlatformMetricsLoad(false);
   if (ui.page === 'settings') { loadFonts(); tplPreview(); }
   if (ui.focus) {
     var q = $('#cq');
@@ -5507,6 +5608,9 @@ function onClick(e) {
     case 'cmetric': ui.cmetric = el.getAttribute('data-m') || 'commission'; render(); break;
     case 'pmetric': ui.pmetric = el.getAttribute('data-m') || 'total'; render(); break;
     case 'trafficrange': ui.trafficRange = el.getAttribute('data-m') === 'today' ? 'today' : 'month'; render(); break;
+    case 'dashmetric': ui.dashMetric = el.getAttribute('data-m') || 'prem'; render(); break;
+    case 'dashrange': ui.dashRange = el.getAttribute('data-m') === '6' ? '6' : '12'; render(); break;
+    case 'bbmetrics-refresh': bbPlatformMetricsLoad(true).then(function (m) { toast(m && !m.error ? 'آمار GitHub به‌روزرسانی شد ✓' : (m && m.error ? m.error : 'دریافت آمار ممکن نشد'), {type:m && !m.error?'ok':'warn'}); }); break;
     case 'vins': {
       var tin = el.getAttribute('data-t'), ta = $('#' + tin);
       if (ta) {
@@ -6270,6 +6374,7 @@ function fbDbFetch(method, token, body, etag) {
       return r.text().then(function (t) {
         bbTrafficAdd('down', bbTrafficBytes(t));
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (r.ok && method === 'GET' && j != null) { try { bbCloudUsageRecord(j); } catch (_) {} }
         if (!r.ok) {
           if (r.status === 401) throw new Error('نشست Firebase منقضی شده یا حساب مجاز نیست.');
           if (r.status === 403) throw new Error('دسترسی پایگاه‌داده رد شد؛ Rules باید فقط UID حساب مشترک را مجاز کند.');
@@ -7811,7 +7916,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       '#app .bb-customer-row{grid-template-columns:35px minmax(0,1fr) 18px;gap:8px;padding:10px;border-radius:13px}#app .bb-customer-row>.bb-customer-avatar{width:35px;height:35px}#app .bb-customer-row-summary{grid-column:2/-1}#app .bb-customer-row .cra{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--ln);padding-top:7px}'+
       '#dwr .bb-customer-drawer{width:100vw;max-width:100vw;border-radius:20px 0 0 0}#dwr .bb-customer-drawer .dh2{padding:13px 14px}#dwr .bb-customer-drawer .db{padding:10px 12px calc(22px + env(safe-area-inset-bottom))}#dwr .bb-customer-drawer .dact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#dwr .bb-customer-drawer .dact .btn{justify-content:center;font-size:.62rem;padding-inline:6px}#dwr .bb-customer-drawer .dstat{gap:6px}#dwr .bb-customer-drawer .dsc{padding:9px 5px}#dwr .bb-customer-drawer .dsc b{font-size:.78rem!important}#dwr .bb-customer-drawer-tabs{gap:4px;padding:4px;position:sticky;top:0;z-index:3}#dwr .bb-customer-drawer-tabs button{gap:4px;min-height:40px;font-size:.59rem;padding:6px 3px}#dwr .bb-customer-pane .dinfo{grid-template-columns:1fr}#dwr .bb-customer-pane .dir{grid-template-columns:18px 64px minmax(0,1fr) auto}#dwr .bb-customer-pane .dpols{grid-template-columns:1fr}'+
       '.ml.bb-customer-modal{align-items:flex-end;padding:5px} .ml.bb-customer-modal .mwrap{max-width:none;max-height:calc(100vh - 5px);max-height:calc(100dvh - 5px);border-radius:22px 22px 0 0} .ml.bb-customer-modal .mp{max-height:calc(100vh - 5px);max-height:calc(100dvh - 5px);border-radius:22px 22px 0 0}'+
-      '.ml.bb-customer-modal .mh{padding:11px 13px}.ml.bb-customer-modal .bb-customer-form-intro{margin:10px 12px;padding:9px 10px}.ml.bb-customer-modal .bb-customer-form-stepper{margin:0 12px 8px;gap:5px}.ml.bb-customer-modal .bb-customer-form-stepper button{padding:7px 5px;gap:5px;border-radius:10px}.ml.bb-customer-modal .bb-customer-form-stepper button>i{width:24px;height:24px;border-radius:8px}.ml.bb-customer-modal .bb-customer-form-stepper button b{font-size:.58rem}.ml.bb-customer-modal .bb-customer-form-stepper button small{font-size:.51rem}.ml.bb-customer-modal .bb-customer-form-progress{margin-inline:12px}.ml.bb-customer-modal .bb-customer-form-body{padding:11px 13px 16px;min-height:210px}.ml.bb-customer-modal .bb-customer-form-grid{grid-template-columns:1fr;gap:9px}.ml.bb-customer-modal .bb-customer-form-grid .full{grid-column:auto}.ml.bb-customer-modal .field .inp{min-height:42px}.ml.bb-customer-modal .bb-customer-form-footer{gap:6px;padding:9px 12px calc(10px + env(safe-area-inset-bottom))}.ml.bb-customer-modal .bb-customer-form-footer .btn{flex:1;min-width:0;padding-inline:7px;font-size:.66rem}'+
+      '.ml.bb-customer-modal .mh{padding:11px 13px}.ml.bb-customer-modal .bb-customer-form-intro{margin:10px 12px;padding:9px 10px}.ml.bb-customer-modal .bb-customer-form-stepper{margin:0 12px 8px;gap:5px}.ml.bb-customer-modal .bb-customer-form-stepper button{padding:7px 5px;gap:5px;border-radius:10px}.ml.bb-customer-modal .bb-customer-form-stepper button>i{width:24px;height:24px;border-radius:8px}.ml.bb-customer-modal .bb-customer-form-stepper button b{font-size:.58rem}.ml.bb-customer-modal .bb-customer-form-stepper button small{font-size:.51rem}.ml.bb-customer-modal .bb-customer-form-progress{margin-inline:12px}.ml.bb-customer-modal .bb-customer-form-body{padding:11px 13px 16px;min-height:210px}.ml.bb-customer-modal .bb-customer-form-grid{grid-template-columns:1fr;gap:9px}.ml.bb-customer-modal .bb-customer-form-grid .full{grid-column:auto}.ml.bb-customer-modal .field .inp{min-height:42px}.ml.bb-customer-modal .bb-customer-form-footer{gap:6px;padding:9px 12px calc(10px + env(safe-area-inset-bottom))}.ml.bb-customer-modal .bb-customer-form-footer .btn{flex:1;min-width:0;min-height:48px;padding-inline:7px;font-size:.66rem;line-height:1.5}'+
     '}'+
     '@media(max-width:380px){#app .bb-customer-card-actions .bb-customer-action>small{font-size:.51rem}#app .bb-customer-hero-meta{gap:7px;font-size:.58rem}#dwr .bb-customer-drawer-tabs button{font-size:.55rem}}';
   document.head.appendChild(css);
@@ -7909,13 +8014,13 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     '.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-cancel:hover{background:rgba(var(--bdF),.16)!important}'+
     '.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-prev{border:1px solid var(--ln)!important;background:var(--sf2)!important;color:var(--tx2)!important;font-weight:850}'+
     '.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-next,.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-save{border:1px solid rgba(var(--g1),.24)!important;background:linear-gradient(120deg,rgb(var(--g1)),rgb(var(--g2)))!important;color:#fff!important;font-weight:950;box-shadow:0 7px 18px rgba(var(--g1),.2)}'+
-    '.ml.bb-customer-modal .bb-customer-form-footer .btn{min-height:44px;white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.35;gap:7px}'+
+    '.ml.bb-customer-modal .bb-customer-form-footer .btn{min-height:48px;height:auto;white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.4;gap:7px}'+
     '@media(max-width:767px){'+
       '#dwr .bb-customer-pane .dpols{grid-template-columns:minmax(0,1fr);gap:10px}'+
       '#dwr .bb-policy-card-header{grid-template-columns:42px minmax(0,1fr) auto;gap:8px;padding:13px 12px 11px}#dwr .bb-policy-card-header .tile{width:42px;height:42px;min-width:42px;border-radius:13px}#dwr .bb-policy-title b{font-size:.84rem}#dwr .bb-policy-head-badges .badge{font-size:.57rem;padding:4px 6px}'+
       '#dwr .bb-policy-validity{padding:11px 12px}#dwr .bb-policy-info-grid{padding:11px 12px 0;gap:6px}#dwr .bb-policy-detail{padding:8px 9px}#dwr .bb-policy-financial-grid{padding:9px 12px 0;gap:6px}#dwr .bb-policy-money{padding:10px 9px}#dwr .bb-policy-money b{font-size:.84rem}#dwr .bb-policy-payment{margin:10px 12px 0;padding:10px}#dwr .bb-policy-cash-note{margin-inline:12px}#dwr .bb-policy-card .cfx{margin-inline:12px}#dwr .bb-policy-reminder{margin-inline:12px}#dwr .bb-policy-actions{gap:6px;padding:11px 12px 13px}#dwr .bb-policy-actions .bb-policy-action{min-height:38px;font-size:.61rem}'+
       '.ml.bb-customer-modal .bb-customer-form-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 12px calc(11px + env(safe-area-inset-bottom))}'+
-      '.ml.bb-customer-modal .bb-customer-form-footer .btn{width:100%;min-width:0;min-height:46px;padding:9px 6px;font-size:.74rem;justify-content:center}'+
+      '.ml.bb-customer-modal .bb-customer-form-footer .btn{width:100%;min-width:0;min-height:52px;height:auto;padding:10px 6px;font-size:.74rem;line-height:1.45;justify-content:center}'+
       '.ml.bb-customer-modal #fc[data-bb-step="1"] .bb-customer-form-footer [data-a="bbcust-next"]{grid-column:2;grid-row:1}'+
       '.ml.bb-customer-modal #fc[data-bb-step="2"] .bb-customer-form-footer [data-a="bbcust-next"]{grid-column:1/-1}'+
       '.ml.bb-customer-modal #fc[data-bb-step="3"] .bb-customer-form-footer [data-bb-customer-save]{grid-column:1/-1}'+
@@ -10661,6 +10766,272 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
  #app .bb-inst-summary-stats small{font-size:.53rem}
  #app .bb-inst-summary-stats b{font-size:.6rem}
 }
+</style>
+<style id="bb-dashboard-enterprise-premium-css">
+#app .bb-executive-dashboard{display:flex;flex-direction:column;gap:19px;min-width:0;padding-bottom:16px}
+#app .bb-dash-view-picker{margin-bottom:0}
+#app .bb-dash-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(245px,.8fr);gap:18px;overflow:hidden;padding:24px 25px;border:1px solid rgba(129,140,248,.34);border-radius:25px;color:#f8fafc;background:radial-gradient(ellipse at 6% 4%,rgba(34,211,238,.21),transparent 38%),radial-gradient(ellipse at 96% 0,rgba(168,85,247,.32),transparent 41%),linear-gradient(122deg,#101c3c 0%,#1e1b4b 48%,#312e81 100%);box-shadow:0 18px 44px rgba(30,41,90,.17)}
+#app .bb-dash-hero:after{content:'';position:absolute;z-index:-1;left:-70px;bottom:-155px;width:310px;height:310px;border:1px solid rgba(255,255,255,.1);border-radius:50%;box-shadow:0 0 0 34px rgba(255,255,255,.025),0 0 0 70px rgba(255,255,255,.018)}
+#app .bb-dash-hero-glow{position:absolute;z-index:-1;right:42%;top:-150px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(96,165,250,.15),transparent 68%);pointer-events:none}
+#app .bb-dash-hero-main{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#app .bb-dash-eyebrow{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid rgba(165,180,252,.25);border-radius:99px;background:rgba(255,255,255,.07);color:#c4b5fd;font-size:.65rem;font-weight:900}
+#app .bb-dash-hero h2{font-size:1.48rem;font-weight:950;line-height:1.6;letter-spacing:-.35px}
+#app .bb-dash-hero-main>p{font-size:.77rem;color:rgba(226,232,240,.78);line-height:1.9}
+#app .bb-dash-date{display:inline-flex;align-items:center;gap:7px;margin-top:6px;color:#bfdbfe;font-size:.7rem;font-weight:800}
+#app .bb-dash-hero-profit{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:14px 17px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.055));backdrop-filter:blur(8px)}
+#app .bb-dash-hero-profit>small{font-size:.7rem;color:#dbeafe}
+#app .bb-dash-hero-profit>b{font-size:1.75rem;font-weight:950;line-height:1.55;color:#fef3c7;overflow-wrap:anywhere}
+#app .bb-dash-hero-profit>span{font-size:.64rem;color:rgba(226,232,240,.72)}
+#app .bb-dash-hero-split{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+#app .bb-dash-hero-split>span{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:1;min-width:105px;padding:7px 9px;border:1px solid rgba(255,255,255,.11);border-radius:9px;background:rgba(15,23,42,.2);font-size:.61rem;color:#dbeafe}
+#app .bb-dash-hero-split b{font-size:.68rem;color:#fff}
+#app .bb-dash-hero-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+#app .bb-dash-hero-actions .btn{min-height:37px;border-radius:10px;font-size:.67rem;font-weight:850}
+#app .bb-dash-alert{display:flex;align-items:center;gap:12px;min-width:0;width:100%;padding:11px 14px;border:1px solid rgba(var(--wnF),.32);border-radius:15px;background:linear-gradient(100deg,rgba(var(--wnF),.14),var(--sf));text-align:right;color:var(--tx)}
+#app .bb-dash-alert.calm{border-color:rgba(var(--okF),.27);background:linear-gradient(100deg,rgba(var(--okF),.1),var(--sf))}
+#app .bb-dash-alert-icon{display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:12px;background:rgba(var(--wnF),.15);color:var(--wnT)}
+#app .bb-dash-alert.calm .bb-dash-alert-icon{background:rgba(var(--okF),.14);color:var(--okT)}
+#app .bb-dash-alert>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+#app .bb-dash-alert b{font-size:.77rem;font-weight:950}
+#app .bb-dash-alert small{font-size:.63rem;color:var(--tx2)}
+#app .bb-dash-alert strong{display:flex;align-items:center;gap:6px;flex:none;color:var(--wnT);font-size:.64rem}
+#app .bb-dash-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#app .bb-dash-kpi{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;overflow:hidden;padding:13px 14px;border:1px solid var(--ln);border-radius:17px;background:linear-gradient(150deg,rgba(var(--dash-kpi-rgb),.11),var(--sf) 74%);box-shadow:0 8px 22px rgba(0,0,0,.035);text-align:right;transition:transform .18s,border-color .18s,box-shadow .18s}
+#app .bb-dash-kpi:before{content:'';position:absolute;right:0;left:0;top:0;height:3px;background:var(--dash-kpi-color)}
+#app .bb-dash-kpi:hover{transform:translateY(-3px);border-color:rgba(var(--dash-kpi-rgb),.4);box-shadow:0 12px 25px rgba(var(--dash-kpi-rgb),.11)}
+#app .bb-dash-kpi>span{display:flex;align-items:center;gap:6px;color:var(--tx2);font-size:.65rem;font-weight:900}
+#app .bb-dash-kpi>span svg{color:var(--dash-kpi-color);flex:none}
+#app .bb-dash-kpi>b{font-size:1.35rem;font-weight:950;line-height:1.45;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#app .bb-dash-kpi>small{font-size:.58rem;color:var(--tx3);line-height:1.7}
+#app .bb-dash-kpi.customers{--dash-kpi-rgb:59,130,246;--dash-kpi-color:#60a5fa}
+#app .bb-dash-kpi.policies{--dash-kpi-rgb:20,184,166;--dash-kpi-color:#2dd4bf}
+#app .bb-dash-kpi.sales{--dash-kpi-rgb:99,102,241;--dash-kpi-color:#818cf8}
+#app .bb-dash-kpi.commission{--dash-kpi-rgb:245,158,11;--dash-kpi-color:#fbbf24}
+#app .bb-dash-kpi.overdue{--dash-kpi-rgb:239,68,68;--dash-kpi-color:#fb7185}
+#app .bb-dash-kpi.action{--dash-kpi-rgb:168,85,247;--dash-kpi-color:#c084fc}
+#app .bb-dash-section{display:flex;flex-direction:column;gap:12px;min-width:0}
+#app .bb-dash-section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-width:0;padding:0 2px}
+#app .bb-dash-section-title>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app .bb-dash-section-title>div>span{font-size:.58rem;font-weight:950;letter-spacing:.5px;color:var(--v4)}
+#app .bb-dash-section-title h3{font-size:1rem;font-weight:950;letter-spacing:-.2px}
+#app .bb-dash-section-title small{font-size:.64rem;color:var(--tx3);line-height:1.7}
+#app .bb-dash-period-note{padding:5px 9px;border:1px solid var(--ln);border-radius:9px;background:var(--sf2);font-size:.62rem;color:var(--tx3);flex:none}
+#app .bb-dash-chart-grid{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:12px;min-width:0}
+#app .bb-dash-card{min-width:0;padding:15px;border:1px solid var(--ln);border-radius:18px;background:linear-gradient(150deg,rgba(var(--g1),.035),transparent 55%),var(--sf);box-shadow:0 9px 25px rgba(0,0,0,.035)}
+#app .bb-dash-card-head{display:flex;align-items:center;gap:9px;min-width:0;margin-bottom:12px}
+#app .bb-dash-card-head>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#app .bb-dash-card-head>div>b{font-size:.76rem;font-weight:950}
+#app .bb-dash-card-head>div>small{font-size:.59rem;color:var(--tx3);line-height:1.6}
+#app .bb-dash-section-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:11px;background:var(--sf2);color:var(--dash-icon,#60a5fa)}
+#app .bb-dash-section-icon.blue{--dash-icon:#60a5fa;background:rgba(96,165,250,.12)}
+#app .bb-dash-section-icon.violet{--dash-icon:#a78bfa;background:rgba(167,139,250,.12)}
+#app .bb-dash-section-icon.green{--dash-icon:#34d399;background:rgba(52,211,153,.12)}
+#app .bb-dash-section-icon.rose{--dash-icon:#fb7185;background:rgba(251,113,133,.12)}
+#app .bb-dash-section-icon.amber{--dash-icon:#fbbf24;background:rgba(251,191,36,.13)}
+#app .bb-dash-section-icon.red{--dash-icon:#fb7185;background:rgba(251,113,133,.12)}
+#app .bb-dash-trend{display:flex;flex-direction:column;gap:8px;min-width:0}
+#app .bb-dash-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+#app .bb-dash-chart-head>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app .bb-dash-chart-head>div:first-child>small{font-size:.59rem;color:var(--tx3)}
+#app .bb-dash-chart-head>div:first-child>b{font-size:1.15rem;font-weight:950;white-space:nowrap}
+#app .bb-dash-chart-head>div:first-child>b small{font-size:.59rem;color:var(--tx3);font-weight:750}
+#app .bb-dash-growth{font-size:.6rem;font-weight:900}
+#app .bb-dash-growth.positive{color:var(--okT)}
+#app .bb-dash-growth.negative{color:var(--bdT)}
+#app .bb-dash-growth.neutral{color:var(--tx3)}
+#app .bb-dash-chart-tabs,#app .bb-dash-range{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--ln);border-radius:10px;background:var(--sf2);flex:none}
+#app .bb-dash-chart-tabs button,#app .bb-dash-range button{min-height:28px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--tx3);font-size:.58rem;font-weight:850;white-space:nowrap}
+#app .bb-dash-chart-tabs button.on,#app .bb-dash-range button.on{background:var(--sf);color:var(--tx);box-shadow:0 2px 7px rgba(0,0,0,.08)}
+#app .bb-dash-trend-svg{display:block;width:100%;height:200px;overflow:visible}
+#app .bb-dash-month-labels{display:grid;gap:2px;margin-top:-4px}
+#app .bb-dash-month-labels span{text-align:center;font-size:.55rem;color:var(--tx3);white-space:nowrap}
+#app .bb-dash-chart-foot{display:flex;justify-content:space-between;gap:8px;padding-top:7px;border-top:1px solid var(--ln);font-size:.57rem;color:var(--tx3)}
+#app .bb-dash-chart-foot b{color:var(--tx)}
+#app .bb-dash-portfolio{display:flex;flex-direction:column;gap:9px}
+#app .bb-dash-portfolio-body{display:grid;grid-template-columns:minmax(135px,.86fr) minmax(0,1fr);align-items:center;gap:9px;min-width:0}
+#app .bb-dash-donut{position:relative;display:grid;place-items:center;min-width:0}
+#app .bb-dash-donut .dbox{width:164px;height:164px}
+#app .bb-dash-donut .dctr b{font-size:1.27rem}
+#app .bb-dash-portfolio-legend{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app .bb-dash-legend-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto 36px;align-items:center;gap:6px;padding:6px 5px;border-bottom:1px solid var(--ln);font-size:.62rem;min-width:0}
+#app .bb-dash-legend-row>i{width:9px;height:9px;border-radius:50%}
+#app .bb-dash-legend-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx2)}
+#app .bb-dash-legend-row>b{font-size:.63rem}
+#app .bb-dash-legend-row>small{font-size:.57rem;color:var(--tx3);text-align:left}
+#app .bb-dash-chart-note{margin-top:7px;font-size:.57rem;color:var(--tx3);line-height:1.8}
+#app .bb-dash-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:22px;text-align:center;color:var(--tx3)}
+#app .bb-dash-empty>svg{color:var(--v4)}
+#app .bb-dash-empty>b{font-size:.69rem;color:var(--tx2)}
+#app .bb-dash-empty>small{font-size:.58rem;line-height:1.7}
+#app .bb-dash-finance-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#app .bb-dash-finance-card{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:13px 14px;border:1px solid var(--ln);border-radius:16px;background:linear-gradient(145deg,rgba(var(--dash-fin-rgb),.1),var(--sf) 75%);overflow:hidden}
+#app .bb-dash-finance-card:before{content:'';position:absolute;inset:0 0 auto;height:3px;background:var(--dash-fin-color)}
+#app .bb-dash-finance-card>span{display:flex;align-items:center;gap:6px;font-size:.64rem;color:var(--tx2);font-weight:850}
+#app .bb-dash-finance-card>span svg{color:var(--dash-fin-color)}
+#app .bb-dash-finance-card>b{font-size:1.07rem;font-weight:950;line-height:1.5;overflow-wrap:anywhere}
+#app .bb-dash-finance-card>small{font-size:.58rem;color:var(--tx3);line-height:1.6}
+#app .bb-dash-finance-card.premium{--dash-fin-rgb:59,130,246;--dash-fin-color:#60a5fa}
+#app .bb-dash-finance-card.fee{--dash-fin-rgb:245,158,11;--dash-fin-color:#fbbf24}
+#app .bb-dash-finance-card.received{--dash-fin-rgb:16,185,129;--dash-fin-color:#34d399}
+#app .bb-dash-finance-card.rewards{--dash-fin-rgb:168,85,247;--dash-fin-color:#c084fc}
+#app .bb-dash-commission{display:flex;flex-direction:column;gap:11px}
+#app .bb-dash-bars{display:flex;align-items:flex-end;gap:10px;height:162px;padding:15px 3px 0;min-width:0}
+#app .bb-dash-bar-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;flex:1;min-width:0;height:100%}
+#app .bb-dash-bar-col>b{font-size:.58rem;color:var(--tx2);white-space:nowrap}
+#app .bb-dash-bar-col>i{display:block;width:min(100%,38px);min-height:3px;border-radius:9px 9px 3px 3px;background:linear-gradient(180deg,#34d399,#0f766e);transform:scaleY(.02);transform-origin:bottom;transition:transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--bar-delay,0ms);box-shadow:0 5px 14px rgba(16,185,129,.15)}
+#app .bb-dash-bar-col.now>i{background:linear-gradient(180deg,#60a5fa,#4f46e5)}
+#app .bb-dash-bar-col>small{font-size:.57rem;color:var(--tx3);white-space:nowrap}
+#app .bb-dash-bar-col>i.in{transform:scaleY(1)}
+#app .bb-dash-ops-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+#app .bb-dash-ops-card{display:flex;flex-direction:column;min-width:0}
+#app .bb-dash-ops-card .bb-dash-card-head{margin-bottom:8px}
+#app .bb-dash-ops-card .bb-dash-op-list{display:flex;flex-direction:column;gap:4px;min-width:0}
+#app .bb-dash-ops-card .bb-dash-op-list .ri{margin:0!important;min-width:0}
+#app .bb-dash-ops-card .bb-dash-op-list .ri .rname{min-width:0}
+#app .bb-dash-claim-row{display:flex;align-items:center;gap:8px;width:100%;padding:8px 2px;border-bottom:1px solid var(--ln);text-align:right;min-width:0}
+#app .bb-dash-claim-icon{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:rgba(251,113,133,.11);color:#fb7185}
+#app .bb-dash-claim-row>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+#app .bb-dash-claim-row b{font-size:.65rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .bb-dash-claim-row small{font-size:.56rem;color:var(--tx3)}
+#app .bb-dash-claim-row em{flex:none;padding:4px 7px;border-radius:7px;background:color-mix(in srgb,var(--claim-tone) 14%,transparent);color:var(--claim-tone);font-size:.55rem;font-style:normal;font-weight:850}
+#app .bb-dash-empty.compact{padding:13px 5px}
+#app .bb-dash-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+#app .bb-dash-insight-grid>.bb-dash-card{display:flex;flex-direction:column;min-width:0}
+#app .bb-dash-insight-grid .db-box{width:100%;max-width:100%;margin:0;padding:4px 0;border:0;background:transparent;box-shadow:none}
+#app .bb-dash-insight-grid .db-box h3{display:none}
+#app .bb-dash-insight-grid .db-rings{justify-content:space-around;flex-wrap:wrap}
+#app .bb-dash-insight-grid .db-ring i{width:86px;height:86px}
+#app .bb-dash-insight-grid .db-ring i:before{inset:9px}
+#app .bb-dash-insight-grid .db-ring b{font-size:1rem}
+#app .bb-dash-insight-grid .db-bar{margin-bottom:8px}
+#app .bb-dash-insight-grid .db-bar p{font-size:.64rem;gap:8px}
+#app .bb-dash-insight-grid .db-row{gap:7px}
+#app .bb-dash-insight-grid .db-row span b{font-size:.68rem}
+#app .bb-dash-insight-grid .db-row small{font-size:.57rem}
+#app .bb-dash-opportunity-rings{display:flex;align-items:flex-start;justify-content:space-around;gap:5px;flex-wrap:wrap}
+#app .bb-dash-opportunity-rings .db-ring i{width:92px;height:92px}
+#app .bb-dash-management-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#app .bb-dash-management-grid>.ai-pro,#app .bb-dash-management-grid>.ai-insight{margin:0;min-width:0}
+#app .bb-dash-quick-access{display:flex;flex-direction:column;gap:10px}
+#app .bb-dash-quick-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#app .bb-dash-quick-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:70px;padding:9px 6px;border:1px solid var(--ln);border-radius:12px;background:var(--sf2);font-size:.62rem;font-weight:850;color:var(--tx2);transition:transform .18s,border-color .18s,background .18s}
+#app .bb-dash-quick-grid button:hover{transform:translateY(-2px);border-color:rgba(var(--g1),.4);background:rgba(var(--g1),.07)}
+#app .bb-dash-quick-grid button svg{color:var(--v4)}
+#app .bb-resource-center{display:flex;flex-direction:column;gap:12px;min-width:0}
+#app .bb-resource-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;min-width:0}
+#app .bb-resource-card{display:flex;flex-direction:column;gap:11px;min-width:0;padding:13px;border:1px solid var(--ln);border-radius:15px;background:var(--sf2)}
+#app .bb-resource-card.firebase{background:linear-gradient(145deg,rgba(20,184,166,.07),var(--sf2) 65%);border-color:rgba(20,184,166,.22)}
+#app .bb-resource-card.github{background:linear-gradient(145deg,rgba(148,163,184,.1),var(--sf2) 65%);border-color:rgba(148,163,184,.27)}
+#app .bb-resource-card-head{display:flex;align-items:center;gap:8px;min-width:0}
+#app .bb-resource-card-head>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#app .bb-resource-card-head b{font-size:.7rem;font-weight:950}
+#app .bb-resource-card-head small{font-size:.57rem;color:var(--tx3);overflow-wrap:anywhere}
+#app .bb-resource-logo{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;font-size:.71rem;font-weight:950}
+#app .bb-resource-logo.fb{background:#fbbf24;color:#713f12}
+#app .bb-resource-logo.gh{background:#24292f;color:#fff}
+#app .bb-resource-live,#app .bb-resource-public{padding:4px 7px;border-radius:7px;background:rgba(16,185,129,.11);color:var(--okT);font-size:.54rem;font-weight:900;flex:none}
+#app .bb-resource-public{background:rgba(148,163,184,.14);color:var(--tx2)}
+#app .bb-resource-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app .bb-resource-metric-grid>div{display:flex;flex-direction:column;gap:5px;min-width:0;padding:9px;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+#app .bb-resource-metric-grid small{font-size:.55rem;color:var(--tx3);line-height:1.6}
+#app .bb-resource-metric-grid b{font-size:.77rem;font-weight:950;overflow-wrap:anywhere}
+#app .bb-resource-progress{display:flex;flex-direction:column;gap:5px}
+#app .bb-resource-progress>div{display:flex;justify-content:space-between;gap:8px;font-size:.57rem;color:var(--tx2)}
+#app .bb-resource-progress>div b{font-weight:900;color:var(--tx)}
+#app .bb-resource-progress>i{display:block;height:7px;overflow:hidden;border-radius:99px;background:var(--ln)}
+#app .bb-resource-progress>i>em{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#14b8a6,#60a5fa);transition:width .45s;font-style:normal}
+#app .bb-resource-device{display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--ln);font-size:.61rem;color:var(--tx2)}
+#app .bb-resource-device b{font-size:.68rem;color:var(--tx)}
+#app .bb-resource-gh-count{padding:8px 9px;border:1px solid var(--ln);border-radius:9px;background:var(--sf);font-size:.6rem;color:var(--tx2)}
+#app .bb-resource-gh-quota{display:flex;gap:7px;align-items:flex-start;padding:8px 9px;border:1px dashed var(--ln);border-radius:9px;color:var(--tx3)}
+#app .bb-resource-gh-quota svg{flex:none;margin-top:2px;color:var(--v4)}
+#app .bb-resource-gh-quota p{font-size:.57rem;line-height:1.8}
+#app .bb-resource-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px solid var(--ln)}
+#app .bb-resource-foot>small{font-size:.55rem;color:var(--tx3);line-height:1.7;overflow-wrap:anywhere}
+#app .bb-resource-foot>a{display:inline-flex;align-items:center;gap:4px;font-size:.58rem;color:var(--v4);font-weight:900}
+#app .bb-resource-disclaimer{font-size:.57rem;line-height:1.9;color:var(--tx3);padding:1px 3px}
+@media(max-width:1200px){
+ #app .bb-dash-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #app .bb-dash-ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .bb-dash-ops-grid>.bb-dash-ops-card:last-child{grid-column:1/-1}
+ #app .bb-dash-insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .bb-dash-insight-grid>.bb-dash-card:last-child{grid-column:auto}
+ #app .bb-dash-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:767px){
+ #app .bb-executive-dashboard{gap:14px}
+ #app .bb-dash-hero{grid-template-columns:1fr;padding:17px;border-radius:19px;gap:11px}
+ #app .bb-dash-hero h2{font-size:1.2rem}
+ #app .bb-dash-hero-main>p{font-size:.68rem}
+ #app .bb-dash-hero-profit{padding:11px 13px}
+ #app .bb-dash-hero-profit>b{font-size:1.48rem}
+ #app .bb-dash-hero-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #app .bb-dash-hero-actions .btn{justify-content:center;padding:7px 5px;font-size:.57rem}
+ #app .bb-dash-alert{padding:9px;gap:8px}
+ #app .bb-dash-alert strong{font-size:.55rem}
+ #app .bb-dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #app .bb-dash-kpi{padding:10px 11px;border-radius:13px;gap:5px}
+ #app .bb-dash-kpi>span{font-size:.59rem}
+ #app .bb-dash-kpi>b{font-size:1.1rem}
+ #app .bb-dash-kpi>small{font-size:.54rem}
+ #app .bb-dash-section-title h3{font-size:.89rem}
+ #app .bb-dash-section-title small{font-size:.59rem}
+ #app .bb-dash-chart-grid{grid-template-columns:1fr;gap:9px}
+ #app .bb-dash-card{padding:11px;border-radius:15px}
+ #app .bb-dash-card-head{gap:7px;margin-bottom:9px}
+ #app .bb-dash-card-head>div>b{font-size:.69rem}
+ #app .bb-dash-chart-head{flex-direction:column;gap:8px}
+ #app .bb-dash-chart-head>div:first-child>b{font-size:1.05rem}
+ #app .bb-dash-trend-svg{height:165px}
+ #app .bb-dash-month-labels span{font-size:.52rem}
+ #app .bb-dash-chart-tabs button,#app .bb-dash-range button{min-height:27px;padding:4px 7px;font-size:.55rem}
+ #app .bb-dash-portfolio-body{grid-template-columns:120px minmax(0,1fr);gap:5px}
+ #app .bb-dash-donut .dbox{width:120px;height:120px}
+ #app .bb-dash-donut .dctr b{font-size:1rem}
+ #app .bb-dash-legend-row{grid-template-columns:8px minmax(0,1fr) auto 31px;gap:4px;padding:5px 2px;font-size:.56rem}
+ #app .bb-dash-legend-row>b{font-size:.57rem}
+ #app .bb-dash-legend-row>small{font-size:.52rem}
+ #app .bb-dash-finance-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #app .bb-dash-finance-card{padding:10px;border-radius:13px;gap:4px}
+ #app .bb-dash-finance-card>span{font-size:.57rem}
+ #app .bb-dash-finance-card>b{font-size:.9rem}
+ #app .bb-dash-finance-card>small{font-size:.53rem}
+ #app .bb-dash-ops-grid{grid-template-columns:1fr;gap:8px}
+ #app .bb-dash-ops-grid>.bb-dash-ops-card:last-child{grid-column:auto}
+ #app .bb-dash-insight-grid{grid-template-columns:1fr;gap:8px}
+ #app .bb-dash-insight-grid>.bb-dash-card:last-child{grid-column:auto}
+ #app .bb-dash-management-grid{grid-template-columns:1fr;gap:8px}
+ #app .bb-dash-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #app .bb-dash-quick-grid button{min-height:60px;font-size:.56rem}
+ #app .bb-resource-columns{grid-template-columns:1fr}
+ #app .bb-resource-card{padding:11px}
+ #app .bb-resource-card-head b{font-size:.66rem}
+ #app .bb-resource-foot{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:380px){
+ #app .bb-dash-hero{padding:13px}
+ #app .bb-dash-hero h2{font-size:1.08rem}
+ #app .bb-dash-hero-actions .btn{font-size:.52rem}
+ #app .bb-dash-kpi{padding:9px}
+ #app .bb-dash-kpi>b{font-size:.96rem}
+ #app .bb-dash-portfolio-body{grid-template-columns:105px minmax(0,1fr)}
+ #app .bb-dash-donut .dbox{width:105px;height:105px}
+ #app .bb-dash-legend-row{grid-template-columns:7px minmax(0,1fr) auto 27px}
+ #app .bb-dash-month-labels span{font-size:.49rem}
+ #app .bb-dash-quick-grid button{min-height:56px;padding:7px 3px}
+ #app .bb-resource-card{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .bb-dash-kpi,#app .bb-dash-quick-grid button,#app .bb-dash-bar-col>i,#app .bb-resource-progress>i>em{transition:none!important}
+}
+#app .bb-dash-won-campaigns{border-color:rgba(251,191,36,.3);background:linear-gradient(145deg,rgba(251,191,36,.06),var(--sf))}
+#app .bb-dash-won-list{display:flex;flex-direction:column;gap:7px}
+#app .bb-dash-won-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--ln);border-radius:11px;background:var(--sf2)}
+#app .bb-dash-won-row>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app .bb-dash-won-row>span>b{font-size:.68rem;font-weight:950}
+#app .bb-dash-won-row>span>small{font-size:.57rem;color:var(--tx3);line-height:1.6}
+#app .bb-dash-won-row>.btn{flex:none;min-height:30px}
+@media(max-width:767px){#app .bb-dash-won-row{align-items:flex-start}#app .bb-dash-won-row>.btn{font-size:.55rem;padding:5px 7px}}
 </style>
 <script src="./sync-v3-core.js"></script>
 <script src="./sync-v3-transport.js"></script>
