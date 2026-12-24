@@ -9739,6 +9739,86 @@ try {
   `;
   document.head.appendChild(bbDirectSettingsStyle);
 
+  /* BB MOBILE NAVIGATION V88 START */
+
+(function(){
+  'use strict';
+  if(typeof navs!=='function'||!Array.isArray(PGS))return;
+  var bbOriginalNavs=navs;
+  var BB_NAV_PRIMARY=['dashboard','customers','reminders','installments','claims'];
+  var bbNavMoreOpen=false;
+  function bbNavMenuMarkup(){
+    var s=stats();
+    var secondary=PGS.filter(function(p){return BB_NAV_PRIMARY.indexOf(p.id)<0;});
+    var cards=secondary.map(function(p){
+      var badge=p.id==='campaigns'&&s.cmpWon?'<span class="bb-nav-more-badge num">'+fa(s.cmpWon)+'</span>':'';
+      return '<button type="button" class="bb-nav-more-item'+(ui.page===p.id?' current':'')+'" data-a="nav" data-p="'+esc(p.id)+'" aria-label="ورود به '+esc(p.l)+'">'+
+        '<span class="bb-nav-more-art">'+navMark(p,20)+'</span>'+
+        '<span class="bb-nav-more-copy"><b>'+esc(p.l)+'</b><small>'+esc(p.s||'دسترسی به این بخش')+'</small></span>'+
+        badge+'<span class="bb-nav-more-go">'+ic('cl',15)+'</span></button>';
+    }).join('');
+    return '<button type="button" class="bb-nav-more-backdrop" data-a="bbnavclose" aria-label="بستن فهرست بیشتر"></button>'+
+      '<section class="bb-nav-more-panel" role="dialog" aria-modal="true" aria-labelledby="bb-nav-more-title">'+
+        '<div class="bb-nav-more-head"><div><small>دسترسی سریع</small><b id="bb-nav-more-title">بخش‌های بیشتر</b></div>'+
+        '<button type="button" class="bb-nav-more-close" data-a="bbnavclose" aria-label="بستن">'+ic('x',17)+'</button></div>'+
+        '<p class="bb-nav-more-note">ابزارهای تکمیلی و بخش‌های مدیریتی برنامه در این قسمت قرار دارند.</p>'+
+        '<div class="bb-nav-more-grid">'+cards+'</div>'+
+        '<div class="bb-nav-more-foot">برای ورود، کارت بخش موردنظر را انتخاب کنید.</div>'+
+      '</section>';
+  }
+  function bbNavOverlay(){
+    var overlay=document.getElementById('bb-nav-more');
+    if(!overlay){overlay=document.createElement('div');overlay.id='bb-nav-more';document.body.appendChild(overlay);}
+    overlay.innerHTML=bbNavMenuMarkup();
+    overlay.classList.toggle('open',bbNavMoreOpen);
+    overlay.setAttribute('aria-hidden',bbNavMoreOpen?'false':'true');
+    return overlay;
+  }
+  function bbNavRenderDock(){
+    var bn=document.getElementById('bn');
+    if(!bn)return;
+    var s=stats();
+    var primary=BB_NAV_PRIMARY.map(function(id){return PGS.filter(function(p){return p.id===id;})[0];}).filter(Boolean);
+    if(primary.length!==BB_NAV_PRIMARY.length)return;
+    bn.setAttribute('aria-label','دسترسی اصلی برنامه');
+    bn.innerHTML=primary.map(function(p){
+      var badge=p.id==='reminders'&&s.need?'<span class="bb num">'+fa(s.need)+'</span>':'';
+      return '<button type="button" class="bi bb-dock-item'+(ui.page===p.id?' on':'')+'" data-a="nav" data-p="'+p.id+'" aria-label="ورود به '+esc(p.l)+'"'+(ui.page===p.id?' aria-current="page"':'')+'>'+
+        '<span class="bic">'+navMark(p,19)+badge+'</span><span>'+esc(SHORT[p.id]||p.l)+'</span></button>';
+    }).join('');
+    var secondaryActive=PGS.some(function(p){return BB_NAV_PRIMARY.indexOf(p.id)<0&&p.id===ui.page;});
+    bn.insertAdjacentHTML('beforeend','<button type="button" id="bbnavmore" class="bi bb-dock-more'+(secondaryActive?' on':'')+'" data-a="bbnavmore" aria-label="نمایش بخش‌های بیشتر" aria-haspopup="dialog" aria-expanded="'+(bbNavMoreOpen?'true':'false')+'">'+
+      '<span class="bic"><span class="bb-dock-more-glyph">'+ic('list',19)+'</span></span><span>بیشتر</span></button>');
+    bbNavOverlay();
+  }
+  function bbNavSetOpen(open,restoreFocus){
+    bbNavMoreOpen=!!open;
+    var more=document.getElementById('bbnavmore');
+    var overlay=document.getElementById('bb-nav-more');
+    if(more)more.setAttribute('aria-expanded',bbNavMoreOpen?'true':'false');
+    if(overlay){overlay.classList.toggle('open',bbNavMoreOpen);overlay.setAttribute('aria-hidden',bbNavMoreOpen?'false':'true');}
+    if(bbNavMoreOpen){
+      var first=overlay&&overlay.querySelector('.bb-nav-more-item');
+      if(first)window.requestAnimationFrame(function(){first.focus();});
+    }else if(restoreFocus&&more){more.focus();}
+  }
+  navs=function(){bbOriginalNavs();bbNavRenderDock();};
+  document.addEventListener('click',function(e){
+    var t=e.target,more=t&&t.closest?t.closest('#bbnavmore'):null;
+    if(more){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();bbNavSetOpen(!bbNavMoreOpen,!bbNavMoreOpen);return;}
+    var close=t&&t.closest?t.closest('#bb-nav-more [data-a="bbnavclose"]'):null;
+    if(close){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();bbNavSetOpen(false,true);return;}
+    var menuItem=t&&t.closest?t.closest('#bb-nav-more [data-a="nav"]'):null;
+    var dockItem=t&&t.closest?t.closest('#bn [data-a="nav"]'):null;
+    if(menuItem||dockItem){if(bbNavMoreOpen)bbNavSetOpen(false,false);}
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&bbNavMoreOpen){e.preventDefault();bbNavSetOpen(false,true);}
+  },true);
+  bbNavRenderDock();
+})();
+
+  /* BB MOBILE NAVIGATION V88 END */
   $('#gs').addEventListener('focus', showSd);
   render();
   if (first) setTimeout(function () { toast('خوش آمدید 👋 همه بخش‌ها آماده است', { type: 'info', dur: 6000 }); }, 700);
@@ -11541,83 +11621,6 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 </style>
 
 
-<script id="bb-mobile-navigation-v88-script">
-(function(){
-  'use strict';
-  if(typeof navs!=='function'||!Array.isArray(PGS))return;
-  var bbOriginalNavs=navs;
-  var BB_NAV_PRIMARY=['dashboard','customers','reminders','installments','claims'];
-  var bbNavMoreOpen=false;
-  function bbNavMenuMarkup(){
-    var s=stats();
-    var secondary=PGS.filter(function(p){return BB_NAV_PRIMARY.indexOf(p.id)<0;});
-    var cards=secondary.map(function(p){
-      var badge=p.id==='campaigns'&&s.cmpWon?'<span class="bb-nav-more-badge num">'+fa(s.cmpWon)+'</span>':'';
-      return '<button type="button" class="bb-nav-more-item'+(ui.page===p.id?' current':'')+'" data-a="nav" data-p="'+esc(p.id)+'" aria-label="ورود به '+esc(p.l)+'">'+
-        '<span class="bb-nav-more-art">'+navMark(p,20)+'</span>'+
-        '<span class="bb-nav-more-copy"><b>'+esc(p.l)+'</b><small>'+esc(p.s||'دسترسی به این بخش')+'</small></span>'+
-        badge+'<span class="bb-nav-more-go">'+ic('cl',15)+'</span></button>';
-    }).join('');
-    return '<button type="button" class="bb-nav-more-backdrop" data-a="bbnavclose" aria-label="بستن فهرست بیشتر"></button>'+
-      '<section class="bb-nav-more-panel" role="dialog" aria-modal="true" aria-labelledby="bb-nav-more-title">'+
-        '<div class="bb-nav-more-head"><div><small>دسترسی سریع</small><b id="bb-nav-more-title">بخش‌های بیشتر</b></div>'+
-        '<button type="button" class="bb-nav-more-close" data-a="bbnavclose" aria-label="بستن">'+ic('x',17)+'</button></div>'+
-        '<p class="bb-nav-more-note">ابزارهای تکمیلی و بخش‌های مدیریتی برنامه در این قسمت قرار دارند.</p>'+
-        '<div class="bb-nav-more-grid">'+cards+'</div>'+
-        '<div class="bb-nav-more-foot">برای ورود، کارت بخش موردنظر را انتخاب کنید.</div>'+
-      '</section>';
-  }
-  function bbNavOverlay(){
-    var overlay=document.getElementById('bb-nav-more');
-    if(!overlay){overlay=document.createElement('div');overlay.id='bb-nav-more';document.body.appendChild(overlay);}
-    overlay.innerHTML=bbNavMenuMarkup();
-    overlay.classList.toggle('open',bbNavMoreOpen);
-    overlay.setAttribute('aria-hidden',bbNavMoreOpen?'false':'true');
-    return overlay;
-  }
-  function bbNavRenderDock(){
-    var bn=document.getElementById('bn');
-    if(!bn)return;
-    var s=stats();
-    var primary=BB_NAV_PRIMARY.map(function(id){return PGS.filter(function(p){return p.id===id;})[0];}).filter(Boolean);
-    if(primary.length!==BB_NAV_PRIMARY.length)return;
-    bn.setAttribute('aria-label','دسترسی اصلی برنامه');
-    bn.innerHTML=primary.map(function(p){
-      var badge=p.id==='reminders'&&s.need?'<span class="bb num">'+fa(s.need)+'</span>':'';
-      return '<button type="button" class="bi bb-dock-item'+(ui.page===p.id?' on':'')+'" data-a="nav" data-p="'+p.id+'" aria-label="ورود به '+esc(p.l)+'"'+(ui.page===p.id?' aria-current="page"':'')+'>'+
-        '<span class="bic">'+navMark(p,19)+badge+'</span><span>'+esc(SHORT[p.id]||p.l)+'</span></button>';
-    }).join('');
-    var secondaryActive=PGS.some(function(p){return BB_NAV_PRIMARY.indexOf(p.id)<0&&p.id===ui.page;});
-    bn.insertAdjacentHTML('beforeend','<button type="button" id="bbnavmore" class="bi bb-dock-more'+(secondaryActive?' on':'')+'" data-a="bbnavmore" aria-label="نمایش بخش‌های بیشتر" aria-haspopup="dialog" aria-expanded="'+(bbNavMoreOpen?'true':'false')+'">'+
-      '<span class="bic"><span class="bb-dock-more-glyph">'+ic('list',19)+'</span></span><span>بیشتر</span></button>');
-    bbNavOverlay();
-  }
-  function bbNavSetOpen(open,restoreFocus){
-    bbNavMoreOpen=!!open;
-    var more=document.getElementById('bbnavmore');
-    var overlay=document.getElementById('bb-nav-more');
-    if(more)more.setAttribute('aria-expanded',bbNavMoreOpen?'true':'false');
-    if(overlay){overlay.classList.toggle('open',bbNavMoreOpen);overlay.setAttribute('aria-hidden',bbNavMoreOpen?'false':'true');}
-    if(bbNavMoreOpen){
-      var first=overlay&&overlay.querySelector('.bb-nav-more-item');
-      if(first)window.requestAnimationFrame(function(){first.focus();});
-    }else if(restoreFocus&&more){more.focus();}
-  }
-  navs=function(){bbOriginalNavs();bbNavRenderDock();};
-  document.addEventListener('click',function(e){
-    var t=e.target,more=t&&t.closest?t.closest('#bbnavmore'):null;
-    if(more){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();bbNavSetOpen(!bbNavMoreOpen,!bbNavMoreOpen);return;}
-    var close=t&&t.closest?t.closest('#bb-nav-more [data-a="bbnavclose"]'):null;
-    if(close){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();bbNavSetOpen(false,true);return;}
-    var menuItem=t&&t.closest?t.closest('#bb-nav-more [data-a="nav"]'):null;
-    var dockItem=t&&t.closest?t.closest('#bn [data-a="nav"]'):null;
-    if(menuItem||dockItem){if(bbNavMoreOpen)bbNavSetOpen(false,false);}
-  },true);
-  document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&bbNavMoreOpen){e.preventDefault();bbNavSetOpen(false,true);}
-  },true);
-  bbNavRenderDock();
-})();
-</script>
+
 </body>
 </html>
