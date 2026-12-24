@@ -31,7 +31,7 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v97-semantic-button-palette'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v98-original-button-palette'));
 });
 
 
@@ -43,15 +43,12 @@ test('diagnostic, export, backup and modal close actions have clear visual treat
   ])assert.ok(html.includes(token),'missing visual treatment token: '+token);
 });
 
-test('all app buttons follow a theme-aware semantic minimalist palette', () => {
-  assert.ok(html.includes('bb-button-semantic-palette'), 'global semantic button palette must exist');
-  for (const token of [
-    '.btn.btn-p','.btn.btn-s','.btn.btn-g','.btn.btn-d','.btn.btn-w','.btn.btn-v',
-    'button.ib','button.ib:not(.bb-customer-dossier-close)','button.chip.on','button.bb-doc-filter.active','.bb-insurance-action',
-    'data-a="instpay"','data-a="dpdf"','data-a="delcust"','--okF','--bdF',
-    'prefers-reduced-motion:reduce'
-  ]) assert.ok(html.includes(token), 'missing button palette token: '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v97-semantic-button-palette'));
+test('original button styling is restored while prior diagnostic action polish remains', () => {
+  assert.ok(!html.includes('bb-button-semantic-palette'), 'new semantic palette override must be removed');
+  assert.ok(html.includes('.btn-p{background:linear-gradient(135deg,rgb(var(--g1)),rgb(var(--g2)))'), 'original primary button styling must remain');
+  assert.ok(html.includes('.btn-d{background:linear-gradient(135deg,#e11d48,#f43f5e)'), 'original danger button styling must remain');
+  assert.ok(html.includes('bb-action-close-polish'), 'previous diagnostic/download/close improvements must remain');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v98-original-button-palette'));
 });
 
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {
