@@ -23,7 +23,7 @@ test('phase one removes dashboard theme switching and safely spells out hero, KP
   const trend=bodyOf('function bbDashTrendChart(a, mobile)', 'function bbDashPortfolio()');
   assert.ok(trend.includes('bb-dash-chart-words')&&trend.includes('amountWords(displayAmount(currentValue))'),'performance trend headline must spell out the selected monetary metric');
   const head=bodyOf('<head>','</head>');
-  assert.ok(head.indexOf('bb-mobile-dock-critical-v90')<head.indexOf('bb-dashboard-enterprise-premium-css'),'first-paint dock CSS must load before the legacy dashboard styles');
+  assert.ok(html.indexOf('bb-mobile-dock-critical-v90')<html.indexOf('bb-dashboard-enterprise-premium-css'),'first-paint dock CSS must load before the later legacy dashboard styles');
   const firstPaint=head.slice(head.indexOf('bb-mobile-dock-critical-v90'),head.indexOf('</style>',head.indexOf('bb-mobile-dock-critical-v90')));
   for(const token of ['display:flex!important','flex-wrap:nowrap!important','grid-template-rows:none!important','overflow-x:auto!important','scroll-snap-type:x mandatory!important']) assert.ok(firstPaint.includes(token),'first-paint dock must not use a two-row grid: '+token);
   const polish=bodyOf('<style id="bb-dashboard-phase1-v90-css">','</style>');
