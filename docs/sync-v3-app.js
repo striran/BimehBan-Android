@@ -143,6 +143,9 @@
       var state=BBSyncV3Engine.materializeData(resolved.meta,BBSyncV3Core);
       V3.applying=true;FB.applying=true;
       try{V3.appAdapter.applyRemoteState(state);}finally{FB.applying=false;V3.applying=false;}
+      // Apply any parent/child integrity cascade immediately after the user
+      // resolves a customer deletion conflict, before the next peer snapshot.
+      await trackLocal(true);
       renderConflicts();await V3.session.flush();
       status('تعارض انتخاب‌شده حل شد؛ تغییرات در صف همگام‌سازی قرار گرفت.');
       if(typeof toast==='function')toast('انتخاب شما ثبت شد و نسخه دیگر حذف نشد؛ همگام‌سازی ادامه می‌یابد.',{type:'success'});
