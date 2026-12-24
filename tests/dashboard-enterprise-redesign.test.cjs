@@ -138,7 +138,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
 });
 
 test('mobile navigation provides five primary pages and a five-card More panel without touching business or sync data',()=>{
-  const script=bodyOf('<script id="bb-mobile-navigation-v88-script">','</script>');
+  const script=bodyOf('/* BB MOBILE NAVIGATION V88 START */','/* BB MOBILE NAVIGATION V88 END */');
   const style=bodyOf('<style id="bb-mobile-navigation-v88">','</style>');
   assert.ok(html.includes("PGS.splice(4, 0, { id: 'claims'"),'claims must remain a real page in the main page registry');
   assert.ok(script.includes("BB_NAV_PRIMARY=['dashboard','customers','reminders','installments','claims']"),'the five primary destinations must include claims');
