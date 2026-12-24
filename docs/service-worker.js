@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v98-original-button-palette';
+const CACHE_NAME = 'bimehban-pro-enterprise-v99-claims-kpi-equal-size';
 const APP_SHELL = [
   './',
   './index.html',
