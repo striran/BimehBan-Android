@@ -4687,7 +4687,7 @@ function bbDashForecastInsight(a) {
     return '<article class="bb-forecast-month" data-forecast-month="'+i+'"><div class="bb-forecast-month-head"><span>'+esc(x.l)+'</span><b class="num">'+money(v)+'</b></div><div class="bb-forecast-track"><i style="width:'+pct+'%"></i></div><small>'+bbDashMoneyInWords(v)+'</small></article>';
   }).join('');
   if(!rows.length) cards='<div class="bb-dash-empty compact"><span>'+ic('calendar',22)+'</span><b>داده‌ای برای نمایش وجود ندارد</b></div>';
-  return '<div class="bb-forecast-summary"><div><small>جمع اقساط سررسیدشونده در شش ماه</small><b class="num">'+money(total)+' <small>'+currencyUnit()+'</small></b><span>'+bbDashMoneyInWords(total)+'</span></div><span class="bb-forecast-summary-icon">'+ic('calendar-range',25)+'</span></div><div class="bb-forecast-grid">'+cards+'</div><p class="bb-dash-chart-note">این نمودار فقط اقساط پرداخت‌نشده با تاریخ سررسید ثبت‌شده را نشان می‌دهد؛ فروش یا دریافتی احتمالی به آن اضافه نشده است.</p>';
+  return '<div class="bb-forecast-summary"><div><small>جمع اقساط سررسیدشونده در شش ماه</small><b class="num">'+money(total)+' <small>'+currencyUnit()+'</small></b><span>'+bbDashMoneyInWords(total)+'</span></div><span class="bb-forecast-summary-icon">'+ic('calendar-range',25)+'</span></div><div class="bb-forecast-grid">'+cards+'</div><p class="bb-dash-chart-note">این نمودار فقط اقساط پرداخت‌نشده با تاریخ سررسید ثبت‌شده را نشان می‌دهد؛ فروش جدید یا دریافتی تخمینی به آن افزوده نشده است.</p>';
 }
 function bbDashPeopleInsight(list,field,kind) {
   if(!list||!list.length) return '<div class="bb-dash-empty compact"><span>'+ic(kind==='debt'?'users':'award',22)+'</span><b>موردی برای نمایش وجود ندارد</b><small>با ثبت اطلاعات واقعی مشتریان و اقساط، این فهرست تکمیل می‌شود.</small></div>';
