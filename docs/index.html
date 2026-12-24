@@ -3780,15 +3780,15 @@ function pReminders() {
 
   var h = '<section class="bb-reminders-page">' +
     '<div class="bb-rem-hero" data-st style="--i:0"><div class="bb-rem-hero-copy">' +
-      '<span class="bb-rem-eyebrow">' + ic('bell-ring', 14) + ' مرکز مدیریت پیگیری‌ها</span>' +
+      '<span class="bb-rem-eyebrow">' + ic('bell', 14) + ' مرکز مدیریت پیگیری‌ها</span>' +
       '<h2>یادآوری‌ها و تمدیدها</h2><p>کارهای عقب‌افتاده، تماس‌های امروز، تمدیدها و وصول اقساط را یک‌جا مدیریت کن.</p>' +
       '<small>' + ic('shieldc', 13) + ' تاریخ اقساط و تمدیدهای خودکار از پرونده‌های ثبت‌شده خوانده می‌شود.</small>' +
     '</div><button class="btn btn-p bb-rem-create" data-a="addrem">' + ic('plus', 16) + ' ثبت پیگیری جدید</button></div>' +
     '<div class="bb-rem-kpis" data-st style="--i:1">' +
-      '<article class="bb-rem-kpi overdue"><span>' + ic('alert-circle', 17) + ' عقب‌افتاده</span><b class="num">' + fa(overdue.length) + '</b><small>' + (overdueInstallmentAmount ? money(overdueInstallmentAmount) + ' ' + currencyUnit() + ' قسط عقب‌افتاده' : 'نیازمند پیگیری فوری') + '</small></article>' +
-      '<article class="bb-rem-kpi today"><span>' + ic('calendar-check', 17) + ' سررسید امروز</span><b class="num">' + fa(todayDue.length) + '</b><small>یادآوری برای اقدام امروز</small></article>' +
-      '<article class="bb-rem-kpi upcoming"><span>' + ic('calendar-clock', 17) + ' ۷ روز آینده</span><b class="num">' + fa(next7.length) + '</b><small>' + fa(next30.length) + ' مورد در ۳۰ روز آینده</small></article>' +
-      '<article class="bb-rem-kpi completed"><span>' + ic('check-circle-2', 17) + ' انجام‌شده</span><b class="num">' + fa(dn.length) + '</b><small>ثبت‌شده در سوابق پیگیری</small></article>' +
+      '<article class="bb-rem-kpi overdue"><span>' + ic('alert', 17) + ' عقب‌افتاده</span><b class="num">' + fa(overdue.length) + '</b><small>' + (overdueInstallmentAmount ? money(overdueInstallmentAmount) + ' ' + currencyUnit() + ' قسط عقب‌افتاده' : 'نیازمند پیگیری فوری') + '</small></article>' +
+      '<article class="bb-rem-kpi today"><span>' + ic('cal', 17) + ' سررسید امروز</span><b class="num">' + fa(todayDue.length) + '</b><small>یادآوری برای اقدام امروز</small></article>' +
+      '<article class="bb-rem-kpi upcoming"><span>' + ic('cal', 17) + ' ۷ روز آینده</span><b class="num">' + fa(next7.length) + '</b><small>' + fa(next30.length) + ' مورد در ۳۰ روز آینده</small></article>' +
+      '<article class="bb-rem-kpi completed"><span>' + ic('checkc', 17) + ' انجام‌شده</span><b class="num">' + fa(dn.length) + '</b><small>ثبت‌شده در سوابق پیگیری</small></article>' +
     '</div>' +
     '<div class="rhead bb-rem-tabs" data-st style="--i:2"><div class="seg">' +
       '<button class="' + (ui.rt === 'pending' ? 'on' : '') + '" data-a="rtab" data-t="pending">' + ic('clock', 15) + ' در انتظار <span class="badge b-wn num">' + fa(pe.length) + '</span></button>' +
@@ -3847,7 +3847,7 @@ function pReminders() {
         '<span class="bb-rem-group-next">' + (next ? 'بعدی: ' + fj(next.date) : 'همه تکمیل') + '</span><span class="bb-rgroup-chevron">⌄</span></summary>' +
         '<div class="bb-rgroup-items">' + items.map(function (r, i) { return remItem(r, i, false); }).join('') + '</div></details>';
     }).join('');
-    h += '<div id="bb-rem-search-empty" class="bb-rem-search-empty" hidden><span>' + ic('search-x', 22) + '</span><b>موردی پیدا نشد</b><small>نام مشتری، شماره تماس یا عبارت جست‌وجو را تغییر بده.</small></div>';
+    h += '<div id="bb-rem-search-empty" class="bb-rem-search-empty" hidden><span>' + ic('search', 22) + '</span><b>موردی پیدا نشد</b><small>نام مشتری، شماره تماس یا عبارت جست‌وجو را تغییر بده.</small></div>';
   }
   return h + '</div></section>';
 }
@@ -4037,7 +4037,7 @@ function pDocs() {
               '<button type="button" class="bb-doc-filter" data-a="docfilter" data-v="info">اطلاعات</button>' +
             '</div></div>' +
           '<div id="docRows" class="bb-doc-rows">' + docRowsHtml(rows) + '</div>' +
-          '<div id="docFilterEmpty" class="bb-doc-filter-empty" style="display:none"><span>' + ic('search-x', 22) + '</span><b>موردی پیدا نشد</b><small>عبارت جستجو یا فیلتر انتخاب‌شده را تغییر بده.</small></div>' +
+          '<div id="docFilterEmpty" class="bb-doc-filter-empty" style="display:none"><span>' + ic('search', 22) + '</span><b>موردی پیدا نشد</b><small>عبارت جستجو یا فیلتر انتخاب‌شده را تغییر بده.</small></div>' +
           '<div class="bb-doc-addbar"><button class="btn btn-p btn-sm" data-a="dadd">' + ic('plus', 15) + ' افزودن مدرک</button>' +
             '<button class="btn btn-s btn-sm" data-a="dmerge">' + ic('list-plus', 15) + ' افزودن موارد پیشنهادی</button>' +
             '<button class="btn btn-g btn-sm bb-doc-replace" data-a="dreset">' + ic('refresh-ccw', 14) + ' جایگزینی کامل فهرست</button>' +
