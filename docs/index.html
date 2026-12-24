@@ -10625,6 +10625,39 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
  #app .bb-claim-card,#app .bb-claim-chevron{transition:none!important;animation:none!important}
 }
 </style>
+<style id="bb-installments-accordion-css">
+#app .bb-inst-customer-card{padding:0;overflow:hidden;transition:border-color .18s,box-shadow .18s}
+#app .bb-inst-customer-card[open]{border-color:rgba(167,139,250,.4);box-shadow:0 10px 24px rgba(0,0,0,.055)}
+#app .bb-inst-customer-head{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(80px,.65fr)) 18px;align-items:center;gap:10px;min-width:0;padding:13px;cursor:pointer;list-style:none}
+#app .bb-inst-customer-head::-webkit-details-marker{display:none}
+#app .bb-inst-customer-head:focus-visible{outline:2px solid #a78bfa;outline-offset:-3px;border-radius:14px}
+#app .bb-inst-summary-stats{display:contents}
+#app .bb-inst-summary-stats>span{display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 9px;border:1px solid var(--ln);border-radius:10px;background:var(--sf2)}
+#app .bb-inst-summary-stats small{font-size:.58rem;color:var(--tx3)}
+#app .bb-inst-summary-stats b{font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .bb-inst-expand-icon{display:grid;place-items:center;color:var(--tx3);transition:transform .2s}
+#app .bb-inst-customer-card[open] .bb-inst-expand-icon{transform:rotate(180deg);color:#a78bfa}
+#app .bb-inst-customer-expand{display:flex;flex-direction:column;gap:12px;padding:12px 13px 13px;border-top:1px solid var(--ln);min-width:0}
+#app .bb-inst-expand-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#app .bb-inst-expand-actions>span{font-size:.66rem;font-weight:900;color:var(--tx2)}
+#app .bb-inst-customer-expand .bb-inst-policy-list{gap:9px}
+@media(max-width:767px){
+ #app .bb-inst-customer-head{grid-template-columns:minmax(0,1fr) 18px;gap:8px;padding:11px}
+ #app .bb-inst-customer-identity{grid-column:1;grid-row:1}
+ #app .bb-inst-expand-icon{grid-column:2;grid-row:1}
+ #app .bb-inst-summary-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #app .bb-inst-summary-stats>span{padding:7px 8px}
+ #app .bb-inst-summary-stats small{font-size:.56rem}
+ #app .bb-inst-summary-stats b{font-size:.64rem}
+ #app .bb-inst-customer-expand{padding:10px}
+}
+@media(max-width:380px){
+ #app .bb-inst-summary-stats{gap:5px}
+ #app .bb-inst-summary-stats>span{padding:6px}
+ #app .bb-inst-summary-stats small{font-size:.53rem}
+ #app .bb-inst-summary-stats b{font-size:.6rem}
+}
+</style>
 <script src="./sync-v3-core.js"></script>
 <script src="./sync-v3-transport.js"></script>
 <script src="./sync-v3-migration.js"></script>
