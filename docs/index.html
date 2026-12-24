@@ -4158,6 +4158,7 @@ function pSettings() {
     '<div style="display:flex;justify-content:space-between;font-size:.66rem;color:var(--tx3)"><span>کوچک</span><span>متوسط</span><span>بزرگ</span><span>خیلی بزرگ</span></div></div></div>' +
     '<div class="pbox"><div class="pt">پیش‌نمایش زنده</div><p>مشتری گرامی، بیمه‌نامه شما در تاریخ <span class="num">' + fj(addY(today(), 1)) + '</span> به پایان می‌رسد.</p>' +
     '<small>شماره تماس: <span class="num">۰۹۱۲۳۴۵۶۷۸۹</span> • کد ملی: <span class="num">۰۰۱۲۳۴۵۶۷۸</span></small></div></div>';
+  h += bbAppearancePanel(s);
   h += '<div class="card sec" id="s2" data-st style="--i:3"><div class="st"><span class="tile" style="--tc:var(--v4)">' + ic('pen', 16) + '</span>فونت برنامه<small>۶ قلم منتخب فارسی</small></div>' +
     '<p class="desc">شش قلم منتخب با پشتیبانی مناسب از حروف فارسی؛ برای بارگذاری و نمایش دقیق نمونه‌ها اتصال اینترنت لازم است.</p><p class="hint">فونت انتخاب‌شده فعلی: <b>'+esc((FONTS.filter(function(x){return x[0]===s.font;})[0]||FONTS[0])[1])+'</b> ('+esc(s.font)+')</p><div class="fgrid">' +
     FONTS.map(function (f) {
@@ -4211,7 +4212,7 @@ function pSettings() {
     '<span class="tile" style="--tc:var(--bdT)">' + ic('alert', 19) + '</span>' +
     '<div style="flex:1"><b style="font-size:.88rem">حذف همه اطلاعات</b><div class="hint">تا چند ثانیه قابل بازگردانی</div></div>' +
     '<button class="btn btn-d btn-sm" data-a="wipe">' + ic('trash', 14) + ' حذف همه</button></div></div></div></div>';
-  var settingSections=['s0','s1','s2','s3','s4','s5','s6','s7x','s7'];
+  var settingSections=['s0','s1','s1x','s2','s3','s4','s5','s6','s7x','s7'];
   var collapsedSections=Array.isArray(s.settingsCollapsed)?s.settingsCollapsed:[];
   settingSections.forEach(function(id){
     var isClosed=collapsedSections.indexOf(id)>=0;
@@ -5216,6 +5217,8 @@ function render() {
   root.innerHTML = PF[ui.page]();
   applyCurrencyLabels(root);
   refreshMoneyWords(root);
+  bbApplyDashboardLayout(root);
+  bbBindOrderEditors(root);
   fab();
   if (ui.drawer) drawDrawer();
   if (an && !RM && !comp && ui.page === 'dashboard') {
