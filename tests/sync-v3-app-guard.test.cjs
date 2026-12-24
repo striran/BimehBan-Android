@@ -15,7 +15,7 @@ test('a paused device can refresh its rollout version without resuming legacy sy
   const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
   assert.match(register,/if\(FB\.v3Active\)return fail/);
   assert.doesNotMatch(register,/FB\.v3Paused/);
-  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.23-r59'\)/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.24-r60'\)/);
 });
 
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
@@ -362,4 +362,19 @@ test('Firebase refresh-token calls are shared across parallel peer streams and t
   assert.match(block,/AbortController/);
   assert.match(block,/۲۰ ثانیه/);
   assert.match(block,/syncNetworkError\s*=\s*true/);
+});
+
+
+test('only explicit UI delete actions can authorize V3 tombstones; missing rows are restored first',()=>{
+  assert.match(source,/var DELETE_INTENTS_KEY='bb_sync_v3_delete_intents'/);
+  assert.match(source,/root\.bbV3AuthorizeRecordDeletions=authorizeRecordDeletions/);
+  assert.match(source,/BBSyncV3Engine\.trackData\(ST\.data,meta,V3\.clock,ST\.settings,\{authorizedDeletes:deleteIntents\}\)/);
+  assert.match(source,/if\(result\.restored&&result\.restored\.length\)[\s\S]*?root\.bbV3TrackLegacyChanges\(\)[\s\S]*?_save\(\)/);
+  assert.match(source,/clearProcessedDeleteIntents\(result\)/);
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  assert.match(html,/function authorizeSyncDeletes\(items\)/);
+  assert.match(html,/authorizeSyncDeletes\(deleteItems\)/);
+  assert.match(html,/authorizeSyncDeletes\(claimDeleteItems\)/);
+  assert.match(html,/sync-v3-engine\.js\?v=sync-v3-r60/);
+  assert.match(html,/sync-v3-app\.js\?v=sync-v3-r60/);
 });
