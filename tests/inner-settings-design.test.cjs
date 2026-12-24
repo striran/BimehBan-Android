@@ -34,6 +34,21 @@ test('the inner settings refresh is responsive and updates the app shell cache',
   assert.ok(sw.includes('bimehban-pro-enterprise-v96-diagnostic-actions'));
 });
 
+
+test('diagnostic, export, backup and modal close actions have clear visual treatments',()=>{
+  assert.ok(html.includes('bb-action-close-polish'),'global action/close polish stylesheet must exist');
+  for(const selector of [
+    '[data-x="v3diagnose"]',
+    '[data-a="bdownload"]',
+    '[data-x="bkdl"]',
+    '[data-a="bbflexcsv"]',
+    '[data-a="bbflexprint"]',
+    '.mh>.ib[data-a="mclose"]',
+    '.dh2>.ib.x[data-a="dclose"]',
+    '.xdh>.ib[data-x="close"]'
+  ])assert.ok(html.includes(selector),'missing visual treatment for '+selector);
+});
+
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {
   assert.ok(html.includes('var bbSettingsNestedGroups={'));
   for (const id of ['companies', 'appearance', 'messages', 'profile', 'backup']) {
