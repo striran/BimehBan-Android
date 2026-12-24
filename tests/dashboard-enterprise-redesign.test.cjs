@@ -118,7 +118,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v93-feedback-motion'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v94-ui-polish'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -153,7 +153,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v93-feedback-motion'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v94-ui-polish'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
@@ -182,4 +182,21 @@ test('mobile navigation exposes ten destinations through the swipe dock without 
   const style=bodyOf('<style id="bb-personalization-v1-css">','</style>');
   for(const token of ['overflow-x:auto','scroll-snap-type:x mandatory','touch-action:pan-x','min-width:64px'])assert.ok(style.includes(token),'swipe dock styling must include '+token);
   for(const forbidden of ['localStorage','Firebase','ST.data','D().'])assert.ok(!nav.includes(forbidden),'navigation rendering must not mutate business or sync data: '+forbidden);
+});
+
+
+test('final 19-request visual pass strengthens financial typography, dashboard surfaces and overflow safety',()=>{
+  const style=bodyOf('<style id="bb-final-ui-polish-v94-css">','</style>');
+  for(const token of ['bb-dash-hero-profit>b.num','bb-dash-finance-card.premium>b.num','bb-dash-money-words','letter-spacing','font-variant-numeric:tabular-nums','background:linear-gradient(145deg,rgba(var(--g1),.055)','overflow-wrap:anywhere','@media(max-width:380px)']) {
+    assert.ok(style.includes(token),'final dashboard visual rule missing '+token);
+  }
+  const page=bodyOf('function bbExecutiveDashboard(mobile)','function pDashboard()');
+  for(const token of ['amountWords(displayAmount(s.totalProfit))','amountWords(displayAmount(a.cur.prem))','amountWords(displayAmount(a.cur.comm))','amountWords(displayAmount(a.over))']) assert.ok(page.includes(token),'monetary KPI must retain its written amount '+token);
+});
+
+test('final visual pass repairs dark reminder surfaces and gives modal/group expansion soft motion',()=>{
+  const style=bodyOf('<style id="bb-final-ui-polish-v94-css">','</style>');
+  for(const token of ['html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group>summary','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item','bb-rgroup-avatar','bb-rgroup-count','bbV94ModalIn','bbV94SoftReveal','html.ui-motion-off','#dwr .drw','@media(prefers-reduced-motion:reduce){#dwr .drw','prefers-reduced-motion:reduce']) {
+    assert.ok(style.includes(token),'final reminders/motion rule missing '+token);
+  }
 });

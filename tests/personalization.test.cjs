@@ -66,5 +66,5 @@ test('dark document preview and reminder customer cards use the active dark them
   assert.ok(html.includes('html[data-theme="dark"] #app .bb-rem-customer-group>summary'),'reminder customer group headers must follow dark mode');
   assert.ok(html.includes('html[data-theme="dark"] #app .bb-rem-item{background:var(--sf2)'),'reminder item cards must follow dark mode');
   assert.ok(html.includes('bb-rem-group-late')&&html.includes('bb-rem-group-next'),'reminder cards must retain overdue and next-action indicators');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v93-feedback-motion'),'service worker cache must be bumped for this workspace release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v94-ui-polish'),'service worker cache must be bumped for this workspace release');
 });

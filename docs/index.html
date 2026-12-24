@@ -1465,6 +1465,105 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
  .bb-xstyle-current>div:nth-child(2) img{width:145px;height:68px}
 }
 </style>
+<style id="bb-final-ui-polish-v94-css">
+/* Final visual pass for the original 19 requests. Presentation only; no data or sync behavior. */
+#app .num{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1;letter-spacing:-.012em}
+#app .bb-executive-dashboard{border-color:color-mix(in srgb,var(--ln2) 82%,rgba(var(--g1),.22));background:radial-gradient(ellipse at 4% 0%,rgba(var(--g1),.085),transparent 34%),radial-gradient(ellipse at 96% 5%,rgba(var(--g2),.07),transparent 32%),linear-gradient(180deg,var(--sf2),var(--bg));box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 18px 42px rgba(15,23,42,.075)}
+#app .bb-executive-dashboard .bb-dash-card,#app .bb-executive-dashboard .bb-dash-finance-card,#app .bb-executive-dashboard .bb-dash-insight-card{min-width:0;border-color:color-mix(in srgb,var(--ln2) 78%,rgba(var(--g1),.16));box-shadow:0 12px 28px rgba(15,23,42,.075),inset 0 1px 0 rgba(255,255,255,.06)}
+#app .bb-executive-dashboard .bb-dash-card{background:linear-gradient(145deg,rgba(var(--g1),.055),var(--sf) 54%,var(--sf2))}
+#app .bb-executive-dashboard .bb-dash-finance-card{background-image:linear-gradient(145deg,rgba(255,255,255,.075),transparent 58%)}
+#app .bb-executive-dashboard .bb-dash-hero-profit{border:1px solid rgba(110,231,183,.22);box-shadow:0 14px 34px rgba(16,185,129,.12),inset 0 1px 0 rgba(255,255,255,.11)}
+#app .bb-dash-hero-profit>b.num{display:block;max-width:100%;color:#6ee7b7;font-size:clamp(1.5rem,2.35vw,2.15rem);font-weight:1000;line-height:1.45;text-shadow:0 3px 18px rgba(16,185,129,.2);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+#app .bb-dash-kpi.sales>b.num{color:#a5b4fc;text-shadow:0 3px 16px rgba(129,140,248,.2)}
+#app .bb-dash-kpi.commission>b.num{color:#fbbf24;text-shadow:0 3px 16px rgba(251,191,36,.18)}
+#app .bb-dash-kpi.overdue>b.num{color:#fb7185;text-shadow:0 3px 16px rgba(251,113,133,.18)}
+#app .bb-dash-finance-card.premium>b.num{color:#38bdf8}
+#app .bb-dash-finance-card.fee>b.num{color:#fbbf24}
+#app .bb-dash-finance-card.received>b.num{color:#34d399}
+#app .bb-dash-finance-card.rewards>b.num{color:#c4b5fd}
+#app .bb-dash-section-title{padding:3px 12px 4px 0;border-inline-start:3px solid rgba(var(--g1),.55);border-radius:3px;min-width:0}
+#app .bb-dash-section-title h3{font-weight:1000;letter-spacing:-.3px;line-height:1.7}
+#app .bb-dash-section-title>div>span{font-weight:950;letter-spacing:.01em}
+#app .bb-dash-card-head>div>b{font-size:.81rem;font-weight:950;letter-spacing:-.12px}
+#app .bb-dash-hero-words,#app .bb-dash-kpi-words,#app .bb-dash-money-words,#app .bb-dash-chart-words{display:block;min-width:0;max-width:100%;line-height:1.9;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#app .bb-dash-kpi,#app .bb-dash-finance-card,#app .bb-dash-card,#app .bb-dash-insight-card{box-sizing:border-box;min-width:0}
+html[data-theme="light"] #app .bb-executive-dashboard .bb-dash-card{background:linear-gradient(145deg,#fff,#f5f9ff);border-color:rgba(100,116,139,.2);box-shadow:0 12px 28px rgba(37,66,101,.075),inset 0 1px 0 #fff}
+html[data-theme="light"] #app .bb-executive-dashboard .bb-dash-finance-card{box-shadow:0 12px 26px rgba(37,66,101,.075),inset 0 1px 0 rgba(255,255,255,.9)}
+#app .bb-rem-kpi,#app .bb-inst-kpi,#app .bb-claims-kpi{min-width:0;min-height:140px;padding:19px 18px 16px;border-radius:20px}
+#app .bb-rem-kpi:before,#app .bb-inst-kpi:before,#app .bb-claims-kpi:before{height:7px;inset:0 0 auto;border-radius:20px 20px 0 0;box-shadow:0 3px 13px color-mix(in srgb,var(--rem-tone,var(--inst-tone,var(--claim-tone))) 48%,transparent)}
+#app .bb-rem-kpi>b,#app .bb-inst-kpi>b,#app .bb-claims-kpi>b{display:block;max-width:100%;line-height:1.48;font-weight:1000;letter-spacing:-.02em;overflow-wrap:anywhere}
+#app .bb-rem-kpi-words,#app .bb-inst-kpi-words,#app .bb-claims-kpi-words{display:block;max-width:100%;font-size:.61rem!important;font-weight:850;line-height:1.9!important;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#app .bb-rem-kpi.overdue>b{color:var(--bdT);text-shadow:0 3px 14px rgba(var(--bdF),.15)}
+#app .bb-rem-kpi.today>b{color:var(--wnT)}
+#app .bb-rem-kpi.upcoming>b{color:var(--inT)}
+#app .bb-rem-kpi.completed>b{color:var(--okT)}
+#app .bb-inst-kpi.balance>b{color:var(--inT)}
+#app .bb-inst-kpi.overdue>b{color:var(--bdT)}
+#app .bb-inst-kpi.upcoming>b{color:var(--wnT)}
+#app .bb-inst-kpi.received>b{color:var(--okT)}
+#app .bb-claims-kpi.total>b{color:var(--inT)}
+#app .bb-claims-kpi.active>b{color:#a78bfa}
+#app .bb-claims-kpi.docs>b{color:var(--wnT)}
+#app .bb-claims-kpi.payout>b{color:#a78bfa}
+#app .bb-reminders-page .bb-rem-customer-group{border:1px solid var(--ln2);border-radius:20px;box-shadow:0 12px 28px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.045)}
+#app .bb-reminders-page .bb-rem-customer-group>summary{min-height:78px;padding:13px 15px;gap:9px 12px;border:1px solid var(--ln2);border-radius:15px}
+#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-avatar{flex:0 0 44px;width:44px;height:44px;border-radius:15px;font-size:1.08rem;font-weight:1000}
+#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person{flex:1 1 135px;min-width:0}
+#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person>b{font-size:.86rem;font-weight:1000;line-height:1.7}
+#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-count{padding:5px 9px;border:1px solid var(--ln);border-radius:99px;background:rgba(var(--g1),.075);font-weight:900}
+#app .bb-reminders-page .bb-rem-group-late{padding:4px 9px;border:1px solid rgba(var(--bdF),.2);border-radius:99px;background:rgba(var(--bdF),.1);color:var(--bdT);font-size:.65rem;font-weight:950}
+#app .bb-reminders-page .bb-rem-group-next{color:var(--tx2);font-size:.66rem;font-weight:850;white-space:normal}
+#app .bb-reminders-page .bb-rem-item{border:1px solid var(--ln);border-radius:15px;box-shadow:0 7px 18px rgba(15,23,42,.045);transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+#app .bb-reminders-page .bb-rem-copy{min-width:0;border-radius:11px;color:var(--tx);text-align:start}
+#app .bb-reminders-page .bb-rem-item-heading>b{font-weight:950;line-height:1.8;overflow-wrap:anywhere}
+#app .bb-reminders-page .bb-rem-item>small{line-height:1.8;overflow-wrap:anywhere}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group{border-color:rgba(148,185,225,.27)!important;background:linear-gradient(145deg,rgba(25,48,73,.99),rgba(11,25,41,.99))!important;color:#edf5ff!important;box-shadow:0 14px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.045)!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group>summary{border-color:rgba(148,185,225,.27)!important;background:linear-gradient(112deg,rgba(37,76,103,.82),rgba(18,38,60,.98))!important;color:#f1f7ff!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person>b{color:#f3f7ff!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rphone,html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-count,html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rem-group-next{color:#c6d7ec!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-count{background:rgba(77,119,158,.22)!important;border-color:rgba(148,185,225,.2)!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-avatar{border-color:rgba(94,234,212,.34)!important;background:linear-gradient(145deg,rgba(45,212,191,.25),rgba(56,189,248,.18))!important;color:#8ff4e2!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-items{border-top:1px solid rgba(148,185,225,.16);padding-top:10px}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item{border-color:rgba(148,185,225,.2)!important;background:linear-gradient(112deg,rgba(22,49,69,.96),rgba(11,27,43,.99))!important;color:#eaf3ff!important;box-shadow:0 8px 20px rgba(0,0,0,.23)!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item .bb-rem-copy,html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item .bb-rem-item-heading>b,html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item>small{color:#eaf3ff!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item.done{background:linear-gradient(112deg,rgba(25,49,67,.82),rgba(16,34,51,.96))!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-search-empty{border-color:rgba(148,185,225,.22);background:linear-gradient(145deg,rgba(25,48,73,.98),rgba(11,25,41,.98));color:#eaf3ff}
+@media(hover:hover) and (pointer:fine){
+ #app .bb-reminders-page .bb-rem-customer-group:hover,#app .bb-reminders-page .bb-rem-item:hover{transform:translateY(-2px);border-color:rgba(var(--g1),.42);box-shadow:0 16px 32px rgba(0,0,0,.14)}
+ #app .bb-reminders-page .bb-rem-customer-group>summary:hover{filter:brightness(1.06)}
+}
+#app .bb-reminders-page .bb-rem-customer-group[open]>.bb-rgroup-items{animation:bbV94SoftReveal .24s cubic-bezier(.22,.9,.26,1) both}
+#mdr .ml:not(.closing) .mp{animation:bbV94ModalIn .26s cubic-bezier(.22,.9,.26,1) both}
+#mdr .ml:not(.closing) .mb{animation:bbV94ScrimIn .2s ease-out both}
+#dwr.open .drw{will-change:transform}
+#dwr.open .dback{animation:bbV94ScrimIn .24s ease-out both}
+@keyframes bbV94ModalIn{from{opacity:0;transform:translateY(13px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes bbV94ScrimIn{from{opacity:0}to{opacity:1}}
+@keyframes bbV94SoftReveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+#app :focus-visible,#bn>.bi:focus-visible,#snav>.ni:focus-visible{outline:2px solid rgba(var(--g1),.75);outline-offset:3px}
+html.ui-motion-off #mdr .ml .mp,html.ui-motion-off #mdr .ml .mb,html.ui-motion-off #dwr.open .dback,html.ui-motion-off #app .bb-rem-customer-group[open]>.bb-rgroup-items{animation:none!important}
+@media(max-width:767px){
+ #app .bb-executive-dashboard .bb-dash-card,#app .bb-executive-dashboard .bb-dash-finance-card,#app .bb-executive-dashboard .bb-dash-insight-card{border-radius:17px}
+ #app .bb-rem-kpi,#app .bb-inst-kpi,#app .bb-claims-kpi{min-height:128px;padding:14px 12px 12px;border-radius:17px}
+ #app .bb-rem-kpi:before,#app .bb-inst-kpi:before,#app .bb-claims-kpi:before{height:6px;border-radius:17px 17px 0 0}
+ #app .bb-rem-kpi-words,#app .bb-inst-kpi-words,#app .bb-claims-kpi-words{font-size:.54rem!important}
+ #app .bb-reminders-page .bb-rem-customer-group>summary{min-height:70px;padding:10px;gap:7px}
+ #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-avatar{flex-basis:38px;width:38px;height:38px;border-radius:13px}
+ #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-count{font-size:.62rem;padding:4px 7px}
+}
+@media(max-width:380px){
+ #app .bb-rem-kpi,#app .bb-inst-kpi,#app .bb-claims-kpi{min-height:120px;padding:12px 9px}
+ #app .bb-rem-kpi-words,#app .bb-inst-kpi-words,#app .bb-claims-kpi-words{font-size:.49rem!important}
+ #app .bb-reminders-page .bb-rem-customer-group>summary{gap:6px;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .bb-reminders-page .bb-rem-customer-group,#app .bb-reminders-page .bb-rem-item,#app .bb-rem-kpi,#app .bb-inst-kpi,#app .bb-claims-kpi,#mdr .ml .mp,#mdr .ml .mb,#dwr.open .dback{animation:none!important;transition:none!important}
+}
+
+/* Motion preference also governs the existing slide-out customer drawer and new card transitions. */
+html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #app .bb-executive-dashboard .bb-dash-card,html.ui-motion-off #app .bb-executive-dashboard .bb-dash-finance-card,html.ui-motion-off #app .bb-reminders-page .bb-rem-customer-group,html.ui-motion-off #app .bb-reminders-page .bb-rem-item,html.ui-motion-off #app .bb-rem-kpi,html.ui-motion-off #app .bb-inst-kpi,html.ui-motion-off #app .bb-claims-kpi{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){#dwr .drw{transition:none!important}}
+</style>
 </head>
 <body>
 <div id="err"></div>
