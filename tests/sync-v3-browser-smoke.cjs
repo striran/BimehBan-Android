@@ -353,6 +353,14 @@ const {chromium}=require('playwright');
     assert.equal(await newClaim.locator('.bb-claim-doc-grid span').count(),7,'expanded claim must show the seven-item document checklist');
     assert.equal(await newClaim.locator('.bb-claim-doc-grid span.done').count(),1,'claim checklist must reflect only the selected received document');
     assert.equal(await newClaim.locator('.bb-claim-financials>span').count(),3,'expanded claim must show estimate, paid and remaining amounts');
+    const claimFinanceWords=await newClaim.locator('.bb-claim-financials').evaluate(el=>({
+      written:Array.from(el.querySelectorAll('.bb-claim-financial-words')).length,
+      overflow:Array.from(el.children).some(cell=>cell.scrollWidth>cell.clientWidth+2),
+      wordsOverflow:Array.from(el.querySelectorAll('.bb-claim-financial-words')).some(x=>x.scrollWidth>x.clientWidth+2)
+    }));
+    assert.equal(claimFinanceWords.written,3,'estimate, paid and remaining claim amounts must each include words');
+    assert.equal(claimFinanceWords.overflow,false,'expanded claim financial cards must not overflow');
+    assert.equal(claimFinanceWords.wordsOverflow,false,'claim amount words must stay inside their financial cards');
     assert.equal(await newClaim.locator('[data-x="claim"]').count(),1,'expanded claim must retain its edit action');
     assert.equal(await newClaim.locator('[data-x="addimg"]').count(),1,'expanded claim must retain photo attachment action');
     assert.equal(await newClaim.locator('[data-xs="cst"]').count(),1,'expanded claim must retain its workflow status selector');
