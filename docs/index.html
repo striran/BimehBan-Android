@@ -1936,7 +1936,7 @@ function presetDocs(name) {
 var ST = null;
 var ui = {
   page: 'dashboard', anim: true, q: '', type: 'all', status: 'all', brand: 'all', sort: 'new', layout: 'grid',
-  bulk: false, sel: {}, rt: 'pending', rf: 'all', im: null, cf: 'all', drawer: null, focus: false,
+  bulk: false, sel: {}, rt: 'pending', rf: 'all', im: null, remSort: 'due', cf: 'all', drawer: null, focus: false,
   fonts: false, draft: null, sms: null, skip: false, dmode: 'type', cmetric: 'commission', pmetric: 'total', cfld: null, pf: null, cmp: null,
   iconQ: '', brandTarget: null,
   docs: { tid: null, cust: '', note: 'لطفاً موارد بالا را به‌صورت واضح (تصویر یا متن) ارسال فرمایید.', noteOn: true, tick: true }, calDate: ''
@@ -2795,16 +2795,23 @@ function typeForm(id) {
   tpv();
   guardForm('ft', function () { return ui.draft; });
 }
-function remForm() {
-  modal(mhead('ring', 'یادآوری جدید', 'پیگیری دستی') +
-    '<form id="frm"><div class="mbd"><div class="fg">' +
-    '<div class="full">' + fld('r-t', 'عنوان', '<input class="inp" id="r-t" name="title" placeholder="پیگیری صدور بیمه…">', 1, 'عنوان را وارد کنید') + '</div>' +
-    fld('r-d', 'تاریخ', '<div class="dw"><input class="inp num" id="r-d" name="date" data-jd value="' + fj(addD(today(), 1)) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
+function remForm(remId) {
+  var current = remId ? (D().rem || []).filter(function (x) { return x.id === remId; })[0] : null;
+  if (remId && !current) { toast('یادآوری دستی پیدا نشد', { type: 'warn' }); return; }
+  var editing = !!current;
+  var titleValue = current ? current.title : '';
+  var dateValue = current ? fj(current.date) : fj(addD(today(), 1));
+  var customerValue = current && current.customerId ? current.customerId : '';
+  var customerOptions = '<option value="">— بدون مشتری —</option>' +
+    D().customers.map(function (c) { return '<option value="' + c.id + '"' + (customerValue === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('');
+  modal(mhead('ring', editing ? 'ویرایش یادآوری دستی' : 'یادآوری جدید', editing ? 'عنوان، تاریخ یا مشتری پیگیری را اصلاح کن.' : 'یک تماس یا پیگیری شخصی برای آینده ثبت کن.') +
+    '<form id="frm"' + (editing ? ' data-id="' + current.id + '"' : '') + '><div class="mbd"><div class="fg">' +
+    '<div class="full">' + fld('r-t', 'عنوان پیگیری', '<input class="inp" id="r-t" name="title" value="' + esc(titleValue) + '" placeholder="پیگیری صدور بیمه…">', 1, 'عنوان را وارد کنید') + '</div>' +
+    fld('r-d', 'تاریخ پیگیری', '<div class="dw"><input class="inp num" id="r-d" name="date" data-jd value="' + dateValue + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopen" data-for="r-d">' + ic('cal', 17) + '</button></div>', 1, 'تاریخ معتبر نیست') +
-    fld('r-c', 'مشتری (اختیاری)', '<select class="inp" id="r-c" name="customerId"><option value="">— بدون مشتری —</option>' +
-      D().customers.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select>') +
-    '</div></div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
-    '<button type="submit" class="btn btn-p">' + ic('check', 16) + ' ثبت</button></div></form>');
+    fld('r-c', 'اتصال به مشتری (اختیاری)', '<select class="inp" id="r-c" name="customerId">' + customerOptions + '</select>') +
+    '</div><div class="bb-rem-form-tip">' + ic('info', 14) + '<span>یادآوری دستی فقط برای پیگیری شخصی است؛ تاریخ سررسید اقساط و تمدیدهای خودکار از بیمه‌نامه‌ها گرفته می‌شود و با این فرم تغییر نمی‌کند.</span></div></div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
+    '<button type="submit" class="btn btn-p">' + ic('check', 16) + (editing ? ' ذخیره تغییرات' : ' ثبت یادآوری') + '</button></div></form>');
   guardForm('frm');
 }
 function viewForm() {
@@ -3639,31 +3646,44 @@ function refreshCust() {
 }
 function remItem(r, i, compact) {
   var d = dl(r.done ? (r.doneAt || r.date) : r.date), t = r.t;
+  var kindLabel = r.k === 'p' ? 'تمدید بیمه‌نامه' : r.k === 'i' ? 'قسط بیمه‌نامه' : 'پیگیری دستی';
+  var kindIcon = r.k === 'p' ? 'shieldc' : r.k === 'i' ? 'coins' : 'ring';
   var ih = r.k === 'c'
-    ? '<span class="tile" style="--tc:var(--v4)' + (compact ? ';width:38px;height:38px' : '') + '">' + ic('ring', compact ? 18 : 22) + '</span>'
+    ? '<span class="tile bb-rem-avatar" style="--tc:var(--v4)' + (compact ? ';width:38px;height:38px' : '') + '">' + ic('ring', compact ? 18 : 22) + '</span>'
     : (r.c ? brandLogo(r.c.platform, compact ? 38 : 46) : tl(t, compact ? 38 : 46));
   var meta;
-  if (r.k === 'p') meta = 'تمدید • پایان: <span class="num">' + fj(r.end) + '</span> • یادآوری: <span class="num">' + fj(r.date) + '</span>' + (r.p && r.p.number ? ' • ' + esc(r.p.number) : '');
-  else if (r.k === 'i') meta = 'قسط ' + fa(r.i.no) + ' • <b class="num">' + money(r.amount) + '</b> تومان • سررسید: <span class="num">' + fj(r.date) + '</span>';
-  else meta = 'یادآوری دستی • <span class="num">' + fj(r.date) + '</span>' + (r.c ? ' • ' + esc(r.c.name) : '');
-  var act;
+  if (r.k === 'p') meta = 'پایان پوشش: <span class="num">' + fj(r.end) + '</span> • موعد پیگیری: <span class="num">' + fj(r.date) + '</span>' +
+    (r.p && r.p.number ? ' • شماره: <span class="num">' + esc(r.p.number) + '</span>' : '') +
+    (r.p && r.p.insurer ? ' • ' + esc(r.p.insurer) : '');
+  else if (r.k === 'i') meta = 'قسط ' + fa(r.i.no) + ' از ' + fa(r.p && r.p.installments ? r.p.installments.length : 0) +
+    ' • مبلغ: <b class="num">' + money(r.amount) + ' ' + currencyUnit() + '</b> • سررسید: <span class="num">' + fj(r.date) + '</span>' +
+    (r.p && r.p.number ? ' • بیمه‌نامه: <span class="num">' + esc(r.p.number) + '</span>' : '');
+  else meta = 'پیگیری دستی • تاریخ: <span class="num">' + fj(r.date) + '</span>';
+  var actions = '';
   if (r.done) {
-    act = '<span class="dstamp">' + ic('checkc', 14) + (r.k === 'i' ? ' پرداخت شد' : ' انجام شد') +
+    actions = '<span class="dstamp">' + ic('checkc', 14) + (r.k === 'i' ? ' پرداخت شد' : ' انجام شد') +
       (r.doneAt ? ' • <span class="num">' + fj(r.doneAt) + '</span>' : '') + '</span>' +
-      '<button class="ib sm" data-a="rundo" data-k="' + r.k + '" data-id="' + r.id + '"' + (r.pid ? ' data-pid="' + r.pid + '"' : '') + '>' + ic('rot', 14) + '</button>' +
-      (r.k === 'c' ? '<button class="ib sm dg" data-a="rdel" data-id="' + r.id + '">' + ic('trash', 14) + '</button>' : '');
+      '<button class="ib sm bb-rem-action" data-a="rundo" data-k="' + r.k + '" data-id="' + r.id + '"' + (r.pid ? ' data-pid="' + r.pid + '"' : '') + ' title="بازگردانی به فهرست پیگیری" aria-label="بازگردانی">' + ic('rot', 14) + '</button>';
+    if (r.k === 'c') actions += '<button class="ib sm bb-rem-action" data-a="remedit" data-id="' + r.id + '" title="ویرایش یادآوری" aria-label="ویرایش یادآوری">' + ic('pen', 14) + '</button><button class="ib sm dg bb-rem-action" data-a="rdel" data-id="' + r.id + '" title="حذف یادآوری" aria-label="حذف یادآوری">' + ic('trash', 14) + '</button>';
   } else {
-    act = '<span class="badge ' + d.c + '">' + d.t + '</span><span class="ract">' +
-      (r.c ? '<button class="ib sm" data-a="' + (r.k === 'p' ? 'smspol' : r.k === 'i' ? 'smsinst' : 'smscust') + '" data-id="' + (r.p ? r.p.id : r.c.id) + '"' +
-        (r.k === 'i' ? ' data-pid="' + r.pid + '" data-iid="' + r.id + '"' : '') + '>' + ic('msg', 14) + '</button>' +
-        '<a class="ib sm" href="tel:' + esc(r.c.phone) + '">' + ic('phone', 14) + '</a>' : '') +
-      '<button class="ib sm ok" data-a="rdone" data-k="' + r.k + '" data-id="' + r.id + '"' + (r.pid ? ' data-pid="' + r.pid + '"' : '') +
-      ' title="' + (r.k === 'i' ? 'پرداخت شد' : 'انجام شد') + '">' + ic('check', 15) + '</button>' +
-      (r.k === 'c' ? '<button class="ib sm dg" data-a="rdel" data-id="' + r.id + '">' + ic('trash', 14) + '</button>' : '') + '</span>';
+    actions = '<span class="badge ' + d.c + '">' + d.t + '</span>';
+    if (r.c) {
+      actions += '<span class="ract">' +
+        '<button class="ib sm bb-rem-action" data-a="' + (r.k === 'p' ? 'smspol' : r.k === 'i' ? 'smsinst' : 'smscust') + '" data-id="' + (r.p ? r.p.id : r.c.id) + '"' +
+          (r.k === 'i' ? ' data-pid="' + r.pid + '" data-iid="' + r.id + '"' : '') + ' title="ارسال پیامک" aria-label="ارسال پیامک">' + ic('msg', 14) + '</button>' +
+        '<a class="ib sm bb-rem-action" href="tel:' + esc(r.c.phone) + '" title="تماس با مشتری" aria-label="تماس با مشتری">' + ic('phone', 14) + '</a>' +
+        '</span>';
+    }
+    if (r.k === 'c') actions += '<button class="ib sm bb-rem-action" data-a="remedit" data-id="' + r.id + '" title="ویرایش یادآوری" aria-label="ویرایش یادآوری">' + ic('pen', 14) + '</button>';
+    actions += '<button class="btn btn-s btn-xs bb-rem-complete" data-a="rdone" data-k="' + r.k + '" data-id="' + r.id + '"' + (r.pid ? ' data-pid="' + r.pid + '"' : '') +
+      ' title="' + (r.k === 'i' ? 'ثبت پرداخت قسط' : 'ثبت انجام پیگیری') + '">' + ic('check', 14) + (r.k === 'i' ? ' پرداخت شد' : ' انجام شد') + '</button>';
+    if (r.k === 'c') actions += '<button class="ib sm dg bb-rem-action" data-a="rdel" data-id="' + r.id + '" title="حذف یادآوری" aria-label="حذف یادآوری">' + ic('trash', 14) + '</button>';
   }
-  return '<div class="ri' + (r.done ? ' done' : '') + '" style="--uc:' + d.v + ';--i:' + Math.min(i || 0, 10) + '"' + (compact ? '' : ' data-st') + '>' + ih +
-    '<div class="rim"' + (r.c ? ' data-a="ropen" data-k="' + r.k + '" data-id="' + (r.pid || r.id) + '" style="cursor:pointer"' : '') + '>' +
-    '<b>' + esc(r.title) + '</b><small>' + meta + '</small></div><div class="ris">' + act + '</div></div>';
+  var openId = r.k === 'i' ? r.pid : r.id;
+  return '<article class="ri bb-rem-item bb-rem-kind-' + r.k + (r.done ? ' done' : '') + '" data-k="' + r.k + '" style="--uc:' + d.v + ';--i:' + Math.min(i || 0, 10) + '">' + ih +
+    '<div class="rim bb-rem-copy"' + (r.c ? ' data-a="ropen" data-k="' + r.k + '" data-id="' + openId + '" role="button" tabindex="0" aria-label="بازکردن پرونده ' + esc(r.c.name) + '"' : '') + '>' +
+    '<div class="bb-rem-item-heading"><b>' + esc(r.title) + '</b><span class="bb-rem-type bb-rem-type-' + r.k + '">' + ic(kindIcon, 12) + kindLabel + '</span></div>' +
+    '<small>' + meta + '</small></div><div class="ris bb-rem-actions">' + actions + '</div></article>';
 }
 function insightPanel() {
   var a = analytics(), ms = a.months || [], cur = ms[ms.length - 1], prev = ms[ms.length - 2];
@@ -3692,50 +3712,115 @@ function reminderCalendar(all) {
   }
   return h + '</div><div class="cal-legend"><span><i></i> روز دارای پیگیری</span><small>' + (ui.calDate ? 'نمایش موارد: ' + fj(ui.calDate) : 'برای دیدن موارد یک روز را انتخاب کنید') + '</small>' + (ui.calDate?'<button class="chip" data-a="calclear">نمایش همه</button>':'') + '</div></section>';
 }
+function reminderSearchApply(value) {
+  var query = norm(value || ''), groups = $$('#app .bb-rem-customer-group'), shown = 0;
+  groups.forEach(function (group) {
+    var match = !query || norm(group.getAttribute('data-search') || '').indexOf(query) >= 0;
+    group.hidden = !match;
+    if (match) shown++;
+  });
+  var empty = $('#bb-rem-search-empty');
+  if (empty) empty.hidden = !query || shown > 0;
+  var count = $('#bb-rem-search-count');
+  if (count) count.textContent = fa(shown) + ' مشتری';
+}
 function pReminders() {
-  var all = rems(), pe = all.filter(function (r) { return !r.done; }), dn = all.filter(function (r) { return r.done; });
-  var list = (ui.rt === 'pending' ? pe : dn).slice(), T = today();
+  var all = rems(), T = today(), pe = all.filter(function (r) { return !r.done; }), dn = all.filter(function (r) { return r.done; });
+  var overdue = pe.filter(function (r) { return r.date < T; });
+  var todayDue = pe.filter(function (r) { return r.date === T; });
+  var next7 = pe.filter(function (r) { return r.date > T && diff(T, r.date) <= 7; });
+  var next30 = pe.filter(function (r) { return r.date > T && diff(T, r.date) <= 30; });
+  var overdueInstallmentAmount = overdue.filter(function (r) { return r.k === 'i'; }).reduce(function (sum, r) { return sum + (+r.amount || 0); }, 0);
+  var list = (ui.rt === 'pending' ? pe : dn).slice();
   if (!ui.im) { var j0 = isoJ(T); ui.im = { jy: j0.jy, jm: j0.jm }; }
   var mk = ui.im.jy * 100 + ui.im.jm;
-  if (ui.rt === 'pending') {
-    if (ui.rf === 'needs') list = list.filter(function (r) { return r.date <= T; });
-    else if (ui.rf === 'week') list = list.filter(function (r) { return diff(T, r.date) <= 7; });
-    else if (ui.rf === 'month') list = list.filter(function (r) { return diff(T, r.date) <= 30; });
-    else if (ui.rf === 'inst') list = list.filter(function (r) { return r.k === 'i'; });
-    else if (ui.rf === 'instover') list = list.filter(function (r) { return r.k === 'i' && r.date < T; });
-    else if (ui.rf === 'instm') list = list.filter(function (r) { return r.k === 'i' && mKey(r.date) === mk; });
-    list.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-  } else {
-    if (ui.rf === 'inst' || ui.rf === 'instm' || ui.rf === 'instover') list = list.filter(function (r) { return r.k === 'i'; });
-    list.sort(function (a, b) { return (a.doneAt || '') > (b.doneAt || '') ? -1 : 1; });
+  var f = ui.rf || 'all';
+  function matchesFilter(r) {
+    if (f === 'needs') return r.date <= T;
+    if (f === 'overdue') return r.date < T;
+    if (f === 'today') return r.date === T;
+    if (f === 'week') return r.date > T && diff(T, r.date) <= 7;
+    if (f === 'month') return r.date > T && diff(T, r.date) <= 30;
+    if (f === 'renew') return r.k === 'p';
+    if (f === 'inst') return r.k === 'i';
+    if (f === 'instover') return r.k === 'i' && r.date < T;
+    if (f === 'instm') return r.k === 'i' && mKey(r.date) === mk;
+    if (f === 'manual') return r.k === 'c';
+    return true;
   }
-  var h = '<div class="rhead" data-st style="--i:0"><div class="seg">' +
-    '<button class="' + (ui.rt === 'pending' ? 'on' : '') + '" data-a="rtab" data-t="pending">' + ic('clock', 15) + ' در انتظار <span class="badge b-wn num">' + fa(pe.length) + '</span></button>' +
-    '<button class="' + (ui.rt === 'done' ? 'on' : '') + '" data-a="rtab" data-t="done">' + ic('checkc', 15) + ' انجام / پرداخت شده <span class="badge b-ok num">' + fa(dn.length) + '</span></button></div>' +
-    '<button class="btn btn-p btn-sm" data-a="addrem" style="margin-inline-start:auto">' + ic('plus', 15) + ' یادآوری جدید</button></div>' +
-    '<div class="vrow" data-st style="--i:1">' +
-    [['all', 'همه'], ['needs', 'نیاز به اقدام'], ['week', '۷ روز'], ['month', '۳۰ روز'], ['inst', 'همه اقساط'], ['instm', 'اقساط ماه'], ['instover', 'اقساط عقب‌افتاده']].map(function (x) {
-      return '<button class="chip' + (ui.rf === x[0] ? ' on' : '') + '" data-a="rfilter" data-f="' + x[0] + '">' + x[1] + '</button>';
-    }).join('') + '</div>';
+  list = list.filter(matchesFilter);
+  if (ui.calDate) list = list.filter(function (r) { return r.date === ui.calDate; });
+  var sortMode = ui.remSort || 'due';
+  list.sort(function (a, b) {
+    if (sortMode === 'amount') return (+b.amount || 0) - (+a.amount || 0) || (a.date < b.date ? -1 : 1);
+    if (sortMode === 'customer') return norm(a.c && a.c.name || 'یادآوری‌های دیگر').localeCompare(norm(b.c && b.c.name || 'یادآوری‌های دیگر')) || (a.date < b.date ? -1 : 1);
+    if (ui.rt === 'done') return String(b.doneAt || b.date).localeCompare(String(a.doneAt || a.date));
+    return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+  });
+
+  var filters = ui.rt === 'pending'
+    ? [['all','همه'],['needs','نیاز به اقدام'],['overdue','عقب‌افتاده'],['today','امروز'],['week','۷ روز آینده'],['month','۳۰ روز آینده'],['renew','تمدیدها'],['inst','اقساط'],['instover','اقساط عقب‌افتاده'],['manual','دستی']]
+    : [['all','همه'],['renew','تمدیدها'],['inst','اقساط'],['instm','اقساط این ماه'],['manual','دستی']];
+  function filterCount(key) {
+    var source = ui.rt === 'pending' ? pe : dn;
+    return source.filter(function (r) {
+      if (key === 'all') return true;
+      if (key === 'needs') return r.date <= T;
+      if (key === 'overdue' || key === 'instover') return r.date < T && (key !== 'instover' || r.k === 'i');
+      if (key === 'today') return r.date === T;
+      if (key === 'week') return r.date > T && diff(T, r.date) <= 7;
+      if (key === 'month') return r.date > T && diff(T, r.date) <= 30;
+      if (key === 'renew') return r.k === 'p';
+      if (key === 'inst') return r.k === 'i';
+      if (key === 'instm') return r.k === 'i' && mKey(r.date) === mk;
+      if (key === 'manual') return r.k === 'c';
+      return false;
+    }).length;
+  }
+
+  var h = '<section class="bb-reminders-page">' +
+    '<div class="bb-rem-hero" data-st style="--i:0"><div class="bb-rem-hero-copy">' +
+      '<span class="bb-rem-eyebrow">' + ic('bell-ring', 14) + ' مرکز مدیریت پیگیری‌ها</span>' +
+      '<h2>یادآوری‌ها و تمدیدها</h2><p>کارهای عقب‌افتاده، تماس‌های امروز، تمدیدها و وصول اقساط را یک‌جا مدیریت کن.</p>' +
+      '<small>' + ic('shieldc', 13) + ' تاریخ اقساط و تمدیدهای خودکار از پرونده‌های ثبت‌شده خوانده می‌شود.</small>' +
+    '</div><button class="btn btn-p bb-rem-create" data-a="addrem">' + ic('plus', 16) + ' ثبت پیگیری جدید</button></div>' +
+    '<div class="bb-rem-kpis" data-st style="--i:1">' +
+      '<article class="bb-rem-kpi overdue"><span>' + ic('alert-circle', 17) + ' عقب‌افتاده</span><b class="num">' + fa(overdue.length) + '</b><small>' + (overdueInstallmentAmount ? money(overdueInstallmentAmount) + ' ' + currencyUnit() + ' قسط عقب‌افتاده' : 'نیازمند پیگیری فوری') + '</small></article>' +
+      '<article class="bb-rem-kpi today"><span>' + ic('calendar-check', 17) + ' سررسید امروز</span><b class="num">' + fa(todayDue.length) + '</b><small>یادآوری برای اقدام امروز</small></article>' +
+      '<article class="bb-rem-kpi upcoming"><span>' + ic('calendar-clock', 17) + ' ۷ روز آینده</span><b class="num">' + fa(next7.length) + '</b><small>' + fa(next30.length) + ' مورد در ۳۰ روز آینده</small></article>' +
+      '<article class="bb-rem-kpi completed"><span>' + ic('check-circle-2', 17) + ' انجام‌شده</span><b class="num">' + fa(dn.length) + '</b><small>ثبت‌شده در سوابق پیگیری</small></article>' +
+    '</div>' +
+    '<div class="rhead bb-rem-tabs" data-st style="--i:2"><div class="seg">' +
+      '<button class="' + (ui.rt === 'pending' ? 'on' : '') + '" data-a="rtab" data-t="pending">' + ic('clock', 15) + ' در انتظار <span class="badge b-wn num">' + fa(pe.length) + '</span></button>' +
+      '<button class="' + (ui.rt === 'done' ? 'on' : '') + '" data-a="rtab" data-t="done">' + ic('checkc', 15) + ' انجام‌شده <span class="badge b-ok num">' + fa(dn.length) + '</span></button></div>' +
+      '<button class="btn btn-p btn-sm" data-a="addrem">' + ic('plus', 15) + ' یادآوری جدید</button></div>' +
+    '<div class="bb-rem-filter-panel" data-st style="--i:3"><div class="bb-rem-filter-heading"><b>' + ic('sliders', 16) + ' دسته‌بندی پیگیری‌ها</b>' +
+      (ui.calDate ? '<button class="bb-rem-reset" data-a="calclear">پاک‌کردن تاریخ انتخابی</button>' : '') + '</div>' +
+      '<div class="vrow bb-rem-filters">' + filters.map(function (x) {
+        return '<button class="chip bb-rem-filter' + (f === x[0] ? ' on' : '') + '" data-a="rfilter" data-f="' + x[0] + '">' + x[1] + '<small class="num">' + fa(filterCount(x[0])) + '</small></button>';
+      }).join('') + '</div>' +
+      '<div class="bb-rem-search-row"><label class="bb-rem-search">' + ic('search', 16) + '<input class="inp" data-rem-search placeholder="جست‌وجوی نام مشتری، شماره تماس، موضوع یا بیمه‌نامه..." autocomplete="off"></label>' +
+        '<button class="ib sm bb-rem-search-clear" data-a="remsearchclear" title="پاک‌کردن جست‌وجو" aria-label="پاک‌کردن جست‌وجو">' + ic('x', 15) + '</button>' +
+        '<label class="bb-rem-sort"><span>مرتب‌سازی</span><select class="inp" data-rem-sort><option value="due"' + (sortMode === 'due' ? ' selected' : '') + '>نزدیک‌ترین سررسید</option><option value="amount"' + (sortMode === 'amount' ? ' selected' : '') + '>بیشترین مبلغ قسط</option><option value="customer"' + (sortMode === 'customer' ? ' selected' : '') + '>نام مشتری</option></select></label>' +
+        '<small id="bb-rem-search-count" class="bb-rem-match-count">' + fa(list.length) + ' مورد</small></div></div>';
   h += reminderCalendar(all);
-  if (ui.calDate) list = list.filter(function(r){ return r.date === ui.calDate; });
-  if (ui.rf === 'instm') {
+  if (f === 'instm') {
     var allM = all.filter(function (r) { return r.k === 'i' && mKey(r.date) === mk; });
     var unpaid = allM.filter(function (r) { return !r.done; }), paid = allM.filter(function (r) { return r.done; });
     var sum = 0, ps = 0;
-    unpaid.forEach(function (r) { sum += r.amount; });
-    paid.forEach(function (r) { ps += r.amount; });
-    h += '<div class="mnav" data-st style="--i:2"><button class="ib sm" data-a="imprev">' + ic('cr', 16) + '</button>' +
+    unpaid.forEach(function (r) { sum += +r.amount || 0; });
+    paid.forEach(function (r) { ps += +r.amount || 0; });
+    h += '<div class="mnav bb-rem-month-summary" data-st><button class="ib sm" data-a="imprev">' + ic('cr', 16) + '</button>' +
       '<b>' + JM[ui.im.jm - 1] + ' ' + fa(ui.im.jy) + '</b><button class="ib sm" data-a="imnext">' + ic('cl', 16) + '</button>' +
       '<button class="btn btn-g btn-xs" data-a="imnow">ماه جاری</button><div class="sum">' +
-      '<span>اقساط: <b class="num">' + fa(allM.length) + '</b></span><span>وصول‌نشده: <b class="num">' + money(sum) + '</b> ت</span>' +
-      '<span>وصول‌شده: <b class="num">' + money(ps) + '</b> ت</span>' +
+      '<span>اقساط: <b class="num">' + fa(allM.length) + '</b></span><span>وصول‌نشده: <b class="num">' + money(sum) + '</b> ' + currencyUnit() + '</span>' +
+      '<span>وصول‌شده: <b class="num">' + money(ps) + '</b> ' + currencyUnit() + '</span>' +
       (unpaid.length ? '<button class="btn btn-s btn-xs" data-a="copyinstm">' + ic('copy', 12) + ' کپی شماره‌ها</button>' : '') + '</div></div>';
   }
-  h += '<div class="rlist">';
+  h += '<div class="rlist bb-rem-list" data-st>';
   if (!list.length) {
-    h += '<div class="empty" data-st style="--i:3"><div class="ei">' + ic(ui.rt === 'done' ? 'arch' : 'bell', 32) + '</div>' +
-      '<h3>موردی در این بازه نیست</h3><p>با ثبت بیمه‌نامه، یادآوری تمدید و اقساط خودکار ساخته می‌شود</p>' +
+    h += '<div class="empty bb-rem-empty"><div class="ei">' + ic(ui.rt === 'done' ? 'arch' : 'bell', 32) + '</div>' +
+      '<h3>در این دسته‌بندی موردی وجود ندارد</h3><p>' + (ui.rt === 'pending' ? 'با نزدیک‌شدن سررسید، تمدید بیمه‌نامه‌ها و اقساط به‌صورت خودکار اینجا نمایش داده می‌شوند.' : 'پس از تکمیل پیگیری‌ها، سوابق آن‌ها در این بخش نگهداری می‌شود.') + '</p>' +
       '<div class="row"><button class="btn btn-s btn-sm" data-a="addrem">' + ic('plus', 14) + ' یادآوری دستی</button>' +
       '<button class="btn btn-g btn-sm" data-a="addpol">' + ic('file', 14) + ' بیمه‌نامه جدید</button></div></div>';
   } else {
@@ -3748,14 +3833,23 @@ function pReminders() {
     });
     h += groupOrder.map(function (key, gi) {
       var g = grouped[key], items = g.items;
-      var pending = items.filter(function (r) { return !r.done; }).length;
-      var phone = g.customer && g.customer.phone ? '<small class="bb-rphone">' + esc(g.customer.phone) + '</small>' : '';
-      return '<details class="card bb-rgroup" ' + (ST.settings.reminderOpen ? 'open' : '') + ' data-customer="' + esc(key) + '">' +
-        '<summary><span class="bb-rgroup-avatar" aria-hidden="true">' + esc(Array.from(g.name || '؟')[0] || '؟') + '</span><span class="bb-rgroup-person"><b>' + esc(g.name) + '</b>' + phone + '</span><span class="bb-rgroup-count">' + fa(items.length) + ' یادآوری' + (pending ? ' • ' + fa(pending) + ' در انتظار' : ' • تکمیل‌شده') + '</span><span class="bb-rgroup-chevron">⌄</span></summary>' +
+      var pending = items.filter(function (r) { return !r.done; });
+      var late = pending.filter(function (r) { return r.date < T; }).length;
+      var next = pending.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+      var phone = g.customer && g.customer.phone ? '<small class="bb-rphone num">' + fa(g.customer.phone) + '</small>' : '';
+      var searchText = [g.name, g.customer && g.customer.phone || ''].concat(items.map(function (r) {
+        return [r.title, r.number, r.p && r.p.number || '', r.p && r.p.insurer || '', r.t && r.t.name || '', r.i && r.i.no || ''].join(' ');
+      })).join(' ');
+      return '<details class="card bb-rgroup bb-rem-customer-group" ' + (ST.settings.reminderOpen ? 'open' : '') + ' data-customer="' + esc(key) + '" data-search="' + esc(searchText) + '">' +
+        '<summary><span class="bb-rgroup-avatar" aria-hidden="true">' + esc(Array.from(g.name || '؟')[0] || '؟') + '</span><span class="bb-rgroup-person"><b>' + esc(g.name) + '</b>' + phone + '</span>' +
+        '<span class="bb-rgroup-count">' + fa(items.length) + ' مورد' + (pending.length ? ' • ' + fa(pending.length) + ' باز' : ' • تکمیل‌شده') + '</span>' +
+        (late ? '<span class="bb-rem-group-late">' + fa(late) + ' عقب‌افتاده</span>' : '') +
+        '<span class="bb-rem-group-next">' + (next ? 'بعدی: ' + fj(next.date) : 'همه تکمیل') + '</span><span class="bb-rgroup-chevron">⌄</span></summary>' +
         '<div class="bb-rgroup-items">' + items.map(function (r, i) { return remItem(r, i, false); }).join('') + '</div></details>';
     }).join('');
+    h += '<div id="bb-rem-search-empty" class="bb-rem-search-empty" hidden><span>' + ic('search-x', 22) + '</span><b>موردی پیدا نشد</b><small>نام مشتری، شماره تماس یا عبارت جست‌وجو را تغییر بده.</small></div>';
   }
-  return h + '</div>';
+  return h + '</div></section>';
 }
 function cmpCard(c, i) {
   var k = cmpCalc(c), b = c.brand === 'all' ? null : brandOf(c.brand);
@@ -4663,11 +4757,13 @@ document.addEventListener('input', function (e) {
   if (el.hasAttribute('data-goal')) { var g = parseMoney(el.value); el.value = String(el.value || '').trim() ? money(g) : ''; setMoneyWords(el, g, !!String(el.value || '').trim()); }
   if (el.hasAttribute('data-xq')) $('[data-xname]').forEach(function (c) { c.style.display = norm(c.getAttribute('data-xname')).indexOf(norm(el.value)) > -1 ? '' : 'none'; });
   if (el.hasAttribute('data-cmp-q')) { ui.cmpSearch = el.value; cmpSearchApply(); }
+  if (el.hasAttribute('data-rem-search')) reminderSearchApply(el.value);
   if (el.closest && el.closest('#fcm') && ['k-s','k-e','k-m','k-g','k-man','k-b','k-t','k-r','k-v','k-n'].indexOf(el.id) >= 0) kPrev();
 });
 document.addEventListener('change', function (e) {
   var target = e.target;
   if (target.hasAttribute && target.hasAttribute('data-goal')) { ST.settings.goal = parseMoney(target.value); save(); render(); }
+  if (target.hasAttribute && target.hasAttribute('data-rem-sort')) { ui.remSort = target.value || 'due'; render(); }
   if (target.hasAttribute && target.hasAttribute('data-cmp-filter')) {
     var filter = target.getAttribute('data-cmp-filter');
     if (filter === 'brand') ui.cmpBrand = target.value;
@@ -5105,6 +5201,8 @@ function onClick(e) {
     case 'rdone': setDone(el.getAttribute('data-k'), id, el.getAttribute('data-pid'), true); break;
     case 'rundo': setDone(el.getAttribute('data-k'), id, el.getAttribute('data-pid'), false); break;
     case 'rdel': delRem(id); break;
+    case 'remedit': remForm(id); break;
+    case 'remsearchclear': { var rsq = $('[data-rem-search]'); if (rsq) { rsq.value = ''; reminderSearchApply(''); } break; }
     case 'ropen': {
       var k = el.getAttribute('data-k');
       if (k === 'p' || k === 'i') { var p3 = pol(id); if (p3) openDrawer(p3.customerId); }
@@ -5663,8 +5761,12 @@ function onSubmit(e) {
     if (!ti) { bad(f, 'r-t', 'عنوان را وارد کنید'); b3 = true; }
     if (!dt) { bad(f, 'r-d', 'تاریخ معتبر نیست'); b3 = true; }
     if (b3) return;
-    D().rem.push({ id: uid(), title: ti, date: dt, customerId: f.customerId.value || null, done: false, doneAt: null });
-    commit(); closeTop(); toast('یادآوری برای ' + fj(dt) + ' ثبت شد 🔔');
+    var reminderId = f.getAttribute('data-id'), manualReminder = reminderId ? (D().rem || []).filter(function (x) { return x.id === reminderId; })[0] : null;
+    if (reminderId && !manualReminder) { toast('یادآوری برای ویرایش پیدا نشد', { type: 'warn' }); return; }
+    if (manualReminder) {
+      manualReminder.title = ti; manualReminder.date = dt; manualReminder.customerId = f.customerId.value || null;
+    } else D().rem.push({ id: uid(), title: ti, date: dt, customerId: f.customerId.value || null, done: false, doneAt: null });
+    commit(); closeTop(); toast(manualReminder ? 'تغییرات یادآوری ذخیره شد ✓' : 'یادآوری برای ' + fj(dt) + ' ثبت شد 🔔');
   } else if (f.id === 'fcm') {
     var kt = f.title.value.trim(), ks = pj(f.start.value), ke = pj(f.end.value), metric = f.metric.value, kg = metric === 'count' ? num(f.goal.value) : parseMoney(f.goal.value), kr = f.reward.value.trim(), b4 = false;
     if (kt.length < 2) { bad(f, 'k-t', 'عنوان را وارد کنید'); b4 = true; }
@@ -9938,6 +10040,130 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 }
 </style>
 
+<style id="bb-reminders-center-premium-css">
+#app .bb-reminders-page{display:flex;flex-direction:column;gap:14px;min-width:0}
+#app .bb-rem-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;overflow:hidden;padding:22px 24px;border:1px solid rgba(var(--g1),.23);border-radius:22px;background:radial-gradient(ellipse at 92% 0,rgba(var(--g1),.18),transparent 46%),linear-gradient(112deg,var(--sf2),var(--bg2));box-shadow:0 12px 32px rgba(0,0,0,.06)}
+#app .bb-rem-hero-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+#app .bb-rem-eyebrow{display:inline-flex;align-items:center;gap:6px;color:rgb(var(--pt));font-size:.67rem;font-weight:950}
+#app .bb-rem-hero h2{font-size:1.28rem;font-weight:950;line-height:1.55;letter-spacing:-.3px}
+#app .bb-rem-hero p{color:var(--tx2);font-size:.76rem;line-height:1.8}
+#app .bb-rem-hero-copy>small{display:flex;align-items:center;gap:6px;color:var(--tx3);font-size:.65rem;line-height:1.8}
+#app .bb-rem-hero-copy>small svg{color:rgb(var(--pt));flex:none}
+#app .bb-rem-create{min-height:44px;flex:none;border-radius:13px;font-weight:900}
+#app .bb-rem-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#app .bb-rem-kpi{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 15px;border:1px solid var(--ln);border-radius:17px;background:var(--sf);box-shadow:0 8px 22px rgba(0,0,0,.035)}
+#app .bb-rem-kpi:before{content:'';position:absolute;inset:0 0 auto;height:3px;border-radius:17px 17px 0 0;background:var(--rem-tone)}
+#app .bb-rem-kpi>span{display:flex;align-items:center;gap:7px;color:var(--tx2);font-size:.68rem;font-weight:850}
+#app .bb-rem-kpi>span svg{color:var(--rem-tone);flex:none}
+#app .bb-rem-kpi>b{font-size:1.42rem;line-height:1.45;font-weight:950}
+#app .bb-rem-kpi>small{color:var(--tx3);font-size:.6rem;line-height:1.7;overflow-wrap:anywhere}
+#app .bb-rem-kpi.overdue{--rem-tone:var(--bdT);background:linear-gradient(145deg,rgba(var(--bdF),.075),var(--sf) 64%)}
+#app .bb-rem-kpi.today{--rem-tone:var(--wnT);background:linear-gradient(145deg,rgba(var(--wnF),.075),var(--sf) 64%)}
+#app .bb-rem-kpi.upcoming{--rem-tone:var(--inT);background:linear-gradient(145deg,rgba(var(--inF),.075),var(--sf) 64%)}
+#app .bb-rem-kpi.completed{--rem-tone:var(--okT);background:linear-gradient(145deg,rgba(var(--okF),.075),var(--sf) 64%)}
+#app .bb-rem-tabs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0 0 12px;border-bottom:1px solid var(--ln)}
+#app .bb-rem-tabs>.seg{max-width:100%}
+#app .bb-rem-tabs>.seg button{min-height:39px;font-size:.73rem}
+#app .bb-rem-tabs>.btn{min-height:38px;border-radius:11px}
+#app .bb-rem-filter-panel{padding:14px 15px;border:1px solid var(--ln);border-radius:17px;background:var(--sf);box-shadow:0 8px 22px rgba(0,0,0,.035)}
+#app .bb-rem-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#app .bb-rem-filter-heading>b{display:flex;align-items:center;gap:7px;font-size:.77rem;font-weight:950}
+#app .bb-rem-filter-heading>b svg{color:rgb(var(--pt))}
+#app .bb-rem-reset{color:var(--tx3);font-size:.65rem;font-weight:800}
+#app .bb-rem-filters{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+#app .bb-rem-filter{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;font-size:.68rem}
+#app .bb-rem-filter small{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:99px;background:rgba(127,145,165,.13);color:var(--tx3);font-size:.57rem}
+#app .bb-rem-filter.on small{background:rgba(var(--g1),.17);color:rgb(var(--pt))}
+#app .bb-rem-search-row{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(190px,240px) auto;align-items:center;gap:8px}
+#app .bb-rem-search{position:relative;display:flex;align-items:center;min-width:0}
+#app .bb-rem-search>svg{position:absolute;right:12px;color:var(--tx3);pointer-events:none}
+#app .bb-rem-search .inp{height:42px;padding-right:39px;font-size:.72rem}
+#app .bb-rem-search-clear{width:36px;height:36px}
+#app .bb-rem-sort{display:flex;align-items:center;gap:7px;min-width:0}
+#app .bb-rem-sort>span{color:var(--tx3);font-size:.62rem;white-space:nowrap}
+#app .bb-rem-sort>.inp{height:42px;min-width:0;padding-block:7px;font-size:.68rem}
+#app .bb-rem-match-count{color:var(--tx3);font-size:.63rem;white-space:nowrap}
+#app .bb-rem-search-empty{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:8px;padding:24px;border:1px dashed var(--ln2);border-radius:15px;background:var(--sf2);text-align:center}
+#app .bb-rem-search-empty[hidden]{display:none!important}
+#app .bb-rem-search-empty>span{color:rgb(var(--pt))}
+#app .bb-rem-search-empty>b{font-size:.78rem}
+#app .bb-rem-search-empty>small{color:var(--tx3);font-size:.65rem}
+#app .bb-rem-list{gap:10px}
+#app .bb-rem-customer-group{padding:10px;margin:0;border:1px solid var(--ln);border-radius:17px;background:var(--sf);box-shadow:0 8px 24px rgba(0,0,0,.035);min-width:0}
+#app .bb-rem-customer-group[hidden]{display:none!important}
+#app .bb-rem-customer-group>summary{display:grid;grid-template-columns:42px minmax(0,1fr) auto auto 18px;align-items:center;gap:10px;min-height:66px;padding:10px 12px;border:1px solid var(--ln);border-radius:13px;background:linear-gradient(115deg,rgba(var(--g1),.075),var(--sf2));list-style:none}
+#app .bb-rem-customer-group>summary::-webkit-details-marker{display:none}
+#app .bb-rem-customer-group .bb-rgroup-avatar{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(var(--g1),.22);border-radius:13px;background:rgba(var(--g1),.12);color:rgb(var(--pt));font-size:.93rem;font-weight:950}
+#app .bb-rem-customer-group .bb-rgroup-person{display:flex;flex-direction:column;gap:2px;min-width:0}
+#app .bb-rem-customer-group .bb-rgroup-person>b{font-size:.79rem;font-weight:950;overflow-wrap:anywhere}
+#app .bb-rem-customer-group .bb-rphone{font-size:.61rem;color:var(--tx3)}
+#app .bb-rem-customer-group .bb-rgroup-count{font-size:.63rem;color:var(--tx2);white-space:nowrap}
+#app .bb-rem-group-late{padding:4px 7px;border-radius:99px;background:rgba(var(--bdF),.11);color:var(--bdT);font-size:.57rem;font-weight:850;white-space:nowrap}
+#app .bb-rem-group-next{color:var(--tx3);font-size:.58rem;white-space:nowrap}
+#app .bb-rem-customer-group .bb-rgroup-chevron{font-size:1rem}
+#app .bb-rem-customer-group[open]>summary{border-color:rgba(var(--g1),.28);border-bottom-color:var(--ln);border-radius:13px 13px 8px 8px;margin-bottom:8px}
+#app .bb-rem-customer-group[open] .bb-rgroup-items{display:flex;flex-direction:column;gap:8px;padding:3px 2px 2px}
+#app .bb-rem-item{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;border:1px solid var(--ln);border-radius:14px;background:var(--bg2);box-shadow:none}
+#app .bb-rem-item:before{width:3px}
+#app .bb-rem-item.done{opacity:.76;background:var(--sf2)}
+#app .bb-rem-item .brand,#app .bb-rem-item>.tile{width:42px;height:42px;min-width:42px;border-radius:13px;flex:none}
+#app .bb-rem-copy{flex:1;min-width:0;cursor:pointer}
+#app .bb-rem-item-heading{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:3px}
+#app .bb-rem-item-heading>b{font-size:.78rem;font-weight:900;line-height:1.7;overflow-wrap:anywhere}
+#app .bb-rem-type{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:99px;background:var(--sf3);color:var(--tx3);font-size:.56rem;font-weight:850;white-space:nowrap}
+#app .bb-rem-type-p{background:rgba(var(--inF),.1);color:var(--inT)}
+#app .bb-rem-type-i{background:rgba(var(--wnF),.11);color:var(--wnT)}
+#app .bb-rem-type-c{background:rgba(var(--f4),.11);color:var(--v4)}
+#app .bb-rem-copy>small{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:var(--tx3);font-size:.62rem;line-height:1.8;overflow-wrap:anywhere}
+#app .bb-rem-copy>small b{color:var(--tx2)}
+#app .bb-rem-actions{gap:6px}
+#app .bb-rem-actions .bb-rem-action{width:33px;height:33px;border-radius:10px}
+#app .bb-rem-complete{min-height:34px;padding:6px 9px;border-radius:10px;font-size:.63rem;font-weight:900}
+#app .bb-rem-form-tip{display:flex;align-items:flex-start;gap:7px;margin-top:13px;padding:10px 12px;border:1px solid rgba(var(--g1),.16);border-radius:12px;background:rgba(var(--g1),.06);color:var(--tx3);font-size:.67rem;line-height:1.85}
+#app .bb-rem-form-tip svg{flex:none;color:rgb(var(--pt));margin-top:3px}
+@media(max-width:1000px){
+ #app .bb-rem-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .bb-rem-search-row{grid-template-columns:minmax(0,1fr) 36px}
+ #app .bb-rem-sort{grid-column:1;grid-row:2}
+ #app .bb-rem-match-count{grid-column:2;grid-row:2;text-align:left}
+}
+@media(max-width:767px){
+ #app .bb-rem-hero{align-items:stretch;flex-direction:column;padding:15px;border-radius:17px;gap:11px}
+ #app .bb-rem-hero h2{font-size:1.08rem}
+ #app .bb-rem-create{width:100%;justify-content:center}
+ #app .bb-rem-kpis{gap:7px}
+ #app .bb-rem-kpi{padding:10px 11px;border-radius:14px}
+ #app .bb-rem-kpi>b{font-size:1.12rem}
+ #app .bb-rem-kpi>small{font-size:.56rem}
+ #app .bb-rem-filter-panel{padding:11px;border-radius:15px}
+ #app .bb-rem-filters{gap:6px}
+ #app .bb-rem-filter{padding:6px 8px;font-size:.63rem}
+ #app .bb-rem-filter small{min-width:17px;height:17px}
+ #app .bb-rem-customer-group{padding:8px;border-radius:15px}
+ #app .bb-rem-customer-group>summary{grid-template-columns:36px minmax(0,1fr) auto 16px;gap:7px;padding:9px;min-height:58px}
+ #app .bb-rem-customer-group .bb-rgroup-avatar{width:35px;height:35px;border-radius:11px}
+ #app .bb-rem-customer-group .bb-rgroup-count{grid-column:2;grid-row:2;white-space:normal;font-size:.56rem}
+ #app .bb-rem-group-late{grid-column:3;grid-row:1/3;font-size:.54rem;padding:4px 6px}
+ #app .bb-rem-group-next{display:none}
+ #app .bb-rem-customer-group .bb-rgroup-chevron{grid-column:4;grid-row:1/3}
+ #app .bb-rem-item{flex-wrap:wrap;gap:8px;padding:10px;border-radius:12px}
+ #app .bb-rem-item .brand,#app .bb-rem-item>.tile{width:36px;height:36px;min-width:36px;border-radius:11px}
+ #app .bb-rem-copy{flex:1 1 calc(100% - 48px)}
+ #app .bb-rem-copy>small{font-size:.59rem}
+ #app .bb-rem-actions{width:100%;display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+ #app .bb-rem-actions .bb-rem-action{width:34px;height:34px}
+ #app .bb-rem-complete{margin-inline-start:auto;min-height:35px}
+}
+@media(max-width:380px){
+ #app .bb-rem-kpi>span{font-size:.61rem}
+ #app .bb-rem-search-row{gap:6px}
+ #app .bb-rem-search .inp{font-size:.65rem}
+ #app .bb-rem-customer-group>summary{grid-template-columns:34px minmax(0,1fr) auto 15px}
+ #app .bb-rem-group-late{font-size:.5rem}
+ #app .bb-rem-complete{font-size:.59rem;padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){#app .bb-rem-customer-group *{transition:none!important}}
+</style>
 <script src="./sync-v3-core.js"></script>
 <script src="./sync-v3-transport.js"></script>
 <script src="./sync-v3-migration.js"></script>
