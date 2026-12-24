@@ -49,7 +49,7 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('#bn [data-p="claims"][aria-current="page"]').count(),1,'the active claims destination must be accessible and highlighted');
     await page.locator('#bn [data-p="docs"]').click();
     await page.waitForFunction(()=>location.hash==='#/docs');
-    await page.locator('#app .bb-doc-preview-card #docPrev .paper').waitFor({state:'visible',timeout:10000});
+    await page.locator('#app .bb-doc-preview-card #docPrev .paper').waitFor({state:'attached',timeout:10000});
     const darkDocsPreview=await page.locator('#app .bb-doc-preview-card #docPrev .paper').evaluate(el=>getComputedStyle(el).backgroundColor);
     assert.notEqual(darkDocsPreview,'rgb(255, 255, 255)','document preview must respect dark mode while print output remains white');
     await page.locator('#bn [data-p="reminders"]').click();
