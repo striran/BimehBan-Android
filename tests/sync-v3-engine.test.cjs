@@ -127,6 +127,25 @@ test('a late-arriving policy cannot outlive an already deleted customer',()=>{
   assert.deepEqual(engine.materializeData(result.meta,core).data.policies,[]);
 });
 
+
+test('a customer deletion conflict does not cascade until the deletion is resolved',()=>{
+  const x=seeded(),base=x.meta.records.customers.c1;
+  const local=core.stamp({...base.value,name:'edited customer'},base.version.clock+2,'local-device',base.version);
+  const remote=core.tombstone(base.version.clock+1,'remote-device',base.version);
+  x.meta.records.customers.c1=remote;
+  x.meta.conflicts.push({scope:'records/customers',collection:'customers',id:'c1',local,remote,baseVersion:base.version,key:'customer-delete-conflict'});
+  const conflictedState=engine.materializeData(x.meta,core);
+  const held=engine.trackData(conflictedState.data,x.meta,core.createClock('phone',200),conflictedState.settings);
+  assert.equal(held.meta.records.policies.p1.deleted,false);
+  assert.equal(held.meta.records.rem.r1.deleted,false);
+  assert.deepEqual(held.cascaded,[]);
+  held.meta.conflicts=[];
+  const resolved=engine.trackData(conflictedState.data,held.meta,core.createClock('phone',300),conflictedState.settings);
+  assert.equal(resolved.meta.records.policies.p1.deleted,true);
+  assert.equal(resolved.meta.records.rem.r1.deleted,true);
+  assert.equal(resolved.cascaded.length,2);
+});
+
 test('a missing customer without a committed tombstone does not trigger destructive orphan cleanup',()=>{
   const x=seeded();
   x.state.data.policies[0].customerId='unknown-customer';
