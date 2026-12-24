@@ -36,7 +36,7 @@ const {chromium}=require('playwright');
     assert.ok(compactDockFit.scrollWidth>compactDockFit.clientWidth+100,'ten destinations must be available through horizontal scrolling: '+JSON.stringify(compactDockFit));
     assert.ok(compactDockFit.itemWidths.every(w=>w>=60),'each destination must remain a comfortable touch target: '+JSON.stringify(compactDockFit));
     const swipeResult=await page.evaluate(()=>{
-      const grid=document.querySelector('#bn'),before=grid.scrollLeft;
+      const grid=document.querySelector('#bn');grid.scrollLeft=0;const before=grid.scrollLeft;
       grid.scrollBy({left:-140,behavior:'auto'});
       return {before,after:grid.scrollLeft,canScroll:grid.scrollWidth>grid.clientWidth};
     });
@@ -65,6 +65,13 @@ const {chromium}=require('playwright');
     await page.locator('[data-a="appearance"][data-k="radius"][data-v="round"]').click();
     const radiusSetting=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ui-radius').trim());
     assert.equal(radiusSetting,'24px','appearance controls must apply the selected card radius');
+    assert.equal(await page.locator('[data-order-list="dashOrder"] [data-order-item]').count(),10,'dashboard order editor must expose ten section groups');
+    await page.locator('#bn [data-p="dashboard"]').click();
+    await page.waitForFunction(()=>location.hash==='#/dashboard');
+    await page.locator('.bb-dash-hero-actions [data-a="dashlayout"]').click();
+    await page.locator('.bb-dash-layout-toolbar').waitFor({state:'visible',timeout:5000});
+    assert.ok(await page.locator('.bb-dash-editing .bb-dash-drag-handle').count()>0,'dashboard edit mode must expose touch drag handles');
+    await page.locator('.bb-dash-layout-toolbar [data-a="dashlayout"]').click();
     await page.setViewportSize({width:1366,height:900});
     const desktopNavigation=await page.evaluate(()=>({
       sidebarDisplay:getComputedStyle(document.querySelector('#sidebar')).display,
