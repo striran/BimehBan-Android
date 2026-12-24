@@ -454,6 +454,8 @@
       }catch(_){}
       if(!copied&&clipboardWrite){
         try{await clipboardWrite;copied=true;}catch(_){}
+      }else if(copied&&clipboardWrite){
+        clipboardWrite.catch(function(){});
       }
       if(copied){
         feedback.textContent='گزارش کپی شد؛ آن را در گفتگو جای‌گذاری کنید.';
