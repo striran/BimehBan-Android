@@ -31,7 +31,16 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v95-sync-cascade'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v96-diagnostic-actions'));
+});
+
+
+test('diagnostic, export, backup and modal close actions have clear visual treatments',()=>{
+  assert.ok(html.includes('bb-action-close-polish'),'global action/close polish stylesheet must exist');
+  for(const token of [
+    'v3diagnose','bdownload','bkdl','bbflexcsv','bbflexprint',
+    '.mh>.ib','.dh2>.ib.x','.xdh>.ib'
+  ])assert.ok(html.includes(token),'missing visual treatment token: '+token);
 });
 
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {

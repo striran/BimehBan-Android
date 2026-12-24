@@ -408,26 +408,73 @@
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     overlay.setAttribute('aria-label','گزارش تشخیصی همگام‌سازی');
-    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(2,8,18,.82);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;';
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(2,8,18,.84);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;';
     var panel=document.createElement('div');
-    panel.style.cssText='width:min(720px,100%);max-height:90vh;overflow:auto;background:var(--sf,#142235);color:var(--tx,#eef5ff);border:1px solid var(--ln2,rgba(140,190,240,.3));border-radius:18px;padding:18px;box-shadow:0 20px 70px rgba(0,0,0,.5);';
-    var heading=document.createElement('div');heading.textContent='گزارش تشخیصی اختلاف دستگاه‌ها';heading.style.cssText='font-size:1.05rem;font-weight:800;margin-bottom:8px;';
-    var help=document.createElement('p');help.textContent='متن زیر را با دکمه کپی بردارید و همین‌جا در گفتگو بفرستید. این گزارش شامل نام یا شماره مشتریان نیست.';help.style.cssText='font-size:.84rem;line-height:1.9;margin:0 0 12px;color:var(--tx2,#b8c8dc);';
-    var area=document.createElement('textarea');area.value=output;area.readOnly=true;area.setAttribute('aria-label','متن گزارش تشخیصی');area.style.cssText='display:block;width:100%;height:min(48vh,390px);min-height:220px;box-sizing:border-box;resize:vertical;direction:rtl;text-align:right;white-space:pre;overflow:auto;padding:12px;border-radius:12px;border:1px solid var(--ln2,rgba(140,190,240,.3));background:var(--bg2,#0b1522);color:var(--tx,#eef5ff);font:13px/1.9 ui-monospace,monospace;';
-    var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;';
-    var copy=document.createElement('button');copy.type='button';copy.textContent='کپی گزارش';copy.style.cssText='border:0;border-radius:10px;padding:10px 18px;background:var(--b1,#0d9488);color:white;font-weight:800;cursor:pointer;';
-    var close=document.createElement('button');close.type='button';close.textContent='بستن';close.style.cssText='border:1px solid var(--ln2,rgba(140,190,240,.3));border-radius:10px;padding:10px 18px;background:transparent;color:inherit;font-weight:700;cursor:pointer;';
-    var feedback=document.createElement('span');feedback.setAttribute('aria-live','polite');feedback.style.cssText='align-self:center;font-size:.82rem;color:var(--okT,#34d399);';
+    panel.style.cssText='width:min(720px,100%);height:90vh;max-height:90vh;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;background:var(--sf,#142235);color:var(--tx,#eef5ff);border:1px solid var(--ln2,rgba(140,190,240,.3));border-radius:18px;padding:14px;box-shadow:0 20px 70px rgba(0,0,0,.5);';
+    var headingRow=document.createElement('div');
+    headingRow.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin-bottom:8px;';
+    var heading=document.createElement('div');
+    heading.textContent='گزارش تشخیصی اختلاف دستگاه‌ها';
+    heading.style.cssText='font-size:1.02rem;font-weight:850;line-height:1.7;min-width:0;';
+    var close=document.createElement('button');
+    close.type='button';
+    close.className='bbv3-report-close';
+    close.textContent='×';
+    close.setAttribute('aria-label','بستن پنجره گزارش');
+    close.title='بستن';
+    var help=document.createElement('p');
+    help.textContent='گزارش شامل نام یا شماره مشتریان نیست. برای ارسال آن، دکمهٔ «کپی گزارش» را بزنید.';
+    help.style.cssText='font-size:.82rem;line-height:1.85;margin:0 0 10px;color:var(--tx2,#b8c8dc);flex:none;';
+    var area=document.createElement('textarea');
+    area.value=output;
+    area.readOnly=true;
+    area.setAttribute('aria-label','متن گزارش تشخیصی');
+    area.style.cssText='display:block;width:100%;height:auto;min-height:150px;max-height:none;flex:1 1 auto;min-width:0;box-sizing:border-box;resize:none;direction:rtl;text-align:right;white-space:pre;overflow:auto;padding:12px;border-radius:12px;border:1px solid var(--ln2,rgba(140,190,240,.3));background:var(--bg2,#0b1522);color:var(--tx,#eef5ff);font:13px/1.9 ui-monospace,monospace;';
+    var actions=document.createElement('div');
+    actions.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;flex:none;';
+    var copy=document.createElement('button');
+    copy.type='button';
+    copy.className='bbv3-report-copy';
+    copy.textContent='کپی گزارش';
+    copy.setAttribute('aria-label','کپی متن گزارش تشخیصی');
+    var feedback=document.createElement('span');
+    feedback.setAttribute('aria-live','polite');
+    feedback.setAttribute('role','status');
+    feedback.style.cssText='align-self:center;font-size:.8rem;line-height:1.7;color:var(--okT,#34d399);min-width:0;flex:1 1 180px;';
     copy.addEventListener('click',async function(){
+      var copied=false,clipboardWrite=null;
       try{
-        if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(output);
-        else{area.focus();area.select();area.setSelectionRange(0,area.value.length);if(!document.execCommand('copy'))throw new Error('copy failed');}
+        if(navigator.clipboard&&navigator.clipboard.writeText)clipboardWrite=navigator.clipboard.writeText(output);
+      }catch(_){}
+      try{
+        area.focus();
+        area.select();
+        area.setSelectionRange(0,area.value.length);
+        if(typeof document.execCommand==='function')copied=!!document.execCommand('copy');
+      }catch(_){}
+      if(!copied&&clipboardWrite){
+        try{await clipboardWrite;copied=true;}catch(_){}
+      }else if(copied&&clipboardWrite){
+        clipboardWrite.catch(function(){});
+      }
+      if(copied){
         feedback.textContent='گزارش کپی شد؛ آن را در گفتگو جای‌گذاری کنید.';
-      }catch(e){area.focus();area.select();area.setSelectionRange(0,area.value.length);feedback.textContent='کپی خودکار انجام نشد؛ متن انتخاب شد. گزینه کپی دستگاه را بزنید.';}
+      }else{
+        area.focus();
+        area.select();
+        area.setSelectionRange(0,area.value.length);
+        feedback.textContent='متن گزارش انتخاب شد؛ روی متن لمس طولانی کنید و «کپی» را بزنید.';
+      }
     });
     close.addEventListener('click',function(){overlay.remove();});
     overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
-    actions.append(copy,close,feedback);panel.append(heading,help,area,actions);overlay.appendChild(panel);document.body.appendChild(overlay);copy.focus();
+    overlay.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();overlay.remove();}});
+    headingRow.append(heading,close);
+    actions.append(copy,feedback);
+    panel.append(headingRow,help,area,actions);
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    try{copy.focus({preventScroll:true});}catch(_){copy.focus();}
   }
   async function diagnose(){
     try{

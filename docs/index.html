@@ -9248,6 +9248,30 @@ try {
   bbfButtonCss.textContent='.bb-flex-report .row{display:flex!important;flex-wrap:wrap!important;align-items:stretch!important;gap:10px!important;column-gap:10px!important;row-gap:10px!important;margin-top:12px!important}.bb-flex-report .row>[data-a^="bbflex"]{box-sizing:border-box;flex:1 1 155px;min-width:0;max-width:100%;margin:0!important;padding:12px 14px!important;white-space:normal!important;text-align:center;line-height:1.55;overflow-wrap:anywhere}.bb-flex-report .row>[data-a="bbflexcsv"]{flex-basis:155px}';
   document.head.appendChild(bbfButtonCss);
 
+  var bbActionClosePolishCss=document.createElement('style');
+  bbActionClosePolishCss.id='bb-action-close-polish';
+  bbActionClosePolishCss.textContent=
+    '.bb-sync-statusline [data-x="v3diagnose"]{color:#fff!important;background:linear-gradient(135deg,#4f46e5,#2563eb)!important;border:1px solid rgba(99,102,241,.62)!important;box-shadow:0 7px 18px rgba(79,70,229,.24)!important;font-weight:850!important}'+
+    '#s7 .bbtn [data-a="bdownload"],.xsec .xtb [data-x="bkdl"],.xbn [data-x="bkdl"],.bb-dash-hero-actions [data-a="bdownload"],.bb-dash-quick-access [data-a="bdownload"]{color:#fff!important;background:linear-gradient(135deg,#0f766e,#10b981)!important;border:1px solid rgba(16,185,129,.62)!important;box-shadow:0 7px 18px rgba(16,185,129,.2)!important;font-weight:850!important}'+
+    '.bbt-builder-actions [data-a="bbflexcsv"],.bb-flex-report .row [data-a="bbcsv"]{color:#fff!important;background:linear-gradient(135deg,#2563eb,#4f46e5)!important;border:1px solid rgba(99,102,241,.62)!important;box-shadow:0 7px 18px rgba(59,130,246,.2)!important;font-weight:850!important}'+
+    '.bbt-builder-actions [data-a="bbflexprint"]{color:#fff!important;background:linear-gradient(135deg,#7c3aed,#9333ea)!important;border:1px solid rgba(168,85,247,.62)!important;box-shadow:0 7px 18px rgba(147,51,234,.2)!important;font-weight:850!important}'+
+    '.bb-sync-statusline [data-x="v3diagnose"],#s7 .bbtn [data-a="bdownload"],.xsec .xtb [data-x="bkdl"],.xbn [data-x="bkdl"],.bb-dash-hero-actions [data-a="bdownload"],.bb-dash-quick-access [data-a="bdownload"],.bbt-builder-actions [data-a="bbflexcsv"],.bbt-builder-actions [data-a="bbflexprint"],.bb-flex-report .row [data-a="bbcsv"]{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important;touch-action:manipulation}'+
+    '.bb-sync-statusline [data-x="v3diagnose"]:hover,#s7 .bbtn [data-a="bdownload"]:hover,.xsec .xtb [data-x="bkdl"]:hover,.xbn [data-x="bkdl"]:hover,.bb-dash-hero-actions [data-a="bdownload"]:hover,.bb-dash-quick-access [data-a="bdownload"]:hover,.bbt-builder-actions [data-a="bbflexcsv"]:hover,.bbt-builder-actions [data-a="bbflexprint"]:hover,.bb-flex-report .row [data-a="bbcsv"]:hover{filter:brightness(1.09)!important;transform:translateY(-2px)!important;box-shadow:0 10px 24px rgba(37,99,235,.25)!important}'+
+    '.bb-sync-statusline [data-x="v3diagnose"]:active,#s7 .bbtn [data-a="bdownload"]:active,.xsec .xtb [data-x="bkdl"]:active,.xbn [data-x="bkdl"]:active,.bb-dash-hero-actions [data-a="bdownload"]:active,.bb-dash-quick-access [data-a="bdownload"]:active,.bbt-builder-actions [data-a="bbflexcsv"]:active,.bbt-builder-actions [data-a="bbflexprint"]:active,.bb-flex-report .row [data-a="bbcsv"]:active{transform:scale(.97)!important}'+
+    '.mh>.ib[data-a="mclose"],.dh2>.ib.x[data-a="dclose"],.xdh>.ib[data-x="close"],#bbv3-report-dialog .bbv3-report-close{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:38px!important;height:38px!important;flex:0 0 38px!important;border:1px solid rgba(251,113,133,.62)!important;border-radius:12px!important;background:linear-gradient(145deg,#fb7185,#e11d48)!important;color:#fff!important;font-size:25px!important;font-weight:850!important;line-height:1!important;box-shadow:0 6px 16px rgba(225,29,72,.25)!important;cursor:pointer!important;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important;touch-action:manipulation}'+
+    '.mh>.ib[data-a="mclose"]:hover,.dh2>.ib.x[data-a="dclose"]:hover,.xdh>.ib[data-x="close"]:hover,#bbv3-report-dialog .bbv3-report-close:hover{filter:brightness(1.1)!important;transform:translateY(-1px) scale(1.04)!important;box-shadow:0 9px 22px rgba(225,29,72,.34)!important}'+
+    '.mh>.ib[data-a="mclose"]:active,.dh2>.ib.x[data-a="dclose"]:active,.xdh>.ib[data-x="close"]:active,#bbv3-report-dialog .bbv3-report-close:active{transform:scale(.92)!important}'+
+    '.mh>.ib[data-a="mclose"]:focus-visible,.dh2>.ib.x[data-a="dclose"]:focus-visible,.xdh>.ib[data-x="close"]:focus-visible,#bbv3-report-dialog .bbv3-report-close:focus-visible{outline:3px solid rgba(251,113,133,.34)!important;outline-offset:3px!important}'+
+    '#bbv3-report-dialog .bbv3-report-copy{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 22px;border:1px solid rgba(20,184,166,.7);border-radius:12px;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-size:.9rem;font-weight:900;box-shadow:0 7px 18px rgba(20,184,166,.23);cursor:pointer;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;touch-action:manipulation}'+
+    '#bbv3-report-dialog .bbv3-report-copy:hover{filter:brightness(1.09);transform:translateY(-2px);box-shadow:0 10px 22px rgba(20,184,166,.3)}'+
+    '#bbv3-report-dialog .bbv3-report-copy:active{transform:scale(.97)}'+
+    '#bbv3-report-dialog .bbv3-report-copy:focus-visible{outline:3px solid rgba(20,184,166,.32);outline-offset:3px}'+
+    '#bbv3-report-dialog .bbv3-report-close{font-size:29px!important}'+
+    '@media(max-width:480px){#bbv3-report-dialog{padding:8px!important}#bbv3-report-dialog textarea{font-size:12px!important;min-height:130px!important}#bbv3-report-dialog .bbv3-report-copy{flex:1 1 100%;width:100%;min-height:46px}}'+
+    '@media(prefers-reduced-motion:reduce){.bb-sync-statusline [data-x="v3diagnose"],#s7 .bbtn [data-a="bdownload"],.xsec .xtb [data-x="bkdl"],.xbn [data-x="bkdl"],.bbt-builder-actions [data-a="bbflexcsv"],.bbt-builder-actions [data-a="bbflexprint"],.mh>.ib[data-a="mclose"],.dh2>.ib.x[data-a="dclose"],.xdh>.ib[data-x="close"],#bbv3-report-dialog .bbv3-report-close,#bbv3-report-dialog .bbv3-report-copy{transition:none!important}}';
+  document.head.appendChild(bbActionClosePolishCss);
+
+
   /* PF was created before this extension, so explicitly replace its captured tools renderer. */
   PF.settings = pSettings;
   PF.tools = pTools;
@@ -11714,7 +11738,7 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 <script src="./sync-v3-bootstrap.js?v=sync-v3-r61"></script>
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
-<script src="./sync-v3-app.js?v=sync-v3-r61"></script>
+<script src="./sync-v3-app.js?v=sync-v3-r61-ui2"></script>
 <script src="./sync-v3-event-log.js"></script>
 
 <style id="bb-dashboard-final-polish-v87">

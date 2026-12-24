@@ -376,6 +376,21 @@ test('manual and reconnect flush requests share one in-flight incremental send',
 });
 
 
+
+test('diagnostic report keeps copy visible, supports mobile clipboard fallback, and has an accessible close control',()=>{
+  const start=source.indexOf('function showDiagnosticReport(');
+  const end=source.indexOf('async function diagnose()',start);
+  assert.ok(start>=0&&end>start,'diagnostic report renderer must exist');
+  const dialog=source.slice(start,end);
+  assert.match(dialog,/bbv3-report-close/);
+  assert.match(dialog,/bbv3-report-copy/);
+  assert.match(dialog,/headingRow\.append\(heading,close\)/);
+  assert.match(dialog,/actions\.append\(copy,feedback\)/);
+  assert.match(dialog,/navigator\.clipboard&&navigator\.clipboard\.writeText/);
+  assert.match(dialog,/document\.execCommand\('copy'\)/);
+  assert.match(dialog,/e\.key==='Escape'/);
+});
+
 test('Firebase refresh-token calls are shared across parallel peer streams and time-bounded',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
   const start=html.indexOf('function fbGetToken(force)');
@@ -411,5 +426,5 @@ test('only explicit UI delete actions can authorize V3 tombstones; missing rows 
   assert.match(html,/window\.syncCustomerFollow = function\(c\)[\s\S]*?authorizeSyncDeletes\(\[\{collection:'rem',id:c\.followReminderId\}\]\)/);
   assert.match(html,/sync-v3-engine\.js\?v=sync-v3-r61/);
   assert.match(html,/sync-v3-bootstrap\.js\?v=sync-v3-r61/);
-  assert.match(html,/sync-v3-app\.js\?v=sync-v3-r61/);
+  assert.match(html,/sync-v3-app\.js\?v=sync-v3-r61-ui2/);
 });
