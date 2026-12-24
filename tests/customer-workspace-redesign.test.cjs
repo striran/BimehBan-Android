@@ -44,5 +44,5 @@ test('mobile customer form footer keeps all complete labels and responsive layou
 });
 
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v98-original-button-palette'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v99-claims-kpi-equal-size'));
 });
