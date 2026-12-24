@@ -59,5 +59,11 @@ test('reminder amounts are separated from counts and grouped customer cards have
 
 test('reminder workspace is responsive and uses the new offline app cache',()=>{
   for(const token of ['bb-reminders-page','bb-rem-hero','bb-rem-kpis','bb-rem-search-row','bb-rem-item','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(html.includes(token),'missing responsive reminder style '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v93-feedback-motion'),'service worker cache must be bumped for the new reminder workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v94-ui-polish'),'service worker cache must be bumped for the new reminder workspace');
+});
+
+
+test('final reminder surface explicitly styles all customer summary text in dark mode and keeps the details list readable',()=>{
+  const style=bodyOf('<style id="bb-final-ui-polish-v94-css">','</style>');
+  for(const token of ['html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person>b','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rphone','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item .bb-rem-copy','bb-rem-group-late','bb-rem-group-next']) assert.ok(style.includes(token),'dark reminder presentation missing '+token);
 });
