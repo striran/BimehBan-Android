@@ -99,7 +99,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v85-dashboard-repair'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v86-dashboard-management-traffic'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -111,4 +111,17 @@ test('dashboard repair keeps the traffic chart visible and spells out the four f
   assert.ok(panel.includes('مصرف اینترنت این دستگاه'),'traffic chart must be clearly labelled per device');
   const style=bodyOf('<style id="bb-dashboard-enterprise-premium-css">','</style>');
   for(const token of ['#app .bb-dash-portfolio-body{grid-template-columns:minmax(0,1fr)','transform:scaleY(1)','align-items:start','@media(max-width:767px)','#app .profit-chart-layout']) assert.ok(style.includes(token),'dashboard repair CSS must include '+token);
+});
+\n
+test('dashboard refinements improve operations rows, traffic reporting, management modules and chart controls',()=>{
+  const ops=bodyOf('function bbDashOperations()', 'function bbExecutiveDashboard(mobile)');
+  assert.ok(ops.includes('remItem(r,i,true)'),'dashboard operations must retain the shared reminder actions');
+  const traffic=bodyOf('function bbTrafficTotals(range)', 'function bbTrafficFormat(bytes)');
+  for(const token of ["range === '7d'","range === '30d'",'activeDays','average:','peak:','days: rows']) assert.ok(traffic.includes(token),'traffic statistics missing '+token);
+  const trafficUi=bodyOf('function bbTrafficSection()', 'function pDashMobile()');
+  for(const token of ['bb-traffic-day-row','bb-traffic-scope-options','این دستگاه','همه دستگاه‌ها · غیرفعال','گزارش مرکزی ندارد','میانگین هر روزِ ثبت‌شده','روز پرترافیک']) assert.ok(trafficUi.includes(token),'traffic UI missing '+token);
+  const commission=bodyOf('function bbDashCommissionChart()', 'function bbDashOperations()');
+  assert.ok(commission.includes('palette')&&commission.includes('--bar-top:')&&commission.includes('--bar-bottom:'),'commission bars must use a distinct color palette');
+  for(const token of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target']) assert.ok(html.includes(token),'management panel must be redesigned: '+token);
+  for(const token of ['#app .bb-dash-ops-card .bb-rem-item{display:grid','bb-traffic-day-row{display:grid','bb-mgmt-card:before','min-height:38px','--bar-top']) assert.ok(html.includes(token),'refinement layout style missing '+token);
 });
