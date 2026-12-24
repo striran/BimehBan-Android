@@ -86,9 +86,9 @@ test('GitHub resource metrics use public repository and artifact APIs and do not
 
 test('dashboard updates do not add writes to policies, claims or sync schema',()=>{
   const fb=bodyOf('function fbDbFetch(method, token, body, etag)', 'function fbInitSettingsMeta()');
-  assert.ok(fb.includes('bbTrafficAdd(\\'up\\'')&&fb.includes('bbTrafficAdd(\\'down\\''),'existing network byte counter must remain in place');
+  assert.ok(fb.includes("bbTrafficAdd('up'")&&fb.includes("bbTrafficAdd('down'"),'existing network byte counter must remain in place');
   const tracked=bodyOf('function bbCloudUsageRecord(value)', 'function bbDashTrendChart(a, mobile)');
-  for(const forbidden of ['D().policies.push','D().claims.push','ST.data.customers','ST.data.policies','fbDbFetch(\\'PUT\\'']) {
+  for(const forbidden of ['D().policies.push','D().claims.push','ST.data.customers','ST.data.policies',"fbDbFetch('PUT'"']) {
     assert.ok(!tracked.includes(forbidden),'dashboard resource metrics must not write business/sync data: '+forbidden);
   }
   assert.ok(html.includes("var BB_CLOUD_USAGE_KEY = 'bb_firebase_shared_path_usage_v1'"));
