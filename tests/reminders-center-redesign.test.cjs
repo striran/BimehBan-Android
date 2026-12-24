@@ -50,7 +50,14 @@ test('reminder search, sort and edit controls remain wired and accessible',()=>{
   assert.ok(html.includes('data-a="smsinst"')&&html.includes('data-a="smspol"')&&html.includes('href="tel:'),'installment SMS, renewal SMS and phone actions must remain');
 });
 
+test('reminder amounts are separated from counts and grouped customer cards have explicit dark-mode styling',()=>{
+  const page=bodyOf('function pReminders() {','function cmpCard(');
+  assert.ok(page.includes('bb-rem-kpi-words')&&page.includes('amountWords(displayAmount(overdueInstallmentAmount))'),'overdue installment amount must be shown in words, but reminder counts stay counts');
+  const style=bodyOf('<style id="bb-reminders-installments-claims-phase3-css">','</style>');
+  for(const token of ['.bb-rem-customer-group>summary','--rem-tone','html[data-theme="dark"] #app .bb-rem-customer-group','html[data-theme="dark"] #app .bb-rem-item','min-height:132px','height:6px'])assert.ok(style.includes(token),'reminder premium treatment missing '+token);
+});
+
 test('reminder workspace is responsive and uses the new offline app cache',()=>{
   for(const token of ['bb-reminders-page','bb-rem-hero','bb-rem-kpis','bb-rem-search-row','bb-rem-item','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(html.includes(token),'missing responsive reminder style '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v91-dashboard-analytics'),'service worker cache must be bumped for the new reminder workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v92-three-centers'),'service worker cache must be bumped for the new reminder workspace');
 });
