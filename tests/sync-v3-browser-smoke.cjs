@@ -566,12 +566,20 @@ const {chromium}=require('playwright');
     assert.equal(mobileDashboard.insightColumns,1,'mobile financial insight cards must remain one column');
     assert.equal(mobileDashboard.debtWordsOverflow,false,'mobile overdue amount in words must wrap inside its card');
     await page.setViewportSize({width:390,height:844});
-    for(const layout of ['pulse','today','bento','classic']){
-      await page.locator('.bb-dash-view-picker [data-a="dashset"][data-m="'+layout+'"]').click();
-      if(layout==='classic') await page.locator('.bb-executive-dashboard').waitFor({state:'visible',timeout:10000});
-      else await page.locator('.db').waitFor({state:'visible',timeout:10000});
-    }
+    assert.equal(await page.locator('.bb-dash-view-picker').count(),0,'retired dashboard theme selector must not be shown');
     await page.locator('.bb-executive-dashboard').waitFor({state:'visible',timeout:10000});
+    const financialWords=await dashboard.evaluate(el=>({
+      hero:!!el.querySelector('.bb-dash-hero-words'),
+      sales:!!el.querySelector('.bb-dash-kpi.sales .bb-dash-kpi-words'),
+      commission:!!el.querySelector('.bb-dash-kpi.commission .bb-dash-kpi-words'),
+      trend:!!el.querySelector('.bb-dash-trend-card .bb-dash-chart-words'),
+      overflow:el.scrollWidth>el.clientWidth
+    }));
+    assert.equal(financialWords.hero,true,'command-center profit must be shown in words');
+    assert.equal(financialWords.sales,true,'monthly premium must be shown in words');
+    assert.equal(financialWords.commission,true,'monthly commission must be shown in words');
+    assert.equal(financialWords.trend,true,'the selected performance metric must be shown in words');
+    assert.equal(financialWords.overflow,false,'financial words must stay inside the mobile dashboard');
     // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
     await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-insurance-view').waitFor({state:'visible',timeout:10000});
