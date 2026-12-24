@@ -47,7 +47,7 @@ test('dashboard major sections can be reordered from settings and from the dashb
 });
 
 test('appearance controls apply corner radius, density, depth, glow, sidebar, chart palette, sound, motion and contrast',()=>{
-  for(const key of ['radius','density','depth','glow','sideWidth','chartPalette','sounds','motion','contrast'])assert.ok(html.includes("key:'"+key+"'"),'appearance setting control missing: '+key);
+  for(const key of ['radius','density','depth','glow','sideWidth','chartPalette','motion','contrast'])assert.ok(html.includes("key:'"+key+"'"),'appearance setting control missing: '+key);\n  assert.ok(html.includes('data-k="sounds"'),'sound setting control missing');
   assert.ok(html.includes("case 'appearance':"),'appearance control actions must be wired');
   assert.ok(html.includes('h.style.setProperty(\'--ui-radius\''),'corner radius must affect the document styles');
   assert.ok(html.includes('h.style.setProperty(\'--side\''),'sidebar width must affect the desktop layout');
