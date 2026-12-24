@@ -18,7 +18,8 @@ test('claims page is a premium workflow center with live case and financial indi
     assert.ok(page.includes(token),'missing claims center element '+token);
   }
   assert.ok(page.includes("['needsDocs','مدارک ناقص'")&&page.includes("['awaiting','در انتظار پرداخت'"),'derived document and awaiting-payment filters must be available');
-  assert.ok(page.includes('XST.map')&&page.includes("data-x=\"cf\""),'all original claim status filters must remain');
+  for(const status of ["['new','ثبت‌شده'","['review','در بررسی'","['expert','کارشناسی'","['approved','تأییدشده'","['paid','پرداخت‌شده'","['rejected','ردشده'"]) assert.ok(page.includes(status),'original claim status filter missing: '+status);
+  assert.ok(page.includes("data-x=\"cf\""),'claim filters must remain wired through the original handler');
 });
 
 test('claims filters derive document completeness and outstanding approved amounts from existing records',()=>{
