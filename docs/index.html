@@ -2000,7 +2000,7 @@ var ui = {
   docs: { tid: null, cust: '', note: 'لطفاً موارد بالا را به‌صورت واضح (تصویر یا متن) ارسال فرمایید.', noteOn: true, tick: true }, calDate: ''
 };
 function defS() {
-  return { theme: 'dark', accent: 'teal', font: 'Vazirmatn', fsize: 1, tint: 1, remDays: 7, currency: 'toman', viewMode: 'auto', navOrder: ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'], dashOrder: ['kpis','performance','finance','income','awards','campaigns','operations','health','management','quick'], radius: 'medium', density: 'standard', depth: 'medium', glow: 'soft', sideWidth: 'standard', chartPalette: 'classic', sounds: false, motion: 'standard', contrast: 'normal', tpl: TPL0, tpli: TPLI, agent: '', agency: '', xsigStyle: '', xstampStyle: '', last: null };
+  return { theme: 'dark', accent: 'teal', font: 'Vazirmatn', fsize: 1, tint: 1, remDays: 7, currency: 'toman', viewMode: 'auto', navOrder: ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'], dashOrder: ['kpis','performance','finance','income','awards','campaigns','operations','health','management','quick'], radius: 'medium', density: 'standard', depth: 'medium', glow: 'soft', sideWidth: 'standard', chartPalette: 'classic', sounds: false, motion: 'standard', contrast: 'normal', haptics: true, soundEvents: { nav: true, success: true, warning: false, error: true, info: false }, hapticEvents: { nav: true, save: false, alert: false }, tpl: TPL0, tpli: TPLI, agent: '', agency: '', xsigStyle: '', xstampStyle: '', last: null };
 }
 function emptyD() {
   return { customers: [], policies: [], types: [], rem: [], views: [], order: [], logos: {}, tint: {}, campaigns: [], claims: [], files: [], tomb: {} };
@@ -2318,10 +2318,40 @@ function commBars() {
 }
 
 /* ---------- toast / modal / drawer ---------- */
-function bbPlayUiSound(){try{if(!ST||!ST.settings||!ST.settings.sounds)return;var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(740,c.currentTime);o.frequency.exponentialRampToValueAtTime(1040,c.currentTime+.09);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.045,c.currentTime+.018);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.14);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.15);o.onended=function(){c.close();};}catch(_){}}
+function bbPlayUiSound(kind){
+  try{
+    if(!ST||!ST.settings||!ST.settings.sounds)return;
+    kind=kind||'success';
+    var prefs=ST.settings.soundEvents||{},tones={
+      nav:{from:620,to:850,duration:.075,volume:.026},
+      success:{from:740,to:1040,duration:.11,volume:.04},
+      warning:{from:540,to:420,duration:.12,volume:.032},
+      error:{from:390,to:250,duration:.14,volume:.038},
+      info:{from:590,to:760,duration:.08,volume:.024}
+    },tone=tones[kind];
+    if(!tone||prefs[kind]===false)return;
+    var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    var c=new C(),o=c.createOscillator(),g=c.createGain(),now=c.currentTime,end=now+tone.duration;
+    o.type='sine';o.frequency.setValueAtTime(tone.from,now);o.frequency.exponentialRampToValueAtTime(tone.to,end);
+    g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(tone.volume,now+.018);g.gain.exponentialRampToValueAtTime(.0001,end);
+    o.connect(g);g.connect(c.destination);o.start(now);o.stop(end+.01);o.onended=function(){try{c.close();}catch(_){}};
+  }catch(_){}
+}
+function bbVibrateUi(kind){
+  try{
+    if(typeof navigator==='undefined'||typeof navigator.vibrate!=='function'||!ST||!ST.settings||ST.settings.haptics===false)return;
+    kind=kind||'nav';
+    var prefs=ST.settings.hapticEvents||{},patterns={nav:8,save:12,alert:[12,24,12]};
+    if(!Object.prototype.hasOwnProperty.call(patterns,kind)||prefs[kind]===false)return;
+    navigator.vibrate(patterns[kind]);
+  }catch(_){}
+}
 function toast(msg, o) {
   o = o || {};
-  if(o.type!=='bad'&&o.type!=='warn')bbPlayUiSound();
+  var feedbackType=o.type==='bad'?'error':o.type==='warn'?'warning':o.type==='info'?'info':'success';
+  bbPlayUiSound(feedbackType);
+  if(feedbackType==='success')bbVibrateUi('save');
+  else if(feedbackType==='error')bbVibrateUi('alert');
   // Record messages at the closure-scoped source used by the SPA.
   try {
     if (window.BBEventLog && typeof window.BBEventLog.record === 'function') {
@@ -5184,7 +5214,15 @@ function bbAppearancePanel(s){
   h+='<div class="card sec" id="s1x" data-st><div class="st"><span class="tile">'+ic('sparkles',16)+'</span>کنترل دقیق ظاهر برنامه</div><p class="desc">این تنظیمات فقط روی همین دستگاه ذخیره می‌شوند و ظاهر برنامه را تغییر می‌دهند؛ اطلاعات مشتریان و همگام‌سازی دست‌نخورده می‌مانند.</p>';
   h+='<div class="bb-appearance-grid">';
   options.forEach(function(o){var current=s[o.key]||o.values[0][0];h+='<div class="bb-appearance-control"><div><b>'+o.title+'</b></div><div class="seg sm">'+o.values.map(function(v){return '<button type="button" class="'+(current===v[0]?'on':'')+'" data-a="appearance" data-k="'+o.key+'" data-v="'+v[0]+'">'+v[1]+'</button>';}).join('')+'</div></div>';});
-  h+='<div class="bb-appearance-control"><div><b>صدای رویدادها</b><small>اعلان کوتاه هنگام ذخیره و تکمیل عملیات</small></div><div class="seg sm"><button type="button" class="'+(!s.sounds?'on':'')+'" data-a="appearance" data-k="sounds" data-v="off">خاموش</button><button type="button" class="'+(s.sounds?'on':'')+'" data-a="appearance" data-k="sounds" data-v="on">روشن</button></div></div></div>';
+  var soundEvents=s.soundEvents||{nav:true,success:true,warning:false,error:true,info:false};
+  var hapticEvents=s.hapticEvents||{nav:true,save:false,alert:false};
+  h+='<div class="bb-appearance-control"><div><b>صدای رابط کاربری</b><small>کلید اصلی صدا؛ تنظیم هر رویداد جداگانه در پایین</small></div><div class="seg sm"><button type="button" class="'+(!s.sounds?'on':'')+'" data-a="appearance" data-k="sounds" data-v="off">خاموش</button><button type="button" class="'+(s.sounds?'on':'')+'" data-a="appearance" data-k="sounds" data-v="on">روشن</button></div></div>';
+  h+='<div class="bb-appearance-control"><div><b>بازخورد لرزشی گوشی</b><small>لرزش بسیار کوتاه و ملایم؛ در دستگاه‌های پشتیبانی‌نشده غیرفعال می‌ماند</small></div><div class="seg sm"><button type="button" class="'+(s.haptics===false?'on':'')+'" data-a="appearance" data-k="haptics" data-v="off">خاموش</button><button type="button" class="'+(s.haptics!==false?'on':'')+'" data-a="appearance" data-k="haptics" data-v="on">روشن</button></div></div></div>';
+  var soundRows=[['nav','انتخاب بخش منو'],['success','ذخیره و عملیات موفق'],['warning','هشدارها'],['error','خطاها'],['info','پیام‌های اطلاعاتی']];
+  var hapticRows=[['nav','لمس منوی پایین'],['save','ذخیره موفق'],['alert','هشدار مهم']];
+  h+='<section class="bb-feedback-card" data-st><div class="bb-feedback-head"><span>'+ic('volume-2',19)+'</span><div><b>تنظیم جداگانهٔ صدا و لرزش</b><small>این تنظیمات فقط روی همین دستگاه ذخیره می‌شوند.</small></div></div>';
+  h+='<div class="bb-feedback-subhead"><b>صدای هر رویداد</b><small>ابتدا صدای رابط کاربری را روشن کنید.</small></div><div class="bb-feedback-options">'+soundRows.map(function(x){var on=soundEvents[x[0]]!==false;return '<div class="bb-feedback-row"><span>'+esc(x[1])+'</span><button type="button" class="bb-feedback-toggle '+(on?'on':'')+'" data-a="feedback" data-kind="sound" data-e="'+x[0]+'" data-v="'+(on?'off':'on')+'" aria-pressed="'+(on?'true':'false')+'">'+(on?'روشن':'خاموش')+'</button></div>';}).join('')+'</div>';
+  h+='<div class="bb-feedback-subhead"><b>بازخورد لرزشی هر رویداد</b><small>لرزش پیش‌فرض فقط برای منوی پایین فعال است.</small></div><div class="bb-feedback-options">'+hapticRows.map(function(x){var on=hapticEvents[x[0]]===true;return '<div class="bb-feedback-row"><span>'+esc(x[1])+'</span><button type="button" class="bb-feedback-toggle '+(on?'on':'')+'" data-a="feedback" data-kind="haptic" data-e="'+x[0]+'" data-v="'+(on?'off':'on')+'" aria-pressed="'+(on?'true':'false')+'">'+(on?'روشن':'خاموش')+'</button></div>';}).join('')+'</div></section>';
   var navItems=PGS.map(function(p){return{id:p.id,name:p.l,icon:p.i};});
   h+=bbOrderEditor('navOrder','ترتیب منوی گوشی و رایانه','با گرفتن علامت کنار هر بخش بکشید؛ ترتیب در همین دستگاه ذخیره می‌شود.',navItems,bbDefaultNavOrder());
   h+=bbOrderEditor('dashOrder','ترتیب بخش‌های داشبورد','بخش‌های اصلی را با کشیدن یا دکمه‌های بالا و پایین مرتب کنید.',BB_DASH_ITEMS,bbDefaultDashOrder());
@@ -5635,8 +5673,18 @@ function onClick(e) {
   switch (a) {
     case 'appearance': {
       var prefKey=el.getAttribute('data-k'),prefValue=el.getAttribute('data-v');
-      var allowed={radius:['compact','medium','round'],density:['compact','standard','comfortable'],depth:['low','medium','high'],glow:['off','soft','high'],sideWidth:['narrow','standard','wide'],chartPalette:['classic','ocean','forest','sunset','mono'],motion:['off','standard','dynamic'],contrast:['normal','high'],sounds:['off','on']};
-      if(allowed[prefKey]&&allowed[prefKey].indexOf(prefValue)>=0){ST.settings[prefKey]=prefKey==='sounds'?prefValue==='on':prefValue;save();apply();render();toast('تنظیم ظاهر ذخیره شد');}
+      var allowed={radius:['compact','medium','round'],density:['compact','standard','comfortable'],depth:['low','medium','high'],glow:['off','soft','high'],sideWidth:['narrow','standard','wide'],chartPalette:['classic','ocean','forest','sunset','mono'],motion:['off','standard','dynamic'],contrast:['normal','high'],sounds:['off','on'],haptics:['off','on']};
+      if(allowed[prefKey]&&allowed[prefKey].indexOf(prefValue)>=0){ST.settings[prefKey]=(prefKey==='sounds'||prefKey==='haptics')?prefValue==='on':prefValue;save();apply();render();toast('تنظیم ظاهر ذخیره شد');}
+      break;
+    }
+    case 'feedback': {
+      var feedbackKind=el.getAttribute('data-kind'),feedbackEvent=el.getAttribute('data-e'),feedbackOn=el.getAttribute('data-v')==='on';
+      var soundKeys=['nav','success','warning','error','info'],hapticKeys=['nav','save','alert'];
+      if((feedbackKind==='sound'&&soundKeys.indexOf(feedbackEvent)>=0)||(feedbackKind==='haptic'&&hapticKeys.indexOf(feedbackEvent)>=0)){
+        var feedbackKey=feedbackKind==='sound'?'soundEvents':'hapticEvents',eventPrefs=ST.settings[feedbackKey]||{};
+        eventPrefs[feedbackEvent]=feedbackOn;ST.settings[feedbackKey]=eventPrefs;save();render();
+        toast('تنظیم بازخورد ذخیره شد');
+      }
       break;
     }
     case 'order-move': {
@@ -5650,7 +5698,7 @@ function onClick(e) {
       save();render();toast('ترتیب پیش‌فرض بازگردانده شد');break;
     }
     case 'dashlayout': ui.dashLayoutEdit=!ui.dashLayoutEdit; render(); if(!ui.dashLayoutEdit)toast('چیدمان داشبورد ذخیره شد'); break;
-    case 'nav': nav(el.getAttribute('data-p')); break;
+    case 'nav': bbVibrateUi('nav'); bbPlayUiSound('nav'); nav(el.getAttribute('data-p')); break;
     case 'dashset': ST.settings.dash = el.getAttribute('data-m'); save(); ui.anim = true; render(); break;
     case 'viewmode': ST.settings.viewMode = v || 'auto'; save(); render(); toast('قالب نمایش ذخیره شد'); break;
     case 'viewtoggle': ST.settings.viewMode = ST.settings.viewMode === 'mobile' ? 'desktop' : 'mobile'; save(); render(); toast(ST.settings.viewMode === 'mobile' ? 'نمای گوشی فعال شد' : 'نمای کامپیوتر فعال شد'); break;
@@ -12096,6 +12144,44 @@ html[data-theme="light"] #app .bb-rem-kpi,html[data-theme="light"] #app .bb-inst
 }
 @media(prefers-reduced-motion:reduce){
  #app .bb-rem-kpi,#app .bb-inst-kpi,#app .bb-claims-kpi,#app .bb-rem-customer-group,#app .bb-inst-customer-card,#app .bb-claim-card,#app .bb-inst-row{transition:none!important;animation:none!important}
+}
+</style><style id="bb-feedback-motion-phase4-css">
+/* Phase 4 — local sound, haptics and soft interaction */
+#app .bb-feedback-card{display:flex;flex-direction:column;gap:12px;margin:12px 0;padding:14px;border:1px solid var(--ln);border-radius:16px;background:linear-gradient(145deg,rgba(var(--g1),.065),var(--sf) 64%);box-shadow:0 10px 24px rgba(0,0,0,.055)}
+#app .bb-feedback-head{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--ln)}
+#app .bb-feedback-head>span{display:grid;place-items:center;width:39px;height:39px;flex:none;border-radius:12px;background:rgba(var(--g1),.13);color:rgb(var(--pt))}
+#app .bb-feedback-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+#app .bb-feedback-head b{font-size:.79rem;font-weight:950;color:var(--tx)}
+#app .bb-feedback-head small,#app .bb-feedback-subhead small{font-size:.59rem;line-height:1.75;color:var(--tx3)}
+#app .bb-feedback-subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;margin-top:3px}
+#app .bb-feedback-subhead>b{font-size:.68rem;font-weight:950;color:var(--tx2)}
+#app .bb-feedback-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+#app .bb-feedback-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:8px 10px;border:1px solid var(--ln);border-radius:11px;background:var(--sf2)}
+#app .bb-feedback-row>span{font-size:.62rem;font-weight:850;color:var(--tx2);line-height:1.65;overflow-wrap:anywhere}
+#app .bb-feedback-toggle{min-width:62px;min-height:29px;padding:4px 9px;border:1px solid var(--ln2);border-radius:9px;background:var(--sf);color:var(--tx3);font-size:.57rem;font-weight:950;transition:background .16s,border-color .16s,color .16s,transform .16s}
+#app .bb-feedback-toggle.on{border-color:rgba(var(--g1),.38);background:rgba(var(--g1),.14);color:rgb(var(--pt))}
+#app .bb-feedback-toggle:active{transform:scale(.96)}
+html[data-theme="dark"] #app .bb-feedback-card{border-color:rgba(148,185,225,.2);background:linear-gradient(145deg,rgba(23,43,66,.94),rgba(13,27,43,.98));box-shadow:0 12px 28px rgba(0,0,0,.24)}
+html[data-theme="dark"] #app .bb-feedback-row{border-color:rgba(148,185,225,.18);background:rgba(28,48,72,.72)}
+html[data-theme="dark"] #app .bb-feedback-row>span{color:#dce9f8}
+#app.anim [data-st]{animation:bbPageArrive .34s cubic-bezier(.22,.9,.26,1) both;animation-delay:calc(var(--i,0)*28ms)}
+@keyframes bbPageArrive{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}
+#bn>.bi{transition:background .18s ease,color .18s ease,transform .18s ease}
+#bn>.bi>.bic{transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease}
+#bn>.bi:active>.bic{transform:scale(.91)}
+#bn>.bi.on>.bic{box-shadow:0 5px 15px rgba(var(--g1),.14)}
+#snav>.ni{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+#snav>.ni:active{transform:translateX(-2px)}
+html.ui-motion-off #app.anim [data-st],html.ui-motion-off #bn>.bi,html.ui-motion-off #bn>.bi>.bic,html.ui-motion-off #snav>.ni,html.ui-motion-off #app .bb-feedback-toggle{animation:none!important;transition:none!important}
+html.ui-motion-dynamic #app.anim [data-st]{animation-duration:.46s;animation-delay:calc(var(--i,0)*38ms)}
+@media(max-width:767px){
+ #app .bb-feedback-card{padding:11px;border-radius:14px}
+ #app .bb-feedback-options{grid-template-columns:minmax(0,1fr)}
+ #app .bb-feedback-subhead{align-items:flex-start;flex-direction:column;gap:2px}
+ #app.anim [data-st]{animation-duration:.29s}
+}
+@media(prefers-reduced-motion:reduce){
+ #app.anim [data-st],#bn>.bi,#bn>.bi>.bic,#snav>.ni,#app .bb-feedback-toggle{animation:none!important;transition:none!important}
 }
 </style></body>
 </html>
