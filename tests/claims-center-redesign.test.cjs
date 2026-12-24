@@ -66,9 +66,19 @@ test('claim updates and attachments continue through the existing save, sync and
   assert.ok(html.includes('function xclaimSave(id)')&&html.includes('D().claims.push(o)'),'existing claim creation path must remain');
 });
 
+test('claims use customer initials, written financial balances and stronger dark-mode cards',()=>{
+  const card=bodyOf('function xclaimCard(c) {','function claimSearchApply(');
+  assert.ok(card.includes('bb-claim-avatar')&&card.includes('cu ? (Array.from(String(cu.name'),'claim card must show the customer initial');
+  assert.ok(card.includes('bb-claim-amount-words')&&card.includes('amountWords(displayAmount(balance))'),'claim balance must be displayed in words');
+  const page=bodyOf('function pClaims() {','function xclaimCard(c)');
+  assert.ok(page.includes('amountWords(displayAmount(stats.awaitingAmount))'),'approved claim balance KPI must show amount in words');
+  const style=bodyOf('<style id="bb-reminders-installments-claims-phase3-css">','</style>');
+  for(const token of ['.bb-claims-kpi:before','height:6px','.bb-claim-avatar','html[data-theme="dark"] #app .bb-claim-card','.bb-claim-amount-words','min-height:132px'])assert.ok(style.includes(token),'claim premium styling missing '+token);
+});
+
 test('claims and installments workspaces are responsive and the PWA cache is updated',()=>{
   for(const token of ['bb-claims-center-premium-css','bb-claims-kpis','bb-claims-grid','bb-claim-summary','bb-collapsible-details-visibility-css','bb-claim-doc-grid','bb-installments-accordion-css','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive claims or installment design style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v91-dashboard-analytics'),'service worker cache must be bumped for the new claims center');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v92-three-centers'),'service worker cache must be bumped for the new claims center');
 });
