@@ -118,7 +118,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v90-dashboard-phase1'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v91-financial-insights'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -153,7 +153,32 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v90-dashboard-phase1'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v91-financial-insights'),'service worker cache must identify the final dashboard polish');
+});
+
+test('phase two financial insight cards use grounded data, spell out amounts and avoid legacy narrow rows',()=>{
+  const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
+  for(const token of ['bbDashAgingInsight(a)','bbDashForecastInsight(a)','bbDashPeopleInsight(a.top,\'v\',\'top\')','bbDashPeopleInsight(a.debtors,\'debt\',\'debt\')']) {
+    assert.ok(page.includes(token),'dashboard must use the modern financial component '+token);
+  }
+  for(const legacy of ['agingBox(a).replace','bars(a.next,true)','people(a.top','people(a.debtors']) {
+    assert.ok(!page.includes(legacy),'dashboard must not render the legacy financial component '+legacy);
+  }
+  const aging=bodyOf('function bbDashAgingInsight(a)', 'function bbDashForecastInsight(a)');
+  for(const token of ['a.age','conic-gradient','amountWords(displayAmount(v))','bb-aging-row-bottom','کل مطالبات معوق']) assert.ok(aging.includes(token),'aging insight must include '+token);
+  const forecast=bodyOf('function bbDashForecastInsight(a)', 'function bbDashPeopleInsight(list,field,kind)');
+  for(const token of ['a.next','slice(0,6)','amountWords(displayAmount(v))','amountWords(displayAmount(total))','تاریخ سررسید ثبت‌شده']) assert.ok(forecast.includes(token),'six-month forecast must include '+token);
+  const customers=bodyOf('function bbDashPeopleInsight(list,field,kind)', 'function bbDashSalesSparkline(months)');
+  for(const token of ['Array.from(name.trim()','bb-dash-person-avatar','money(amount)','bbDashMoneyInWords(amount)','data-a="open"']) assert.ok(customers.includes(token),'customer insight rows must include '+token);
+  const management=bodyOf('function insightPanel()', 'function reminderCalendar(all)');
+  for(const token of ['analytics()','bbDashSalesSparkline(months)','amountWords','rems()','bb-mgmt-sparkline']) assert.ok(management.includes(token),'management insight must include '+token);
+  const recommendations=bodyOf('function predictivePanel()', '/* ---------- date picker ---------- */');
+  for(const token of ['analytics()','stats()','rems()','bb-mgmt-suggestion','bb-mgmt-disclaimer','پیش‌بینی قطعی']) assert.ok(recommendations.includes(token),'management recommendations must include '+token);
+  assert.ok(!/fetch\s*\(|XMLHttpRequest|https?:\\/\\//.test(recommendations),'management recommendations must not call an external AI service');
+  const css=bodyOf('<style id="bb-dashboard-phase2-finance-v91-css">','</style>');
+  for(const token of ['.bb-aging-donut','.bb-forecast-grid','.bb-dash-person-row','.bb-dash-person-words','.bb-mgmt-sparkline','.bb-mgmt-suggestions','@media(max-width:767px)','@media(max-width:380px)']) assert.ok(css.includes(token),'phase two responsive financial styling missing '+token);
+  const source=bodyOf('function analytics() {','var DC =');
+  for(const token of ['age: [age(1, 30), age(31, 60), age(61, 1e5)]','next.push({ l: n.l, v:','top: rows.filter','debtors: rows.filter']) assert.ok(source.includes(token),'existing financial source-of-truth calculation must remain '+token);
 });
 
 test('mobile navigation exposes ten destinations through the swipe dock without touching business or sync data',()=>{
