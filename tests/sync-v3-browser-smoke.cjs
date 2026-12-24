@@ -472,14 +472,22 @@ const {chromium}=require('playwright');
     await page.waitForFunction(()=>{
       const repo=document.querySelector('#bb-gh-repo-size');
       const artifacts=document.querySelector('#bb-gh-artifact-size');
-      return repo&&artifacts&&repo.textContent!=='در انتظار دریافت'&&artifacts.textContent!=='در انتظار دریافت';
-    },{timeout:10000});
+      const state=document.querySelector('#bb-gh-state');
+      const metricsLoaded=repo&&artifacts&&repo.textContent!=='در انتظار دریافت'&&artifacts.textContent!=='در انتظار دریافت';
+      const metricsFailed=state&&state.textContent.indexOf('به‌روزرسانی نشد')>=0;
+      return metricsLoaded||metricsFailed;
+    },{timeout:15000});
     const resourceText=await page.locator('.bb-resource-center').innerText();
     const artifactMeter=resourceText.match(/([0-9۰-۹٠-٩]+) فایل فعال از ([0-9۰-۹٠-٩]+) فایل/);
-    assert.ok(artifactMeter,'GitHub artifact meter must report its active/total file counts: '+resourceText.slice(-900));
     const normalizeDigits=value=>String(value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-    const activeArtifacts=Number(normalizeDigits(artifactMeter[1]));
-    const totalArtifacts=Number(normalizeDigits(artifactMeter[2]));
+    if(artifactMeter){
+      const activeArtifacts=Number(normalizeDigits(artifactMeter[1]));
+      const totalArtifacts=Number(normalizeDigits(artifactMeter[2]));
+      assert.ok(activeArtifacts<=totalArtifacts,'GitHub active artifact count must not exceed the total count');
+    }else{
+      const metricsState=await page.locator('#bb-gh-state').innerText();
+      assert.match(metricsState,/به‌روزرسانی نشد/,'when the public GitHub API is unavailable, the resource panel must show an explicit fetch error instead of waiting indefinitely');
+    }
     assert.ok(activeArtifacts>0&&activeArtifacts<=totalArtifacts,'active artifact count must be positive and cannot exceed total artifacts: '+artifactMeter[0]);
     assert.ok((await page.locator('#bb-gh-repo-size').innerText()).length>0,'GitHub repository size must be displayed');
     assert.ok((await page.locator('#bb-fb-download-size').innerText()).length>0,'per-device Firebase download counter must be displayed');
