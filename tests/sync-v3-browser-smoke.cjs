@@ -433,16 +433,31 @@ const {chromium}=require('playwright');
     assert.equal(desktopRefinementMetrics.dashboardOverflow,false,'desktop dashboard must not overflow horizontally');
     assert.equal(desktopRefinementMetrics.trafficStatsOverflow,false,'desktop traffic statistics must not overlap or overflow');
     assert.equal(desktopRefinementMetrics.managementOverflow,false,'desktop management cards must not overflow');
-    const desktopDashboard=await dashboard.evaluate(el=>({
-      overflow:el.scrollWidth>el.clientWidth,
-      kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
-      chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
-      resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length
-    }));
+    const desktopDashboard=await dashboard.evaluate(el=>{
+      const widths=selector=>Array.from(el.querySelectorAll(selector)).map(node=>node.getBoundingClientRect().width);
+      const spread=values=>values.length?Math.max(...values)-Math.min(...values):Infinity;
+      const words=el.querySelector('.bb-dash-kpi-words');
+      return {overflow:el.scrollWidth>el.clientWidth,
+        kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
+        chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
+        resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length,
+        operationsColumns:getComputedStyle(el.querySelector('.bb-dash-ops-grid')).gridTemplateColumns.split(' ').length,
+        insightColumns:getComputedStyle(el.querySelector('.bb-dash-insight-grid')).gridTemplateColumns.split(' ').length,
+        operationsWidthsEqual:spread(widths('.bb-dash-ops-card'))<1.5,
+        insightWidthsEqual:spread(widths('.bb-dash-insight-card'))<1.5,
+        debtWordsPresent:!!words&&words.textContent.trim().length>0,
+        debtWordsOverflow:!!words&&words.scrollWidth>words.clientWidth+2};
+    });
     assert.equal(desktopDashboard.overflow,false,'executive dashboard must not overflow on desktop');
     assert.equal(desktopDashboard.kpiColumns,6,'desktop dashboard must show six KPI columns');
     assert.equal(desktopDashboard.chartColumns,2,'desktop dashboard must show two analytics columns');
     assert.equal(desktopDashboard.resourceColumns,2,'desktop dashboard must show Firebase and GitHub side by side');
+    assert.equal(desktopDashboard.operationsColumns,3,'desktop operations must show three balanced columns');
+    assert.equal(desktopDashboard.insightColumns,3,'desktop financial insights must show three columns');
+    assert.equal(desktopDashboard.operationsWidthsEqual,true,'desktop operations cards must have equal widths');
+    assert.equal(desktopDashboard.insightWidthsEqual,true,'desktop financial insight cards must have equal widths');
+    assert.equal(desktopDashboard.debtWordsPresent,true,'overdue KPI must show the amount in words');
+    assert.equal(desktopDashboard.debtWordsOverflow,false,'overdue amount in words must remain inside its KPI card');
     await page.setViewportSize({width:320,height:844});
     await page.waitForTimeout(250);
     const mobileInstallmentLayout=await dashboard.locator('.bb-dash-ops-card').nth(1).evaluate(card=>{
@@ -463,16 +478,21 @@ const {chromium}=require('playwright');
     assert.equal(mobileRefinementMetrics.dashboardOverflow,false,'mobile dashboard must not overflow horizontally');
     assert.equal(mobileRefinementMetrics.trafficStatsOverflow,false,'mobile traffic statistics must not overlap or overflow');
     assert.equal(mobileRefinementMetrics.managementOverflow,false,'mobile management cards must not overflow');
-    const mobileDashboard=await dashboard.evaluate(el=>({
-      overflow:el.scrollWidth>el.clientWidth,
-      kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
-      chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
-      resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length
-    }));
+    const mobileDashboard=await dashboard.evaluate(el=>{
+      const words=el.querySelector('.bb-dash-kpi-words');
+      return {overflow:el.scrollWidth>el.clientWidth,
+        kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
+        chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
+        resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length,
+        insightColumns:getComputedStyle(el.querySelector('.bb-dash-insight-grid')).gridTemplateColumns.split(' ').length,
+        debtWordsOverflow:!!words&&words.scrollWidth>words.clientWidth+2};
+    });
     assert.equal(mobileDashboard.overflow,false,'executive dashboard must not overflow on narrow phones');
     assert.equal(mobileDashboard.kpiColumns,2,'mobile dashboard must show two KPI columns');
     assert.equal(mobileDashboard.chartColumns,1,'mobile analytics cards must stack vertically');
     assert.equal(mobileDashboard.resourceColumns,1,'mobile Firebase and GitHub cards must stack vertically');
+    assert.equal(mobileDashboard.insightColumns,1,'mobile financial insight cards must remain one column');
+    assert.equal(mobileDashboard.debtWordsOverflow,false,'mobile overdue amount in words must wrap inside its card');
     await page.setViewportSize({width:390,height:844});
     for(const layout of ['pulse','today','bento','classic']){
       await page.locator('.bb-dash-view-picker [data-a="dashset"][data-m="'+layout+'"]').click();
