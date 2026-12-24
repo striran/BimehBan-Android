@@ -12,9 +12,28 @@ function bodyOf(startToken,endToken){
   return html.slice(start,end);
 }
 
+test('phase one removes dashboard theme switching and safely spells out hero, KPI and performance amounts',()=>{
+  const shell=bodyOf('function dashShell() {','/* ---------- گزارش و ابزار ---------- */');
+  assert.ok(shell.includes('return isCompact() ? pDashMobile() : pDashboard();'));
+  assert.ok(!shell.includes('bb-dash-view-picker')&&!shell.includes('DBT.map'));
+  const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
+  for(const token of ['amountWords(displayAmount(s.totalProfit))','amountWords(displayAmount(a.cur.prem))','amountWords(displayAmount(a.cur.comm))','amountWords(displayAmount(a.over))']) {
+    assert.ok(page.includes(token),'hero and monetary KPI amounts must be available in words: '+token);
+  }
+  const trend=bodyOf('function bbDashTrendChart(a, mobile)', 'function bbDashPortfolio()');
+  assert.ok(trend.includes('bb-dash-chart-words')&&trend.includes('amountWords(displayAmount(currentValue))'),'performance trend headline must spell out the selected monetary metric');
+  const head=bodyOf('<head>','</head>');
+  assert.ok(html.indexOf('bb-mobile-dock-critical-v90')<html.indexOf('bb-dashboard-enterprise-premium-css'),'first-paint dock CSS must load before the later legacy dashboard styles');
+  const firstPaint=head.slice(head.indexOf('bb-mobile-dock-critical-v90'),head.indexOf('</style>',head.indexOf('bb-mobile-dock-critical-v90')));
+  for(const token of ['display:flex!important','flex-wrap:nowrap!important','grid-template-rows:none!important','overflow-x:auto!important','scroll-snap-type:x mandatory!important']) assert.ok(firstPaint.includes(token),'first-paint dock must not use a two-row grid: '+token);
+  const polish=bodyOf('<style id="bb-dashboard-phase1-v90-css">','</style>');
+  for(const token of ['bb-dash-hero-words','bb-dash-kpi-words','bb-dash-chart-words','overflow-wrap:anywhere','@media(max-width:380px)','@media(prefers-reduced-motion:reduce)']) assert.ok(polish.includes(token),'dashboard polish must include safe responsive styling: '+token);
+});
+
 test('executive dashboard becomes the primary classic view on desktop and mobile',()=>{
   const shell=bodyOf('function dashShell() {','/* ---------- گزارش و ابزار ---------- */');
-  assert.ok(shell.includes('return pick + (isCompact() ? pDashMobile() : pDashboard());'),'classic dashboard must use the shared responsive executive dashboard');
+  assert.ok(shell.includes('return isCompact() ? pDashMobile() : pDashboard();'),'dashboard must use one responsive executive layout');
+  assert.ok(!shell.includes('bb-dash-view-picker')&&!shell.includes('DBT.map'),'retired dashboard themes must not be selectable');
   assert.ok(html.includes('function pDashboard() { return bbExecutiveDashboard(false); }'));
   assert.ok(html.includes('function pDashMobile() { return bbExecutiveDashboard(true); }'));
   const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
@@ -29,7 +48,7 @@ test('existing sales, financial engine, target, insight, campaign and collection
     assert.ok(html.includes(token),'existing capability must remain available: '+token);
   }
   const shell=bodyOf('function dashShell() {','/* ---------- گزارش و ابزار ---------- */');
-  for(const mode of ["t === 'pulse'","t === 'today'",": tplBento()"] ) assert.ok(shell.includes(mode),'existing dashboard layout must remain: '+mode);
+  assert.ok(!shell.includes('data-a="dashset"')&&!shell.includes('bb-dash-view-picker'),'legacy dashboard theme buttons must not be rendered');
   assert.ok(html.includes("var wonCampaigns=(D().campaigns||[]).filter(function(c){return cmpCalc(c).st==='won';})"),'completed campaigns must still expose their register-reward action');
   assert.ok(html.includes("data-a=\"kclaim\""),'claim campaign reward action must remain available');
 });
@@ -99,7 +118,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v89-personalized-ui'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v90-dashboard-phase1'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -134,7 +153,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v89-personalized-ui'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v90-dashboard-phase1'),'service worker cache must identify the final dashboard polish');
 });
 
 test('mobile navigation exposes ten destinations through the swipe dock without touching business or sync data',()=>{

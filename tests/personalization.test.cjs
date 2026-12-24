@@ -20,6 +20,10 @@ test('the mobile dock provides all ten destinations in a native horizontal swipe
   assert.ok(html.includes("$('#bn').innerHTML = bbOrderedPages().map"),'the mobile dock must use the saved order');
   assert.ok(html.includes("$('#snav').innerHTML = bbOrderedPages().map"),'desktop sidebar must use the saved order');
   assert.ok(html.includes('scroll-snap-type:x mandatory')&&html.includes('overflow-x:auto'),'dock must support native horizontal swiping');
+  const head=bodyOf('<head>','</head>');
+  assert.ok(html.indexOf('bb-mobile-dock-critical-v90')<html.indexOf('bb-personalization-v1-css'),'critical swipe-dock rules must be available before later legacy CSS');
+  const critical=head.slice(head.indexOf('bb-mobile-dock-critical-v90'),head.indexOf('</style>',head.indexOf('bb-mobile-dock-critical-v90')));
+  assert.ok(critical.includes('grid-template-rows:none!important')&&critical.includes('display:flex!important'),'first paint must not briefly show the retired two-row dock');
   assert.ok(html.includes('touch-action:pan-x')&&html.includes('min-width:64px'),'dock must provide touch-friendly horizontal gestures and targets');
   assert.ok(html.includes('aria-current="')&&html.includes('scrollIntoView({block:\'nearest\',inline:\'nearest\''),'active route must be accessible and scrolled into view');
   assert.ok(/claims:\s*pClaims/.test(html),'claims destination must route to the claims workspace');
@@ -62,5 +66,5 @@ test('dark document preview and reminder customer cards use the active dark them
   assert.ok(html.includes('html[data-theme="dark"] #app .bb-rem-customer-group>summary'),'reminder customer group headers must follow dark mode');
   assert.ok(html.includes('html[data-theme="dark"] #app .bb-rem-item{background:var(--sf2)'),'reminder item cards must follow dark mode');
   assert.ok(html.includes('bb-rem-group-late')&&html.includes('bb-rem-group-next'),'reminder cards must retain overdue and next-action indicators');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v89-personalized-ui'),'service worker cache must be bumped for this workspace release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v90-dashboard-phase1'),'service worker cache must be bumped for this workspace release');
 });

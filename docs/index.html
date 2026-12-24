@@ -3,6 +3,63 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style id="bb-mobile-dock-critical-v90">
+/* First-paint dock layout: never expose the retired two-row grid on mobile. */
+@media(max-width:767px){
+  #bnav{overflow:hidden!important;touch-action:pan-y}
+  #bn{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;direction:rtl!important;gap:0!important;grid-template-columns:none!important;grid-template-rows:none!important;width:100%!important;height:var(--nav)!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x mandatory!important;padding:0 5px!important;touch-action:pan-x!important}
+  #bn::-webkit-scrollbar{display:none!important}
+  #bn>.bi{display:flex!important;flex:0 0 20%!important;width:20%!important;min-width:64px!important;max-width:92px!important;height:100%!important;min-height:0!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;scroll-snap-align:center!important;white-space:nowrap!important}
+  #bn>.bi>.bic{flex:none!important}
+}
+</style>
+<style id="bb-dashboard-phase1-v90-css">
+/* Phase 1: premium financial hierarchy, restrained color and responsive safe wrapping. */
+#app .bb-executive-dashboard{position:relative;isolation:isolate;min-width:0;padding:clamp(10px,1.25vw,18px);border:1px solid var(--ln);border-radius:24px;background:radial-gradient(ellipse at 2% 0%,rgba(var(--g1),.065),transparent 34%),radial-gradient(ellipse at 98% 5%,rgba(var(--g2),.045),transparent 30%),linear-gradient(180deg,var(--sf2),var(--bg));box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 12px 32px rgba(15,23,42,.035)}
+#app .bb-dash-hero-profit>.bb-dash-hero-words{display:block;max-width:100%;margin-top:4px;color:#dbeafe;font-size:.62rem;font-weight:850;line-height:1.8;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#app .bb-dash-kpi.sales>b{color:#a5b4fc;text-shadow:0 2px 14px rgba(129,140,248,.15)}
+#app .bb-dash-kpi.commission>b{color:#fbbf24;text-shadow:0 2px 14px rgba(251,191,36,.12)}
+#app .bb-dash-kpi.overdue>b{color:#fb7185;text-shadow:0 2px 14px rgba(251,113,133,.12)}
+#app .bb-dash-kpi.customers>b{color:#60a5fa}
+#app .bb-dash-kpi.policies>b{color:#2dd4bf}
+#app .bb-dash-kpi.action>b{color:#c084fc}
+#app .bb-dash-kpi>.bb-dash-kpi-words{display:block;width:100%;min-width:0;max-width:100%;padding-top:2px;font-size:.61rem;font-weight:800;line-height:1.8;color:var(--tx2);white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#app .bb-dash-chart-head>div:first-child{min-width:0;max-width:100%}
+#app .bb-dash-chart-head>div:first-child>b{max-width:100%;color:var(--v4);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+#app .bb-dash-chart-head>div:first-child>b small{white-space:nowrap}
+#app .bb-dash-chart-words{display:block;max-width:100%;color:var(--tx2);font-size:.61rem;font-weight:800;line-height:1.8;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#app .bb-dash-chart-growth{font-variant-numeric:tabular-nums}
+#app .bb-dash-section-title h3{color:var(--tx);text-wrap:balance}
+#app .bb-dash-section-title>div>span{color:var(--v4)}
+#app .bb-dash-card,#app .bb-dash-finance-card,#app .bb-dash-insight-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease}
+@media(hover:hover) and (pointer:fine){
+  #app .bb-dash-card:hover,#app .bb-dash-finance-card:hover,#app .bb-dash-insight-card:hover{transform:translateY(-2px);border-color:rgba(var(--g1),.28);box-shadow:0 16px 34px rgba(var(--g1),.075),0 7px 18px rgba(15,23,42,.045)}
+}
+@media(max-width:767px){
+  #app .bb-executive-dashboard{padding:9px;border-radius:19px;gap:13px}
+  #app .bb-dash-hero-profit{min-width:0}
+  #app .bb-dash-hero-profit>b{font-size:clamp(1.15rem,5.2vw,1.55rem);white-space:normal;overflow-wrap:anywhere}
+  #app .bb-dash-hero-profit>.bb-dash-hero-words{font-size:.59rem;line-height:1.8}
+  #app .bb-dash-kpi{min-width:0}
+  #app .bb-dash-kpi>.bb-dash-kpi-words{font-size:.57rem;line-height:1.75}
+  #app .bb-dash-chart-head{align-items:flex-start;flex-wrap:wrap}
+  #app .bb-dash-chart-head>div:first-child{flex:1 1 100%}
+  #app .bb-dash-chart-head>div:first-child>b{font-size:1.08rem}
+  #app .bb-dash-chart-words{font-size:.58rem}
+}
+@media(max-width:380px){
+  #app .bb-executive-dashboard{padding:7px;gap:11px}
+  #app .bb-dash-hero-profit{padding:11px}
+  #app .bb-dash-hero-profit>b{font-size:1.12rem}
+  #app .bb-dash-hero-split>span{min-width:0;flex-basis:100%}
+  #app .bb-dash-kpi{padding:12px 10px}
+  #app .bb-dash-kpi>b{font-size:1.05rem}
+  #app .bb-dash-kpi>.bb-dash-kpi-words{font-size:.54rem}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-executive-dashboard *,#app .bb-executive-dashboard *:before,#app .bb-executive-dashboard *:after{transition:none!important;animation:none!important}
+}
+</style>
 <title>بیمه‌بان پرو Enterprise — مدیریت هوشمند نمایندگی بیمه</title>
 <meta name="description" content="مدیریت یکپارچه مشتریان، بیمه‌نامه‌ها، CRM، مالی و پشتیبان رمزنگاری‌شده نمایندگی بیمه">
 <meta name="theme-color" content="#0b1522">
@@ -4405,6 +4462,7 @@ function bbDashTrendChart(a, mobile) {
     '</div>';
   return '<div class="bb-dash-trend">' +
     '<div class="bb-dash-chart-head"><div><small>مقدار ' + labels[metric] + ' در ماه جاری</small><b class="num">' + (metric==='n'?fa(currentValue):money(currentValue)) + ' <small>' + unit + '</small></b>' +
+      (metric==='n'?'':'<small class="bb-dash-chart-words">به حروف: '+amountWords(displayAmount(currentValue))+' '+currencyUnit()+'</small>') +
       '<span class="bb-dash-growth ' + (a.grow===null?'neutral':a.grow>=0?'positive':'negative') + '">' + (function(){var prev=a.months.length>1?a.months[a.months.length-2]:null;var prevValue=prev?(+prev[metric]||0):0;var delta=prevValue?Math.round((currentValue-prevValue)/prevValue*100):(currentValue?100:null);return delta===null?'اطلاعات ماه قبل کافی نیست':(delta>=0?'↑ رشد ':'↓ کاهش ')+fa(Math.abs(delta))+'٪ نسبت به ماه قبل';})() + '</span></div>' + control + '</div>' +
     '<svg class="bb-dash-trend-svg" viewBox="0 0 720 220" role="img" aria-label="نمودار روند ' + labels[metric] + '">' +
       '<defs><linearGradient id="bbDashArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa" stop-opacity=".34"/><stop offset="100%" stop-color="#60a5fa" stop-opacity=".015"/></linearGradient><linearGradient id="bbDashLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient></defs>' +
@@ -4479,7 +4537,7 @@ function bbExecutiveDashboard(mobile) {
     '<section class="bb-dash-hero" data-st><div class="bb-dash-hero-glow"></div><div class="bb-dash-hero-main">' +
       '<span class="bb-dash-eyebrow">' + ic('grid',14) + ' مرکز فرماندهی نمایندگی</span><h2>' + greet() + '، ' + name + ' 👋</h2>' +
       '<p>نمای یکپارچه فروش، درآمد، وصول و فعالیت‌های نمایندگی</p><div class="bb-dash-date">' + ic('cal',14) + ' ' + WD[d.getDay()] + '، ' + fj(today(),true) + '</div></div>' +
-      '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><span>' + currencyUnit() + ' · کارمزد + جوایز محقق‌شده</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div></div>' +
+      '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><small class="bb-dash-hero-words">به حروف: ' + amountWords(displayAmount(s.totalProfit)) + ' ' + currencyUnit() + '</small><span>' + currencyUnit() + ' · کارمزد + جوایز محقق‌شده</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div></div>' +
       '<div class="bb-dash-hero-actions"><button class="btn btn-p" data-a="newcust">' + ic('uplus',15) + ' مشتری جدید</button><button class="btn btn-v" data-a="addpol">' + ic('file',15) + ' بیمه‌نامه جدید</button><button class="btn btn-g" data-a="dashlayout">' + ic('grip-vertical',15) + ' چیدمان</button><button class="btn btn-g" data-a="bdownload">' + ic('down',15) + ' پشتیبان</button></div></section>';
   if(s.need){
     h+='<button class="bb-dash-alert" data-a="gorem" data-f="needs"><span class="bb-dash-alert-icon">' + ic('ring',19) + '</span><span><b>' + fa(s.need) + ' مورد نیازمند اقدام</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز · ' + fa(s.instM) + ' قسط این ماه</small></span><strong>مشاهده پیگیری‌ها ' + ic('cl',15) + '</strong></button>';
@@ -4489,8 +4547,8 @@ function bbExecutiveDashboard(mobile) {
   h+='<section class="bb-dash-kpis" data-dash-section="kpis" aria-label="شاخص‌های اصلی نمایندگی">' +
     '<button class="bb-dash-kpi customers" data-a="nav" data-p="customers"><span>' + ic('users',17) + ' مشتریان</span><b class="num">' + fa(s.n) + '</b><small>' + fa(s.pn) + ' بیمه‌نامه ثبت‌شده</small></button>' +
     '<button class="bb-dash-kpi policies" data-a="gocus"><span>' + ic('shieldc',17) + ' بیمه‌نامه فعال</span><b class="num">' + fa(s.act) + '</b><small>' + fa(s.instN) + ' بیمه‌نامه اقساطی</small></button>' +
-    '<div class="bb-dash-kpi sales"><span>' + ic('trend',17) + ' فروش ماه جاری</span><b class="num">' + money(a.cur.prem) + '</b><small>' + (a.grow===null?'داده ماه قبل کافی نیست':(a.grow>=0?'رشد ':'کاهش ') + fa(Math.abs(a.grow)) + '٪ نسبت به ماه قبل') + '</small></div>' +
-    '<div class="bb-dash-kpi commission"><span>' + ic('coins',17) + ' کارمزد ماه جاری</span><b class="num">' + money(a.cur.comm) + '</b><small>' + fa(a.cur.n) + ' بیمه‌نامه صادرشده در ماه</small></div>' +
+    '<div class="bb-dash-kpi sales"><span>' + ic('trend',17) + ' فروش ماه جاری</span><b class="num">' + money(a.cur.prem) + '</b><small class="bb-dash-kpi-words">به حروف: ' + amountWords(displayAmount(a.cur.prem)) + ' ' + currencyUnit() + '</small><small>' + (a.grow===null?'داده ماه قبل کافی نیست':(a.grow>=0?'رشد ':'کاهش ') + fa(Math.abs(a.grow)) + '٪ نسبت به ماه قبل') + '</small></div>' +
+    '<div class="bb-dash-kpi commission"><span>' + ic('coins',17) + ' کارمزد ماه جاری</span><b class="num">' + money(a.cur.comm) + '</b><small class="bb-dash-kpi-words">به حروف: ' + amountWords(displayAmount(a.cur.comm)) + ' ' + currencyUnit() + '</small><small>' + fa(a.cur.n) + ' بیمه‌نامه صادرشده در ماه</small></div>' +
     '<button class="bb-dash-kpi overdue" data-a="nav" data-p="installments"><span>' + ic('alert',17) + ' بدهی اقساط معوق</span><b class="num">' + money(a.over) + '</b><small class="bb-dash-kpi-words">به حروف: ' + amountWords(displayAmount(a.over)) + ' ' + currencyUnit() + '</small><small class="bb-dash-kpi-note">مانده اقساط عقب‌افتاده</small></button>' +
     '<button class="bb-dash-kpi action" data-a="gorem" data-f="needs"><span>' + ic('bell',17) + ' نیازمند اقدام</span><b class="num">' + fa(s.need) + '</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز</small></button>' +
   '</section>';
@@ -4943,15 +5001,8 @@ function tplBento() {
     box('مشتریان به تفکیک شهر', pie(a.cities, 'مشتری'), 'w4') + box('ترکیب شرکت‌ها', brandPie(), 'w4') + box('رو به پایان', expTiles(a), 'w4');
 }
 function dashShell() {
-  var t = ST.settings.dash || 'classic';
-  var pick = '<div class="db-pick bb-dash-view-picker">' + DBT.map(function (x) {
-    var label = x[0] === 'classic' ? 'مدیریتی' : x[1];
-    var desc = x[0] === 'classic' ? 'اتاق فرمان کامل نمایندگی' : x[2];
-    return '<button class="p-' + x[0] + (t === x[0] ? ' on' : '') + '" data-a="dashset" data-m="' + x[0] + '" aria-pressed="' + (t === x[0]) + '"><i></i><span><b>' + label + '</b><small>' + desc + '</small></span></button>';
-  }).join('') + '</div>';
-  if (t === 'classic') return pick + (isCompact() ? pDashMobile() : pDashboard());
-  var alternate = '<div class="db">' + (t === 'pulse' ? tplPulse() : t === 'today' ? tplToday() : tplBento()) + '</div>';
-  return pick + insightPanel() + predictivePanel() + financePanel() + targetPanel() + alternate + bbResourcePanel();
+  // One consistent executive dashboard across phone and desktop; visual modes are intentionally retired.
+  return isCompact() ? pDashMobile() : pDashboard();
 }
 
 /* ---------- گزارش و ابزار ---------- */
