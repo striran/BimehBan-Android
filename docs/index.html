@@ -5031,7 +5031,130 @@ var PF = {
   dashboard: dashShell, tools: pTools,
   customers: pCustomers, reminders: pReminders, campaigns: pCampaigns, installments: pInstallments, claims: pClaims, docs: pDocs, types: pTypes, settings: pSettings
 };
-
+function bbDefaultNavOrder(){return ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'];}
+function bbDefaultDashOrder(){return ['kpis','performance','finance','income','awards','campaigns','operations','health','management','quick'];}
+function bbNormalizeOrder(key,defaults,validIds){
+  var raw=ST&&ST.settings&&Array.isArray(ST.settings[key])?ST.settings[key]:[],out=[];
+  raw.forEach(function(id){if(validIds.indexOf(id)>=0&&out.indexOf(id)<0)out.push(id);});
+  defaults.forEach(function(id){if(validIds.indexOf(id)>=0&&out.indexOf(id)<0)out.push(id);});
+  return out;
+}
+function bbOrderedPages(){
+  var ids=PGS.map(function(p){return p.id;}),order=bbNormalizeOrder('navOrder',bbDefaultNavOrder(),ids);
+  return order.map(function(id){return PGS.filter(function(p){return p.id===id;})[0];}).filter(Boolean);
+}
+function bbMoveOrder(key,id,delta,defaults,validIds){
+  defaults=defaults||(key==='navOrder'?bbDefaultNavOrder():bbDefaultDashOrder());
+  validIds=validIds||defaults;
+  var order=bbNormalizeOrder(key,defaults,validIds),at=order.indexOf(id),to=at+delta;
+  if(at<0||to<0||to>=order.length)return false;
+  var item=order.splice(at,1)[0];order.splice(to,0,item);ST.settings[key]=order;return true;
+}
+function bbPalette(name){
+  var palettes={
+    classic:['#6366f1','#ec4899','#f59e0b','#10b981','#0ea5e9','#a855f7','#ef4444','#14b8a6'],
+    ocean:['#0ea5e9','#06b6d4','#2563eb','#14b8a6','#38bdf8','#0891b2','#60a5fa','#2dd4bf'],
+    forest:['#16a34a','#65a30d','#0d9488','#84cc16','#22c55e','#15803d','#a3e635','#10b981'],
+    sunset:['#f97316','#e11d48','#f59e0b','#db2777','#fb7185','#ea580c','#fbbf24','#be123c'],
+    mono:['#64748b','#94a3b8','#475569','#cbd5e1','#334155','#a1a1aa','#71717a','#d4d4d8']
+  };
+  return palettes[name]||palettes.classic;
+}
+var BB_DASH_ITEMS=[
+  {id:'kpis',name:'شاخص‌های اصلی',icon:'activity'},
+  {id:'performance',name:'روند فروش و ترکیب پرتفوی',icon:'chart'},
+  {id:'finance',name:'خلاصه مالی',icon:'wallet'},
+  {id:'income',name:'کارمزد و سود شرکت‌ها',icon:'coins'},
+  {id:'awards',name:'جایزه‌های محقق‌شده',icon:'award'},
+  {id:'campaigns',name:'کمپین‌ها و جشنواره‌ها',icon:'gift'},
+  {id:'operations',name:'میز پیگیری روزانه',icon:'clipboard-list'},
+  {id:'health',name:'سلامت مالی و رشد',icon:'trending-up'},
+  {id:'management',name:'مدیریت و منابع',icon:'briefcase-business'},
+  {id:'quick',name:'دسترسی سریع',icon:'zap'}
+];
+function bbOrderEditor(key,title,description,items,defaults){
+  var valid=items.map(function(x){return x.id;}),order=bbNormalizeOrder(key,defaults,valid),byId={};
+  items.forEach(function(x){byId[x.id]=x;});
+  return '<section class="bb-order-editor"><div class="bb-order-editor-head"><div><b>'+esc(title)+'</b><small>'+esc(description)+'</small></div><button type="button" class="btn btn-g btn-xs" data-a="order-reset" data-k="'+key+'">بازنشانی</button></div><div class="bb-order-list" id="bb-'+key+'-list" data-order-list="'+key+'">'+order.map(function(id){var x=byId[id];return '<div class="bb-order-row" data-order-item data-id="'+esc(id)+'"><button type="button" class="bb-order-handle" data-order-handle aria-label="کشیدن برای جابه‌جایی" title="با انگشت یا ماوس بکشید">⠿</button><span class="bb-order-icon">'+ic(x.icon,17)+'</span><span class="bb-order-name">'+esc(x.name)+'</span><span class="bb-order-actions"><button type="button" data-a="order-move" data-k="'+key+'" data-id="'+esc(id)+'" data-d="-1" aria-label="انتقال به بالا" title="بالا">↑</button><button type="button" data-a="order-move" data-k="'+key+'" data-id="'+esc(id)+'" data-d="1" aria-label="انتقال به پایین" title="پایین">↓</button></span></div>';}).join('')+'</div></section>';
+}
+function bbAppearancePanel(s){
+  var options=[
+    {key:'radius',title:'گردی گوشه‌ها',values:[['compact','کم'],['medium','متعادل'],['round','گرد']]},
+    {key:'density',title:'تراکم چیدمان',values:[['compact','فشرده'],['standard','استاندارد'],['comfortable','باز']]},
+    {key:'depth',title:'عمق و سایه',values:[['low','کم'],['medium','متوسط'],['high','عمیق']]},
+    {key:'glow',title:'درخشش رنگی',values:[['off','خاموش'],['soft','ملایم'],['high','بیشتر']]},
+    {key:'sideWidth',title:'عرض منوی کناری',values:[['narrow','باریک'],['standard','استاندارد'],['wide','عریض']]},
+    {key:'chartPalette',title:'الگوی رنگ نمودارها',values:[['classic','کلاسیک'],['ocean','اقیانوسی'],['forest','سبز'],['sunset','گرم'],['mono','خنثی']]},
+    {key:'motion',title:'حرکت و انیمیشن',values:[['off','خاموش'],['standard','استاندارد'],['dynamic','پویا']]},
+    {key:'contrast',title:'کنتراست و خوانایی',values:[['normal','عادی'],['high','بالاتر']]}
+  ];
+  var h='<div class="settings-group" data-st><span class="settings-group-icon">'+ic('sliders-horizontal',17)+'</span><div><b>شخصی‌سازی پیشرفته</b><small>جزئیات ظاهر، ترتیب منو و چیدمان داشبورد</small></div></div>';
+  h+='<div class="card sec" id="s1x" data-st><div class="st"><span class="tile">'+ic('sparkles',16)+'</span>کنترل دقیق ظاهر برنامه</div><p class="desc">این تنظیمات فقط روی همین دستگاه ذخیره می‌شوند و ظاهر برنامه را تغییر می‌دهند؛ اطلاعات مشتریان و همگام‌سازی دست‌نخورده می‌مانند.</p>';
+  h+='<div class="bb-appearance-grid">';
+  options.forEach(function(o){var current=s[o.key]||o.values[0][0];h+='<div class="bb-appearance-control"><div><b>'+o.title+'</b></div><div class="seg sm">'+o.values.map(function(v){return '<button type="button" class="'+(current===v[0]?'on':'')+'" data-a="appearance" data-k="'+o.key+'" data-v="'+v[0]+'">'+v[1]+'</button>';}).join('')+'</div></div>';});
+  h+='<div class="bb-appearance-control"><div><b>صدای رویدادها</b><small>اعلان کوتاه هنگام ذخیره و تکمیل عملیات</small></div><div class="seg sm"><button type="button" class="'+(!s.sounds?'on':'')+'" data-a="appearance" data-k="sounds" data-v="off">خاموش</button><button type="button" class="'+(s.sounds?'on':'')+'" data-a="appearance" data-k="sounds" data-v="on">روشن</button></div></div></div>';
+  var navItems=PGS.map(function(p){return{id:p.id,name:p.l,icon:p.i};});
+  h+=bbOrderEditor('navOrder','ترتیب منوی گوشی و رایانه','با گرفتن علامت کنار هر بخش بکشید؛ ترتیب در همین دستگاه ذخیره می‌شود.',navItems,bbDefaultNavOrder());
+  h+=bbOrderEditor('dashOrder','ترتیب بخش‌های داشبورد','بخش‌های اصلی را با کشیدن یا دکمه‌های بالا و پایین مرتب کنید.',BB_DASH_ITEMS,bbDefaultDashOrder());
+  h+='<p class="bb-appearance-note">'+ic('info',13)+' برای تغییر چیدمان روی خود داشبورد نیز دکمهٔ «چیدمان» اضافه شده است. تنظیمات نمایش بین دستگاه‌ها همگام‌سازی نمی‌شوند.</p></div>';
+  return h;
+}
+function bbApplyDashboardLayout(root){
+  if(!root)return;
+  var shell=root.querySelector('.bb-executive-dashboard');if(!shell)return;
+  var oldBar=shell.querySelector('.bb-dash-layout-toolbar');if(oldBar)oldBar.remove();
+  var ids=BB_DASH_ITEMS.map(function(x){return x.id;}),order=bbNormalizeOrder('dashOrder',bbDefaultDashOrder(),ids);
+  var nodes=Array.prototype.filter.call(shell.children,function(el){return el.hasAttribute('data-dash-section');});
+  nodes.sort(function(a,b){return order.indexOf(a.getAttribute('data-dash-section'))-order.indexOf(b.getAttribute('data-dash-section'));});
+  nodes.forEach(function(el){shell.appendChild(el);});
+  shell.classList.toggle('bb-dash-editing',!!ui.dashLayoutEdit);
+  if(!ui.dashLayoutEdit)return;
+  var bar=document.createElement('div');bar.className='bb-dash-layout-toolbar';bar.innerHTML='<span>⠿ چیدمان داشبورد: بخش‌ها را بکشید و جابه‌جا کنید.</span><button type="button" class="btn btn-p btn-sm" data-a="dashlayout">پایان و ذخیره</button>';
+  shell.insertBefore(bar,shell.firstChild);
+  nodes.forEach(function(el){
+    el.classList.add('bb-dash-draggable');
+    if(el.querySelector(':scope > .bb-dash-drag-handle'))return;
+    var handle=document.createElement('button');handle.type='button';handle.className='bb-dash-drag-handle';handle.setAttribute('aria-label','کشیدن برای جابه‌جایی بخش');handle.title='با انگشت یا ماوس بکشید';handle.textContent='⠿';el.insertBefore(handle,el.firstChild);
+    var active=null,moved=false;
+    handle.addEventListener('pointerdown',function(ev){ev.preventDefault();active=el;moved=false;el.classList.add('is-dragging');try{handle.setPointerCapture(ev.pointerId);}catch(_){}});
+    handle.addEventListener('pointermove',function(ev){
+      if(!active)return;
+      var target=document.elementFromPoint(ev.clientX,ev.clientY);target=target&&target.closest?target.closest('[data-dash-section]'):null;
+      if(!target||target===active||target.parentNode!==shell)return;
+      var rect=target.getBoundingClientRect();shell.insertBefore(active,ev.clientY<rect.top+rect.height/2?target:target.nextSibling);moved=true;
+    });
+    function finish(){
+      if(!active)return;
+      active.classList.remove('is-dragging');active=null;
+      if(moved){ST.settings.dashOrder=Array.prototype.filter.call(shell.children,function(x){return x.hasAttribute('data-dash-section');}).map(function(x){return x.getAttribute('data-dash-section');});save();toast('ترتیب داشبورد ذخیره شد');}
+      moved=false;
+    }
+    handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
+  });
+}
+function bbBindOrderEditors(root){
+  if(!root)return;
+  Array.prototype.forEach.call(root.querySelectorAll('[data-order-list]'),function(list){
+    if(list.dataset.orderBound)return;list.dataset.orderBound='1';
+    var active=null,moved=false,key=list.getAttribute('data-order-list');
+    list.addEventListener('pointerdown',function(ev){
+      var handle=ev.target.closest('[data-order-handle]');if(!handle)return;
+      active=handle.closest('[data-order-item]');moved=false;if(!active)return;
+      ev.preventDefault();active.classList.add('is-dragging');try{handle.setPointerCapture(ev.pointerId);}catch(_){}
+    });
+    list.addEventListener('pointermove',function(ev){
+      if(!active)return;var target=document.elementFromPoint(ev.clientX,ev.clientY);target=target&&target.closest?target.closest('[data-order-item]'):null;
+      if(!target||target===active||target.parentNode!==list)return;
+      var rect=target.getBoundingClientRect();list.insertBefore(active,ev.clientY<rect.top+rect.height/2?target:target.nextSibling);moved=true;
+    });
+    function finish(){
+      if(!active)return;active.classList.remove('is-dragging');active=null;
+      if(moved){ST.settings[key]=Array.prototype.map.call(list.querySelectorAll('[data-order-item]'),function(x){return x.getAttribute('data-id');});save();render();toast('ترتیب نمایش ذخیره شد');}
+      moved=false;
+    }
+    list.addEventListener('pointerup',finish);list.addEventListener('pointercancel',finish);
+  });
+}
 /* ---------- render ---------- */
 var NAV_ART = {
   dashboard:['#38bdf8','#2563eb'], customers:['#2dd4bf','#0f766e'],
