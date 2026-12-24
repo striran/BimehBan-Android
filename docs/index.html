@@ -7000,7 +7000,7 @@ function xclaimCard(c) {
     '</div></div></details>';
 }
 function claimSearchApply(value) {
-  var query = norm(value || ''), cards = $('#app .bb-claim-card'), shown = 0;
+  var query = norm(value || ''), cards = $$('#app .bb-claim-card'), shown = 0;
   cards.forEach(function (card) {
     var match = !query || norm(card.getAttribute('data-claim-search') || '').indexOf(query) >= 0;
     card.hidden = !match;
