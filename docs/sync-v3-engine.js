@@ -157,9 +157,12 @@
     return next;
   }
   function cascadeDeletedCustomerDependents(data,meta,authorizedDeletes,cascaded){
-    var customers=meta.records&&meta.records.customers||{},deleted=Object.create(null),seen=Object.create(null);
+    var customers=meta.records&&meta.records.customers||{},deleted=Object.create(null),seen=Object.create(null),unresolved=Object.create(null);
+    (meta.conflicts||[]).forEach(function(conflict){
+      if(conflict&&conflict.scope==='records/customers'&&typeof conflict.id==='string')unresolved[conflict.id]=true;
+    });
     Object.keys(customers).forEach(function(id){
-      var envelope=customers[id];if(envelope&&envelope.deleted===true)deleted[id]=true;
+      var envelope=customers[id];if(envelope&&envelope.deleted===true&&!unresolved[id])deleted[id]=true;
     });
     if(!Object.keys(deleted).length)return;
     function recordCascade(collection,id,customerId){
