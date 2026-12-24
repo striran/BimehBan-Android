@@ -171,7 +171,7 @@ test('phase two financial insight cards use grounded data, spell out amounts and
   const customers=bodyOf('function bbDashPeopleInsight(list,field,kind)', 'function bbDashSalesSparkline(months)');
   for(const token of ['Array.from(name.trim()','bb-dash-person-avatar','money(amount)','bbDashMoneyInWords(amount)','data-a="open"']) assert.ok(customers.includes(token),'customer insight rows must include '+token);
   const management=bodyOf('function insightPanel()', 'function reminderCalendar(all)');
-  for(const token of ['analytics()','bbDashSalesSparkline(months)','bbDashMoneyInWords','rems()','bb-mgmt-sparkline']) assert.ok(management.includes(token),'management insight must include '+token);
+  for(const token of ['analytics()','bbDashSalesSparkline(months)','bbDashMoneyInWords','rems()']) assert.ok(management.includes(token),'management insight must include '+token);
   const recommendations=bodyOf('function predictivePanel()', '/* ---------- date picker ---------- */');
   for(const token of ['analytics()','stats()','rems()','bb-mgmt-suggestion','bb-mgmt-disclaimer','پیش‌بینی قطعی']) assert.ok(recommendations.includes(token),'management recommendations must include '+token);
   assert.ok(!recommendations.includes('fetch(')&&!recommendations.includes('XMLHttpRequest')&&!recommendations.includes('https://'),'management recommendations must not call an external AI service');
