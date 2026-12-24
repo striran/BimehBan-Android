@@ -532,6 +532,14 @@ const {chromium}=require('playwright');
     assert.equal(desktopDashboard.debtWordsOverflow,false,'overdue amount in words must remain inside its KPI card');
     await page.setViewportSize({width:320,height:844});
     await page.waitForTimeout(250);
+    const phaseTwoCompact=await dashboard.evaluate(el=>{
+      const overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
+      return {aging:overflow(el.querySelector('.bb-dash-aging-chart')),forecast:overflow(el.querySelector('.bb-dash-forecast')),people:Array.from(el.querySelectorAll('.bb-dash-people-list')).some(overflow),management:Array.from(el.querySelectorAll('.bb-mgmt-insight-v2,.bb-mgmt-predictive-v2')).some(overflow)};
+    });
+    assert.equal(phaseTwoCompact.aging,false,'aging chart must fit at 320px');
+    assert.equal(phaseTwoCompact.forecast,false,'forecast chart must fit at 320px');
+    assert.equal(phaseTwoCompact.people,false,'customer cards must fit at 320px');
+    assert.equal(phaseTwoCompact.management,false,'management panels must fit at 320px');
     const mobileInstallmentLayout=await dashboard.locator('.bb-dash-ops-card').nth(1).evaluate(card=>{
       const list=card.querySelector('.bb-dash-op-list');let row=list&&list.querySelector('.bb-rem-item'),created=false;
       if(!row&&list){row=document.createElement('article');row.className='ri bb-rem-item';row.innerHTML='<div class="brand"></div><div class="rim"><b>قسط آزمایشی</b><small>متن توضیح سررسید و مبلغ برای آزمون چیدمان</small></div><div class="ris"><button class="bb-rem-complete">پرداخت شد</button></div>';list.appendChild(row);created=true;}
@@ -565,6 +573,22 @@ const {chromium}=require('playwright');
     assert.equal(mobileDashboard.resourceColumns,1,'mobile Firebase and GitHub cards must stack vertically');
     assert.equal(mobileDashboard.insightColumns,1,'mobile financial insight cards must remain one column');
     assert.equal(mobileDashboard.debtWordsOverflow,false,'mobile overdue amount in words must wrap inside its card');
+    const phaseTwoMobile=await dashboard.evaluate(el=>{
+      const get=s=>el.querySelector(s),overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
+      const amountNodes=Array.from(el.querySelectorAll('.bb-dash-person-amount>.num'));
+      const wordNodes=Array.from(el.querySelectorAll('.bb-dash-person-words,.bb-dash-aging-words,.bb-dash-forecast-words,.bb-mgmt-insight-words'));
+      return {aging:!!get('.bb-dash-aging-chart'),agingOverflow:overflow(get('.bb-dash-aging-chart')),forecast:!!get('.bb-dash-forecast'),forecastOverflow:overflow(get('.bb-dash-forecast')),people:!!get('.bb-dash-people-list'),peopleOverflow:Array.from(el.querySelectorAll('.bb-dash-people-list')).some(overflow),amountOverflow:amountNodes.some(overflow),wordsOverflow:wordNodes.some(overflow),management:!!get('.bb-mgmt-insight-v2')&&!!get('.bb-mgmt-predictive-v2'),managementOverflow:Array.from(el.querySelectorAll('.bb-mgmt-insight-v2,.bb-mgmt-predictive-v2')).some(overflow)};
+    });
+    assert.equal(phaseTwoMobile.aging,true,'modern receivable aging chart must render');
+    assert.equal(phaseTwoMobile.agingOverflow,false,'aging chart must fit on a phone');
+    assert.equal(phaseTwoMobile.forecast,true,'six-month collection forecast must render');
+    assert.equal(phaseTwoMobile.forecastOverflow,false,'collection forecast must fit on a phone');
+    assert.equal(phaseTwoMobile.people,true,'dashboard customer ranking groups must render');
+    assert.equal(phaseTwoMobile.peopleOverflow,false,'customer ranking cards must fit on a phone');
+    assert.equal(phaseTwoMobile.amountOverflow,false,'customer monetary numbers must stay on one line');
+    assert.equal(phaseTwoMobile.wordsOverflow,false,'written amounts must wrap within their cards');
+    assert.equal(phaseTwoMobile.management,true,'redesigned management panels must render');
+    assert.equal(phaseTwoMobile.managementOverflow,false,'management panels must not overflow on a phone');
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.locator('.bb-dash-view-picker').count(),0,'retired dashboard theme selector must not be shown');
     await page.locator('.bb-executive-dashboard').waitFor({state:'visible',timeout:10000});
