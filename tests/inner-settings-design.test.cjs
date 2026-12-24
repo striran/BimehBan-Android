@@ -31,7 +31,7 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v96-diagnostic-actions'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v97-semantic-button-palette'));
 });
 
 
@@ -41,6 +41,17 @@ test('diagnostic, export, backup and modal close actions have clear visual treat
     'v3diagnose','bdownload','bkdl','bbflexcsv','bbflexprint',
     '.mh>.ib','.dh2>.ib.x','.xdh>.ib'
   ])assert.ok(html.includes(token),'missing visual treatment token: '+token);
+});
+
+test('all app buttons follow a theme-aware semantic minimalist palette', () => {
+  assert.ok(html.includes('bb-button-semantic-palette'), 'global semantic button palette must exist');
+  for (const token of [
+    '.btn.btn-p','.btn.btn-s','.btn.btn-g','.btn.btn-d','.btn.btn-w','.btn.btn-v',
+    'button.ib','button.chip.on','button.bb-doc-filter.active','.bb-insurance-action',
+    'data-a="instpay"','data-a="dpdf"','data-a="delcust"','--okF','--bdF',
+    'prefers-reduced-motion:reduce'
+  ]) assert.ok(html.includes(token), 'missing button palette token: '+token);
+  assert.ok(sw.includes('bimehban-pro-enterprise-v97-semantic-button-palette'));
 });
 
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {
