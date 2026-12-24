@@ -52,7 +52,7 @@ test('payment and SMS actions continue to use existing installment workflows wit
 });
 
 test('installments workspace has responsive mobile styling and an updated PWA cache',()=>{
-  for(const token of ['bb-installments-page','bb-inst-hero','bb-inst-kpis','bb-inst-customer-grid','bb-inst-customer-accordion-css','bb-inst-summary-stats','bb-inst-row','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
+  for(const token of ['bb-installments-page','bb-inst-hero','bb-inst-kpis','bb-inst-customer-grid','bb-installments-accordion-css','bb-inst-summary-stats','bb-inst-row','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive installments style '+token);
   }
   assert.ok(sw.includes('bimehban-pro-enterprise-v83-claims-center'),'service worker cache must be bumped for the new installments workspace');
