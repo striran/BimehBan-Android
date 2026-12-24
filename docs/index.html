@@ -3680,10 +3680,14 @@ function remItem(r, i, compact) {
     if (r.k === 'c') actions += '<button class="ib sm dg bb-rem-action" data-a="rdel" data-id="' + r.id + '" title="حذف یادآوری" aria-label="حذف یادآوری">' + ic('trash', 14) + '</button>';
   }
   var openId = r.k === 'i' ? r.pid : r.id;
+  var copyTag = r.c
+    ? '<button type="button" class="rim bb-rem-copy" data-a="ropen" data-k="' + r.k + '" data-id="' + openId + '" aria-label="بازکردن پرونده ' + esc(r.c.name) + '">'
+    : '<div class="rim bb-rem-copy">';
+  var copyClose = r.c ? '</button>' : '</div>';
   return '<article class="ri bb-rem-item bb-rem-kind-' + r.k + (r.done ? ' done' : '') + '" data-k="' + r.k + '" style="--uc:' + d.v + ';--i:' + Math.min(i || 0, 10) + '">' + ih +
-    '<div class="rim bb-rem-copy"' + (r.c ? ' data-a="ropen" data-k="' + r.k + '" data-id="' + openId + '" role="button" tabindex="0" aria-label="بازکردن پرونده ' + esc(r.c.name) + '"' : '') + '>' +
+    copyTag +
     '<div class="bb-rem-item-heading"><b>' + esc(r.title) + '</b><span class="bb-rem-type bb-rem-type-' + r.k + '">' + ic(kindIcon, 12) + kindLabel + '</span></div>' +
-    '<small>' + meta + '</small></div><div class="ris bb-rem-actions">' + actions + '</div></article>';
+    '<small>' + meta + '</small>' + copyClose + '<div class="ris bb-rem-actions">' + actions + '</div></article>';
 }
 function insightPanel() {
   var a = analytics(), ms = a.months || [], cur = ms[ms.length - 1], prev = ms[ms.length - 2];
@@ -10091,7 +10095,7 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 #app .bb-rem-list{gap:10px}
 #app .bb-rem-customer-group{padding:10px;margin:0;border:1px solid var(--ln);border-radius:17px;background:var(--sf);box-shadow:0 8px 24px rgba(0,0,0,.035);min-width:0}
 #app .bb-rem-customer-group[hidden]{display:none!important}
-#app .bb-rem-customer-group>summary{display:grid;grid-template-columns:42px minmax(0,1fr) auto auto 18px;align-items:center;gap:10px;min-height:66px;padding:10px 12px;border:1px solid var(--ln);border-radius:13px;background:linear-gradient(115deg,rgba(var(--g1),.075),var(--sf2));list-style:none}
+#app .bb-rem-customer-group>summary{display:grid;grid-template-columns:42px minmax(0,1fr) auto auto auto 18px;align-items:center;gap:10px;min-height:66px;padding:10px 12px;border:1px solid var(--ln);border-radius:13px;background:linear-gradient(115deg,rgba(var(--g1),.075),var(--sf2));list-style:none}
 #app .bb-rem-customer-group>summary::-webkit-details-marker{display:none}
 #app .bb-rem-customer-group .bb-rgroup-avatar{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(var(--g1),.22);border-radius:13px;background:rgba(var(--g1),.12);color:rgb(var(--pt));font-size:.93rem;font-weight:950}
 #app .bb-rem-customer-group .bb-rgroup-person{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -10119,8 +10123,8 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 #app .bb-rem-actions{gap:6px}
 #app .bb-rem-actions .bb-rem-action{width:33px;height:33px;border-radius:10px}
 #app .bb-rem-complete{min-height:34px;padding:6px 9px;border-radius:10px;font-size:.63rem;font-weight:900}
-#app .bb-rem-form-tip{display:flex;align-items:flex-start;gap:7px;margin-top:13px;padding:10px 12px;border:1px solid rgba(var(--g1),.16);border-radius:12px;background:rgba(var(--g1),.06);color:var(--tx3);font-size:.67rem;line-height:1.85}
-#app .bb-rem-form-tip svg{flex:none;color:rgb(var(--pt));margin-top:3px}
+#mdr .bb-rem-form-tip{display:flex;align-items:flex-start;gap:7px;margin-top:13px;padding:10px 12px;border:1px solid rgba(var(--g1),.16);border-radius:12px;background:rgba(var(--g1),.06);color:var(--tx3);font-size:.67rem;line-height:1.85}
+#mdr .bb-rem-form-tip svg{flex:none;color:rgb(var(--pt));margin-top:3px}
 @media(max-width:1000px){
  #app .bb-rem-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
  #app .bb-rem-search-row{grid-template-columns:minmax(0,1fr) 36px}
