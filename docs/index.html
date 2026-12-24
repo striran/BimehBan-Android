@@ -12366,5 +12366,33 @@ html.ui-motion-dynamic #app.anim [data-st]{animation-duration:.46s;animation-del
 @media(prefers-reduced-motion:reduce){
  #app.anim [data-st],#bn>.bi,#bn>.bi>.bic,#snav>.ni,#app .bb-feedback-toggle{animation:none!important;transition:none!important}
 }
-</style></body>
+</style>
+<style id="bb-claims-kpi-equal-size-v99-css">
+/* Keep all four claims summary cards on the same grid tracks in desktop and mobile layouts. */
+#app .bb-claims-kpis{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-auto-rows:minmax(140px,1fr);
+  align-items:stretch;
+}
+#app .bb-claims-kpis>.bb-claims-kpi{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:140px;
+  height:100%;
+  align-self:stretch;
+}
+@media(max-width:767px){
+  #app .bb-claims-kpis{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:minmax(128px,1fr);
+  }
+  #app .bb-claims-kpis>.bb-claims-kpi{min-height:128px}
+}
+@media(max-width:380px){
+  #app .bb-claims-kpis{grid-auto-rows:minmax(120px,1fr)}
+  #app .bb-claims-kpis>.bb-claims-kpi{min-height:120px}
+}
+</style>
+</body>
 </html>

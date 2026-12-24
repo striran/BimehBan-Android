@@ -76,9 +76,16 @@ test('claims use customer initials, written financial balances and stronger dark
   for(const token of ['.bb-claims-kpi:before','height:6px','.bb-claim-avatar','html[data-theme="dark"] #app .bb-claim-card','.bb-claim-amount-words','min-height:132px'])assert.ok(style.includes(token),'claim premium styling missing '+token);
 });
 
+test('all four claim KPI cards use equal grid tracks in desktop and mobile',()=>{
+  const equalSizing=bodyOf('<style id="bb-claims-kpi-equal-size-v99-css">','</style>');
+  for(const token of ['grid-template-columns:repeat(4,minmax(0,1fr))','grid-auto-rows:minmax(140px,1fr)','align-items:stretch','width:100%','height:100%','@media(max-width:767px)','grid-template-columns:repeat(2,minmax(0,1fr))','@media(max-width:380px)']) {
+    assert.ok(equalSizing.includes(token),'claim KPI cards must have matching dimensions: '+token);
+  }
+});
+
 test('claims and installments workspaces are responsive and the PWA cache is updated',()=>{
   for(const token of ['bb-claims-center-premium-css','bb-claims-kpis','bb-claims-grid','bb-claim-summary','bb-collapsible-details-visibility-css','bb-claim-doc-grid','bb-installments-accordion-css','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive claims or installment design style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v98-original-button-palette'),'service worker cache must be bumped for the new claims center');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v99-claims-kpi-equal-size'),'service worker cache must be bumped for the new claims center');
 });
