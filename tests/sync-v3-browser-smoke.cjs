@@ -202,6 +202,15 @@ const {chromium}=require('playwright');
     assert.equal(await installmentsPage.locator('.bb-inst-filter').count(),6,'installments center must provide six clear status filters');
     assert.ok(await installmentsPage.locator('.bb-inst-customer-card').count()>0,'installments center must show customers with installment policies');
     assert.ok(await installmentsPage.locator('.bb-inst-row').count()>0,'installment rows must display individual due dates and amounts');
+    const firstInstallmentCustomer=installmentsPage.locator('.bb-inst-customer-card').first();
+    assert.equal(await firstInstallmentCustomer.evaluate(el=>el.open),false,'installment customer cards must start collapsed');
+    assert.equal(await firstInstallmentCustomer.locator('.bb-inst-customer-expand').isVisible(),false,'collapsed installment cards must hide all installment details');
+    await firstInstallmentCustomer.locator('summary.bb-inst-customer-head').click();
+    assert.equal(await firstInstallmentCustomer.evaluate(el=>el.open),true,'clicking the customer summary must expand its installment details');
+    assert.ok(await firstInstallmentCustomer.locator('.bb-inst-row:visible').count()>0,'expanded customer card must reveal that customer’s installment rows');
+    await firstInstallmentCustomer.locator('summary.bb-inst-customer-head').click();
+    assert.equal(await firstInstallmentCustomer.evaluate(el=>el.open),false,'clicking the summary again must collapse installment details');
+
     for(const filter of ['open','over','today','soon','done','all']){
       const button=installmentsPage.locator('[data-a="xfilter"][data-f="'+filter+'"]');
       await button.click();
@@ -236,6 +245,89 @@ const {chromium}=require('playwright');
     assert.equal(mobileInstallments.overflow,false,'installments center must not overflow on narrow mobile screens');
     assert.equal(mobileInstallments.kpiColumns,2,'mobile installments must show two KPI columns');
     assert.equal(mobileInstallments.customerColumns,1,'mobile installments must stack customer cards');
+    await page.setViewportSize({width:390,height:844});
+    // Verify the Claims Center, derived workflow filters, checklists and responsive accordion cards.
+    await page.goto('http://127.0.0.1:4173/#/claims',{waitUntil:'domcontentloaded'});
+    const claimsPage=page.locator('.bb-claims-page');
+    await claimsPage.waitFor({state:'visible',timeout:10000});
+    assert.equal(await claimsPage.locator('.bb-claims-kpi').count(),4,'claims center must show four live workflow indicators');
+    assert.equal(await claimsPage.locator('.bb-claims-filter').count(),9,'claims center must provide six status and three overview filters');
+    const customerAndPolicy=await page.evaluate(()=>{
+      const state=JSON.parse(localStorage.getItem('bimehban6')||'{}');
+      const data=state&&state.data||{};
+      const customers=data.customers||[],policies=data.policies||[];
+      for(const customer of customers){
+        const policy=policies.find(item=>item.customerId===customer.id);
+        if(policy)return {customerId:customer.id,policyId:policy.id};
+      }
+      return null;
+    });
+    assert.ok(customerAndPolicy,'claims smoke fixture must contain a customer linked to a policy');
+    await claimsPage.locator('.bb-claims-create').click();
+    const claimDialog=page.locator('.xov .xd');
+    await claimDialog.waitFor({state:'visible',timeout:10000});
+    await claimDialog.locator('[name="cid"]').selectOption(customerAndPolicy.customerId);
+    await claimDialog.locator('[name="pid"]').selectOption(customerAndPolicy.policyId);
+    await claimDialog.locator('[name="kind"]').selectOption({label:'تصادف'});
+    await claimDialog.locator('[name="est"]').fill('15000000');
+    await claimDialog.locator('[name="paid"]').fill('2500000');
+    await claimDialog.locator('[name="status"]').selectOption('approved');
+    await claimDialog.locator('[name="desc"]').fill('آزمایش پرونده خسارت برای کنترل فیلترها و مدارک');
+    await claimDialog.locator('[name="chk"][value="کارت ملی"]').check();
+    await claimDialog.locator('[data-x="claimsave"]').click();
+    await claimDialog.waitFor({state:'detached',timeout:10000});
+    const newClaim=claimsPage.locator('.bb-claim-card[data-claim-search*="آزمایش پرونده خسارت"]');
+    await newClaim.waitFor({state:'visible',timeout:10000});
+    assert.equal(await newClaim.evaluate(el=>el.open),false,'claim cards must start collapsed');
+    assert.equal(await newClaim.locator('.bb-claim-details').isVisible(),false,'collapsed claims must hide their description, checklist and actions');
+    assert.ok(await newClaim.locator('.bb-claim-summary').isVisible(),'collapsed claim must present customer, claim code, type and status');
+    await newClaim.locator('summary.bb-claim-summary').click();
+    assert.equal(await newClaim.evaluate(el=>el.open),true,'clicking a claim summary must expand its details');
+    assert.equal(await newClaim.locator('.bb-claim-doc-grid span').count(),7,'expanded claim must show the seven-item document checklist');
+    assert.equal(await newClaim.locator('.bb-claim-doc-grid span.done').count(),1,'claim checklist must reflect only the selected received document');
+    assert.equal(await newClaim.locator('.bb-claim-financials>span').count(),3,'expanded claim must show estimate, paid and remaining amounts');
+    assert.equal(await newClaim.locator('[data-x="claim"]').count(),1,'expanded claim must retain its edit action');
+    assert.equal(await newClaim.locator('[data-x="addimg"]').count(),1,'expanded claim must retain photo attachment action');
+    assert.equal(await newClaim.locator('[data-xs="cst"]').count(),1,'expanded claim must retain its workflow status selector');
+    await newClaim.locator('summary.bb-claim-summary').click();
+    assert.equal(await newClaim.evaluate(el=>el.open),false,'clicking the claim summary again must collapse details');
+    assert.equal(await newClaim.locator('.bb-claim-details').isVisible(),false,'collapsed claim details must no longer occupy the page');
+    const needsDocsFilter=claimsPage.locator('[data-x="cf"][data-v="needsDocs"]');
+    await needsDocsFilter.click();
+    assert.ok((await needsDocsFilter.getAttribute('class')).includes('on'),'incomplete-document filter must be selectable');
+    assert.ok(await claimsPage.locator('.bb-claim-card').filter({hasText:'آزمایش پرونده خسارت'}).count()===1,'new claim with a partial checklist must appear in needs-documents filter');
+    const awaitingFilter=claimsPage.locator('[data-x="cf"][data-v="awaiting"]');
+    await awaitingFilter.click();
+    assert.ok((await awaitingFilter.getAttribute('class')).includes('on'),'approved claims awaiting payment filter must be selectable');
+    assert.ok(await claimsPage.locator('.bb-claim-card').filter({hasText:'آزمایش پرونده خسارت'}).count()===1,'approved claim with remaining estimated balance must appear in awaiting-payment filter');
+    await claimsPage.locator('[data-x="cf"][data-v="all"]').click();
+    const claimSearch=claimsPage.locator('input[data-claim-search]');
+    await claimSearch.fill('عبارت ناموجود برای آزمون');
+    assert.equal(await claimsPage.locator('.bb-claims-search-empty').isVisible(),true,'claims search must show a clear empty state');
+    await claimsPage.locator('[data-x="claimsearchclear"]').click();
+    assert.equal(await claimSearch.inputValue(),'','clear search must reset the claims query');
+    for(const sort of ['oldest','amount','balance','newest']){
+      await claimsPage.locator('[data-claim-sort]').selectOption(sort);
+      assert.equal(await claimsPage.locator('[data-claim-sort]').inputValue(),sort,'claims sorting '+sort+' must be selectable');
+    }
+    await page.setViewportSize({width:1366,height:900});
+    const desktopClaims=await claimsPage.evaluate(el=>({
+      overflow:el.scrollWidth>el.clientWidth,
+      kpiColumns:getComputedStyle(el.querySelector('.bb-claims-kpis')).gridTemplateColumns.split(' ').length,
+      cardColumns:getComputedStyle(el.querySelector('.bb-claims-grid')).gridTemplateColumns.split(' ').length
+    }));
+    assert.equal(desktopClaims.overflow,false,'claims center must not overflow on desktop');
+    assert.equal(desktopClaims.kpiColumns,4,'desktop claims must show four KPI columns');
+    assert.equal(desktopClaims.cardColumns,2,'desktop claims must use two claim-card columns');
+    await page.setViewportSize({width:320,height:844});
+    const mobileClaims=await claimsPage.evaluate(el=>({
+      overflow:el.scrollWidth>el.clientWidth,
+      kpiColumns:getComputedStyle(el.querySelector('.bb-claims-kpis')).gridTemplateColumns.split(' ').length,
+      cardColumns:getComputedStyle(el.querySelector('.bb-claims-grid')).gridTemplateColumns.split(' ').length
+    }));
+    assert.equal(mobileClaims.overflow,false,'claims center must not overflow on narrow mobile screens');
+    assert.equal(mobileClaims.kpiColumns,2,'mobile claims must show two KPI columns');
+    assert.equal(mobileClaims.cardColumns,1,'mobile claims must stack claim cards');
     await page.setViewportSize({width:390,height:844});
     // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
     await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
