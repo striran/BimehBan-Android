@@ -8605,6 +8605,7 @@ try {
   window.syncCustomerFollow = function(c){
     if(!c)return;
     D().rem=D().rem||[];
+    if(c.followReminderId&&!c.followDate&&!authorizeSyncDeletes([{collection:'rem',id:c.followReminderId}]))return;
     if(c.followReminderId)D().rem=D().rem.filter(function(r){return r.id!==c.followReminderId;});
     c.followReminderId='';
     if(c.followDate){
