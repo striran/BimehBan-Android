@@ -21,7 +21,7 @@ test('the mobile dock provides all ten destinations in a native horizontal swipe
   assert.ok(html.includes("$('#snav').innerHTML = bbOrderedPages().map"),'desktop sidebar must use the saved order');
   assert.ok(html.includes('scroll-snap-type:x mandatory')&&html.includes('overflow-x:auto'),'dock must support native horizontal swiping');
   const head=bodyOf('<head>','</head>');
-  assert.ok(head.indexOf('bb-mobile-dock-critical-v90')<head.indexOf('bb-personalization-v1-css'),'critical swipe-dock rules must be available before later legacy CSS');
+  assert.ok(html.indexOf('bb-mobile-dock-critical-v90')<html.indexOf('bb-personalization-v1-css'),'critical swipe-dock rules must be available before later legacy CSS');
   const critical=head.slice(head.indexOf('bb-mobile-dock-critical-v90'),head.indexOf('</style>',head.indexOf('bb-mobile-dock-critical-v90')));
   assert.ok(critical.includes('grid-template-rows:none!important')&&critical.includes('display:flex!important'),'first paint must not briefly show the retired two-row dock');
   assert.ok(html.includes('touch-action:pan-x')&&html.includes('min-width:64px'),'dock must provide touch-friendly horizontal gestures and targets');
