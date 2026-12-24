@@ -160,6 +160,12 @@ const {chromium}=require('playwright');
     await policyCustomerCard.click();
     const customerDrawer=page.locator('#dwr .bb-customer-drawer');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
+    const dossierCloseStyle=await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>{
+      const style=getComputedStyle(el);return {background:style.backgroundImage,color:style.color,shadow:style.boxShadow};
+    });
+    assert.match(dossierCloseStyle.background,/linear-gradient/,'customer drawer close control must have a gradient color');
+    assert.equal(dossierCloseStyle.color,'rgb(255, 255, 255)','customer drawer close control must have a high-contrast icon');
+    assert.notEqual(dossierCloseStyle.shadow,'none','customer drawer close control must have a subtle shadow');
     await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
     await page.waitForTimeout(450);
     const desktopDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),host=el.parentElement.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top,viewportWidth:innerWidth,viewportHeight:innerHeight,scrollX:window.scrollX,htmlClass:document.documentElement.className,position:cs.position,cssLeft:cs.left,cssRight:cs.right,cssTop:cs.top,transform:cs.transform,hostLeft:host.left,hostWidth:host.width,bodyOverflow:el.querySelector('.db').scrollWidth>el.querySelector('.db').clientWidth};});
