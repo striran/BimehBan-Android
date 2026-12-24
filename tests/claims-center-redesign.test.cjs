@@ -43,6 +43,7 @@ test('claim cards are collapsible and retain their original workflow, checklist,
 test('claim live search and sorting are wired without replacing the existing claim form or save schema',()=>{
   const search=bodyOf('function claimSearchApply(', 'function xpolOpts(');
   assert.ok(search.includes('data-claim-search')&&search.includes('norm(value ||'),'claim search must normalize and match customer/policy/claim metadata');
+  assert.ok(search.includes("$('#app .bb-claim-card')"),'live search must inspect every matching claim card');
   const form=bodyOf('function xclaimForm(id)', '/* ---- app lock ---- */');
   for(const token of ['name="cid"','name="pid"','name="kind"','name="date"','name="est"','name="paid"','name="status"','name="desc"','name="chk"','data-x="claimsave"']) {
     assert.ok(form.includes(token),'original claim form field must remain: '+token);
