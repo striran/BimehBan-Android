@@ -5539,6 +5539,17 @@ function authorizeSyncDeletes(items){
   }
   return true;
 }
+function authorizeReplacementDeletes(nextData){
+  var collections=['customers','policies','types','rem','views','campaigns','claims','files'],items=[];
+  collections.forEach(function(name){
+    var keep=Object.create(null),nextRows=nextData&&Array.isArray(nextData[name])?nextData[name]:[];
+    nextRows.forEach(function(row){if(row&&typeof row.id==='string'&&row.id)keep[row.id]=1;});
+    (ST.data&&Array.isArray(ST.data[name])?ST.data[name]:[]).forEach(function(row){
+      if(row&&typeof row.id==='string'&&row.id&&!keep[row.id])items.push({collection:name,id:row.id});
+    });
+  });
+  return !items.length||authorizeSyncDeletes(items);
+}
 function delCust(id) {
   var c = cust(id);
   if (!c) return;
@@ -5725,7 +5736,7 @@ function encryptedBackup(pass){
     .then(function(){toast('پشتیبان رمزنگاری‌شده ساخته و ذخیره شد ✓');})
     .catch(backupSaveFailed);
 }
-function decryptBackup(file,pass){if(!file||!window.crypto||!crypto.subtle){toast('بازیابی رمزنگاری‌شده در این مرورگر پشتیبانی نمی‌شود',{type:'warn'});return;}var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(o.app!=='bimehban-encrypted'||o.cipher!=='AES-256-GCM'||o.iterations!==310000)throw 0;var te=new TextEncoder();crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:xunb64(o.salt),iterations:o.iterations,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);}).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:xunb64(o.iv)},k,xunb64(o.ciphertext));}).then(function(buf){var j=JSON.parse(new TextDecoder().decode(buf)),d=j.data;if(!d||!d.customers||!d.policies||!d.types)throw 0;confirmD({title:'بازیابی پشتیبان رمزنگاری‌شده',icon:'shield',msg:'اطلاعات فایل پس از رمزگشایی جایگزین اطلاعات فعلی می‌شود. ادامه می‌دهید؟',ok:'بازیابی'}).then(function(ok){if(!ok)return;ST.data=Object.assign(emptyD(),d);ST.settings=Object.assign(defS(),j.settings||ST.settings);migrate();xrebuild();commit();apply();toast('بازیابی امن با موفقیت انجام شد ✓');});}).catch(function(){toast('گذرواژه اشتباه است یا فایل آسیب دیده است',{type:'bad'});});}catch(e){toast('ساختار فایل رمزنگاری‌شده معتبر نیست',{type:'bad'});}};rd.readAsText(file);}
+function decryptBackup(file,pass){if(!file||!window.crypto||!crypto.subtle){toast('بازیابی رمزنگاری‌شده در این مرورگر پشتیبانی نمی‌شود',{type:'warn'});return;}var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(o.app!=='bimehban-encrypted'||o.cipher!=='AES-256-GCM'||o.iterations!==310000)throw 0;var te=new TextEncoder();crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:xunb64(o.salt),iterations:o.iterations,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);}).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:xunb64(o.iv)},k,xunb64(o.ciphertext));}).then(function(buf){var j=JSON.parse(new TextDecoder().decode(buf)),d=j.data;if(!d||!d.customers||!d.policies||!d.types)throw 0;confirmD({title:'بازیابی پشتیبان رمزنگاری‌شده',icon:'shield',msg:'اطلاعات فایل پس از رمزگشایی جایگزین اطلاعات فعلی می‌شود. ادامه می‌دهید؟',ok:'بازیابی'}).then(function(ok){if(!ok)return;if(!authorizeReplacementDeletes(d))return;ST.data=Object.assign(emptyD(),d);ST.settings=Object.assign(defS(),j.settings||ST.settings);migrate();xrebuild();commit();apply();toast('بازیابی امن با موفقیت انجام شد ✓');});}).catch(function(){toast('گذرواژه اشتباه است یا فایل آسیب دیده است',{type:'bad'});});}catch(e){toast('ساختار فایل رمزنگاری‌شده معتبر نیست',{type:'bad'});}};rd.readAsText(file);}
 
 function backup() {
   var filename='bimehban-'+today()+'.json',target;
@@ -5751,6 +5762,7 @@ function restore(file) {
       confirmD({ title: 'بازیابی پشتیبان', icon: 'up', msg: 'این فایل ' + fa(d.customers.length) + ' مشتری و ' + fa(d.policies.length) + ' بیمه‌نامه دارد.\nاطلاعات فعلی جایگزین می‌شود.', ok: 'بازیابی' })
         .then(function (ok) {
           if (!ok) return;
+          if(!authorizeReplacementDeletes(d))return;
           var snap = clone(ST.data);
           ST.data = Object.assign(emptyD(), d);
           migrate();
@@ -5765,15 +5777,17 @@ function wipe() {
   confirmD({ title: 'حذف همه اطلاعات', danger: true, msg: 'همه مشتریان، بیمه‌نامه‌ها، اقساط، کمپین‌ها و مدارک پاک می‌شود.\nتنظیمات ظاهری می‌ماند و تا چند ثانیه قابل بازگردانی است.', ok: 'حذف کن' })
     .then(function (ok) {
       if (!ok) return;
+      var replacement=emptyD();
+      replacement.types=seed().types;
+      if(!authorizeReplacementDeletes(replacement))return;
       var snap = clone(ST.data);
-      ST.data = emptyD();
-      ST.data.types = seed().types;
+      ST.data = replacement;
       ui.sel = {}; ui.bulk = false; ui.docs.tid = null;
       closeDrawer(); commit(); undo('همه اطلاعات حذف شد', snap);
     });
 }
 function doSeed() {
-  function go() { var snap = clone(ST.data); ST.data = seed(); ui.docs.tid = null; commit(); undo('داده نمونه بارگذاری شد ✨', snap); }
+  function go() { var replacement=seed(); if(!authorizeReplacementDeletes(replacement))return; var snap = clone(ST.data); ST.data = replacement; ui.docs.tid = null; commit(); undo('داده نمونه بارگذاری شد ✨', snap); }
   if (D().customers.length) {
     confirmD({ title: 'بارگذاری داده نمونه', icon: 'spark', msg: 'داده‌های نمونه جایگزین اطلاعات فعلی می‌شود.', ok: 'بارگذاری' })
       .then(function (o) { if (o) go(); });
