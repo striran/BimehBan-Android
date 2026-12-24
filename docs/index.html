@@ -10474,6 +10474,10 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
  #app .bb-inst-customer-card,#app .bb-inst-progress i{animation:none!important;transition:none!important}
 }
 </style>
+<style id="bb-collapsible-details-visibility-css">
+#app details.bb-inst-customer-card:not([open])>.bb-inst-customer-expand,
+#app details.bb-claim-card:not([open])>.bb-claim-details{display:none!important}
+</style>
 <style id="bb-claims-center-premium-css">
 #app .bb-claims-page{display:flex;flex-direction:column;gap:15px;min-width:0}
 #app .bb-claims-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;overflow:hidden;padding:22px 24px;border:1px solid rgba(251,113,133,.25);border-radius:22px;background:radial-gradient(ellipse at 92% 0,rgba(251,113,133,.17),transparent 46%),linear-gradient(112deg,var(--sf2),var(--bg2));box-shadow:0 12px 32px rgba(0,0,0,.06)}
