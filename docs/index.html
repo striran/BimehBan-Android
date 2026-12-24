@@ -4324,11 +4324,11 @@ function bbResourcePatch(loading) {
   var storagePct = Math.min(100, Math.round(size / storageLimit * 100));
   var downloadPct = Math.min(100, Math.round(traffic.down / downloadLimit * 100));
   var el = $('#bb-fb-path-size'); if (el) el.textContent = cloud ? bbTrafficFormat(size) : 'پس از نخستین همگام‌سازی';
-  el = $('#bb-fb-storage-percent'); if (el) el.textContent = cloud ? fa(storagePct) + '٪ از مرجع ۱ گیگابایت' : 'هنوز اندازه‌گیری نشده';
+  el = $('#bb-fb-storage-percent'); if (el) el.textContent = cloud ? fa(storagePct) + '٪ از آستانه رایگان ۱ گیگابایت' : 'هنوز اندازه‌گیری نشده';
   el = $('#bb-fb-storage-bar'); if (el) el.style.width = storagePct + '%';
   el = $('#bb-fb-storage-remaining'); if (el) el.textContent = cloud ? bbTrafficFormat(Math.max(0, storageLimit - size)) : '—';
   el = $('#bb-fb-download-size'); if (el) el.textContent = bbTrafficFormat(traffic.down);
-  el = $('#bb-fb-download-percent'); if (el) el.textContent = fa(downloadPct) + '٪ از مرجع ماهانه ۱۰ گیگابایت';
+  el = $('#bb-fb-download-percent'); if (el) el.textContent = fa(downloadPct) + '٪ از آستانه رایگان ماهانه ۱۰ گیگابایت';
   el = $('#bb-fb-download-bar'); if (el) el.style.width = downloadPct + '%';
   el = $('#bb-fb-cloud-date'); if (el) el.textContent = cloud && cloud.measuredAt ? 'آخرین اندازه‌گیری: ' + fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})) : 'با همگام‌سازی بعدی اندازه‌گیری می‌شود';
   el = $('#bb-gh-repo-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(gh.repoBytes) : 'در انتظار دریافت';
@@ -4352,8 +4352,8 @@ function bbResourcePanel() {
   return '<section class="bb-resource-center bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('cpu',18) + '</span><div><b>سلامت و مصرف منابع برنامه</b><small>برآورد داده همگام‌سازی و فضای مخزن نرم‌افزار</small></div><button class="btn btn-s btn-xs" data-a="bbmetrics-refresh">' + ic('rot',13) + ' تازه‌سازی GitHub</button></div>' +
     '<div class="bb-resource-columns">' +
       '<article class="bb-resource-card firebase"><div class="bb-resource-card-head"><span class="bb-resource-logo fb">F</span><div><b>Firebase Realtime Database</b><small>پروژه bimehban-pro</small></div><span class="bb-resource-live">همگام‌سازی</span></div>' +
-        '<div class="bb-resource-metric-grid"><div><small>اندازه مسیر داده مشترک برنامه</small><b class="num" id="bb-fb-path-size">' + (cloud?bbTrafficFormat(size):'پس از نخستین همگام‌سازی') + '</b></div><div><small>مانده مرجع ذخیره‌سازی</small><b class="num" id="bb-fb-storage-remaining">' + (cloud?bbTrafficFormat(Math.max(0,storageLimit-size)):'—') + '</b></div></div>' +
-        '<div class="bb-resource-progress"><div><span>ذخیره‌سازی مسیر برنامه</span><b class="num" id="bb-fb-storage-percent">' + (cloud?fa(storagePct)+'٪ از مرجع ۱ گیگابایت':'هنوز اندازه‌گیری نشده') + '</b></div><i><em id="bb-fb-storage-bar" style="width:' + storagePct + '%"></em></i></div>' +
+        '<div class="bb-resource-metric-grid"><div><small>اندازه مسیر داده مشترک برنامه</small><b class="num" id="bb-fb-path-size">' + (cloud?bbTrafficFormat(size):'پس از نخستین همگام‌سازی') + '</b></div><div><small>مانده تا آستانه رایگان</small><b class="num" id="bb-fb-storage-remaining">' + (cloud?bbTrafficFormat(Math.max(0,storageLimit-size)):'—') + '</b></div></div>' +
+        '<div class="bb-resource-progress"><div><span>ذخیره‌سازی مسیر برنامه تا آستانه رایگان</span><b class="num" id="bb-fb-storage-percent">' + (cloud?fa(storagePct)+'٪ از مرجع ۱ گیگابایت':'هنوز اندازه‌گیری نشده') + '</b></div><i><em id="bb-fb-storage-bar" style="width:' + storagePct + '%"></em></i></div>' +
         '<div class="bb-resource-progress"><div><span>داده دانلودشده روی این دستگاه در ماه جاری</span><b class="num" id="bb-fb-download-percent">' + fa(downloadPct) + '٪ از مرجع ماهانه ۱۰ گیگابایت</b></div><i><em id="bb-fb-download-bar" style="width:' + downloadPct + '%"></em></i></div>' +
         '<div class="bb-resource-device"><span>دانلود ثبت‌شده این دستگاه</span><b class="num" id="bb-fb-download-size">' + bbTrafficFormat(traffic.down) + '</b></div>' +
         '<div class="bb-resource-foot"><small id="bb-fb-cloud-date">' + (cloud&&cloud.measuredAt?'آخرین اندازه‌گیری: '+fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})):'با همگام‌سازی بعدی اندازه‌گیری می‌شود') + '</small><a href="https://console.firebase.google.com/project/bimehban-pro/database" target="_blank" rel="noopener">گزارش رسمی Firebase ' + ic('globe',12) + '</a></div>' +
@@ -4473,7 +4473,7 @@ function bbExecutiveDashboard(mobile) {
     '<section class="bb-dash-hero" data-st><div class="bb-dash-hero-glow"></div><div class="bb-dash-hero-main">' +
       '<span class="bb-dash-eyebrow">' + ic('grid',14) + ' مرکز فرماندهی نمایندگی</span><h2>' + greet() + '، ' + name + ' 👋</h2>' +
       '<p>نمای یکپارچه فروش، درآمد، وصول و فعالیت‌های نمایندگی</p><div class="bb-dash-date">' + ic('cal',14) + ' ' + WD[d.getDay()] + '، ' + fj(today(),true) + '</div></div>' +
-      '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><span>' + currencyUnit() + ' · کارمزد + جوایز دریافتنی</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div></div>' +
+      '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><span>' + currencyUnit() + ' · کارمزد + جوایز محقق‌شده</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div></div>' +
       '<div class="bb-dash-hero-actions"><button class="btn btn-p" data-a="newcust">' + ic('uplus',15) + ' مشتری جدید</button><button class="btn btn-v" data-a="addpol">' + ic('file',15) + ' بیمه‌نامه جدید</button><button class="btn btn-g" data-a="bdownload">' + ic('down',15) + ' پشتیبان</button></div></section>';
   if(s.need){
     h+='<button class="bb-dash-alert" data-a="gorem" data-f="needs"><span class="bb-dash-alert-icon">' + ic('ring',19) + '</span><span><b>' + fa(s.need) + ' مورد نیازمند اقدام</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز · ' + fa(s.instM) + ' قسط این ماه</small></span><strong>مشاهده پیگیری‌ها ' + ic('cl',15) + '</strong></button>';
@@ -11019,11 +11019,19 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
  #app .bb-dash-legend-row{grid-template-columns:7px minmax(0,1fr) auto 27px}
  #app .bb-dash-month-labels span{font-size:.49rem}
  #app .bb-dash-quick-grid button{min-height:56px;padding:7px 3px}
- #app .bb-dash-resource-card{padding:9px}
+ #app .bb-resource-card{padding:9px}
 }
 @media(prefers-reduced-motion:reduce){
  #app .bb-dash-kpi,#app .bb-dash-quick-grid button,#app .bb-dash-bar-col>i,#app .bb-resource-progress>i>em{transition:none!important}
 }
+#app .bb-dash-won-campaigns{border-color:rgba(251,191,36,.3);background:linear-gradient(145deg,rgba(251,191,36,.06),var(--sf))}
+#app .bb-dash-won-list{display:flex;flex-direction:column;gap:7px}
+#app .bb-dash-won-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--ln);border-radius:11px;background:var(--sf2)}
+#app .bb-dash-won-row>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app .bb-dash-won-row>span>b{font-size:.68rem;font-weight:950}
+#app .bb-dash-won-row>span>small{font-size:.57rem;color:var(--tx3);line-height:1.6}
+#app .bb-dash-won-row>.btn{flex:none;min-height:30px}
+@media(max-width:767px){#app .bb-dash-won-row{align-items:flex-start}#app .bb-dash-won-row>.btn{font-size:.55rem;padding:5px 7px}}
 </style>
 <script src="./sync-v3-core.js"></script>
 <script src="./sync-v3-transport.js"></script>
