@@ -29,7 +29,7 @@ test('existing sales, financial engine, target, insight, campaign and collection
     assert.ok(html.includes(token),'existing capability must remain available: '+token);
   }
   const shell=bodyOf('function dashShell() {','/* ---------- گزارش و ابزار ---------- */');
-  for(const mode of ["t === 'pulse'","t === 'today'","t === 'bento'"]) assert.ok(shell.includes(mode),'existing dashboard layout must remain: '+mode);
+  for(const mode of ["t === 'pulse'","t === 'today'",": tplBento()"] ) assert.ok(shell.includes(mode),'existing dashboard layout must remain: '+mode);
   assert.ok(html.includes("var wonCampaigns=(D().campaigns||[]).filter(function(c){return cmpCalc(c).st==='won';})"),'completed campaigns must still expose their register-reward action');
   assert.ok(html.includes("data-a=\"kclaim\""),'claim campaign reward action must remain available');
 });
