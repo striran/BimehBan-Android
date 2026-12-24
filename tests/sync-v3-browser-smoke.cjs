@@ -480,20 +480,25 @@ const {chromium}=require('playwright');
     const resourceText=await page.locator('.bb-resource-center').innerText();
     const artifactMeter=resourceText.match(/([0-9۰-۹٠-٩]+) فایل فعال از ([0-9۰-۹٠-٩]+) فایل/);
     const normalizeDigits=value=>String(value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-    if(artifactMeter){
-      const activeArtifacts=Number(normalizeDigits(artifactMeter[1]));
-      const totalArtifacts=Number(normalizeDigits(artifactMeter[2]));
-      assert.ok(activeArtifacts<=totalArtifacts,'GitHub active artifact count must not exceed the total count');
+    const artifactMetricsAvailable=!!artifactMeter;
+    var activeArtifacts=0,totalArtifacts=0;
+    if(artifactMetricsAvailable){
+      activeArtifacts=Number(normalizeDigits(artifactMeter[1]));
+      totalArtifacts=Number(normalizeDigits(artifactMeter[2]));
+      assert.ok(activeArtifacts>0&&activeArtifacts<=totalArtifacts,'active artifact count must be positive and cannot exceed total artifacts: '+artifactMeter[0]);
     }else{
       const metricsState=await page.locator('#bb-gh-state').innerText();
       assert.match(metricsState,/به‌روزرسانی نشد/,'when the public GitHub API is unavailable, the resource panel must show an explicit fetch error instead of waiting indefinitely');
     }
-    assert.ok(activeArtifacts>0&&activeArtifacts<=totalArtifacts,'active artifact count must be positive and cannot exceed total artifacts: '+artifactMeter[0]);
     assert.ok((await page.locator('#bb-gh-repo-size').innerText()).length>0,'GitHub repository size must be displayed');
     assert.ok((await page.locator('#bb-fb-download-size').innerText()).length>0,'per-device Firebase download counter must be displayed');
     assert.ok(resourceText.includes('سایر دستگاه‌ها'),'Firebase resource caveat must remain visible');
     await page.locator('[data-a="bbmetrics-refresh"]').click();
-    await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی:'),{timeout:10000});
+    if(artifactMetricsAvailable){
+      await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی:'),{timeout:15000});
+    }else{
+      await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی نشد'),{timeout:15000});
+    }
     await page.setViewportSize({width:1366,height:900});
     const desktopInstallmentLayout=await dashboard.locator('.bb-dash-ops-card').nth(1).evaluate(card=>{
       const list=card.querySelector('.bb-dash-op-list');let row=list&&list.querySelector('.bb-rem-item'),created=false;
