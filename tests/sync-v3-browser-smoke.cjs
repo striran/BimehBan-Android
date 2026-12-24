@@ -106,7 +106,6 @@ const {chromium}=require('playwright');
     assert.equal(mobileDashboard.installmentListOverflow,false,'mobile installment content must not overflow its card');
     assert.equal(mobileDashboard.dashboardOverflow,false,'mobile dashboard must not overflow horizontally');
     // Verify the redesigned customer workspace, three-step form and tabbed customer dossier.
-, three-step form and tabbed customer dossier.
     await page.goto('http://127.0.0.1:4173/#/customers',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-customer-workspace').waitFor({state:'visible',timeout:10000});
     assert.equal(await page.locator('.bb-customer-kpi').count(),4,'customer workspace must show four live summary indicators');
