@@ -28,24 +28,14 @@ const {chromium}=require('playwright');
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
-    await page.waitForFunction(()=>!!document.getElementById('bb-button-semantic-palette'),{timeout:10000});
-    const semanticButtonStyles=await page.evaluate(()=>{
-      function probe(className,action){
-        const el=document.createElement('button');el.className=className;el.setAttribute('data-a',action);
-        el.style.position='fixed';el.style.left='-9999px';document.body.appendChild(el);
-        const cs=getComputedStyle(el);const result={color:cs.color,backgroundColor:cs.backgroundColor,backgroundImage:cs.backgroundImage};
-        el.remove();return result;
-      }
-      return {
-        primary:probe('btn btn-p','newcust'),
-        success:probe('btn btn-g','instpay'),
-        info:probe('btn btn-g','dprint'),
-        danger:probe('ib dg','rdel')
-      };
+    assert.equal(await page.evaluate(()=>!!document.getElementById('bb-button-semantic-palette')),false,'semantic palette override must not be loaded');
+    const originalButtonStyles=await page.evaluate(()=>{
+      const el=document.createElement('button');el.className='btn btn-d';
+      el.style.position='fixed';el.style.left='-9999px';document.body.appendChild(el);
+      const style=getComputedStyle(el);const result={backgroundImage:style.backgroundImage,color:style.color};
+      el.remove();return result;
     });
-    assert.match(semanticButtonStyles.primary.backgroundImage,/linear-gradient/,'primary actions must use the current theme accent');
-    assert.notEqual(semanticButtonStyles.success.color,semanticButtonStyles.info.color,'success and information actions must be visually distinct');
-    assert.notEqual(semanticButtonStyles.danger.color,semanticButtonStyles.info.color,'destructive and information actions must be visually distinct');
+    assert.match(originalButtonStyles.backgroundImage,/linear-gradient/,'original danger button gradient must be restored');
     // Keep the floating PWA install prompt from intercepting unrelated form controls in this isolated browser test.
     await page.locator('#pwaInstallBtn').evaluate(el=>el.remove()).catch(()=>{});
     // Verify all ten destinations live in one horizontally swipeable mobile dock.
