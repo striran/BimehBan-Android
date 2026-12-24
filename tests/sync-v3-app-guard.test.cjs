@@ -298,7 +298,10 @@ test('customer create and edit never report success when local persistence retur
 test('deleted-customer dependencies are visible for review and excluded from valid portfolio ratios',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
   assert.match(html,/function orphanPolicyList\(\)/);
-  assert.match(html,/box\('بیمه‌نامه‌های بدون مشتری', orphanPolicyList\(\), 'tl-full'\)/);
+  const overview=html.slice(html.indexOf('function bbtOverview()'),html.indexOf('function bbtPolicySearchData'));
+  assert.match(overview,/bb-orphan-policy-panel/);
+  assert.match(overview,/orphanPolicyList\(\)/);
+  assert.match(overview,/orphanRows\.length/);
   assert.match(html,/data-a="delpol" data-id=/);
   const port=html.slice(html.indexOf('function portData(mode)'),html.indexOf('function donut('));
   assert.match(port,/linkedPolicies = allPolicies\.filter\(function \(p\) \{ return !!cust\(p\.customerId\); \}\)/);
