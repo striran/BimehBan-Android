@@ -31,7 +31,7 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v91-dashboard-analytics'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v93-claims-financial-words'));
 });
 
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {
