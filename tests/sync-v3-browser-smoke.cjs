@@ -14,6 +14,16 @@ const {chromium}=require('playwright');
     assert.ok(ready,'local app server did not start');
     browser=await chromium.launch({headless:true});
     const page=await browser.newPage({viewport:{width:390,height:844}});
+    // Keep the smoke test deterministic: the app still uses the real GitHub API
+    // in production, while this isolated browser test supplies a stable public-repo
+    // and artifact response instead of depending on rate limits or outbound access.
+    await page.route('https://api.github.com/repos/striran/BimehBan-Android**',async route=>{
+      const url=route.request().url();
+      const payload=url.indexOf('/actions/artifacts')>=0
+        ?{total_count:1,artifacts:[{expired:false,size_in_bytes:4096}]}
+        :{size:512,updated_at:'2026-12-24T00:00:00Z'};
+      await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
+    });
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
