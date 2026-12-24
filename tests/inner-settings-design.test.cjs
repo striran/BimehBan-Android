@@ -47,7 +47,7 @@ test('all app buttons follow a theme-aware semantic minimalist palette', () => {
   assert.ok(html.includes('bb-button-semantic-palette'), 'global semantic button palette must exist');
   for (const token of [
     '.btn.btn-p','.btn.btn-s','.btn.btn-g','.btn.btn-d','.btn.btn-w','.btn.btn-v',
-    'button.ib','button.chip.on','button.bb-doc-filter.active','.bb-insurance-action',
+    'button.ib','button.ib:not(.bb-customer-dossier-close)','button.chip.on','button.bb-doc-filter.active','.bb-insurance-action',
     'data-a="instpay"','data-a="dpdf"','data-a="delcust"','--okF','--bdF',
     'prefers-reduced-motion:reduce'
   ]) assert.ok(html.includes(token), 'missing button palette token: '+token);
