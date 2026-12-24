@@ -301,13 +301,65 @@
       });
     });
   }
+  var DELETE_INTENTS_KEY='bb_sync_v3_delete_intents';
+  function readDeleteIntents(){
+    try{
+      var value=JSON.parse(localStorage.getItem(DELETE_INTENTS_KEY)||'{}');
+      return value&&typeof value==='object'&&!Array.isArray(value)?value:Object.create(null);
+    }catch(_){return Object.create(null);}
+  }
+  function authorizeRecordDeletions(items){
+    if(!FB.v3Active)return true;
+    if(!Array.isArray(items)||!items.length)return false;
+    try{
+      var next=readDeleteIntents(),allowed=BBSyncV3Engine.COLLECTIONS||[];
+      items.forEach(function(item){
+        if(!item||allowed.indexOf(item.collection)<0||typeof item.id!=='string'||!item.id)
+          throw new Error('فرمان حذف رکورد معتبر نیست.');
+        next[item.collection+'/'+item.id]=true;
+      });
+      var serialized=JSON.stringify(next);
+      localStorage.setItem(DELETE_INTENTS_KEY,serialized);
+      if(localStorage.getItem(DELETE_INTENTS_KEY)!==serialized)throw new Error('ثبت مجوز حذف در حافظه محلی تأیید نشد.');
+      return true;
+    }catch(error){
+      status('مجوز حذف امن ذخیره نشد؛ عملیات حذف انجام نمی‌شود: '+errorMessage(error),true);
+      return false;
+    }
+  }
+  root.bbV3AuthorizeRecordDeletions=authorizeRecordDeletions;
+  function clearProcessedDeleteIntents(result){
+    var current=readDeleteIntents(),next=Object.create(null),changed=false;
+    Object.keys(current).forEach(function(key){
+      var split=key.indexOf('/'),collection=split>0?key.slice(0,split):'',id=split>0?key.slice(split+1):'';
+      var bucket=result&&result.meta&&result.meta.records&&result.meta.records[collection];
+      var envelope=bucket&&bucket[id],rows=ST.data&&ST.data[collection];
+      var stillPresent=Array.isArray(rows)&&rows.some(function(row){return row&&row.id===id;});
+      if(!collection||!id||stillPresent||!envelope||envelope.deleted===true){changed=true;return;}
+      next[key]=current[key];
+    });
+    if(changed){
+      try{
+        if(Object.keys(next).length)localStorage.setItem(DELETE_INTENTS_KEY,JSON.stringify(next));
+        else localStorage.removeItem(DELETE_INTENTS_KEY);
+      }catch(error){throw new Error('مجوز حذف پردازش شد اما پاک‌سازی امن آن تأیید نشد؛ ارسال بعدی متوقف ماند: '+errorMessage(error));}
+    }
+  }
   var trackLocalQueue=Promise.resolve();
   function trackLocal(skipFlush){
     async function run(){
       if(FB.applying||!V3.clock||!V3.outbox)return 0;
       var meta=V3.meta;
       if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
-      var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings);
+      var deleteIntents=readDeleteIntents();
+      var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings,{authorizedDeletes:deleteIntents});
+      // If a row vanished without a matching, persisted user-delete action,
+      // restore its last synchronized copy locally instead of emitting a tombstone.
+      if(result.restored&&result.restored.length){
+        if(typeof root.bbV3TrackLegacyChanges==='function')root.bbV3TrackLegacyChanges();
+        if(typeof _save!=='function'||_save()===false)
+          throw new Error('رکوردهای مفقودشده بازیابی شدند اما ذخیره محلی تأیید نشد؛ هیچ حذف ابری ارسال نشد.');
+      }
       // Verify every live collection row is represented by the durable V3
       // metadata before any peer snapshot is allowed to replace local state.
       verifyTrackedLocalData(ST.data,result.meta);
@@ -316,9 +368,15 @@
       // The durable metadata is authoritative. Drop obsolete queue entries and
       // rebuild the outbox from every change that is still unacknowledged.
       V3.outbox.reconcile(pending);
-      // Clear the synchronous dirty marker only after both metadata and outbox
-      // have been safely persisted. On any failure it survives for a retry.
+      clearProcessedDeleteIntents(result);
+      // Clear the synchronous dirty marker only after metadata, outbox and
+      // deletion-intent cleanup have all been safely persisted.
       try{localStorage.removeItem(LOCAL_DIRTY_KEY);}catch(_){}
+      if(result.restored&&result.restored.length){
+        status('برای جلوگیری از حذف ناخواسته، '+result.restored.length+' رکورد از آخرین نسخه همگام‌شده بازگردانده شد؛ هیچ نشانگر حذفی برای آن‌ها ارسال نشد.',true);
+        if(typeof toast==='function')toast('یک یا چند رکوردِ بدون فرمان حذف، به‌صورت امن بازگردانده شد.',{type:'warn'});
+        if(typeof root.render==='function')root.render();
+      }
       if(!skipFlush&&V3.session&&V3.outbox.list().length)V3.session.flush();
       return pending.length;
     }
@@ -437,7 +495,7 @@
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
     try{
-      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.23-r59');
+      var b=await ensureRuntime(),s=await b.registerReady('sync-v3-2026.12.24-r60');
       status('آمادگی این دستگاه ثبت شد: '+s.readyCount+' از '+s.expected+' دستگاه؛ اثرانگشت داده‌ها '+(s.stateHashCount===1?'یکسان':'متفاوت')+'.');
       return s;
     }catch(e){return fail(e);}

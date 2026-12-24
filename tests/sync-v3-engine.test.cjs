@@ -67,12 +67,31 @@ test('adding a CRM interaction to a customer creates an offline record operation
   assert.equal(result.meta.records.customers.c1.version.device,'phone');
 });
 
-test('deleting a record creates a tombstone operation',()=>{
+test('a missing local record is restored instead of becoming a tombstone without explicit delete authorization',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
+  const original=JSON.parse(JSON.stringify(x.state.data.customers[0]));
   x.state.data.customers=[];
   const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.deepEqual(result.operations,[]);
+  assert.deepEqual(result.restored,[{collection:'customers',id:'c1'}]);
+  assert.deepEqual(x.state.data.customers,[original]);
+  assert.equal(result.meta.records.customers.c1.deleted,false);
+});
+test('deleting a record creates a tombstone only with explicit delete authorization',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers=[];
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings,{authorizedDeletes:{'customers/c1':true}});
   assert.equal(result.operations.some(o=>o.path==='records/customers/c1'),true);
   assert.equal(result.meta.records.customers.c1.deleted,true);
+});
+test('unconfirmed removals across collections are restored without publishing delete operations',()=>{
+  const x=seeded(),clock=core.createClock('phone',100);
+  x.state.data.customers=[];x.state.data.policies=[];
+  const result=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
+  assert.deepEqual(result.restored,[{collection:'customers',id:'c1'},{collection:'policies',id:'p1'}]);
+  assert.deepEqual(x.state.data.customers.map(row=>row.id),['c1']);
+  assert.deepEqual(x.state.data.policies.map(row=>row.id),['p1']);
+  assert.equal(result.operations.some(o=>o.path==='records/customers/c1'||o.path==='records/policies/p1'),false);
 });
 test('editing an existing file image is detected as a record change',()=>{
   const x=seeded(),clock=core.createClock('phone',100);
@@ -266,7 +285,7 @@ test('deleting a record after an offline edit keeps the original server base ver
   const first=engine.trackData(x.state.data,x.meta,clock,x.state.settings);
   const originalBase=x.meta.records.customers.c1.version;
   x.state.data.customers=[];
-  const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings);
+  const second=engine.trackData(x.state.data,first.meta,clock,x.state.settings,{authorizedDeletes:{'customers/c1':true}});
   assert.equal(second.meta.records.customers.c1.deleted,true);
   assert.deepEqual(second.meta.records.customers.c1.baseVersion,originalBase);
 });

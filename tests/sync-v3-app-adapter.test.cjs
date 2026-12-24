@@ -80,7 +80,8 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const adapter=html.indexOf('<script src="./sync-v3-app-adapter.js"></script>');
   const master=html.indexOf('<script src="./sync-v3-master.js"></script>');
   const storage=html.indexOf('<script src="./sync-v3-storage.js"></script>');
-  const app=html.indexOf('<script src="./sync-v3-app.js"></script>');
+  const appMatch=html.match(/<script src="\.\/sync-v3-app\.js(?:\?[^"]*)?"><\/script>/);
+  const app=appMatch?appMatch.index:-1;
   assert.ok(master>0&&adapter>master&&storage>adapter&&app>storage,'master, adapter, IndexedDB storage, and app modules must load in dependency order');
   assert.match(sw,/\.\/sync-v3-app-adapter\.js/,'adapter must be cached for offline app startup');
   assert.match(sw,/\.\/sync-v3-storage\.js/,'IndexedDB metadata storage must be cached for offline app startup');

@@ -91,8 +91,19 @@
          core.compare(current,remote)===0)current.baseVersion=clone(current.version);
     });
   }
-  function trackCollection(data,meta,name,clock,ops){
+  function insertRestoredRow(rows,row,knownOrder){
+    var position=Array.isArray(knownOrder)?knownOrder.indexOf(row.id):-1,insertAt=-1;
+    if(position>=0){
+      for(var i=0;i<rows.length;i++){
+        var other=rows[i]&&Array.isArray(knownOrder)?knownOrder.indexOf(rows[i].id):-1;
+        if(other>=0&&other>position){insertAt=i;break;}
+      }
+    }
+    if(insertAt>=0)rows.splice(insertAt,0,row);else rows.push(row);
+  }
+  function trackCollection(data,meta,name,clock,ops,authorizedDeletes,restored){
     var old=meta.records[name]||{}, next=Object.create(null), rows=data[name]||[];
+    var orderEntry=meta.order&&meta.order[name],knownOrder=orderEntry&&!orderEntry.deleted&&Array.isArray(orderEntry.value)?orderEntry.value:[];
     if(!Array.isArray(rows))throw new Error('Invalid collection '+name+'.');
     rows.forEach(function(row){
       if(!row||typeof row.id!=='string'||!row.id)throw new Error('Record id is missing in '+name+'.');
@@ -109,8 +120,17 @@
       if(next[id])return;
       var previous=old[id];
       if(previous&&!previous.deleted){
-        var gone=clock.remove(baseOf(previous));
-        next[id]=gone; addOp(ops,'records/'+name+'/'+id,gone);
+        if(authorizedDeletes&&authorizedDeletes[name+'/'+id]===true){
+          var gone=clock.remove(baseOf(previous));
+          next[id]=gone; addOp(ops,'records/'+name+'/'+id,gone);
+        }else{
+          if(!previous.value||typeof previous.value!=='object'||Array.isArray(previous.value)||previous.value.id!==id)
+            throw new Error('Cannot safely restore the missing '+name+' record '+id+'; its last synchronized copy is invalid.');
+          insertRestoredRow(rows,clone(previous.value),knownOrder);
+          if(name==='customers'&&Array.isArray(data.order)&&data.order.indexOf(id)<0)data.order.push(id);
+          next[id]=previous;
+          restored.push({collection:name,id:id});
+        }
       }else if(previous)next[id]=previous;
     });
     meta.records[name]=next;
@@ -136,10 +156,11 @@
     });
     return next;
   }
-  function trackData(data,metadata,clock,settings){
+  function trackData(data,metadata,clock,settings,options){
     if(!data||typeof data!=='object'||!clock||typeof clock.next!=='function'||typeof clock.remove!=='function')throw new Error('Data and persistent logical clock are required.');
-    var meta=ensureMeta(metadata),ops=[];
-    COLLECTIONS.forEach(function(name){trackCollection(data,meta,name,clock,ops);});
+    options=options||{};
+    var authorizedDeletes=options.authorizedDeletes||Object.create(null),restored=[],meta=ensureMeta(metadata),ops=[];
+    COLLECTIONS.forEach(function(name){trackCollection(data,meta,name,clock,ops,authorizedDeletes,restored);});
     meta.settings=trackKeyed(sharedSettings(settings||{}),meta.settings,'settings',clock,ops,true);
     MAPS.forEach(function(name){meta.maps[name]=trackKeyed(data[name]||{},meta.maps[name],'maps/'+name,clock,ops,true);});
     var orders={};
@@ -154,7 +175,7 @@
     });
     orders.customerOrder=Array.isArray(data.order)?data.order:[];
     meta.order=trackKeyed(orders,meta.order,'order',clock,ops,true);
-    return {meta:meta,operations:ops};
+    return {meta:meta,operations:ops,restored:restored};
   }
   function seedMeta(v3){
     if(!v3||!v3.meta||v3.meta.schema!==3)throw new Error('Valid v3 snapshot required.');
