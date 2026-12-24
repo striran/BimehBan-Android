@@ -321,6 +321,15 @@ test('closure-local manual, reconnect, visibility and timer sync never use legac
   assert.ok(html.includes("case 'syncnow': (window.bbV3SyncRequest ? window.bbV3SyncRequest(true) : fbSync(true))"),'manual Sync Now must pass through the guarded closure-local function');
 });
 
+
+test('resolving a customer conflict triggers dependency tracking before the next flush',()=>{
+  const start=source.indexOf('async function resolveConflict(');
+  const end=source.indexOf('function errorMessage(',start);
+  assert.ok(start>=0&&end>start,'conflict resolution handler must exist');
+  const block=source.slice(start,end);
+  assert.ok(block.indexOf('await trackLocal(true)')<block.indexOf('await V3.session.flush()'));
+});
+
 test('manual incremental flush serializes activation, persists local changes, and drains only the v3 session',()=>{
   assert.match(source,/var activationPromise=null(?:,flushPromise=null)?;[\s\S]*?if\(activationPromise\)return activationPromise/);
   const start=source.indexOf('function flushNow()');
