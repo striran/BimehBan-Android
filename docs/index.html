@@ -7438,7 +7438,7 @@ function xclaimCard(c) {
     '<div class="bb-claim-details"><div class="bb-claim-detail-top"><div><b>جزئیات پرونده ' + code + '</b><small>' + caseLabel + ' · ' + fa(received) + ' از ' + fa(XCHK.length) + ' مدرک دریافت شده</small></div>' +
       (cu ? '<button type="button" class="bb-claim-customer" data-a="open" data-id="' + c.cid + '">' + ic('folder',14) + ' پرونده مشتری</button>' : '') + '</div>' +
     (c.status === 'rejected' ? '<div class="bb-claim-rejected-note">' + ic('info',14) + ' این پرونده رد شده و از مبلغ‌های در انتظار پرداخت خارج است.</div>' : '<div class="bb-claim-steps">' + step + '</div>') +
-    '<div class="bb-claim-financials"><span><small>برآورد خسارت</small><b class="num">' + money(estimated) + ' ت</b></span><span><small>پرداخت‌شده</small><b class="num">' + money(alreadyPaid) + ' ت</b></span><span><small>مانده برآورد</small><b class="num">' + money(balance) + ' ت</b></span></div>' +
+    '<div class="bb-claim-financials"><span><small>برآورد خسارت</small><b class="num">' + money(estimated) + ' ت</b><small class="bb-claim-financial-words">به حروف: ' + amountWords(displayAmount(estimated)) + ' ' + currencyUnit() + '</small></span><span><small>پرداخت‌شده</small><b class="num">' + money(alreadyPaid) + ' ت</b><small class="bb-claim-financial-words">به حروف: ' + amountWords(displayAmount(alreadyPaid)) + ' ' + currencyUnit() + '</small></span><span><small>مانده برآورد</small><b class="num">' + money(balance) + ' ت</b><small class="bb-claim-financial-words">به حروف: ' + amountWords(displayAmount(balance)) + ' ' + currencyUnit() + '</small></span></div>' +
     (c.desc ? '<div class="bb-claim-description"><b>شرح حادثه</b><p>' + esc(c.desc) + '</p></div>' : '') +
     '<div class="bb-claim-docs"><div class="bb-claim-docs-head"><b>چک‌لیست مدارک</b><span>' + fa(received) + ' از ' + fa(XCHK.length) + '</span></div><div class="bb-claim-doc-progress"><i style="width:' + Math.round(received / XCHK.length * 100) + '%"></i></div><div class="bb-claim-doc-grid">' +
       XCHK.map(function (doc) { var done = !!(c.chk && c.chk[doc]); return '<span class="' + (done ? 'done' : 'missing') + '">' + ic(done ? 'checkc' : 'clip',13) + esc(doc) + '</span>'; }).join('') +
@@ -12145,6 +12145,14 @@ html[data-theme="light"] #app .bb-rem-kpi,html[data-theme="light"] #app .bb-inst
 @media(prefers-reduced-motion:reduce){
  #app .bb-rem-kpi,#app .bb-inst-kpi,#app .bb-claims-kpi,#app .bb-rem-customer-group,#app .bb-inst-customer-card,#app .bb-claim-card,#app .bb-inst-row{transition:none!important;animation:none!important}
 }
+
+/* Claim financial details: numeric and written amounts remain inside their cards. */
+#app .bb-claim-financials>span{min-height:106px;gap:5px;justify-content:flex-start}
+#app .bb-claim-financials b{max-width:100%;font-size:clamp(.56rem,.78vw,.7rem);line-height:1.6;white-space:nowrap;overflow:visible;text-overflow:clip;direction:ltr;unicode-bidi:isolate}
+#app .bb-claim-financial-words{display:block;max-width:100%;font-size:.49rem!important;line-height:1.75;color:var(--tx3)!important;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+html[data-theme="dark"] #app .bb-claim-financial-words{color:#b4c7df!important}
+@media(max-width:767px){#app .bb-claim-financials>span{min-height:108px;padding:8px 6px}#app .bb-claim-financials b{font-size:.56rem}#app .bb-claim-financial-words{font-size:.45rem!important;line-height:1.7}}
+@media(max-width:380px){#app .bb-claim-financials{gap:5px}#app .bb-claim-financials>span{padding:7px 5px;min-height:104px}#app .bb-claim-financials b{font-size:.52rem}#app .bb-claim-financial-words{font-size:.42rem!important}}
 </style><style id="bb-feedback-motion-phase4-css">
 /* Phase 4 — local sound, haptics and soft interaction */
 #app .bb-feedback-card{display:flex;flex-direction:column;gap:12px;margin:12px 0;padding:14px;border:1px solid var(--ln);border-radius:16px;background:linear-gradient(145deg,rgba(var(--g1),.065),var(--sf) 64%);box-shadow:0 10px 24px rgba(0,0,0,.055)}
