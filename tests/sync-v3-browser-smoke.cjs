@@ -580,6 +580,37 @@ const {chromium}=require('playwright');
     assert.equal(financialWords.commission,true,'monthly commission must be shown in words');
     assert.equal(financialWords.trend,true,'the selected performance metric must be shown in words');
     assert.equal(financialWords.overflow,false,'financial words must stay inside the mobile dashboard');
+
+    const financialInsights=await dashboard.evaluate(el=>{
+      const aging=el.querySelector('.bb-dash-insight-aging .bb-aging-visual');
+      const forecast=el.querySelectorAll('.bb-dash-insight-forecast .bb-forecast-month');
+      const people=Array.from(el.querySelectorAll('.bb-dash-person-row'));
+      const words=Array.from(el.querySelectorAll('.bb-dash-person-words'));
+      const overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
+      const financeOverflow=Array.from(el.querySelectorAll('.bb-dash-person-finance,.bb-aging-row-bottom,.bb-forecast-month,.bb-mgmt-card')).some(overflow);
+      return {
+        aging:!!aging,
+        forecastMonths:forecast.length,
+        agingWords:!!aging&&!!aging.querySelector('.bb-aging-center-words'),
+        peopleRows:people.length,
+        peopleWords:words.length,
+        peopleOverflow:people.some(overflow),
+        wordsOverflow:words.some(overflow),
+        financeOverflow,
+        sparkline:!!el.querySelector('.bb-mgmt-sparkline'),
+        recommendations:el.querySelectorAll('.bb-mgmt-suggestion').length
+      };
+    });
+    assert.equal(financialInsights.aging,true,'overdue aging visualization must render');
+    assert.equal(financialInsights.forecastMonths,6,'six real due-months must render');
+    assert.equal(financialInsights.agingWords,true,'total overdue amount must be shown in words');
+    assert.equal(financialInsights.peopleRows,financialInsights.peopleWords,'each displayed top/debtor row must have amount words');
+    assert.equal(financialInsights.peopleOverflow,false,'customer rows must not overflow on a narrow phone');
+    assert.equal(financialInsights.wordsOverflow,false,'customer amount words must stay inside their cards');
+    assert.equal(financialInsights.financeOverflow,false,'financial insight and management cards must not overflow');
+    assert.equal(financialInsights.sparkline,true,'management insight must render its six-month sparkline');
+    assert.ok(financialInsights.recommendations>=1,'analytical assistant must render at least one grounded recommendation');
+
     // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
     await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-insurance-view').waitFor({state:'visible',timeout:10000});
