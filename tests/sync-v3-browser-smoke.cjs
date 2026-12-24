@@ -32,7 +32,16 @@ const {chromium}=require('playwright');
         const root=document.querySelector('.bb-executive-dashboard');
         const ops=Array.from(document.querySelectorAll('.bb-dash-ops-card'));
         const installment=ops[1];
-        const item=installment&&installment.querySelector('.bb-rem-item');
+        let item=installment&&installment.querySelector('.bb-rem-item');
+        let fixture=null;
+        if(!item&&installment){
+          const list=installment.querySelector('.bb-dash-op-list');
+          if(list){
+            fixture=document.createElement('article');fixture.className='ri bb-rem-item';
+            fixture.innerHTML='<div class="brand"></div><div class="rim"><div class="bb-rem-item-heading"><b>قسط آزمایشی برای بررسی چیدمان کارت</b></div><small>مبلغ قسط و تاریخ سررسید برای آزمون شکست خط متن</small></div><div class="ris bb-rem-actions"><button type="button" class="btn btn-s btn-xs bb-rem-complete">پرداخت شد</button></div>';
+            list.appendChild(fixture);item=fixture;
+          }
+        }
         const name=item&&item.querySelector('.rim');
         const actions=item&&item.querySelector('.ris');
         const traffic=document.querySelector('.bb-traffic-body');
@@ -65,6 +74,9 @@ const {chromium}=require('playwright');
           distinctCommissionBarColors:new Set(barColors).size,
           dashboardOverflow:overflow(root)
         };
+      }).then(result=>{
+        if(fixture)fixture.remove();
+        return result;
       });
     }
     const desktopDashboard=await inspectExecutiveDashboard(1366,900);
