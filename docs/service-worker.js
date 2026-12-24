@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v87-dashboard-premium-finance';
+const CACHE_NAME = 'bimehban-pro-enterprise-v88-mobile-glass-dock';
 const APP_SHELL = [
   './',
   './index.html',

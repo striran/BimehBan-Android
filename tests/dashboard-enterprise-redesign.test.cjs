@@ -99,7 +99,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v87-dashboard-premium-finance'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v88-mobile-glass-dock'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -134,5 +134,22 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v87-dashboard-premium-finance'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v88-mobile-glass-dock'),'service worker cache must identify the final dashboard polish');
+});
+
+test('mobile navigation provides five primary pages and a five-card More panel without touching business or sync data',()=>{
+  const script=bodyOf('/* BB MOBILE NAVIGATION V88 START */','/* BB MOBILE NAVIGATION V88 END */');
+  const style=bodyOf('<style id="bb-mobile-navigation-v88">','</style>');
+  assert.ok(html.includes("PGS.splice(4, 0, { id: 'claims'"),'claims must remain a real page in the main page registry');
+  assert.ok(script.includes("BB_NAV_PRIMARY=['dashboard','customers','reminders','installments','claims']"),'the five primary destinations must include claims');
+  assert.ok(script.includes('secondary=PGS.filter(function(p){return BB_NAV_PRIMARY.indexOf(p.id)<0;})'),'all other registered destinations must be placed in More');
+  for(const token of ['bbnavmore','bb-nav-more-panel','bb-nav-more-item','data-a="bbnavclose"','aria-expanded','Escape','navs=function(){bbOriginalNavs();bbNavRenderDock();}']) {
+    assert.ok(script.includes(token),'mobile navigation must include '+token);
+  }
+  for(const token of ['grid-template-columns:repeat(6,minmax(0,1fr))','bb-nav-more-grid','@media(max-width:380px)','env(safe-area-inset-bottom)','prefers-reduced-motion']) {
+    assert.ok(style.includes(token),'responsive dock styling must include '+token);
+  }
+  for(const forbidden of ['localStorage','Firebase','ST.data','D().']) {
+    assert.ok(!script.includes(forbidden),'navigation must not touch business/sync data: '+forbidden);
+  }
 });
