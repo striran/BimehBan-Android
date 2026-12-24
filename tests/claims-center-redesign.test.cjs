@@ -52,7 +52,7 @@ test('claim live search and sorting are wired without replacing the existing cla
   assert.ok(html.includes("if (el.hasAttribute('data-claim-search')) claimSearchApply(el.value);"));
   assert.ok(html.includes("target.hasAttribute('data-claim-sort')"),'claim sorting select must be wired');
   assert.ok(html.includes("case 'claimsearchclear'"),'claim search reset action must remain available');
-  assert.ok(html.includes("case 'claims') xclaimForm();"),'mobile floating add action must open the claims form on the claims page');
+  assert.ok(html.includes("else if (ui.page === 'claims') xclaimForm();"),'mobile floating add action must open the claims form on the claims page');
 });
 
 test('claim updates and attachments continue through the existing save, sync and undo paths',()=>{
