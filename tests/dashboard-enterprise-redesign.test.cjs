@@ -112,7 +112,7 @@ test('dashboard repair keeps the traffic chart visible and spells out the four f
   const style=bodyOf('<style id="bb-dashboard-enterprise-premium-css">','</style>');
   for(const token of ['#app .bb-dash-portfolio-body{grid-template-columns:minmax(0,1fr)','transform:scaleY(1)','align-items:start','@media(max-width:767px)','#app .profit-chart-layout']) assert.ok(style.includes(token),'dashboard repair CSS must include '+token);
 });
-\n
+
 test('dashboard refinements improve operations rows, traffic reporting, management modules and chart controls',()=>{
   const ops=bodyOf('function bbDashOperations()', 'function bbExecutiveDashboard(mobile)');
   assert.ok(ops.includes('remItem(r,i,true)'),'dashboard operations must retain the shared reminder actions');
