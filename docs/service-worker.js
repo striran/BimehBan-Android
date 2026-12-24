@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v80-policy-cards-mobile-form';
+const CACHE_NAME = 'bimehban-pro-enterprise-v81-reminders-center';
 const APP_SHELL = [
   './',
   './index.html',
