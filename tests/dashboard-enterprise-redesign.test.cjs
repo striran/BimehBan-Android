@@ -196,7 +196,7 @@ test('final 19-request visual pass strengthens financial typography, dashboard s
 
 test('final visual pass repairs dark reminder surfaces and gives modal/group expansion soft motion',()=>{
   const style=bodyOf('<style id="bb-final-ui-polish-v94-css">','</style>');
-  for(const token of ['html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group>summary','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item','bb-rgroup-avatar','bb-rgroup-count','bbV94ModalIn','bbV94SoftReveal','html.ui-motion-off','prefers-reduced-motion:reduce']) {
+  for(const token of ['html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group>summary','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item','bb-rgroup-avatar','bb-rgroup-count','bbV94ModalIn','bbV94SoftReveal','html.ui-motion-off','#dwr .drw','prefers-reduced-motion:reduce']) {
     assert.ok(style.includes(token),'final reminders/motion rule missing '+token);
   }
 });
