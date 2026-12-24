@@ -1866,13 +1866,14 @@ var PGS = [
   { id: 'customers', l: 'مشتریان', i: 'users', s: 'تفکیک رنگی بر اساس شرکت صادرکننده' },
   { id: 'reminders', l: 'یادآوری‌ها', i: 'bell', s: 'تمدیدها و گزارش ماهانه اقساط' },
   { id: 'installments', l: 'اقساط', i: 'coins', s: 'خریداران اقساطی و فهرست قسط‌های آن‌ها' },
+  { id: 'claims', l: 'خسارت', i: 'shielda', s: 'ثبت، مدارک و پیگیری پرونده‌های خسارت' },
   { id: 'tools', l: 'ابزار و گزارش', i: 'chart', s: 'تحلیل عملکرد، گزارش‌ساز و ابزارهای کاربردی' },
   { id: 'campaigns', l: 'کمپین‌ها', i: 'gift', s: 'جشنواره‌ها، هدف‌ها و جایزه‌ها' },
   { id: 'docs', l: 'مدارک لازم', i: 'clip', s: 'فهرست اطلاعات هر رشته + جدول و PDF' },
   { id: 'types', l: 'انواع بیمه', i: 'shield', s: 'آیکون و رنگ دلخواه هر رشته' },
   { id: 'settings', l: 'تنظیمات', i: 'sliders', s: 'رنگ شرکت‌ها، پیامک، ظاهر و پشتیبان' }
 ];
-var SHORT = { dashboard:'داشبورد', customers:'مشتریان', reminders:'یادآوری', installments:'اقساط', tools:'ابزار', campaigns:'کمپین', docs:'مدارک', types:'بیمه‌ها', settings:'تنظیمات' };
+var SHORT = { dashboard:'داشبورد', customers:'مشتریان', reminders:'یادآوری', installments:'اقساط', claims:'خسارت', tools:'ابزار', campaigns:'کمپین', docs:'مدارک', types:'بیمه‌ها', settings:'تنظیمات' };
 
 function brandOf(id) {
   for (var i = 0; i < BRANDS.length; i++) if (BRANDS[i].id === id) return BRANDS[i];
@@ -1942,7 +1943,7 @@ var ui = {
   docs: { tid: null, cust: '', note: 'لطفاً موارد بالا را به‌صورت واضح (تصویر یا متن) ارسال فرمایید.', noteOn: true, tick: true }, calDate: ''
 };
 function defS() {
-  return { theme: 'dark', accent: 'teal', font: 'Vazirmatn', fsize: 1, tint: 1, remDays: 7, currency: 'toman', viewMode: 'auto', tpl: TPL0, tpli: TPLI, agent: '', agency: '', xsigStyle: '', xstampStyle: '', last: null };
+  return { theme: 'dark', accent: 'teal', font: 'Vazirmatn', fsize: 1, tint: 1, remDays: 7, currency: 'toman', viewMode: 'auto', navOrder: ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'], dashOrder: ['kpis','performance','finance','income','awards','campaigns','operations','health','management','quick'], radius: 'medium', density: 'standard', depth: 'medium', glow: 'soft', sideWidth: 'standard', chartPalette: 'classic', sounds: false, motion: 'standard', contrast: 'normal', tpl: TPL0, tpli: TPLI, agent: '', agency: '', xsigStyle: '', xstampStyle: '', last: null };
 }
 function emptyD() {
   return { customers: [], policies: [], types: [], rem: [], views: [], order: [], logos: {}, tint: {}, campaigns: [], claims: [], files: [], tomb: {} };
@@ -5028,7 +5029,7 @@ document.addEventListener('change', function (e) {
 
 var PF = {
   dashboard: dashShell, tools: pTools,
-  customers: pCustomers, reminders: pReminders, campaigns: pCampaigns, installments: pInstallments, docs: pDocs, types: pTypes, settings: pSettings
+  customers: pCustomers, reminders: pReminders, campaigns: pCampaigns, installments: pInstallments, claims: pClaims, docs: pDocs, types: pTypes, settings: pSettings
 };
 
 /* ---------- render ---------- */
