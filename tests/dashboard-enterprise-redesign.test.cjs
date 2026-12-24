@@ -146,7 +146,7 @@ test('dashboard refinements improve operations rows, traffic reporting, manageme
 
 test('final dashboard polish keeps overdue words visible and makes finance insights actionable and clearly sourced',()=>{
   const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
-  for(const token of ['bb-dash-kpi-words','amountWords(displayAmount(a.over))','bb-dash-insight-installments','bb-dash-insight-aging','bb-dash-insight-forecast','bb-dash-insight-crosssell','bb-dash-insight-top','bb-dash-insight-debtors','a.single/s.n*100','a.none/s.n*100','فروش جدید یا دریافتی تخمینی']) {
+  for(const token of ['bb-dash-kpi-words','amountWords(displayAmount(a.over))','bb-dash-insight-installments','bb-dash-insight-aging','bb-dash-insight-forecast','bb-dash-insight-crosssell','bb-dash-insight-top','bb-dash-insight-debtors','a.single/s.n*100','a.none/s.n*100']) {
     assert.ok(page.includes(token),'dashboard must include the final finance improvement '+token);
   }
   const styles=bodyOf('<style id="bb-dashboard-final-polish-v87">','</style>');
@@ -167,7 +167,7 @@ test('phase two financial insight cards use grounded data, spell out amounts and
   const aging=bodyOf('function bbDashAgingInsight(a)', 'function bbDashForecastInsight(a)');
   for(const token of ['a.age','conic-gradient','bbDashMoneyInWords(v)','bb-aging-row-bottom','کل مطالبات معوق']) assert.ok(aging.includes(token),'aging insight must include '+token);
   const forecast=bodyOf('function bbDashForecastInsight(a)', 'function bbDashPeopleInsight(list,field,kind)');
-  for(const token of ['a.next','slice(0,6)','bbDashMoneyInWords(v)','bbDashMoneyInWords(total)','تاریخ سررسید ثبت‌شده']) assert.ok(forecast.includes(token),'six-month forecast must include '+token);
+  for(const token of ['a.next','slice(0,6)','bbDashMoneyInWords(v)','bbDashMoneyInWords(total)','تاریخ سررسید ثبت‌شده','فروش جدید یا دریافتی تخمینی']) assert.ok(forecast.includes(token),'six-month forecast must include '+token);
   const customers=bodyOf('function bbDashPeopleInsight(list,field,kind)', 'function bbDashSalesSparkline(months)');
   for(const token of ['Array.from(name.trim()','bb-dash-person-avatar','money(amount)','bbDashMoneyInWords(amount)','data-a="open"']) assert.ok(customers.includes(token),'customer insight rows must include '+token);
   const management=bodyOf('function insightPanel()', 'function reminderCalendar(all)');
