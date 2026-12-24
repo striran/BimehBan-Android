@@ -329,6 +329,98 @@ const {chromium}=require('playwright');
     assert.equal(mobileClaims.kpiColumns,2,'mobile claims must show two KPI columns');
     assert.equal(mobileClaims.cardColumns,1,'mobile claims must stack claim cards');
     await page.setViewportSize({width:390,height:844});
+    // Verify the enterprise executive dashboard, interactive charts, resource meters and mobile layout.
+    await page.route('https://api.github.com/**',async route=>{
+      const url=new URL(route.request().url());
+      if(url.pathname.endsWith('/actions/artifacts')){
+        await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+          total_count:3,
+          artifacts:[
+            {name:'active-one',size_in_bytes:1024,expired:false},
+            {name:'expired-old',size_in_bytes:65536,expired:true},
+            {name:'active-two',size_in_bytes:8192,expired:false}
+          ]
+        })});
+        return;
+      }
+      if(url.pathname==='/repos/striran/BimehBan-Android'){
+        await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+          full_name:'striran/BimehBan-Android',size:2048,updated_at:'2026-12-24T00:00:00Z'
+        })});
+        return;
+      }
+      await route.continue();
+    });
+    await page.goto('http://127.0.0.1:4173/#/dashboard',{waitUntil:'domcontentloaded'});
+    const dashboard=page.locator('.bb-executive-dashboard');
+    await dashboard.waitFor({state:'visible',timeout:10000});
+    assert.equal(await dashboard.locator('.bb-dash-kpi').count(),6,'executive dashboard must show six main KPIs');
+    assert.equal(await dashboard.locator('.bb-dash-chart-grid').count(),2,'dashboard must show two analytics chart sections');
+    assert.ok(await dashboard.locator('.bb-dash-trend-svg').isVisible(),'monthly trend chart must render as an SVG');
+    assert.ok(await dashboard.locator('.bb-dash-portfolio-card .bb-dash-donut svg').isVisible(),'portfolio composition must render as a donut chart');
+    assert.ok(await dashboard.locator('.bb-dash-ops-card').count()>=3,'daily operations must include renewals, installments and claims');
+    assert.ok(await dashboard.locator('.bb-dash-management-grid .ai-pro').count()>=2,'existing financial/target management panels must remain visible');
+    assert.ok(await dashboard.locator('.bb-resource-center').isVisible(),'Firebase and GitHub resource center must be visible on the dashboard');
+    for(const metric of ['comm','n','prem']){
+      const button=dashboard.locator('[data-a="dashmetric"][data-m="'+metric+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'trend metric '+metric+' must be selectable');
+    }
+    for(const range of ['6','12']){
+      const button=dashboard.locator('[data-a="dashrange"][data-m="'+range+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'trend period '+range+' months must be selectable');
+    }
+    for(const mode of ['brand','city','type']){
+      const button=dashboard.locator('.bb-dash-portfolio [data-a="dmode"][data-m="'+mode+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'portfolio mode '+mode+' must be selectable');
+    }
+    for(const metric of ['count','average','commission']){
+      const button=dashboard.locator('[data-a="cmetric"][data-m="'+metric+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'commission metric '+metric+' must be selectable');
+    }
+    await page.waitForFunction(()=>{
+      const repo=document.querySelector('#bb-gh-repo-size');
+      const artifacts=document.querySelector('#bb-gh-artifact-size');
+      return repo&&artifacts&&repo.textContent!=='در انتظار دریافت'&&artifacts.textContent!=='در انتظار دریافت';
+    },{timeout:10000});
+    assert.equal(await page.locator('#bb-gh-artifact-count').innerText().includes('۲ فایل فعال از ۳ فایل'),true,'GitHub artifact meter must exclude expired artifacts');
+    assert.ok((await page.locator('#bb-gh-repo-size').innerText()).length>0,'GitHub repository size must be displayed');
+    assert.ok((await page.locator('#bb-fb-download-size').innerText()).length>0,'per-device Firebase download counter must be displayed');
+    assert.ok(await dashboard.locator('.bb-resource-disclaimer').innerText().includes('سایر دستگاه‌ها'),'Firebase resource caveat must remain visible');
+    await page.locator('[data-a="bbmetrics-refresh"]').click();
+    await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی:'),{timeout:10000});
+    await page.setViewportSize({width:1366,height:900});
+    const desktopDashboard=await dashboard.evaluate(el=>({
+      overflow:el.scrollWidth>el.clientWidth,
+      kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
+      chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
+      resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length
+    }));
+    assert.equal(desktopDashboard.overflow,false,'executive dashboard must not overflow on desktop');
+    assert.equal(desktopDashboard.kpiColumns,6,'desktop dashboard must show six KPI columns');
+    assert.equal(desktopDashboard.chartColumns,2,'desktop dashboard must show two analytics columns');
+    assert.equal(desktopDashboard.resourceColumns,2,'desktop dashboard must show Firebase and GitHub side by side');
+    await page.setViewportSize({width:320,height:844});
+    const mobileDashboard=await dashboard.evaluate(el=>({
+      overflow:el.scrollWidth>el.clientWidth,
+      kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
+      chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
+      resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length
+    }));
+    assert.equal(mobileDashboard.overflow,false,'executive dashboard must not overflow on narrow phones');
+    assert.equal(mobileDashboard.kpiColumns,2,'mobile dashboard must show two KPI columns');
+    assert.equal(mobileDashboard.chartColumns,1,'mobile analytics cards must stack vertically');
+    assert.equal(mobileDashboard.resourceColumns,1,'mobile Firebase and GitHub cards must stack vertically');
+    await page.setViewportSize({width:390,height:844});
+    for(const layout of ['pulse','today','bento','classic']){
+      await page.locator('.bb-dash-view-picker [data-a="dashset"][data-m="'+layout+'"]').click();
+      if(layout==='classic') await page.locator('.bb-executive-dashboard').waitFor({state:'visible',timeout:10000});
+      else await page.locator('.db').waitFor({state:'visible',timeout:10000});
+    }
+    await page.locator('.bb-executive-dashboard').waitFor({state:'visible',timeout:10000});
     // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
     await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-insurance-view').waitFor({state:'visible',timeout:10000});
