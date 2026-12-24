@@ -57,7 +57,7 @@ test('appearance controls apply corner radius, density, depth, glow, sidebar, ch
   assert.ok(html.includes('h.style.setProperty(\'--ui-radius\''),'corner radius must affect the document styles');
   assert.ok(html.includes('h.style.setProperty(\'--side\''),'sidebar width must affect the desktop layout');
   assert.ok(html.includes('DC = bbPalette('),'chart palette selection must update chart colors');
-  assert.ok(html.includes('function bbPlayUiSound()')&&html.includes('AudioContext'),'optional event sound must be implemented without requiring an audio file');
+  assert.ok(html.includes('function bbPlayUiSound(kind)')&&html.includes('window.AudioContext||window.webkitAudioContext')&&html.includes('soundEvents')&&html.includes("o.type='sine'"),'optional event-specific sound must be synthesized locally without requiring an audio file');
 });
 
 test('dark document preview and reminder customer cards use the active dark theme',()=>{
@@ -66,5 +66,5 @@ test('dark document preview and reminder customer cards use the active dark them
   assert.ok(html.includes('html[data-theme="dark"] #app .bb-rem-customer-group>summary'),'reminder customer group headers must follow dark mode');
   assert.ok(html.includes('html[data-theme="dark"] #app .bb-rem-item{background:var(--sf2)'),'reminder item cards must follow dark mode');
   assert.ok(html.includes('bb-rem-group-late')&&html.includes('bb-rem-group-next'),'reminder cards must retain overdue and next-action indicators');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v92-three-centers'),'service worker cache must be bumped for this workspace release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v93-feedback-motion'),'service worker cache must be bumped for this workspace release');
 });
