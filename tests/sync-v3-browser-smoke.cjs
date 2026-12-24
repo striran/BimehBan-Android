@@ -390,7 +390,7 @@ const {chromium}=require('playwright');
     assert.ok(resourceText.includes('۲ فایل فعال از ۳ فایل'),'GitHub artifact meter must exclude expired artifacts: '+resourceText.slice(-900));
     assert.ok((await page.locator('#bb-gh-repo-size').innerText()).length>0,'GitHub repository size must be displayed');
     assert.ok((await page.locator('#bb-fb-download-size').innerText()).length>0,'per-device Firebase download counter must be displayed');
-    assert.ok(await dashboard.locator('.bb-resource-disclaimer').innerText().includes('سایر دستگاه‌ها'),'Firebase resource caveat must remain visible');
+    assert.ok(resourceText.includes('سایر دستگاه‌ها'),'Firebase resource caveat must remain visible');
     await page.locator('[data-a="bbmetrics-refresh"]').click();
     await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی:'),{timeout:10000});
     await page.setViewportSize({width:1366,height:900});
