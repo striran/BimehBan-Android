@@ -5530,6 +5530,15 @@ function showSd() {
 
 /* ---------- actions ---------- */
 function selToggle(id) { if (ui.sel[id]) delete ui.sel[id]; else ui.sel[id] = 1; refreshCust(); }
+function authorizeSyncDeletes(items){
+  if(window.FB&&window.FB.v3Active){
+    if(typeof window.bbV3AuthorizeRecordDeletions!=='function'||!window.bbV3AuthorizeRecordDeletions(items)){
+      toast('مجوز حذف امن ثبت نشد؛ عملیات حذف انجام نشد و اطلاعات حفظ شدند.',{type:'warn'});
+      return false;
+    }
+  }
+  return true;
+}
 function delCust(id) {
   var c = cust(id);
   if (!c) return;
@@ -5537,6 +5546,10 @@ function delCust(id) {
   confirmD({ title: 'حذف مشتری', danger: true, msg: '«' + c.name + '»' + (n ? ' با ' + fa(n) + ' بیمه‌نامه و اقساط آن' : '') + ' حذف می‌شود.\nقابل بازگردانی است.', ok: 'حذف کن' })
     .then(function (ok) {
       if (!ok) return;
+      var deleteItems=[{collection:'customers',id:id}];
+      polsOf(id).forEach(function(p){deleteItems.push({collection:'policies',id:p.id});});
+      (D().rem||[]).filter(function(r){return r.customerId===id;}).forEach(function(r){deleteItems.push({collection:'rem',id:r.id});});
+      if(!authorizeSyncDeletes(deleteItems))return;
       var snap = clone(ST.data);
       D().customers = D().customers.filter(function (x) { return x.id !== id; });
       D().policies = D().policies.filter(function (p) { return p.customerId !== id; });
@@ -5553,6 +5566,7 @@ function delPol(id) {
   confirmD({ title: 'حذف بیمه‌نامه', danger: true, msg: 'بیمه‌نامه، اقساط و یادآوری‌های آن حذف می‌شود.', ok: 'حذف کن' })
     .then(function (ok) {
       if (!ok) return;
+      if(!authorizeSyncDeletes([{collection:'policies',id:id}]))return;
       var snap = clone(ST.data);
       D().policies = D().policies.filter(function (x) { return x.id !== id; });
       commit(); undo('بیمه‌نامه حذف شد', snap);
@@ -5578,6 +5592,7 @@ function setDone(k, id, pid, v) {
   toast(v ? (k === 'i' ? 'قسط پرداخت شد ✅' : 'انجام شد ✅') : 'بازگردانده شد', { action: 'بازگردانی', fn: function () { setDone(k, id, pid, !v); } });
 }
 function delRem(id) {
+  if(!authorizeSyncDeletes([{collection:'rem',id:id}]))return;
   var snap = clone(ST.data);
   D().rem = D().rem.filter(function (x) { return x.id !== id; });
   commit(); undo('یادآوری حذف شد', snap);
@@ -5590,6 +5605,7 @@ function delType(id) {
   confirmD({ title: 'حذف نوع بیمه', danger: true, msg: '«' + t.name + '» و فهرست مدارک آن حذف می‌شود.', ok: 'حذف کن' })
     .then(function (ok) {
       if (!ok) return;
+      if(!authorizeSyncDeletes([{collection:'types',id:id}]))return;
       var snap = clone(ST.data);
       D().types = D().types.filter(function (x) { return x.id !== id; });
       if (ui.docs.tid === id) ui.docs.tid = null;
@@ -5602,6 +5618,7 @@ function delCmp(id) {
   confirmD({ title: 'حذف کمپین', danger: true, msg: '«' + c.title + '» حذف می‌شود.', ok: 'حذف کن' })
     .then(function (ok) {
       if (!ok) return;
+      if(!authorizeSyncDeletes([{collection:'campaigns',id:id}]))return;
       var snap = clone(ST.data);
       D().campaigns = D().campaigns.filter(function (x) { return x.id !== id; });
       commit(); undo('کمپین حذف شد', snap);
@@ -5620,12 +5637,18 @@ function claimCmp(id) {
       toast('جایزه ثبت شد 🎉 سود کمپین به داشبورد اضافه شد', { action: 'بازگردانی', fn: function () { ST.data = snap; migrate(); commit(); } });
     });
 }
+function mForBulkDelete(id,ids){return ids.indexOf(id)>=0;}
 function bulkDel() {
   var ids = Object.keys(ui.sel), n = ids.length;
   if (!n) return;
   confirmD({ title: 'حذف گروهی', danger: true, msg: fa(n) + ' مشتری با همه بیمه‌نامه‌ها و اقساط حذف می‌شود.', ok: 'حذف ' + fa(n) + ' مشتری' })
     .then(function (ok) {
       if (!ok) return;
+      var deleteItems=[];
+      ids.forEach(function(i){deleteItems.push({collection:'customers',id:i});});
+      (D().policies||[]).filter(function(p){return !!mForBulkDelete(p.customerId,ids);}).forEach(function(p){deleteItems.push({collection:'policies',id:p.id});});
+      (D().rem||[]).filter(function(r){return !!mForBulkDelete(r.customerId,ids);}).forEach(function(r){deleteItems.push({collection:'rem',id:r.id});});
+      if(!authorizeSyncDeletes(deleteItems))return;
       var snap = clone(ST.data), m = {};
       ids.forEach(function (i) { m[i] = 1; });
       D().customers = D().customers.filter(function (c) { return !m[c.id]; });
@@ -5818,7 +5841,7 @@ function onClick(e) {
     case 'editcust': custForm(id); break;
     case 'crmadd': crmForm(id); break;
     case 'fileopen': openCustomerFile(id); break;
-    case 'filedel': D().files=D().files.filter(function(f){return f.id!==id;}); commit(); toast('مدرک حذف شد'); break;
+    case 'filedel': if(!authorizeSyncDeletes([{collection:'files',id:id}]))break; D().files=D().files.filter(function(f){return f.id!==id;}); commit(); toast('مدرک حذف شد'); break;
     case 'finconfig': financeForm(); break;
     case 'encpass-toggle': {
       var passInput=$('#enc-password');
@@ -5976,7 +5999,7 @@ function onClick(e) {
       ui.anim = true; render();
       break;
     }
-    case 'vdel': e.stopPropagation(); D().views = (D().views || []).filter(function (x) { return x.id !== id; }); commit(); toast('نما حذف شد'); break;
+    case 'vdel': e.stopPropagation(); if(!authorizeSyncDeletes([{collection:'views',id:id}]))break; D().views = (D().views || []).filter(function (x) { return x.id !== id; }); commit(); toast('نما حذف شد'); break;
     case 'vsave': viewForm(); break;
     case 'creset': ui.q = ''; ui.type = 'all'; ui.status = 'all'; ui.brand = 'all'; render(); break;
     case 'qclear': ui.q = ''; render(); break;
@@ -7859,14 +7882,18 @@ document.addEventListener('click', function (e) {
     case 'claimsave': xclaimSave(id); break;
     case 'delclaim':
       confirmD({ title: 'حذف پرونده خسارت', danger: true, msg: 'پرونده و تصاویر آن حذف می‌شود.', ok: 'حذف کن' }).then(function (ok) {
-        if (!ok) return; var snap = clone(ST.data);
+        if (!ok) return;
+        var claimDeleteItems=[{collection:'claims',id:id}];
+        (D().files||[]).filter(function(x){return x.claim===id;}).forEach(function(x){claimDeleteItems.push({collection:'files',id:x.id});});
+        if(!authorizeSyncDeletes(claimDeleteItems))return;
+        var snap = clone(ST.data);
         D().claims = D().claims.filter(function (x) { return x.id !== id; });
         D().files = D().files.filter(function (x) { return x.claim !== id; });
         commit(); undo('پرونده حذف شد', snap);
       }); break;
     case 'addimg': XS.tg = { cid: t.getAttribute('data-cid'), claim: t.getAttribute('data-claim') || '', cat: ($('#xcat') && !t.getAttribute('data-claim')) ? $('#xcat').value : '' }; $('#xfi').click(); break;
     case 'view': xview(id); break;
-    case 'delimg': var sn = clone(ST.data); D().files = D().files.filter(function (x) { return x.id !== id; }); xclose(true); commit(); undo('تصویر حذف شد', sn); break;
+    case 'delimg': if(!authorizeSyncDeletes([{collection:'files',id:id}]))break; var sn = clone(ST.data); D().files = D().files.filter(function (x) { return x.id !== id; }); xclose(true); commit(); undo('تصویر حذف شد', sn); break;
     case 'bkdl': backup(); break;
     case 'bksnz': var B = xl(XK.bk, { days: 7 }); B.snooze = Date.now() + 864e5; xs(XK.bk, B); xafter(); break;
     case 'lock': xlockShow(); break;
@@ -11648,7 +11675,7 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 <script src="./sync-v3-master.js"></script>
 <script src="./sync-v3-outbox.js"></script>
 <script src="./sync-v3-events.js"></script>
-<script src="./sync-v3-engine.js"></script>
+<script src="./sync-v3-engine.js?v=sync-v3-r60"></script>
 <script src="./sync-v3-sender.js"></script>
 <script src="./sync-v3-keyed-events.js"></script>
 <script src="./sync-v3-session.js"></script>
@@ -11656,7 +11683,7 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 <script src="./sync-v3-bootstrap.js"></script>
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
-<script src="./sync-v3-app.js"></script>
+<script src="./sync-v3-app.js?v=sync-v3-r60"></script>
 <script src="./sync-v3-event-log.js"></script>
 
 <style id="bb-dashboard-final-polish-v87">
