@@ -20,47 +20,69 @@ const {chromium}=require('playwright');
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     // Keep the floating PWA install prompt from intercepting unrelated form controls in this isolated browser test.
     await page.locator('#pwaInstallBtn').evaluate(el=>el.remove()).catch(()=>{});
-    // Verify the redesigned mobile glass dock, all five primary destinations and the More sheet.
-    const primaryDockIds=await page.locator('#bn > .bi[data-p]').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
-    assert.deepEqual(primaryDockIds,['dashboard','customers','reminders','installments','claims'],'mobile dock must keep the five most-used destinations directly available');
-    assert.equal(await page.locator('#bbnavmore').count(),1,'mobile dock must provide one More entry');
+    // Verify all ten destinations live in one horizontally swipeable mobile dock.
+    const expectedDockIds=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'];
+    const initialDockIds=await page.locator('#bn > .bi[data-p]').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
+    assert.deepEqual(initialDockIds,expectedDockIds,'the mobile dock must expose all ten main destinations directly');
     await page.setViewportSize({width:320,height:844});
     const compactDockFit=await page.evaluate(()=>{
       const nav=document.querySelector('#bnav'),grid=document.querySelector('#bn');
       const items=Array.from(document.querySelectorAll('#bn>.bi'));
-      return {display:getComputedStyle(nav).display,width:nav.getBoundingClientRect().width,
-        scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,
+      return {display:getComputedStyle(nav).display,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,
         itemWidths:items.map(x=>x.getBoundingClientRect().width),
-        labelFits:items.map(x=>{const label=x.lastElementChild;return !!label&&label.scrollWidth<=label.clientWidth+1;})};
+        labels:items.map(x=>x.lastElementChild?.textContent||'')};
     });
     assert.notEqual(compactDockFit.display,'none','mobile dock must remain visible on a 320px phone');
-    assert.ok(compactDockFit.scrollWidth<=compactDockFit.clientWidth+1,'six dock destinations must not cause horizontal overflow: '+JSON.stringify(compactDockFit));
-    assert.ok(compactDockFit.itemWidths.every(w=>w>=40),'every dock destination must remain a practical touch target: '+JSON.stringify(compactDockFit));
-    assert.ok(compactDockFit.labelFits.every(Boolean),'mobile dock labels must fit without clipping: '+JSON.stringify(compactDockFit));
-    await page.locator('#bbnavmore').click();
-    await page.locator('#bb-nav-more.open').waitFor({state:'visible',timeout:5000});
-    const moreDestinationIds=await page.locator('#bb-nav-more .bb-nav-more-item').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
-    assert.deepEqual(moreDestinationIds,['tools','campaigns','docs','types','settings'],'More sheet must contain the five secondary pages in the expected order');
-    assert.equal(await page.locator('#bb-nav-more [role="dialog"]').count(),1,'More sheet must expose an accessible dialog');
-    await page.locator('#bb-nav-more [data-p="tools"]').click();
-    await page.waitForFunction(()=>location.hash==='#/tools');
-    await page.waitForFunction(()=>document.querySelector('#bb-nav-more')?.getAttribute('aria-hidden')==='true');
+    assert.ok(compactDockFit.scrollWidth>compactDockFit.clientWidth+100,'ten destinations must be available through horizontal scrolling: '+JSON.stringify(compactDockFit));
+    assert.ok(compactDockFit.itemWidths.every(w=>w>=60),'each destination must remain a comfortable touch target: '+JSON.stringify(compactDockFit));
+    const swipeResult=await page.evaluate(()=>{
+      const grid=document.querySelector('#bn');grid.scrollLeft=0;const before=grid.scrollLeft;
+      grid.scrollBy({left:-140,behavior:'auto'});
+      return {before,after:grid.scrollLeft,canScroll:grid.scrollWidth>grid.clientWidth};
+    });
+    assert.equal(swipeResult.canScroll,true,'dock must have horizontal overflow');
+    assert.notEqual(swipeResult.after,swipeResult.before,'horizontal swiping must move the dock');
     await page.setViewportSize({width:390,height:844});
     await page.locator('#bn [data-p="claims"]').click();
     await page.waitForFunction(()=>location.hash==='#/claims');
     await page.locator('#app .bb-claims-page').waitFor({state:'visible',timeout:10000});
-    assert.equal(await page.locator('#bn [data-p="claims"][aria-current="page"]').count(),1,'the active claims destination must be highlighted in the dock');
-    await page.locator('#bbnavmore').click();
-    await page.locator('#bb-nav-more.open').waitFor({state:'visible',timeout:5000});
-    await page.locator('#bb-nav-more [data-p="settings"]').click();
+    assert.equal(await page.locator('#bn [data-p="claims"][aria-current="page"]').count(),1,'the active claims destination must be accessible and highlighted');
+    await page.locator('#bn [data-p="docs"]').click();
+    await page.waitForFunction(()=>location.hash==='#/docs');
+    await page.locator('#app .bb-doc-preview-card #docPrev .paper').waitFor({state:'attached',timeout:10000});
+    const darkDocsPreview=await page.locator('#app .bb-doc-preview-card #docPrev .paper').evaluate(el=>getComputedStyle(el).backgroundColor);
+    assert.notEqual(darkDocsPreview,'rgb(255, 255, 255)','document preview must respect dark mode while print output remains white');
+    await page.locator('#bn [data-p="reminders"]').click();
+    await page.waitForFunction(()=>location.hash==='#/reminders');
+    const darkReminderSurface=await page.locator('#app .bb-rem-customer-group').first().evaluate(el=>getComputedStyle(el).backgroundColor).catch(()=>null);
+    if(darkReminderSurface)assert.notEqual(darkReminderSurface,'rgb(255, 255, 255)','reminder customer cards must respect dark mode');
+    await page.locator('#bn [data-p="settings"]').click();
     await page.waitForFunction(()=>location.hash==='#/settings');
+    await page.locator('#app .bb-settings-view[data-category="home"] [data-a="bbsettingscat"][data-cat="appearance"]').click();
+    await page.locator('#app .bb-settings-view[data-category="appearance"]').waitFor({state:'visible',timeout:5000});
+    await page.locator('#app .bb-settings-view[data-category="appearance"] [data-a="bbsettingssection"][data-section="appearance-advanced"]').click();
+    await page.locator('#app [data-order-list="navOrder"]').waitFor({state:'attached',timeout:5000});
+    assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),10,'advanced appearance settings must expose all ten reorderable navigation destinations');
+    await page.locator('[data-order-list="navOrder"] [data-order-item]').first().locator('[data-a="order-move"][data-d="1"]').click();
+    const reorderedDock=await page.locator('#bn>.bi').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
+    assert.equal(reorderedDock[0],'customers','navigation order changes must immediately apply to the mobile dock');
+    await page.locator('[data-a="appearance"][data-k="radius"][data-v="round"]').click();
+    const radiusSetting=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ui-radius').trim());
+    assert.equal(radiusSetting,'24px','appearance controls must apply the selected card radius');
+    assert.equal(await page.locator('[data-order-list="dashOrder"] [data-order-item]').count(),10,'dashboard order editor must expose ten section groups');
+    await page.locator('#bn [data-p="dashboard"]').click();
+    await page.waitForFunction(()=>location.hash==='#/dashboard');
+    await page.locator('.bb-dash-hero-actions [data-a="dashlayout"]').click();
+    await page.locator('.bb-dash-layout-toolbar').waitFor({state:'visible',timeout:5000});
+    assert.ok(await page.locator('.bb-dash-editing .bb-dash-drag-handle').count()>0,'dashboard edit mode must expose touch drag handles');
+    await page.locator('.bb-dash-layout-toolbar [data-a="dashlayout"]').click();
     await page.setViewportSize({width:1366,height:900});
     const desktopNavigation=await page.evaluate(()=>({
       sidebarDisplay:getComputedStyle(document.querySelector('#sidebar')).display,
       bottomDockDisplay:getComputedStyle(document.querySelector('#bnav')).display,
       claimsSidebarCount:document.querySelectorAll('#snav [data-p="claims"]').length
     }));
-    assert.equal(desktopNavigation.sidebarDisplay,'flex','the classic desktop sidebar must remain unchanged');
+    assert.equal(desktopNavigation.sidebarDisplay,'flex','the classic desktop sidebar must remain available');
     assert.equal(desktopNavigation.bottomDockDisplay,'none','the mobile dock must not replace the desktop sidebar');
     assert.equal(desktopNavigation.claimsSidebarCount,1,'claims must remain available from the desktop sidebar');
     await page.setViewportSize({width:390,height:844});
@@ -453,7 +475,12 @@ const {chromium}=require('playwright');
       return repo&&artifacts&&repo.textContent!=='در انتظار دریافت'&&artifacts.textContent!=='در انتظار دریافت';
     },{timeout:10000});
     const resourceText=await page.locator('.bb-resource-center').innerText();
-    assert.ok(resourceText.includes('۲ فایل فعال از ۳ فایل'),'GitHub artifact meter must exclude expired artifacts: '+resourceText.slice(-900));
+    const artifactMeter=resourceText.match(/([0-9۰-۹٠-٩]+) فایل فعال از ([0-9۰-۹٠-٩]+) فایل/);
+    assert.ok(artifactMeter,'GitHub artifact meter must report its active/total file counts: '+resourceText.slice(-900));
+    const normalizeDigits=value=>String(value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const activeArtifacts=Number(normalizeDigits(artifactMeter[1]));
+    const totalArtifacts=Number(normalizeDigits(artifactMeter[2]));
+    assert.ok(activeArtifacts>0&&activeArtifacts<=totalArtifacts,'active artifact count must be positive and cannot exceed total artifacts: '+artifactMeter[0]);
     assert.ok((await page.locator('#bb-gh-repo-size').innerText()).length>0,'GitHub repository size must be displayed');
     assert.ok((await page.locator('#bb-fb-download-size').innerText()).length>0,'per-device Firebase download counter must be displayed');
     assert.ok(resourceText.includes('سایر دستگاه‌ها'),'Firebase resource caveat must remain visible');

@@ -1866,13 +1866,14 @@ var PGS = [
   { id: 'customers', l: 'مشتریان', i: 'users', s: 'تفکیک رنگی بر اساس شرکت صادرکننده' },
   { id: 'reminders', l: 'یادآوری‌ها', i: 'bell', s: 'تمدیدها و گزارش ماهانه اقساط' },
   { id: 'installments', l: 'اقساط', i: 'coins', s: 'خریداران اقساطی و فهرست قسط‌های آن‌ها' },
+  { id: 'claims', l: 'خسارت', i: 'shielda', s: 'ثبت، مدارک و پیگیری پرونده‌های خسارت' },
   { id: 'tools', l: 'ابزار و گزارش', i: 'chart', s: 'تحلیل عملکرد، گزارش‌ساز و ابزارهای کاربردی' },
   { id: 'campaigns', l: 'کمپین‌ها', i: 'gift', s: 'جشنواره‌ها، هدف‌ها و جایزه‌ها' },
   { id: 'docs', l: 'مدارک لازم', i: 'clip', s: 'فهرست اطلاعات هر رشته + جدول و PDF' },
   { id: 'types', l: 'انواع بیمه', i: 'shield', s: 'آیکون و رنگ دلخواه هر رشته' },
   { id: 'settings', l: 'تنظیمات', i: 'sliders', s: 'رنگ شرکت‌ها، پیامک، ظاهر و پشتیبان' }
 ];
-var SHORT = { dashboard:'داشبورد', customers:'مشتریان', reminders:'یادآوری', installments:'اقساط', tools:'ابزار', campaigns:'کمپین', docs:'مدارک', types:'بیمه‌ها', settings:'تنظیمات' };
+var SHORT = { dashboard:'داشبورد', customers:'مشتریان', reminders:'یادآوری', installments:'اقساط', claims:'خسارت', tools:'ابزار', campaigns:'کمپین', docs:'مدارک', types:'بیمه‌ها', settings:'تنظیمات' };
 
 function brandOf(id) {
   for (var i = 0; i < BRANDS.length; i++) if (BRANDS[i].id === id) return BRANDS[i];
@@ -1942,7 +1943,7 @@ var ui = {
   docs: { tid: null, cust: '', note: 'لطفاً موارد بالا را به‌صورت واضح (تصویر یا متن) ارسال فرمایید.', noteOn: true, tick: true }, calDate: ''
 };
 function defS() {
-  return { theme: 'dark', accent: 'teal', font: 'Vazirmatn', fsize: 1, tint: 1, remDays: 7, currency: 'toman', viewMode: 'auto', tpl: TPL0, tpli: TPLI, agent: '', agency: '', xsigStyle: '', xstampStyle: '', last: null };
+  return { theme: 'dark', accent: 'teal', font: 'Vazirmatn', fsize: 1, tint: 1, remDays: 7, currency: 'toman', viewMode: 'auto', navOrder: ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'], dashOrder: ['kpis','performance','finance','income','awards','campaigns','operations','health','management','quick'], radius: 'medium', density: 'standard', depth: 'medium', glow: 'soft', sideWidth: 'standard', chartPalette: 'classic', sounds: false, motion: 'standard', contrast: 'normal', tpl: TPL0, tpli: TPLI, agent: '', agency: '', xsigStyle: '', xstampStyle: '', last: null };
 }
 function emptyD() {
   return { customers: [], policies: [], types: [], rem: [], views: [], order: [], logos: {}, tint: {}, campaigns: [], claims: [], files: [], tomb: {} };
@@ -2260,8 +2261,10 @@ function commBars() {
 }
 
 /* ---------- toast / modal / drawer ---------- */
+function bbPlayUiSound(){try{if(!ST||!ST.settings||!ST.settings.sounds)return;var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(740,c.currentTime);o.frequency.exponentialRampToValueAtTime(1040,c.currentTime+.09);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.045,c.currentTime+.018);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.14);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.15);o.onended=function(){c.close();};}catch(_){}}
 function toast(msg, o) {
   o = o || {};
+  if(o.type!=='bad'&&o.type!=='warn')bbPlayUiSound();
   // Record messages at the closure-scoped source used by the SPA.
   try {
     if (window.BBEventLog && typeof window.BBEventLog.record === 'function') {
@@ -4157,6 +4160,7 @@ function pSettings() {
     '<div style="display:flex;justify-content:space-between;font-size:.66rem;color:var(--tx3)"><span>کوچک</span><span>متوسط</span><span>بزرگ</span><span>خیلی بزرگ</span></div></div></div>' +
     '<div class="pbox"><div class="pt">پیش‌نمایش زنده</div><p>مشتری گرامی، بیمه‌نامه شما در تاریخ <span class="num">' + fj(addY(today(), 1)) + '</span> به پایان می‌رسد.</p>' +
     '<small>شماره تماس: <span class="num">۰۹۱۲۳۴۵۶۷۸۹</span> • کد ملی: <span class="num">۰۰۱۲۳۴۵۶۷۸</span></small></div></div>';
+  h += bbAppearancePanel(s);
   h += '<div class="card sec" id="s2" data-st style="--i:3"><div class="st"><span class="tile" style="--tc:var(--v4)">' + ic('pen', 16) + '</span>فونت برنامه<small>۶ قلم منتخب فارسی</small></div>' +
     '<p class="desc">شش قلم منتخب با پشتیبانی مناسب از حروف فارسی؛ برای بارگذاری و نمایش دقیق نمونه‌ها اتصال اینترنت لازم است.</p><p class="hint">فونت انتخاب‌شده فعلی: <b>'+esc((FONTS.filter(function(x){return x[0]===s.font;})[0]||FONTS[0])[1])+'</b> ('+esc(s.font)+')</p><div class="fgrid">' +
     FONTS.map(function (f) {
@@ -4210,7 +4214,7 @@ function pSettings() {
     '<span class="tile" style="--tc:var(--bdT)">' + ic('alert', 19) + '</span>' +
     '<div style="flex:1"><b style="font-size:.88rem">حذف همه اطلاعات</b><div class="hint">تا چند ثانیه قابل بازگردانی</div></div>' +
     '<button class="btn btn-d btn-sm" data-a="wipe">' + ic('trash', 14) + ' حذف همه</button></div></div></div></div>';
-  var settingSections=['s0','s1','s2','s3','s4','s5','s6','s7x','s7'];
+  var settingSections=['s0','s1','s1x','s2','s3','s4','s5','s6','s7x','s7'];
   var collapsedSections=Array.isArray(s.settingsCollapsed)?s.settingsCollapsed:[];
   settingSections.forEach(function(id){
     var isClosed=collapsedSections.indexOf(id)>=0;
@@ -4476,13 +4480,13 @@ function bbExecutiveDashboard(mobile) {
       '<span class="bb-dash-eyebrow">' + ic('grid',14) + ' مرکز فرماندهی نمایندگی</span><h2>' + greet() + '، ' + name + ' 👋</h2>' +
       '<p>نمای یکپارچه فروش، درآمد، وصول و فعالیت‌های نمایندگی</p><div class="bb-dash-date">' + ic('cal',14) + ' ' + WD[d.getDay()] + '، ' + fj(today(),true) + '</div></div>' +
       '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><span>' + currencyUnit() + ' · کارمزد + جوایز محقق‌شده</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div></div>' +
-      '<div class="bb-dash-hero-actions"><button class="btn btn-p" data-a="newcust">' + ic('uplus',15) + ' مشتری جدید</button><button class="btn btn-v" data-a="addpol">' + ic('file',15) + ' بیمه‌نامه جدید</button><button class="btn btn-g" data-a="bdownload">' + ic('down',15) + ' پشتیبان</button></div></section>';
+      '<div class="bb-dash-hero-actions"><button class="btn btn-p" data-a="newcust">' + ic('uplus',15) + ' مشتری جدید</button><button class="btn btn-v" data-a="addpol">' + ic('file',15) + ' بیمه‌نامه جدید</button><button class="btn btn-g" data-a="dashlayout">' + ic('grip-vertical',15) + ' چیدمان</button><button class="btn btn-g" data-a="bdownload">' + ic('down',15) + ' پشتیبان</button></div></section>';
   if(s.need){
     h+='<button class="bb-dash-alert" data-a="gorem" data-f="needs"><span class="bb-dash-alert-icon">' + ic('ring',19) + '</span><span><b>' + fa(s.need) + ' مورد نیازمند اقدام</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز · ' + fa(s.instM) + ' قسط این ماه</small></span><strong>مشاهده پیگیری‌ها ' + ic('cl',15) + '</strong></button>';
   } else {
     h+='<div class="bb-dash-alert calm"><span class="bb-dash-alert-icon">' + ic('checkc',19) + '</span><span><b>مورد فوری برای پیگیری وجود ندارد</b><small>وضعیت یادآوری‌ها و سررسیدهای ثبت‌شده به‌روز است.</small></span></div>';
   }
-  h+='<section class="bb-dash-kpis" aria-label="شاخص‌های اصلی نمایندگی">' +
+  h+='<section class="bb-dash-kpis" data-dash-section="kpis" aria-label="شاخص‌های اصلی نمایندگی">' +
     '<button class="bb-dash-kpi customers" data-a="nav" data-p="customers"><span>' + ic('users',17) + ' مشتریان</span><b class="num">' + fa(s.n) + '</b><small>' + fa(s.pn) + ' بیمه‌نامه ثبت‌شده</small></button>' +
     '<button class="bb-dash-kpi policies" data-a="gocus"><span>' + ic('shieldc',17) + ' بیمه‌نامه فعال</span><b class="num">' + fa(s.act) + '</b><small>' + fa(s.instN) + ' بیمه‌نامه اقساطی</small></button>' +
     '<div class="bb-dash-kpi sales"><span>' + ic('trend',17) + ' فروش ماه جاری</span><b class="num">' + money(a.cur.prem) + '</b><small>' + (a.grow===null?'داده ماه قبل کافی نیست':(a.grow>=0?'رشد ':'کاهش ') + fa(Math.abs(a.grow)) + '٪ نسبت به ماه قبل') + '</small></div>' +
@@ -4490,27 +4494,27 @@ function bbExecutiveDashboard(mobile) {
     '<button class="bb-dash-kpi overdue" data-a="nav" data-p="installments"><span>' + ic('alert',17) + ' بدهی اقساط معوق</span><b class="num">' + money(a.over) + '</b><small class="bb-dash-kpi-words">به حروف: ' + amountWords(displayAmount(a.over)) + ' ' + currencyUnit() + '</small><small class="bb-dash-kpi-note">مانده اقساط عقب‌افتاده</small></button>' +
     '<button class="bb-dash-kpi action" data-a="gorem" data-f="needs"><span>' + ic('bell',17) + ' نیازمند اقدام</span><b class="num">' + fa(s.need) + '</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز</small></button>' +
   '</section>';
-  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>01 · عملکرد</span><h3>روند فروش و ترکیب پرتفوی</h3><small>تحلیل ماهانه و سهم هر رشته بیمه</small></div><span class="bb-dash-period-note">۱۲ ماه اخیر</span></div>' +
+  h+='<section class="bb-dash-section" data-dash-section="performance"><div class="bb-dash-section-title"><div><span>01 · عملکرد</span><h3>روند فروش و ترکیب پرتفوی</h3><small>تحلیل ماهانه و سهم هر رشته بیمه</small></div><span class="bb-dash-period-note">۱۲ ماه اخیر</span></div>' +
     '<div class="bb-dash-chart-grid"><article class="bb-dash-card bb-dash-trend-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('chart',17) + '</span><div><b>روند عملکرد ماهانه</b><small>حق بیمه، کارمزد یا تعداد صدور</small></div></div>' + bbDashTrendChart(a,mobile) + '</article>' +
     '<article class="bb-dash-card bb-dash-portfolio-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon violet">' + ic('chart',17) + '</span><div><b>تحلیل پرتفوی</b><small>توزیع مشتریان و بیمه‌نامه‌ها</small></div></div>' + bbDashPortfolio() + '</article></div></section>';
-  h+='<section class="bb-dash-finance-overview"><div class="bb-dash-finance-card premium"><span>' + ic('shieldc',17) + ' کل حق بیمه صادرشده</span><b class="num">' + money(s.prem) + '</b><small class="bb-dash-money-words">به حروف: ' + amountWords(displayAmount(s.prem)) + ' ' + currencyUnit() + '</small><small class="bb-dash-finance-detail">' + fa(s.pn) + ' بیمه‌نامه · میانگین ' + money(s.pn?Math.round(s.prem/s.pn):0) + '</small></div>' +
+  h+='<section class="bb-dash-finance-overview" data-dash-section="finance"><div class="bb-dash-finance-card premium"><span>' + ic('shieldc',17) + ' کل حق بیمه صادرشده</span><b class="num">' + money(s.prem) + '</b><small class="bb-dash-money-words">به حروف: ' + amountWords(displayAmount(s.prem)) + ' ' + currencyUnit() + '</small><small class="bb-dash-finance-detail">' + fa(s.pn) + ' بیمه‌نامه · میانگین ' + money(s.pn?Math.round(s.prem/s.pn):0) + '</small></div>' +
     '<div class="bb-dash-finance-card fee"><span>' + ic('coins',17) + ' کارمزد کل نمایندگی</span><b class="num">' + money(s.comm) + '</b><small class="bb-dash-money-words">به حروف: ' + amountWords(displayAmount(s.comm)) + ' ' + currencyUnit() + '</small><small class="bb-dash-finance-detail">نرخ میانگین ' + fa(s.rate) + '٪</small></div>' +
     '<div class="bb-dash-finance-card received"><span>' + ic('checkc',17) + ' اقساط وصول‌شده</span><b class="num">' + money(s.coll) + '</b><small class="bb-dash-money-words">به حروف: ' + amountWords(displayAmount(s.coll)) + ' ' + currencyUnit() + '</small><small class="bb-dash-finance-detail">مانده کل ' + money(s.left) + '</small></div>' +
     '<div class="bb-dash-finance-card rewards"><span>' + ic('gift',17) + ' جوایز کمپین</span><b class="num">' + money(s.prizeWon) + '</b><small class="bb-dash-money-words">به حروف: ' + amountWords(displayAmount(s.prizeWon)) + ' ' + currencyUnit() + '</small><small class="bb-dash-finance-detail">دریافت‌شده ' + money(s.prizeClaimed) + ' · در انتظار ' + money(s.prizePending) + '</small></div></section>';
-  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>02 · درآمد</span><h3>تحلیل کارمزد و سود شرکت‌های بیمه</h3><small>مقایسه عملکرد شرکت‌ها و روند وصول</small></div></div>' +
+  h+='<section class="bb-dash-section" data-dash-section="income"><div class="bb-dash-section-title"><div><span>02 · درآمد</span><h3>تحلیل کارمزد و سود شرکت‌های بیمه</h3><small>مقایسه عملکرد شرکت‌ها و روند وصول</small></div></div>' +
     '<div class="bb-dash-chart-grid"><article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon green">' + ic('trend',17) + '</span><div><b>کارمزد شش ماه اخیر</b><small>تعداد صدور، میانگین یا مبلغ</small></div></div>' + bbDashCommissionChart() + '</article>' +
     '<article class="bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('case',17) + '</span><div><b>سود به تفکیک شرکت بیمه</b><small>کارمزد به‌علاوه جوایز کمپین</small></div></div>' + profitByBrandChart(brands,profitTotal,mobile) + '<p class="bb-dash-chart-note">با انتخاب هر شرکت، فهرست مشتریان آن شرکت باز می‌شود.</p></article></div></section>';
   var wonCampaigns=(D().campaigns||[]).filter(function(c){return cmpCalc(c).st==='won';}).slice(0,3);
   if(wonCampaigns.length){
-    h+='<section class="bb-dash-card bb-dash-won-campaigns"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('award',17) + '</span><div><b>جایزه‌های آماده ثبت دریافت</b><small>' + fa(wonCampaigns.length) + ' هدف محقق‌شده نیازمند ثبت دریافت</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="campaigns">همه کمپین‌ها</button></div><div class="bb-dash-won-list">' +
+    h+='<section class="bb-dash-card bb-dash-won-campaigns" data-dash-section="awards"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('award',17) + '</span><div><b>جایزه‌های آماده ثبت دریافت</b><small>' + fa(wonCampaigns.length) + ' هدف محقق‌شده نیازمند ثبت دریافت</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="campaigns">همه کمپین‌ها</button></div><div class="bb-dash-won-list">' +
       wonCampaigns.map(function(c){var k=cmpCalc(c);return '<div class="bb-dash-won-row"><span><b>' + esc(c.title) + '</b><small>' + fmtGoal(c.metric,k.v) + ' از ' + fmtGoal(c.metric,k.goal) + ' · جایزه ' + esc(c.reward) + '</small></span><button class="btn btn-w btn-xs" data-a="kclaim" data-id="' + c.id + '">' + ic('gift',13) + ' ثبت دریافت</button></div>';}).join('') +
     '</div></section>';
   }
   if(pending.length){
-    h+='<section class="bb-dash-card bb-dash-campaigns"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('gift',17) + '</span><div><b>کمپین‌ها و جشنواره‌های فعال</b><small>' + fa(s.cmpActive) + ' کمپین در جریان</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="campaigns">مدیریت کمپین‌ها</button></div><div class="cmpstrip">' + pending.map(function(x,i){return cmpCard(x.c,i);}).join('') + '</div></section>';
+    h+='<section class="bb-dash-card bb-dash-campaigns" data-dash-section="campaigns"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('gift',17) + '</span><div><b>کمپین‌ها و جشنواره‌های فعال</b><small>' + fa(s.cmpActive) + ' کمپین در جریان</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="campaigns">مدیریت کمپین‌ها</button></div><div class="cmpstrip">' + pending.map(function(x,i){return cmpCard(x.c,i);}).join('') + '</div></section>';
   }
-  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>03 · عملیات</span><h3>میز پیگیری روزانه</h3><small>تمدیدها، اقساط و خسارت‌هایی که نیاز به اقدام دارند</small></div></div>' + bbDashOperations() + '</section>';
-  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>04 · سلامت مالی و رشد</span><h3>کنترل وصول و فرصت‌های فروش</h3><small>تحلیل بدهی، پیش‌بینی دریافتی و ظرفیت رشد مشتریان</small></div></div>' +
+  h+='<section class="bb-dash-section" data-dash-section="operations"><div class="bb-dash-section-title"><div><span>03 · عملیات</span><h3>میز پیگیری روزانه</h3><small>تمدیدها، اقساط و خسارت‌هایی که نیاز به اقدام دارند</small></div></div>' + bbDashOperations() + '</section>';
+  h+='<section class="bb-dash-section" data-dash-section="health"><div class="bb-dash-section-title"><div><span>04 · سلامت مالی و رشد</span><h3>کنترل وصول و فرصت‌های فروش</h3><small>تحلیل بدهی، پیش‌بینی دریافتی و ظرفیت رشد مشتریان</small></div></div>' +
     '<div class="bb-dash-insight-grid">' +
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-installments"><div class="bb-dash-card-head"><span class="bb-dash-section-icon green">' + ic('checkc',17) + '</span><div><b>وضعیت کل اقساط</b><small>مبالغ وصول‌شده، در آینده و معوق</small></div></div>' + money3(a) + '</article>' +
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-aging"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('clock',17) + '</span><div><b>سن مطالبات معوق</b><small>توزیع مبلغ بدهی بر اساس تأخیر</small></div></div>' + agingBox(a).replace('<section class="db-box w4">','<div class="bb-dash-embedded">').replace('</section>','</div>') + '</article>' +
@@ -4519,11 +4523,11 @@ function bbExecutiveDashboard(mobile) {
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-top"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('award',17) + '</span><div><b>مشتریان برتر</b><small>رتبه‌بندی بر پایه مجموع حق بیمه صادرشده</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="customers">همه مشتریان</button></div>' + people(a.top,'v',function(r){return fa(r.n)+' بیمه‌نامه';}) + '</article>' +
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-debtors"><div class="bb-dash-card-head"><span class="bb-dash-section-icon red">' + ic('alert',17) + '</span><div><b>بیشترین بدهی اقساط</b><small>مشتریان دارای مانده سررسیدگذشته</small></div></div>' + people(a.debtors,'debt',function(r){return esc(r.c.phone||'بدون شماره تماس');}) + '</article>' +
     '</div></section>';
-  h+='<section class="bb-dash-section"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و کنترل منابع</h3><small>سود خالص برآوردی، هدف فروش و منابع فنی برنامه</small></div></div>' +
+  h+='<section class="bb-dash-section" data-dash-section="management"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و کنترل منابع</h3><small>سود خالص برآوردی، هدف فروش و منابع فنی برنامه</small></div></div>' +
     '<div class="bb-dash-management-grid">' + insightPanel() + predictivePanel() + financePanel() + targetPanel() + '</div>' +
     bbResourcePanel() +
   '</section>';
-  h+='<section class="bb-dash-card bb-dash-quick-access"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('zap',17) + '</span><div><b>دسترسی سریع</b><small>عملیات پرکاربرد نمایندگی</small></div></div><div class="bb-dash-quick-grid">' +
+  h+='<section class="bb-dash-card bb-dash-quick-access" data-dash-section="quick"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('zap',17) + '</span><div><b>دسترسی سریع</b><small>عملیات پرکاربرد نمایندگی</small></div></div><div class="bb-dash-quick-grid">' +
     '<button data-a="newcust">' + ic('uplus',18) + ' مشتری جدید</button><button data-a="addpol">' + ic('file',18) + ' بیمه‌نامه جدید</button><button data-x="claim">' + ic('shielda',18) + ' ثبت خسارت</button><button data-a="kadd">' + ic('gift',18) + ' کمپین جدید</button><button data-a="nav" data-p="docs">' + ic('clip',18) + ' مدارک لازم / PDF</button><button data-a="bdownload">' + ic('down',18) + ' پشتیبان‌گیری</button></div></section>' +
   '</div>';
   return h;
@@ -5028,9 +5032,132 @@ document.addEventListener('change', function (e) {
 
 var PF = {
   dashboard: dashShell, tools: pTools,
-  customers: pCustomers, reminders: pReminders, campaigns: pCampaigns, installments: pInstallments, docs: pDocs, types: pTypes, settings: pSettings
+  customers: pCustomers, reminders: pReminders, campaigns: pCampaigns, installments: pInstallments, claims: pClaims, docs: pDocs, types: pTypes, settings: pSettings
 };
-
+function bbDefaultNavOrder(){return ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'];}
+function bbDefaultDashOrder(){return ['kpis','performance','finance','income','awards','campaigns','operations','health','management','quick'];}
+function bbNormalizeOrder(key,defaults,validIds){
+  var raw=ST&&ST.settings&&Array.isArray(ST.settings[key])?ST.settings[key]:[],out=[];
+  raw.forEach(function(id){if(validIds.indexOf(id)>=0&&out.indexOf(id)<0)out.push(id);});
+  defaults.forEach(function(id){if(validIds.indexOf(id)>=0&&out.indexOf(id)<0)out.push(id);});
+  return out;
+}
+function bbOrderedPages(){
+  var ids=PGS.map(function(p){return p.id;}),order=bbNormalizeOrder('navOrder',bbDefaultNavOrder(),ids);
+  return order.map(function(id){return PGS.filter(function(p){return p.id===id;})[0];}).filter(Boolean);
+}
+function bbMoveOrder(key,id,delta,defaults,validIds){
+  defaults=defaults||(key==='navOrder'?bbDefaultNavOrder():bbDefaultDashOrder());
+  validIds=validIds||defaults;
+  var order=bbNormalizeOrder(key,defaults,validIds),at=order.indexOf(id),to=at+delta;
+  if(at<0||to<0||to>=order.length)return false;
+  var item=order.splice(at,1)[0];order.splice(to,0,item);ST.settings[key]=order;return true;
+}
+function bbPalette(name){
+  var palettes={
+    classic:['#6366f1','#ec4899','#f59e0b','#10b981','#0ea5e9','#a855f7','#ef4444','#14b8a6'],
+    ocean:['#0ea5e9','#06b6d4','#2563eb','#14b8a6','#38bdf8','#0891b2','#60a5fa','#2dd4bf'],
+    forest:['#16a34a','#65a30d','#0d9488','#84cc16','#22c55e','#15803d','#a3e635','#10b981'],
+    sunset:['#f97316','#e11d48','#f59e0b','#db2777','#fb7185','#ea580c','#fbbf24','#be123c'],
+    mono:['#64748b','#94a3b8','#475569','#cbd5e1','#334155','#a1a1aa','#71717a','#d4d4d8']
+  };
+  return palettes[name]||palettes.classic;
+}
+var BB_DASH_ITEMS=[
+  {id:'kpis',name:'شاخص‌های اصلی',icon:'activity'},
+  {id:'performance',name:'روند فروش و ترکیب پرتفوی',icon:'chart'},
+  {id:'finance',name:'خلاصه مالی',icon:'wallet'},
+  {id:'income',name:'کارمزد و سود شرکت‌ها',icon:'coins'},
+  {id:'awards',name:'جایزه‌های محقق‌شده',icon:'award'},
+  {id:'campaigns',name:'کمپین‌ها و جشنواره‌ها',icon:'gift'},
+  {id:'operations',name:'میز پیگیری روزانه',icon:'clipboard-list'},
+  {id:'health',name:'سلامت مالی و رشد',icon:'trending-up'},
+  {id:'management',name:'مدیریت و منابع',icon:'briefcase-business'},
+  {id:'quick',name:'دسترسی سریع',icon:'zap'}
+];
+function bbOrderEditor(key,title,description,items,defaults){
+  var valid=items.map(function(x){return x.id;}),order=bbNormalizeOrder(key,defaults,valid),byId={};
+  items.forEach(function(x){byId[x.id]=x;});
+  return '<section class="bb-order-editor"><div class="bb-order-editor-head"><div><b>'+esc(title)+'</b><small>'+esc(description)+'</small></div><button type="button" class="btn btn-g btn-xs" data-a="order-reset" data-k="'+key+'">بازنشانی</button></div><div class="bb-order-list" id="bb-'+key+'-list" data-order-list="'+key+'">'+order.map(function(id){var x=byId[id];return '<div class="bb-order-row" data-order-item data-id="'+esc(id)+'"><button type="button" class="bb-order-handle" data-order-handle aria-label="کشیدن برای جابه‌جایی" title="با انگشت یا ماوس بکشید">⠿</button><span class="bb-order-icon">'+ic(x.icon,17)+'</span><span class="bb-order-name">'+esc(x.name)+'</span><span class="bb-order-actions"><button type="button" data-a="order-move" data-k="'+key+'" data-id="'+esc(id)+'" data-d="-1" aria-label="انتقال به بالا" title="بالا">↑</button><button type="button" data-a="order-move" data-k="'+key+'" data-id="'+esc(id)+'" data-d="1" aria-label="انتقال به پایین" title="پایین">↓</button></span></div>';}).join('')+'</div></section>';
+}
+function bbAppearancePanel(s){
+  var options=[
+    {key:'radius',title:'گردی گوشه‌ها',values:[['compact','کم'],['medium','متعادل'],['round','گرد']]},
+    {key:'density',title:'تراکم چیدمان',values:[['compact','فشرده'],['standard','استاندارد'],['comfortable','باز']]},
+    {key:'depth',title:'عمق و سایه',values:[['low','کم'],['medium','متوسط'],['high','عمیق']]},
+    {key:'glow',title:'درخشش رنگی',values:[['off','خاموش'],['soft','ملایم'],['high','بیشتر']]},
+    {key:'sideWidth',title:'عرض منوی کناری',values:[['narrow','باریک'],['standard','استاندارد'],['wide','عریض']]},
+    {key:'chartPalette',title:'الگوی رنگ نمودارها',values:[['classic','کلاسیک'],['ocean','اقیانوسی'],['forest','سبز'],['sunset','گرم'],['mono','خنثی']]},
+    {key:'motion',title:'حرکت و انیمیشن',values:[['off','خاموش'],['standard','استاندارد'],['dynamic','پویا']]},
+    {key:'contrast',title:'کنتراست و خوانایی',values:[['normal','عادی'],['high','بالاتر']]}
+  ];
+  var h='<div class="settings-group" data-st><span class="settings-group-icon">'+ic('sliders-horizontal',17)+'</span><div><b>شخصی‌سازی پیشرفته</b><small>جزئیات ظاهر، ترتیب منو و چیدمان داشبورد</small></div></div>';
+  h+='<div class="card sec" id="s1x" data-st><div class="st"><span class="tile">'+ic('sparkles',16)+'</span>کنترل دقیق ظاهر برنامه</div><p class="desc">این تنظیمات فقط روی همین دستگاه ذخیره می‌شوند و ظاهر برنامه را تغییر می‌دهند؛ اطلاعات مشتریان و همگام‌سازی دست‌نخورده می‌مانند.</p>';
+  h+='<div class="bb-appearance-grid">';
+  options.forEach(function(o){var current=s[o.key]||o.values[0][0];h+='<div class="bb-appearance-control"><div><b>'+o.title+'</b></div><div class="seg sm">'+o.values.map(function(v){return '<button type="button" class="'+(current===v[0]?'on':'')+'" data-a="appearance" data-k="'+o.key+'" data-v="'+v[0]+'">'+v[1]+'</button>';}).join('')+'</div></div>';});
+  h+='<div class="bb-appearance-control"><div><b>صدای رویدادها</b><small>اعلان کوتاه هنگام ذخیره و تکمیل عملیات</small></div><div class="seg sm"><button type="button" class="'+(!s.sounds?'on':'')+'" data-a="appearance" data-k="sounds" data-v="off">خاموش</button><button type="button" class="'+(s.sounds?'on':'')+'" data-a="appearance" data-k="sounds" data-v="on">روشن</button></div></div></div>';
+  var navItems=PGS.map(function(p){return{id:p.id,name:p.l,icon:p.i};});
+  h+=bbOrderEditor('navOrder','ترتیب منوی گوشی و رایانه','با گرفتن علامت کنار هر بخش بکشید؛ ترتیب در همین دستگاه ذخیره می‌شود.',navItems,bbDefaultNavOrder());
+  h+=bbOrderEditor('dashOrder','ترتیب بخش‌های داشبورد','بخش‌های اصلی را با کشیدن یا دکمه‌های بالا و پایین مرتب کنید.',BB_DASH_ITEMS,bbDefaultDashOrder());
+  h+='<p class="bb-appearance-note">'+ic('info',13)+' برای تغییر چیدمان روی خود داشبورد نیز دکمهٔ «چیدمان» اضافه شده است. تنظیمات نمایش بین دستگاه‌ها همگام‌سازی نمی‌شوند.</p></div>';
+  return h;
+}
+function bbApplyDashboardLayout(root){
+  if(!root)return;
+  var shell=root.querySelector('.bb-executive-dashboard');if(!shell)return;
+  var oldBar=shell.querySelector('.bb-dash-layout-toolbar');if(oldBar)oldBar.remove();
+  var ids=BB_DASH_ITEMS.map(function(x){return x.id;}),order=bbNormalizeOrder('dashOrder',bbDefaultDashOrder(),ids);
+  var nodes=Array.prototype.filter.call(shell.children,function(el){return el.hasAttribute('data-dash-section');});
+  nodes.sort(function(a,b){return order.indexOf(a.getAttribute('data-dash-section'))-order.indexOf(b.getAttribute('data-dash-section'));});
+  nodes.forEach(function(el){shell.appendChild(el);});
+  shell.classList.toggle('bb-dash-editing',!!ui.dashLayoutEdit);
+  if(!ui.dashLayoutEdit)return;
+  var bar=document.createElement('div');bar.className='bb-dash-layout-toolbar';bar.innerHTML='<span>⠿ چیدمان داشبورد: بخش‌ها را بکشید و جابه‌جا کنید.</span><button type="button" class="btn btn-p btn-sm" data-a="dashlayout">پایان و ذخیره</button>';
+  shell.insertBefore(bar,shell.firstChild);
+  nodes.forEach(function(el){
+    el.classList.add('bb-dash-draggable');
+    if(el.querySelector(':scope > .bb-dash-drag-handle'))return;
+    var handle=document.createElement('button');handle.type='button';handle.className='bb-dash-drag-handle';handle.setAttribute('aria-label','کشیدن برای جابه‌جایی بخش');handle.title='با انگشت یا ماوس بکشید';handle.textContent='⠿';el.insertBefore(handle,el.firstChild);
+    var active=null,moved=false;
+    handle.addEventListener('pointerdown',function(ev){ev.preventDefault();active=el;moved=false;el.classList.add('is-dragging');try{handle.setPointerCapture(ev.pointerId);}catch(_){}});
+    handle.addEventListener('pointermove',function(ev){
+      if(!active)return;
+      var target=document.elementFromPoint(ev.clientX,ev.clientY);target=target&&target.closest?target.closest('[data-dash-section]'):null;
+      if(!target||target===active||target.parentNode!==shell)return;
+      var rect=target.getBoundingClientRect();shell.insertBefore(active,ev.clientY<rect.top+rect.height/2?target:target.nextSibling);moved=true;
+    });
+    function finish(){
+      if(!active)return;
+      active.classList.remove('is-dragging');active=null;
+      if(moved){ST.settings.dashOrder=Array.prototype.filter.call(shell.children,function(x){return x.hasAttribute('data-dash-section');}).map(function(x){return x.getAttribute('data-dash-section');});save();toast('ترتیب داشبورد ذخیره شد');}
+      moved=false;
+    }
+    handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
+  });
+}
+function bbBindOrderEditors(root){
+  if(!root)return;
+  Array.prototype.forEach.call(root.querySelectorAll('[data-order-list]'),function(list){
+    if(list.dataset.orderBound)return;list.dataset.orderBound='1';
+    var active=null,moved=false,key=list.getAttribute('data-order-list');
+    list.addEventListener('pointerdown',function(ev){
+      var handle=ev.target.closest('[data-order-handle]');if(!handle)return;
+      active=handle.closest('[data-order-item]');moved=false;if(!active)return;
+      ev.preventDefault();active.classList.add('is-dragging');try{handle.setPointerCapture(ev.pointerId);}catch(_){}
+    });
+    list.addEventListener('pointermove',function(ev){
+      if(!active)return;var target=document.elementFromPoint(ev.clientX,ev.clientY);target=target&&target.closest?target.closest('[data-order-item]'):null;
+      if(!target||target===active||target.parentNode!==list)return;
+      var rect=target.getBoundingClientRect();list.insertBefore(active,ev.clientY<rect.top+rect.height/2?target:target.nextSibling);moved=true;
+    });
+    function finish(){
+      if(!active)return;active.classList.remove('is-dragging');active=null;
+      if(moved){ST.settings[key]=Array.prototype.map.call(list.querySelectorAll('[data-order-item]'),function(x){return x.getAttribute('data-id');});save();render();toast('ترتیب نمایش ذخیره شد');}
+      moved=false;
+    }
+    list.addEventListener('pointerup',finish);list.addEventListener('pointercancel',finish);
+  });
+}
 /* ---------- render ---------- */
 var NAV_ART = {
   dashboard:['#38bdf8','#2563eb'], customers:['#2dd4bf','#0f766e'],
@@ -5045,19 +5172,20 @@ function navMark(p,size){
 }
 function navs() {
   var s = stats(), st = ST.settings;
-  $('#snav').innerHTML = PGS.map(function (p) {
+  $('#snav').innerHTML = bbOrderedPages().map(function (p) {
     var badge = '';
     if (p.id === 'reminders' && s.need) badge = '<span class="nb num">' + fa(s.need) + '</span>';
     if (p.id === 'campaigns' && s.cmpWon) badge = '<span class="nb win num">' + fa(s.cmpWon) + '</span>';
-    return '<button class="ni' + (ui.page === p.id ? ' on' : '') + '" data-a="nav" data-p="' + p.id + '">' + navMark(p,19) + '<span>' + p.l + '</span>' + badge + '</button>';
+    return '<button class="ni' + (ui.page === p.id ? ' on' : '') + '" aria-current="' + (ui.page === p.id ? 'page' : 'false') + '" data-a="nav" data-p="' + p.id + '">' + navMark(p,19) + '<span>' + p.l + '</span>' + badge + '</button>';
   }).join('');
-  $('#bn').innerHTML = PGS.map(function (p) {
+  $('#bn').innerHTML = bbOrderedPages().map(function (p) {
     var badge = '';
     if (p.id === 'reminders' && s.need) badge = '<span class="bb num">' + fa(s.need) + '</span>';
     if (p.id === 'campaigns' && s.cmpWon) badge = '<span class="bb win num">' + fa(s.cmpWon) + '</span>';
-    return '<button class="bi' + (ui.page === p.id ? ' on' : '') + '" data-a="nav" data-p="' + p.id + '">' +
+    return '<button class="bi' + (ui.page === p.id ? ' on' : '') + '" aria-current="' + (ui.page === p.id ? 'page' : 'false') + '" data-a="nav" data-p="' + p.id + '">' +
       '<span class="bic">' + navMark(p,18) + badge + '</span><span>' + SHORT[p.id] + '</span></button>';
   }).join('');
+  var activeDock=$('#bn .bi.on');if(activeDock&&activeDock.scrollIntoView)activeDock.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});
   $('#uc').innerHTML = '<span class="tile">' + ic('user', 18) + '</span><span style="flex:1;min-width:0"><b>' +
     esc(st.agent || 'نماینده بیمه') + '</b><small>' + esc(st.agency || 'پروفایل نمایندگی') + '</small></span>' + ic('cl', 15);
   var stxSave = document.getElementById('stx'); if (stxSave) stxSave.textContent = 'ذخیره آفلاین • ' + fa(Math.ceil(JSON.stringify(ST).length / 1024)) + ' کیلوبایت';
@@ -5091,6 +5219,8 @@ function render() {
   root.innerHTML = PF[ui.page]();
   applyCurrencyLabels(root);
   refreshMoneyWords(root);
+  bbApplyDashboardLayout(root);
+  bbBindOrderEditors(root);
   fab();
   if (ui.drawer) drawDrawer();
   if (an && !RM && !comp && ui.page === 'dashboard') {
@@ -5128,6 +5258,20 @@ function apply() {
   h.style.fontSize = ['15px', '16px', '17.5px', '19px'][s.fsize] || '16px';
   h.style.setProperty('--font', "'" + s.font + "'");
   h.style.setProperty('--bta', [0, .07, .12, .19][s.tint == null ? 1 : s.tint]);
+  h.style.setProperty('--ui-radius', ({compact:'13px',medium:'18px',round:'24px'}[s.radius||'medium']));
+  h.style.setProperty('--side', ({narrow:'224px',standard:'262px',wide:'300px'}[s.sideWidth||'standard']));
+  h.style.setProperty('--ui-shadow', ({low:'0 4px 12px rgba(0,0,0,.06)',medium:'0 10px 28px rgba(0,0,0,.12)',high:'0 16px 38px rgba(0,0,0,.2)'}[s.depth||'medium']));
+  h.style.setProperty('--ui-glow', ({off:'0',soft:'.10',high:'.2'}[s.glow||'soft']));
+  h.classList.toggle('ui-density-compact',s.density==='compact');
+  h.classList.toggle('ui-density-comfortable',s.density==='comfortable');
+  h.classList.toggle('ui-depth-low',s.depth==='low');
+  h.classList.toggle('ui-depth-high',s.depth==='high');
+  h.classList.toggle('ui-glow-off',s.glow==='off');
+  h.classList.toggle('ui-glow-high',s.glow==='high');
+  h.classList.toggle('ui-motion-off',s.motion==='off');
+  h.classList.toggle('ui-motion-dynamic',s.motion==='dynamic');
+  h.classList.toggle('ui-contrast-high',s.contrast==='high');
+  if (typeof DC !== 'undefined') DC = bbPalette(s.chartPalette || 'classic');
   var m = document.querySelector('meta[name=theme-color]');
   if (m) m.setAttribute('content', s.theme === 'dark' ? '#070d16' : '#e9eff7');
 }
@@ -5400,6 +5544,23 @@ function onClick(e) {
   var v = el.getAttribute('data-v');
   var ix = +el.getAttribute('data-i');
   switch (a) {
+    case 'appearance': {
+      var prefKey=el.getAttribute('data-k'),prefValue=el.getAttribute('data-v');
+      var allowed={radius:['compact','medium','round'],density:['compact','standard','comfortable'],depth:['low','medium','high'],glow:['off','soft','high'],sideWidth:['narrow','standard','wide'],chartPalette:['classic','ocean','forest','sunset','mono'],motion:['off','standard','dynamic'],contrast:['normal','high'],sounds:['off','on']};
+      if(allowed[prefKey]&&allowed[prefKey].indexOf(prefValue)>=0){ST.settings[prefKey]=prefKey==='sounds'?prefValue==='on':prefValue;save();apply();render();toast('تنظیم ظاهر ذخیره شد');}
+      break;
+    }
+    case 'order-move': {
+      var orderKey=el.getAttribute('data-k'),orderId=el.getAttribute('data-id'),orderDelta=+(el.getAttribute('data-d')||0);
+      if(bbMoveOrder(orderKey,orderId,orderDelta)){save();render();toast('ترتیب ذخیره شد');}
+      break;
+    }
+    case 'order-reset': {
+      var resetKey=el.getAttribute('data-k');
+      ST.settings[resetKey]=resetKey==='navOrder'?bbDefaultNavOrder():bbDefaultDashOrder();
+      save();render();toast('ترتیب پیش‌فرض بازگردانده شد');break;
+    }
+    case 'dashlayout': ui.dashLayoutEdit=!ui.dashLayoutEdit; render(); if(!ui.dashLayoutEdit)toast('چیدمان داشبورد ذخیره شد'); break;
     case 'nav': nav(el.getAttribute('data-p')); break;
     case 'dashset': ST.settings.dash = el.getAttribute('data-m'); save(); ui.anim = true; render(); break;
     case 'viewmode': ST.settings.viewMode = v || 'auto'; save(); render(); toast('قالب نمایش ذخیره شد'); break;
@@ -9326,6 +9487,7 @@ try {
     ],
     appearance:[
       {id:'appearance-ui',target:'s1',title:'ظاهر برنامه',desc:'تم، رنگ اصلی، قالب نمایش، واحد پول و اندازه متن را تنظیم کنید.',icon:'sun',tone:'violet',color:'#8b72dc',meta:function(){return '۵ ابزار شخصی‌سازی';}},
+      {id:'appearance-advanced',target:'s1x',title:'شخصی‌سازی پیشرفته',desc:'ترتیب منو و داشبورد، گردی کارت‌ها، تراکم، سایه، درخشش، رنگ نمودار و جلوه‌های برنامه را تنظیم کنید.',icon:'sliders-horizontal',tone:'teal',color:'#159f91',meta:function(){return 'تنظیمات کامل چیدمان و ظاهر';}},
       {id:'appearance-font',target:'s2',title:'فونت برنامه',desc:'از میان فونت‌های فارسی، قلم دلخواه را انتخاب و پیش‌نمایش آن را ببینید.',icon:'pen',tone:'teal',color:'#159f91',meta:function(){return fa(FONTS.length)+' فونت منتخب';}},
       {id:'appearance-mark',target:'s11',title:'نشان ظاهری برنامه',desc:'نشان اختصاصی بیمه‌بان پرو را برای سربرگ و محیط برنامه انتخاب کنید.',icon:'spark',tone:'rose',color:'#d65e7f',meta:function(){return '۱۰ نشان آماده';}}
     ],
@@ -9739,86 +9901,8 @@ try {
   `;
   document.head.appendChild(bbDirectSettingsStyle);
 
-  /* BB MOBILE NAVIGATION V88 START */
+  /* Legacy five-item plus-more navigation disabled: navs() now renders all ten ordered destinations. */
 
-(function(){
-  'use strict';
-  if(typeof navs!=='function'||!Array.isArray(PGS))return;
-  var bbOriginalNavs=navs;
-  var BB_NAV_PRIMARY=['dashboard','customers','reminders','installments','claims'];
-  var bbNavMoreOpen=false;
-  function bbNavMenuMarkup(){
-    var s=stats();
-    var secondary=PGS.filter(function(p){return BB_NAV_PRIMARY.indexOf(p.id)<0;});
-    var cards=secondary.map(function(p){
-      var badge=p.id==='campaigns'&&s.cmpWon?'<span class="bb-nav-more-badge num">'+fa(s.cmpWon)+'</span>':'';
-      return '<button type="button" class="bb-nav-more-item'+(ui.page===p.id?' current':'')+'" data-a="nav" data-p="'+esc(p.id)+'" aria-label="ورود به '+esc(p.l)+'">'+
-        '<span class="bb-nav-more-art">'+navMark(p,20)+'</span>'+
-        '<span class="bb-nav-more-copy"><b>'+esc(p.l)+'</b><small>'+esc(p.s||'دسترسی به این بخش')+'</small></span>'+
-        badge+'<span class="bb-nav-more-go">'+ic('cl',15)+'</span></button>';
-    }).join('');
-    return '<button type="button" class="bb-nav-more-backdrop" data-a="bbnavclose" aria-label="بستن فهرست بیشتر"></button>'+
-      '<section class="bb-nav-more-panel" role="dialog" aria-modal="true" aria-labelledby="bb-nav-more-title">'+
-        '<div class="bb-nav-more-head"><div><small>دسترسی سریع</small><b id="bb-nav-more-title">بخش‌های بیشتر</b></div>'+
-        '<button type="button" class="bb-nav-more-close" data-a="bbnavclose" aria-label="بستن">'+ic('x',17)+'</button></div>'+
-        '<p class="bb-nav-more-note">ابزارهای تکمیلی و بخش‌های مدیریتی برنامه در این قسمت قرار دارند.</p>'+
-        '<div class="bb-nav-more-grid">'+cards+'</div>'+
-        '<div class="bb-nav-more-foot">برای ورود، کارت بخش موردنظر را انتخاب کنید.</div>'+
-      '</section>';
-  }
-  function bbNavOverlay(){
-    var overlay=document.getElementById('bb-nav-more');
-    if(!overlay){overlay=document.createElement('div');overlay.id='bb-nav-more';document.body.appendChild(overlay);}
-    overlay.innerHTML=bbNavMenuMarkup();
-    overlay.classList.toggle('open',bbNavMoreOpen);
-    overlay.setAttribute('aria-hidden',bbNavMoreOpen?'false':'true');
-    return overlay;
-  }
-  function bbNavRenderDock(){
-    var bn=document.getElementById('bn');
-    if(!bn)return;
-    var s=stats();
-    var primary=BB_NAV_PRIMARY.map(function(id){return PGS.filter(function(p){return p.id===id;})[0];}).filter(Boolean);
-    if(primary.length!==BB_NAV_PRIMARY.length)return;
-    bn.setAttribute('aria-label','دسترسی اصلی برنامه');
-    bn.innerHTML=primary.map(function(p){
-      var badge=p.id==='reminders'&&s.need?'<span class="bb num">'+fa(s.need)+'</span>':'';
-      return '<button type="button" class="bi bb-dock-item'+(ui.page===p.id?' on':'')+'" data-a="nav" data-p="'+p.id+'" aria-label="ورود به '+esc(p.l)+'"'+(ui.page===p.id?' aria-current="page"':'')+'>'+
-        '<span class="bic">'+navMark(p,19)+badge+'</span><span>'+esc(SHORT[p.id]||p.l)+'</span></button>';
-    }).join('');
-    var secondaryActive=PGS.some(function(p){return BB_NAV_PRIMARY.indexOf(p.id)<0&&p.id===ui.page;});
-    bn.insertAdjacentHTML('beforeend','<button type="button" id="bbnavmore" class="bi bb-dock-more'+(secondaryActive?' on':'')+'" data-a="bbnavmore" aria-label="نمایش بخش‌های بیشتر" aria-haspopup="dialog" aria-expanded="'+(bbNavMoreOpen?'true':'false')+'">'+
-      '<span class="bic"><span class="bb-dock-more-glyph">'+ic('list',19)+'</span></span><span>بیشتر</span></button>');
-    bbNavOverlay();
-  }
-  function bbNavSetOpen(open,restoreFocus){
-    bbNavMoreOpen=!!open;
-    var more=document.getElementById('bbnavmore');
-    var overlay=document.getElementById('bb-nav-more');
-    if(more)more.setAttribute('aria-expanded',bbNavMoreOpen?'true':'false');
-    if(overlay){overlay.classList.toggle('open',bbNavMoreOpen);overlay.setAttribute('aria-hidden',bbNavMoreOpen?'false':'true');}
-    if(bbNavMoreOpen){
-      var first=overlay&&overlay.querySelector('.bb-nav-more-item');
-      if(first)window.requestAnimationFrame(function(){first.focus();});
-    }else if(restoreFocus&&more){more.focus();}
-  }
-  navs=function(){bbOriginalNavs();bbNavRenderDock();};
-  document.addEventListener('click',function(e){
-    var t=e.target,more=t&&t.closest?t.closest('#bbnavmore'):null;
-    if(more){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();bbNavSetOpen(!bbNavMoreOpen,!bbNavMoreOpen);return;}
-    var close=t&&t.closest?t.closest('#bb-nav-more [data-a="bbnavclose"]'):null;
-    if(close){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();bbNavSetOpen(false,true);return;}
-    var menuItem=t&&t.closest?t.closest('#bb-nav-more [data-a="nav"]'):null;
-    var dockItem=t&&t.closest?t.closest('#bn [data-a="nav"]'):null;
-    if(menuItem||dockItem){if(bbNavMoreOpen)bbNavSetOpen(false,false);}
-  },true);
-  document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&bbNavMoreOpen){e.preventDefault();bbNavSetOpen(false,true);}
-  },true);
-  bbNavRenderDock();
-})();
-
-  /* BB MOBILE NAVIGATION V88 END */
   $('#gs').addEventListener('focus', showSd);
   render();
   if (first) setTimeout(function () { toast('خوش آمدید 👋 همه بخش‌ها آماده است', { type: 'info', dur: 6000 }); }, 700);
@@ -11622,5 +11706,90 @@ html.view-mobile .bi.on{color:rgb(var(--pt))}
 
 
 
+<style id="bb-personalization-v1-css">
+
+/* ===== Personal workspace, swipe navigation and dark-theme corrections ===== */
+:root{--ui-radius:18px;--ui-shadow:0 10px 28px rgba(0,0,0,.12);--ui-glow:.10}
+#bnav{overflow:hidden;touch-action:pan-y}
+#bn,html.view-mobile #bn{display:flex!important;direction:rtl;align-items:stretch;justify-content:flex-start;height:var(--nav);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:0 5px;gap:0;touch-action:pan-x;scrollbar-color:transparent transparent}
+#bn::-webkit-scrollbar,html.view-mobile #bn::-webkit-scrollbar{display:none}
+#bn>.bi,html.view-mobile #bn>.bi{flex:0 0 20%;width:20%;min-width:64px;max-width:92px;height:100%;scroll-snap-align:center;gap:2px;padding:3px 2px;font-size:.62rem;white-space:nowrap}
+#bn>.bi>span:last-child{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
+#bn>.bi>.bic{width:39px;height:34px;flex:none}
+#bn>.bi.on>.bic{background:linear-gradient(145deg,rgba(var(--g1),.2),rgba(var(--g2),.08));border-color:rgba(var(--g1),.32);box-shadow:0 5px 16px rgba(var(--g1),.12)}
+#bn>.bi.on>span:last-child{color:rgb(var(--pt));font-weight:950}
+#bnav{max-width:100%;margin-inline:auto}
+html.view-mobile #bnav{width:min(100%,720px)!important}
+@media(max-width:380px){#bn>.bi,html.view-mobile #bn>.bi{min-width:62px;font-size:.57rem}#bn>.bi>.bic{width:35px;height:31px}#bn>.bi .nav-mark{width:25px;height:25px}}
+.bb-appearance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.bb-appearance-control{display:flex;flex-direction:column;gap:9px;min-width:0;padding:12px;border:1px solid var(--ln);border-radius:14px;background:var(--sf2)}
+.bb-appearance-control>div:first-child{display:flex;flex-direction:column;gap:3px}
+.bb-appearance-control b{font-size:.76rem;font-weight:900}.bb-appearance-control small{font-size:.62rem;color:var(--tx3)}
+.bb-appearance-control .seg{flex-wrap:wrap}.bb-appearance-control .seg button{font-size:.62rem;padding:6px 9px}
+.bb-order-editor{margin-top:16px;padding:13px;border:1px solid var(--ln);border-radius:17px;background:var(--sf2)}
+.bb-order-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.bb-order-editor-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}.bb-order-editor-head b{font-size:.78rem}
+.bb-order-editor-head small,.bb-appearance-note{font-size:.63rem;line-height:1.8;color:var(--tx3)}
+.bb-order-list{display:flex;flex-direction:column;gap:6px}
+.bb-order-row{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 9px;border:1px solid var(--ln);border-radius:12px;background:var(--sf);transition:border-color .15s,opacity .15s,transform .15s}
+.bb-order-row.is-dragging{opacity:.55;border-color:rgb(var(--g1));transform:scale(.99)}
+.bb-order-handle{display:grid;place-items:center;width:34px;height:36px;flex:none;border:1px solid var(--ln);border-radius:10px;background:var(--sf2);color:var(--tx2);font-size:1.2rem;cursor:grab;touch-action:none}
+.bb-order-icon{display:grid;place-items:center;width:31px;height:31px;flex:none;border-radius:10px;background:rgba(var(--g1),.1);color:rgb(var(--pt))}
+.bb-order-name{flex:1;min-width:0;font-size:.7rem;font-weight:850;overflow-wrap:anywhere}
+.bb-order-actions{display:flex;gap:4px;flex:none}.bb-order-actions button{width:29px;height:29px;border:1px solid var(--ln);border-radius:8px;background:var(--sf2);color:var(--tx2);font-weight:900}
+.bb-appearance-note{display:flex;align-items:flex-start;gap:7px;margin:12px 2px 0}
+.bb-dash-layout-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid rgba(var(--g1),.32);border-radius:15px;background:linear-gradient(105deg,rgba(var(--g1),.14),var(--sf));color:var(--tx2);font-size:.68rem}
+.bb-dash-layout-toolbar>span{display:flex;align-items:center;gap:8px}
+.bb-dash-editing>[data-dash-section]{position:relative;outline:1px dashed rgba(var(--g1),.5);outline-offset:3px}
+.bb-dash-drag-handle{display:none}
+.bb-dash-editing .bb-dash-drag-handle{position:absolute;z-index:5;top:7px;inset-inline-start:8px;display:grid;place-items:center;width:35px;height:35px;border:1px solid rgba(var(--g1),.35);border-radius:11px;background:var(--sf);color:rgb(var(--pt));font-size:1.2rem;box-shadow:var(--ui-shadow);touch-action:none;cursor:grab}
+.bb-dash-editing>[data-dash-section].is-dragging{opacity:.58;border-color:rgb(var(--g1))}
+.ui-density-compact #app .bb-executive-dashboard{gap:9px}.ui-density-compact #app .bb-dash-section,.ui-density-compact #app .bb-dash-card{padding:10px}.ui-density-compact #app .bb-rem-list{gap:6px}
+.ui-density-comfortable #app .bb-executive-dashboard{gap:19px}.ui-density-comfortable #app .bb-dash-section,.ui-density-comfortable #app .bb-dash-card{padding:19px}.ui-density-comfortable #app .bb-rem-list{gap:13px}
+#app .card,#app .bb-dash-card,#app .bb-dash-kpi,#app .bb-rem-customer-group,#app .bb-inst-customer-card{border-radius:var(--ui-radius)}
+#app .card,#app .bb-dash-card,#app .bb-rem-customer-group,#app .bb-inst-customer-card{box-shadow:var(--ui-shadow)}
+#app .bb-dash-card,#app .bb-rem-customer-group{box-shadow:0 8px 28px rgba(0,0,0,var(--ui-glow))}
+.ui-glow-off #app .bb-dash-card,.ui-glow-off #app .bb-rem-customer-group{box-shadow:none}
+.ui-glow-high #app .bb-dash-card,.ui-glow-high #app .bb-rem-customer-group{box-shadow:0 0 0 1px rgba(var(--g1),.16),0 12px 34px rgba(var(--g1),.13)}
+.ui-depth-low #app .card,.ui-depth-low #app .bb-dash-card{box-shadow:0 3px 10px rgba(0,0,0,.045)}
+.ui-depth-high #app .card,.ui-depth-high #app .bb-dash-card{box-shadow:0 16px 38px rgba(0,0,0,.2)}
+.ui-motion-off *,html.ui-motion-off *:before,html.ui-motion-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.ui-contrast-high{--tx2:var(--tx);--tx3:var(--tx2);--ln:rgba(150,192,235,.28);--ln2:rgba(150,192,235,.48)}
+html[data-theme="dark"] #app .bb-doc-preview-card #docPrev .paper{background:var(--sf);color:var(--tx);border-color:var(--ln2)}
+html[data-theme="dark"] #app .bb-doc-preview-card #docPrev .paper-m{background:var(--sf2);color:var(--tx2);border-color:var(--ln)}
+html[data-theme="dark"] #app .bb-doc-preview-card #docPrev .dtbl th{background:var(--sf3);color:var(--tx)}
+html[data-theme="dark"] #app .bb-doc-preview-card #docPrev .dtbl td{background:var(--sf);color:var(--tx2);border-color:var(--ln)}
+html[data-theme="dark"] #app .bb-doc-preview-card #docPrev .dtbl tr:nth-child(even) td{background:var(--sf2)}
+html[data-theme="dark"] #app .bb-doc-preview-card #docPrev .dtbl .kd{background:rgba(var(--g1),.16);color:var(--tx)}
+html[data-theme="dark"] #app .bb-doc-preview-card #docPrev .paper-f{background:var(--sf2);color:var(--tx2);border-color:var(--ln)}
+html[data-theme="dark"] #app .bb-rem-customer-group{background:linear-gradient(145deg,var(--sf),var(--bg2));border-color:var(--ln2)}
+html[data-theme="dark"] #app .bb-rem-customer-group>summary{background:linear-gradient(115deg,rgba(var(--g1),.14),var(--sf2));border-color:var(--ln2);color:var(--tx)}
+html[data-theme="dark"] #app .bb-rem-customer-group .bb-rgroup-count{color:var(--tx2)}
+html[data-theme="dark"] #app .bb-rem-item{background:var(--sf2);border-color:var(--ln2);color:var(--tx)}
+html[data-theme="dark"] #app .bb-rem-item.done{background:var(--sf);color:var(--tx2)}
+html[data-theme="dark"] #app .bb-rem-item .bb-rem-type{background:var(--sf3);color:var(--tx2)}
+html[data-theme="dark"] #app .bb-rem-item .bb-rem-copy>small{color:var(--tx2)}
+#app .bb-rem-customer-group{overflow:hidden;padding:9px;border-radius:18px;background:var(--sf);border:1px solid var(--ln);box-shadow:var(--ui-shadow)}
+#app .bb-rem-customer-group>summary{grid-template-columns:42px minmax(0,1fr) auto auto 18px;gap:9px;min-height:72px;padding:11px 12px;border-radius:14px;background:linear-gradient(115deg,rgba(var(--g1),.065),var(--sf2));transition:background .18s,border-color .18s}
+#app .bb-rem-customer-group[open]>summary{background:linear-gradient(115deg,rgba(var(--g1),.13),var(--sf2));border-color:rgba(var(--g1),.35)}
+#app .bb-rem-customer-group .bb-rgroup-avatar{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,rgba(var(--g1),.2),rgba(var(--g2),.12));box-shadow:inset 0 0 0 1px rgba(var(--g1),.18)}
+#app .bb-rem-customer-group .bb-rgroup-person>b{font-size:.82rem;line-height:1.55}
+#app .bb-rem-customer-group .bb-rgroup-count{padding:5px 8px;border:1px solid var(--ln);border-radius:99px;background:var(--sf);font-size:.61rem;font-weight:850}
+#app .bb-rem-group-late{padding:5px 8px;border:1px solid rgba(var(--bdF),.18);border-radius:99px;background:rgba(var(--bdF),.12);font-size:.59rem}
+#app .bb-rem-group-next{font-size:.6rem;font-weight:800}
+#app .bb-rem-customer-group .bb-rgroup-chevron{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:var(--sf);border:1px solid var(--ln);transition:transform .18s}
+#app .bb-rem-customer-group[open] .bb-rgroup-chevron{transform:rotate(180deg);color:rgb(var(--pt))}
+#app .bb-rem-customer-group[open] .bb-rgroup-items{padding-top:7px}
+#app .bb-rem-item{border-radius:15px;box-shadow:0 3px 12px rgba(0,0,0,.035)}
+#app .bb-rem-item .bb-rem-complete{border-radius:10px;font-weight:900}
+html[data-theme="dark"] #app .bb-rem-customer-group{box-shadow:0 10px 24px rgba(0,0,0,.22)}
+html[data-theme="dark"] #app .bb-rem-customer-group>summary{background:linear-gradient(115deg,rgba(var(--g1),.13),var(--sf2))}
+html[data-theme="dark"] #app .bb-rem-customer-group .bb-rgroup-count{background:var(--sf);border-color:var(--ln2);color:var(--tx2)}
+@media(max-width:767px){#app .bb-rem-customer-group>summary{grid-template-columns:38px minmax(0,1fr) auto 16px;min-height:64px;padding:9px;gap:7px}#app .bb-rem-customer-group .bb-rgroup-avatar{width:37px;height:37px}#app .bb-rem-customer-group .bb-rgroup-count{grid-column:2;grid-row:2;justify-self:start;margin-top:3px}#app .bb-rem-customer-group .bb-rgroup-person{grid-column:2;grid-row:1}#app .bb-rem-group-late{grid-column:3;grid-row:1/3}#app .bb-rem-group-next{display:none}#app .bb-rem-customer-group .bb-rgroup-chevron{grid-column:4;grid-row:1/3}}
+
+@media(max-width:767px){.bb-appearance-grid{grid-template-columns:1fr}.bb-dash-layout-toolbar{align-items:flex-start;flex-direction:column}.bb-dash-editing .bb-dash-drag-handle{top:5px;inset-inline-start:5px;width:32px;height:32px}}
+@media(prefers-reduced-motion:reduce){.bb-order-row,.bb-dash-editing *{transition:none!important}}
+
+</style>
 </body>
 </html>
