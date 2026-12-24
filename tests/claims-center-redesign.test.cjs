@@ -70,5 +70,5 @@ test('claims and installments workspaces are responsive and the PWA cache is upd
   for(const token of ['bb-claims-center-premium-css','bb-claims-kpis','bb-claims-grid','bb-claim-summary','bb-collapsible-details-visibility-css','bb-claim-doc-grid','bb-installments-accordion-css','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive claims or installment design style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v90-dashboard-phase1'),'service worker cache must be bumped for the new claims center');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v91-financial-insights'),'service worker cache must be bumped for the new claims center');
 });
