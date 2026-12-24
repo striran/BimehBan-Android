@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v93-feedback-motion';
+const CACHE_NAME = 'bimehban-pro-enterprise-v94-ui-polish';
 const APP_SHELL = [
   './',
   './index.html',
