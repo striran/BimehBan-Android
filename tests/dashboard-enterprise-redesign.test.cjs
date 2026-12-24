@@ -127,7 +127,7 @@ test('dashboard refinements improve operations rows, traffic reporting, manageme
 
 test('final dashboard polish keeps overdue words visible and makes finance insights actionable and clearly sourced',()=>{
   const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
-  for(const token of ['bb-dash-kpi-words','amountWords(displayAmount(a.over))','bb-dash-insight-installments','bb-dash-insight-aging','bb-dash-insight-forecast','bb-dash-insight-crosssell','bb-dash-insight-top','bb-dash-insight-debtors','a.single/s.n*100','a.none/s.n*100','بدون تخمین فروش جدید']) {
+  for(const token of ['bb-dash-kpi-words','amountWords(displayAmount(a.over))','bb-dash-insight-installments','bb-dash-insight-aging','bb-dash-insight-forecast','bb-dash-insight-crosssell','bb-dash-insight-top','bb-dash-insight-debtors','a.single/s.n*100','a.none/s.n*100','فروش جدید یا دریافتی تخمینی']) {
     assert.ok(page.includes(token),'dashboard must include the final finance improvement '+token);
   }
   const styles=bodyOf('<style id="bb-dashboard-final-polish-v87">','</style>');
