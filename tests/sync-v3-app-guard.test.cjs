@@ -15,7 +15,7 @@ test('a paused device can refresh its rollout version without resuming legacy sy
   const register=source.slice(source.indexOf('async function register()'),source.indexOf('async function pause()'));
   assert.match(register,/if\(FB\.v3Active\)return fail/);
   assert.doesNotMatch(register,/FB\.v3Paused/);
-  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.24-r60'\)/);
+  assert.match(register,/b\.registerReady\('sync-v3-2026\.12\.24-r61'\)/);
 });
 
 test('v3 local saves verify persistence and never queue an unpersisted edit',()=>{
@@ -294,6 +294,22 @@ test('customer create and edit never report success when local persistence retur
   assert.match(customer,/ثبت مشتری در حافظه گوشی تأیید نشد/);
 });
 
+
+test('deleted-customer dependencies are visible for review and excluded from valid portfolio ratios',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  assert.match(html,/function orphanPolicyList\(\)/);
+  const overview=html.slice(html.indexOf('function bbtOverview()'),html.indexOf('function bbtPolicySearchData'));
+  assert.match(overview,/bb-orphan-policy-panel/);
+  assert.match(overview,/orphanPolicyList\(\)/);
+  assert.match(overview,/orphanRows\.length/);
+  assert.match(html,/data-a="delpol" data-id=/);
+  const port=html.slice(html.indexOf('function portData(mode)'),html.indexOf('function donut('));
+  assert.match(port,/linkedPolicies = allPolicies\.filter\(function \(p\) \{ return !!cust\(p\.customerId\); \}\)/);
+  assert.match(port,/orphans: orphanCount/);
+  const dashboard=html.slice(html.indexOf('function bbDashPortfolio()'),html.indexOf('function bbDashBrandRows()'));
+  assert.match(dashboard,/بیمه‌نامه بدون مشتری در بخش ابزار قابل بررسی است/);
+});
+
 test('closure-local manual, reconnect, visibility and timer sync never use legacy full-state sync after v3 activation',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
   const initial=html.slice(html.indexOf('function fbInitialConnectSync()'),html.indexOf('function fbMergePayload'));
@@ -306,6 +322,15 @@ test('closure-local manual, reconnect, visibility and timer sync never use legac
   assert.ok(legacy.includes("localStorage.getItem('bb_sync_v3_paused')"));
   assert.match(html,/window\.bbV3SyncRequest\s*=\s*function\(force\)\s*\{\s*return fbSync\(!!force\);\s*\}/);
   assert.ok(html.includes("case 'syncnow': (window.bbV3SyncRequest ? window.bbV3SyncRequest(true) : fbSync(true))"),'manual Sync Now must pass through the guarded closure-local function');
+});
+
+
+test('resolving a customer conflict triggers dependency tracking before the next flush',()=>{
+  const start=source.indexOf('async function resolveConflict(');
+  const end=source.indexOf('function errorMessage(',start);
+  assert.ok(start>=0&&end>start,'conflict resolution handler must exist');
+  const block=source.slice(start,end);
+  assert.ok(block.indexOf('await trackLocal(true)')<block.indexOf('await V3.session.flush()'));
 });
 
 test('manual incremental flush serializes activation, persists local changes, and drains only the v3 session',()=>{
@@ -369,7 +394,9 @@ test('only explicit UI delete actions can authorize V3 tombstones; missing rows 
   assert.match(source,/var DELETE_INTENTS_KEY='bb_sync_v3_delete_intents'/);
   assert.match(source,/root\.bbV3AuthorizeRecordDeletions=authorizeRecordDeletions/);
   assert.match(source,/BBSyncV3Engine\.trackData\(ST\.data,meta,V3\.clock,ST\.settings,\{authorizedDeletes:deleteIntents\}\)/);
-  assert.match(source,/if\(result\.restored&&result\.restored\.length\)[\s\S]*?root\.bbV3TrackLegacyChanges\(\)[\s\S]*?_save\(\)/);
+  assert.match(source,/var hasRestored=.*result\.cascaded&&result\.cascaded\.length/);
+  assert.match(source,/if\(hasRestored\|\|hasCascaded\)[\s\S]*?root\.bbV3TrackLegacyChanges\(\)[\s\S]*?_save\(\)===false/);
+  assert.match(source,/وابستگی‌های مشتری حذف‌شده نیز به‌صورت امن پاک‌سازی شدند/);
   assert.match(source,/clearProcessedDeleteIntents\(result\)/);
   const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
   assert.match(html,/function authorizeSyncDeletes\(items\)/);
@@ -382,7 +409,7 @@ test('only explicit UI delete actions can authorize V3 tombstones; missing rows 
   assert.match(html,/function wipe\(\)[\s\S]*?authorizeReplacementDeletes\(replacement\)/);
   assert.match(html,/function doSeed\(\)[\s\S]*?authorizeReplacementDeletes\(replacement\)/);
   assert.match(html,/window\.syncCustomerFollow = function\(c\)[\s\S]*?authorizeSyncDeletes\(\[\{collection:'rem',id:c\.followReminderId\}\]\)/);
-  assert.match(html,/sync-v3-engine\.js\?v=sync-v3-r60/);
-  assert.match(html,/sync-v3-bootstrap\.js\?v=sync-v3-r60/);
-  assert.match(html,/sync-v3-app\.js\?v=sync-v3-r60/);
+  assert.match(html,/sync-v3-engine\.js\?v=sync-v3-r61/);
+  assert.match(html,/sync-v3-bootstrap\.js\?v=sync-v3-r61/);
+  assert.match(html,/sync-v3-app\.js\?v=sync-v3-r61/);
 });

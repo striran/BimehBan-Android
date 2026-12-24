@@ -156,11 +156,52 @@
     });
     return next;
   }
+  function cascadeDeletedCustomerDependents(data,meta,authorizedDeletes,cascaded){
+    var customers=meta.records&&meta.records.customers||{},deleted=Object.create(null),seen=Object.create(null),unresolved=Object.create(null);
+    (meta.conflicts||[]).forEach(function(conflict){
+      if(conflict&&conflict.scope==='records/customers'&&typeof conflict.id==='string')unresolved[conflict.id]=true;
+    });
+    Object.keys(customers).forEach(function(id){
+      var envelope=customers[id];if(envelope&&envelope.deleted===true&&!unresolved[id])deleted[id]=true;
+    });
+    if(!Object.keys(deleted).length)return;
+    function recordCascade(collection,id,customerId){
+      var key=collection+'/'+id;if(seen[key])return;seen[key]=true;
+      cascaded.push({collection:collection,id:id,customerId:customerId});
+    }
+    ['policies','rem'].forEach(function(collection){
+      var rows=Array.isArray(data[collection])?data[collection]:[];
+      data[collection]=rows.filter(function(row){
+        if(!row||!deleted[row.customerId])return true;
+        if(typeof row.id==='string'&&row.id){
+          authorizedDeletes[collection+'/'+row.id]=true;
+          recordCascade(collection,row.id,row.customerId);
+        }
+        return false;
+      });
+      var records=meta.records&&meta.records[collection]||{};
+      Object.keys(records).forEach(function(id){
+        var envelope=records[id],value=envelope&&!envelope.deleted?envelope.value:null;
+        if(value&&deleted[value.customerId]){
+          authorizedDeletes[collection+'/'+id]=true;
+          recordCascade(collection,id,value.customerId);
+        }
+      });
+    });
+  }
   function trackData(data,metadata,clock,settings,options){
     if(!data||typeof data!=='object'||!clock||typeof clock.next!=='function'||typeof clock.remove!=='function')throw new Error('Data and persistent logical clock are required.');
     options=options||{};
-    var authorizedDeletes=options.authorizedDeletes||Object.create(null),restored=[],meta=ensureMeta(metadata),ops=[];
-    COLLECTIONS.forEach(function(name){trackCollection(data,meta,name,clock,ops,authorizedDeletes,restored);});
+    var authorizedDeletes=Object.create(null),restored=[],cascaded=[],meta=ensureMeta(metadata),ops=[];
+    Object.keys(options.authorizedDeletes||{}).forEach(function(key){if(options.authorizedDeletes[key]===true)authorizedDeletes[key]=true;});
+    // Track the parent collection first. A committed customer tombstone is the
+    // authoritative signal that its dependent policies and customer reminders
+    // must not survive as ownerless records on any peer device.
+    trackCollection(data,meta,'customers',clock,ops,authorizedDeletes,restored);
+    cascadeDeletedCustomerDependents(data,meta,authorizedDeletes,cascaded);
+    COLLECTIONS.forEach(function(name){
+      if(name!=='customers')trackCollection(data,meta,name,clock,ops,authorizedDeletes,restored);
+    });
     meta.settings=trackKeyed(sharedSettings(settings||{}),meta.settings,'settings',clock,ops,true);
     MAPS.forEach(function(name){meta.maps[name]=trackKeyed(data[name]||{},meta.maps[name],'maps/'+name,clock,ops,true);});
     var orders={};
@@ -175,7 +216,7 @@
     });
     orders.customerOrder=Array.isArray(data.order)?data.order:[];
     meta.order=trackKeyed(orders,meta.order,'order',clock,ops,true);
-    return {meta:meta,operations:ops,restored:restored};
+    return {meta:meta,operations:ops,restored:restored,cascaded:cascaded};
   }
   function seedMeta(v3){
     if(!v3||!v3.meta||v3.meta.schema!==3)throw new Error('Valid v3 snapshot required.');
