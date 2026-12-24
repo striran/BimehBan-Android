@@ -303,7 +303,7 @@ const {chromium}=require('playwright');
     await claimsPage.locator('[data-x="cf"][data-v="all"]').click();
     const claimSearch=claimsPage.locator('input[data-claim-search]');
     await claimSearch.fill('عبارت ناموجود برای آزمون');
-    assert.equal(await claimsPage.locator('.bb-claim-search-empty').isVisible(),true,'claims search must show a clear empty state');
+    assert.equal(await claimsPage.locator('.bb-claims-search-empty').isVisible(),true,'claims search must show a clear empty state');
     await claimsPage.locator('[data-x="claimsearchclear"]').click();
     assert.equal(await claimSearch.inputValue(),'','clear search must reset the claims query');
     for(const sort of ['oldest','amount','balance','newest']){
