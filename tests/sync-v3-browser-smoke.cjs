@@ -20,6 +20,51 @@ const {chromium}=require('playwright');
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     // Keep the floating PWA install prompt from intercepting unrelated form controls in this isolated browser test.
     await page.locator('#pwaInstallBtn').evaluate(el=>el.remove()).catch(()=>{});
+    // Verify the redesigned mobile glass dock, all five primary destinations and the More sheet.
+    const primaryDockIds=await page.locator('#bn > .bi[data-p]').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
+    assert.deepEqual(primaryDockIds,['dashboard','customers','reminders','installments','claims'],'mobile dock must keep the five most-used destinations directly available');
+    assert.equal(await page.locator('#bbnavmore').count(),1,'mobile dock must provide one More entry');
+    await page.setViewportSize({width:320,height:844});
+    const compactDockFit=await page.evaluate(()=>{
+      const nav=document.querySelector('#bnav'),grid=document.querySelector('#bn');
+      const items=Array.from(document.querySelectorAll('#bn>.bi'));
+      return {display:getComputedStyle(nav).display,width:nav.getBoundingClientRect().width,
+        scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,
+        itemWidths:items.map(x=>x.getBoundingClientRect().width),
+        labelFits:items.map(x=>{const label=x.lastElementChild;return !!label&&label.scrollWidth<=label.clientWidth+1;})};
+    });
+    assert.notEqual(compactDockFit.display,'none','mobile dock must remain visible on a 320px phone');
+    assert.ok(compactDockFit.scrollWidth<=compactDockFit.clientWidth+1,'six dock destinations must not cause horizontal overflow: '+JSON.stringify(compactDockFit));
+    assert.ok(compactDockFit.itemWidths.every(w=>w>=40),'every dock destination must remain a practical touch target: '+JSON.stringify(compactDockFit));
+    assert.ok(compactDockFit.labelFits.every(Boolean),'mobile dock labels must fit without clipping: '+JSON.stringify(compactDockFit));
+    await page.locator('#bbnavmore').click();
+    await page.locator('#bb-nav-more.open').waitFor({state:'visible',timeout:5000});
+    const moreDestinationIds=await page.locator('#bb-nav-more .bb-nav-more-item').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
+    assert.deepEqual(moreDestinationIds,['tools','campaigns','docs','types','settings'],'More sheet must contain the five secondary pages in the expected order');
+    assert.equal(await page.locator('#bb-nav-more [role="dialog"]').count(),1,'More sheet must expose an accessible dialog');
+    await page.locator('#bb-nav-more [data-p="tools"]').click();
+    await page.waitForFunction(()=>location.hash==='#/tools');
+    await page.waitForFunction(()=>document.querySelector('#bb-nav-more')?.getAttribute('aria-hidden')==='true');
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#bn [data-p="claims"]').click();
+    await page.waitForFunction(()=>location.hash==='#/claims');
+    await page.locator('#app .bb-claims-page').waitFor({state:'visible',timeout:10000});
+    assert.equal(await page.locator('#bn [data-p="claims"][aria-current="page"]').count(),1,'the active claims destination must be highlighted in the dock');
+    await page.locator('#bbnavmore').click();
+    await page.locator('#bb-nav-more.open').waitFor({state:'visible',timeout:5000});
+    await page.locator('#bb-nav-more [data-p="settings"]').click();
+    await page.waitForFunction(()=>location.hash==='#/settings');
+    await page.setViewportSize({width:1366,height:900});
+    const desktopNavigation=await page.evaluate(()=>({
+      sidebarDisplay:getComputedStyle(document.querySelector('#sidebar')).display,
+      bottomDockDisplay:getComputedStyle(document.querySelector('#bnav')).display,
+      claimsSidebarCount:document.querySelectorAll('#snav [data-p="claims"]').length
+    }));
+    assert.equal(desktopNavigation.sidebarDisplay,'flex','the classic desktop sidebar must remain unchanged');
+    assert.equal(desktopNavigation.bottomDockDisplay,'none','the mobile dock must not replace the desktop sidebar');
+    assert.equal(desktopNavigation.claimsSidebarCount,1,'claims must remain available from the desktop sidebar');
+    await page.setViewportSize({width:390,height:844});
+    await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     // Verify the redesigned customer workspace, three-step form and tabbed customer dossier.
     await page.goto('http://127.0.0.1:4173/#/customers',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-customer-workspace').waitFor({state:'visible',timeout:10000});
