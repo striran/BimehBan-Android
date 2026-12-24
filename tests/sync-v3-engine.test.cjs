@@ -8,7 +8,7 @@ const events=require('../docs/sync-v3-events.js');
 const keyed=require('../docs/sync-v3-keyed-events.js');
 function sample(){
   return {schema:2,data:{customers:[{id:'c1',name:'A',_u:10}],policies:[{id:'p1',customerId:'c1'}],rem:[{id:'r1',customerId:'c1',title:'Reminder'}],
-    types:[{id:'t1',name:'Type'}],rem:[],views:[],campaigns:[],claims:[],files:[{id:'f1',img:'data:image/png;base64,AAAA'}],
+    types:[{id:'t1',name:'Type'}],views:[],campaigns:[],claims:[],files:[{id:'f1',img:'data:image/png;base64,AAAA'}],
     order:['c1'],logos:{logoA:'data:image/png;base64,BBBB'},tint:{logoA:'#abc'},tomb:{}},
     settings:{theme:'dark',currency:'toman',agency:'Base agency'},settingsMeta:{theme:10,currency:10,agency:10},mapMeta:{logos:{logoA:10},tint:{logoA:10}}};
 }
