@@ -383,5 +383,6 @@ test('only explicit UI delete actions can authorize V3 tombstones; missing rows 
   assert.match(html,/function doSeed\(\)[\s\S]*?authorizeReplacementDeletes\(replacement\)/);
   assert.match(html,/window\.syncCustomerFollow = function\(c\)[\s\S]*?authorizeSyncDeletes\(\[\{collection:'rem',id:c\.followReminderId\}\]\)/);
   assert.match(html,/sync-v3-engine\.js\?v=sync-v3-r60/);
+  assert.match(html,/sync-v3-bootstrap\.js\?v=sync-v3-r60/);
   assert.match(html,/sync-v3-app\.js\?v=sync-v3-r60/);
 });
