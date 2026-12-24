@@ -118,7 +118,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v90-dashboard-phase1'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v91-dashboard-analytics'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -153,9 +153,24 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v90-dashboard-phase1'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v91-dashboard-analytics'),'service worker cache must identify the final dashboard polish');
 });
 
+test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
+  const aging=bodyOf('function bbDashAgingChart(a)', 'function bbDashCollectionForecast(a)');
+  for(const token of ['مجموع مطالبات معوق','money(x.v)','amountWords(displayAmount(x.v))','bb-dash-aging-stack','bb-dash-aging-track']) assert.ok(aging.includes(token),'aging chart must show numeric and written amounts: '+token);
+  const forecast=bodyOf('function bbDashCollectionForecast(a)', 'function agenda(');
+  for(const token of ['مجموع اقساط سررسید شش‌ماهه','amountWords(displayAmount(total))','bb-dash-forecast-row','bb-dash-forecast-track','amountWords(displayAmount(amount))']) assert.ok(forecast.includes(token),'six-month forecast must show actual monthly amounts: '+token);
+  const people=bodyOf('function bbDashPeople(', 'function ring(');
+  for(const token of ['bb-dash-person-avatar','bb-dash-person-rank','bb-dash-person-amount','amountWords(displayAmount(amount))','data-a="open"']) assert.ok(people.includes(token),'customer ranking cards must keep amounts distinct and include initial avatars: '+token);
+  const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
+  for(const token of ['bbDashAgingChart(a)','bbDashCollectionForecast(a)','bbDashPeople(a.top','bbDashPeople(a.debtors','bbDashManagementInsight()','bbDashManagementPredictive()']) assert.ok(page.includes(token),'dashboard must use the phase two visual components: '+token);
+  const management=bodyOf('function bbDashManagementInsight()', '/* ---------- date picker ---------- */');
+  for(const token of ['bbDashMiniTrend(ms)','bb-mgmt-insight-kpis','bb-mgmt-recommendations','bb-mgmt-evidence-grid','پیشنهادهای مبتنی بر داده']) assert.ok(management.includes(token),'management dashboard must present sourced trends and recommendations: '+token);
+  const style=bodyOf('<style id="bb-dashboard-analytics-phase2-css">','</style>');
+  for(const token of ['bb-dash-aging-summary','bb-dash-aging-stack','bb-dash-forecast-grid','bb-dash-person-row','bb-dash-person-amount','bb-mgmt-mini-trend','bb-mgmt-recommendation','overflow-wrap:anywhere','@media(max-width:380px)','@media(prefers-reduced-motion:reduce)']) assert.ok(style.includes(token),'phase two visual system must include '+token);
+  assert.ok(html.includes('money3(a)'),'existing installment summary must remain available');
+});
 test('mobile navigation exposes ten destinations through the swipe dock without touching business or sync data',()=>{
   const pages=bodyOf('var PGS = [','var SHORT =');
   const ids=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'];
