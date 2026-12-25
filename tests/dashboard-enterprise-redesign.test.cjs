@@ -160,7 +160,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v123-premium-aging-forecast-charts'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -195,7 +195,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v123-premium-aging-forecast-charts'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
@@ -262,7 +262,7 @@ test('dashboard visual finish aligns traffic stats, styles six quick actions, us
   for(const token of ['bb-quick-icon','quick-cyan','quick-blue','quick-rose','quick-violet','quick-teal','quick-amber','@media(min-width:768px)','bb-dash-chart-grid','bb-dash-insight-grid','bb-dash-management-grid','bb-dash-op-list','@media(max-width:767px)']) {
     assert.ok(css.includes(token),'dashboard desktop/mobile visual finish missing '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'),'service worker cache must be updated for the dashboard visual finish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v123-premium-aging-forecast-charts'),'service worker cache must be updated for the dashboard visual finish');
 });
 
 
@@ -289,5 +289,19 @@ test('command center hero centers total profit, enlarges commission/reward cards
     'جایزه کمپین <b class="num">',
     'bbDashProfitMiniTrend(a.months)'
   ]) assert.ok(page.includes(token),'command center financial content must be preserved: '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'),'service worker cache must be bumped for this UI-only release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v123-premium-aging-forecast-charts'),'service worker cache must be bumped for this UI-only release');
+});
+
+
+test('desktop receivable aging uses premium proportional bubbles and six-month forecast uses a smooth gradient spline while mobile stays unchanged',()=>{
+  const aging=bodyOf('function bbDashAgingChart(a)','function bbDashSmoothPath(points)');
+  for(const token of ['bb-dash-aging-desktop','bb-dash-aging-bubbles','bb-dash-aging-bubble-item','Math.sqrt(x.v/maxValue)','--aging-ring','money(x.v)','amountWords(displayAmount(x.v))']) assert.ok(aging.includes(token),'desktop aging bubble chart must preserve measured values and proportions: '+token);
+  const forecast=bodyOf('function bbDashSmoothPath(points)','function agenda(');
+  for(const token of ['function bbDashSmoothPath(points)','bb-dash-forecast-desktop','bb-dash-forecast-spline','bbCollectionForecastFill','bbCollectionForecastLine','a.next','bb-dash-forecast-months','shortM(amount)','bb-dash-forecast-mobile-chart','bb-dash-forecast-mobile-column']) assert.ok(forecast.includes(token),'six-month forecast spline must be data-driven and retain mobile fallback: '+token);
+  const style=bodyOf('<style id="bb-dashboard-premium-aging-forecast-v123-css">','</style>');
+  for(const token of ['@media(min-width:768px)','bb-dash-aging-bubbles','bb-dash-aging-orb','bb-dash-forecast-plot','bb-dash-forecast-months','@media(max-width:767px)','prefers-reduced-motion:reduce']) assert.ok(style.includes(token),'premium graph styling must be desktop-only and responsive: '+token);
+  const mobile=bodyOf('<style id="bb-mobile-insight-graphs-v104-css">','</style>');
+  for(const token of ['@media(max-width:767px)','bb-dash-aging-mobile-chart{display:grid','bb-dash-forecast-mobile-chart{display:grid','bb-dash-forecast-mobile-column']) assert.ok(mobile.includes(token),'existing mobile charts must remain intact: '+token);
+  const first=bodyOf('function money3(a)','function heat()');
+  assert.ok(first.includes('db-stack')&&first.includes('وصول‌شده')&&first.includes('در آینده')&&first.includes('عقب‌افتاده'),'installment summary ring/stack must remain unchanged');
 });
