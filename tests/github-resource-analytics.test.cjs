@@ -71,6 +71,6 @@ test('GitHub telemetry stays separate from customer, policy and incremental-sync
 });
 
 test('PWA cache is refreshed for the expanded GitHub resource dashboard',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v136-mobile-portrait'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v137-mobile-portrait-runtime-meta'));
   assert.ok(!sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'));
 });

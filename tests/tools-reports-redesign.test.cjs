@@ -26,7 +26,7 @@ test('report CSV exports detail rows with spreadsheet formula guard and safe cur
   assert.ok(html.includes('test(v))v='),'CSV formula cells must be neutralized before export');
   assert.ok(html.includes('displayAmount(v||0)'),'money cells must use the active currency display');
   assert.ok(html.includes("a.download='bimehban-'+r.cfg.dataset+'-report-'"),'detail report download name must identify dataset');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v136-mobile-portrait'),'service worker cache must be refreshed for the chart and utilities release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v137-mobile-portrait-runtime-meta'),'service worker cache must be refreshed for the chart and utilities release');
 });
 
 test('mobile document kind selector and the upgraded commission calculator retain currency readability',()=>{

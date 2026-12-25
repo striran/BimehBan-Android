@@ -16,5 +16,5 @@ test('document manager fields stay responsive and support active theme surfaces'
   assert.ok(html.includes('@media(max-width:767px)'),'phone layout must exist');
   assert.ok(html.includes('@media(max-width:370px)'),'narrow phone layout must exist');
   assert.ok(html.includes('background:var(--sf2)'),'fields must use active theme surfaces');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v136-mobile-portrait'),'PWA cache must refresh');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v137-mobile-portrait-runtime-meta'),'PWA cache must refresh');
 });
