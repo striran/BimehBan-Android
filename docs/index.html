@@ -5554,6 +5554,152 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 }
 </style>
 
+
+<style id="bb-sidebar-glass-system-v127">
+/* Premium glass sidebar redesign — desktop only; navigation logic and mobile dock remain unchanged. */
+@media(min-width:1024px){
+  html:not(.view-mobile){--side:272px}
+  html:not(.view-mobile) #sidebar{
+    width:var(--side);
+    padding:15px 14px 13px;
+    overflow:hidden;
+    isolation:isolate;
+    -webkit-backdrop-filter:blur(26px) saturate(1.35);
+    backdrop-filter:blur(26px) saturate(1.35);
+    border-left:1px solid var(--ln2);
+    box-shadow:-18px 0 44px rgba(8,18,35,.12),inset 1px 0 0 rgba(255,255,255,.16);
+  }
+  html:not(.view-mobile) #sidebar:before{
+    content:"";
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(ellipse at 100% 0%,rgba(var(--g1),.19),transparent 38%),
+      radial-gradient(ellipse at 0% 88%,rgba(var(--g2),.13),transparent 34%),
+      linear-gradient(145deg,rgba(255,255,255,.075),transparent 38%);
+  }
+  html:not(.view-mobile) #sidebar:after{
+    content:"";
+    position:absolute;top:0;left:18px;right:18px;height:1px;z-index:1;
+    background:linear-gradient(90deg,transparent,rgba(var(--g1),.55),rgba(var(--g2),.35),transparent);
+    pointer-events:none;
+  }
+  html:not(.view-mobile) #sidebar>*{position:relative;z-index:2}
+  html:not(.view-mobile) .logo{
+    min-height:68px;margin:0 0 11px;padding:10px 11px;gap:12px;
+    border:1px solid var(--ln2);border-radius:19px;
+    background:linear-gradient(125deg,rgba(var(--g1),.14),rgba(var(--g2),.075) 55%,color-mix(in srgb,var(--sf2) 78%,transparent));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 9px 24px rgba(8,18,35,.075);
+  }
+  html:not(.view-mobile) .logo .li{
+    width:45px;height:45px;flex:0 0 45px;border-radius:15px;
+    border:1px solid rgba(255,255,255,.25);
+    background:linear-gradient(145deg,rgb(var(--g1)),rgb(var(--g2)));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 7px 18px rgba(var(--g1),.25);
+  }
+  html:not(.view-mobile) .logo h1{font-size:1rem;font-weight:900;letter-spacing:-.3px;line-height:1.45}
+  html:not(.view-mobile) .logo small{margin-top:2px;font-size:.64rem;letter-spacing:.05px}
+  html:not(.view-mobile) #snav{
+    min-height:0;gap:5px;padding:3px 2px 8px;
+    overflow-x:hidden;overflow-y:auto;
+    scrollbar-width:thin;scrollbar-color:var(--ln2) transparent;
+  }
+  html:not(.view-mobile) #snav:before{
+    content:"منوی اصلی";
+    display:block;flex:0 0 auto;
+    padding:3px 10px 5px;
+    color:var(--tx3);font-size:.67rem;font-weight:800;letter-spacing:.15px;
+  }
+  html:not(.view-mobile) .ni{
+    min-height:45px;flex:0 0 auto;min-width:0;
+    padding:6px 10px;gap:12px;border:1px solid transparent;border-radius:15px;
+    color:var(--tx2);
+    background:linear-gradient(110deg,rgba(255,255,255,.045),rgba(var(--g1),.018));
+    font-size:.83rem;font-weight:800;line-height:1.35;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.055);
+    transition:background .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s;
+  }
+  html:not(.view-mobile) .ni>span:not(.nav-mark):not(.nb){min-width:0}
+  html:not(.view-mobile) .ni:hover{
+    color:var(--tx);transform:translateX(-2px);
+    background:linear-gradient(105deg,rgba(var(--g1),.115),rgba(var(--g2),.055));
+    border-color:color-mix(in srgb,var(--ln2) 58%,rgb(var(--g1)) 42%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 15px rgba(8,18,35,.055);
+  }
+  html:not(.view-mobile) .ni.on{
+    color:var(--tx);
+    background:linear-gradient(105deg,rgba(var(--g1),.22),rgba(var(--g2),.12) 62%,rgba(255,255,255,.045));
+    border-color:color-mix(in srgb,rgb(var(--g1)) 43%,var(--ln2));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.21),0 7px 19px rgba(var(--g1),.105);
+  }
+  html:not(.view-mobile) .ni.on:before{
+    content:"";position:absolute;right:0;top:8px;bottom:8px;width:3px;border-radius:5px;
+    background:linear-gradient(180deg,rgb(var(--g1)),rgb(var(--g2)));
+    box-shadow:0 0 13px rgba(var(--g1),.42);
+  }
+  html:not(.view-mobile) .ni .nav-mark{
+    width:34px;height:34px;flex:0 0 34px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 4px 12px color-mix(in srgb,var(--nav-b) 25%,transparent);
+  }
+  html:not(.view-mobile) .ni .nav-mark:before{inset:1px;border-radius:10px}
+  html:not(.view-mobile) .ni .nav-mark svg{width:18px;height:18px;stroke-width:2.05}
+  html:not(.view-mobile) .ni.on .nav-mark{
+    transform:scale(1.055);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 2px color-mix(in srgb,var(--nav-a) 25%,transparent),0 6px 15px color-mix(in srgb,var(--nav-b) 34%,transparent);
+  }
+  html:not(.view-mobile) .ni .nb{
+    min-width:23px;height:23px;padding:0 7px;margin-inline-start:auto;
+    border:1px solid rgba(255,255,255,.28);font-size:.68rem;
+    box-shadow:0 3px 9px rgba(225,29,72,.22);
+  }
+  html:not(.view-mobile) .sfoot{
+    flex:0 0 auto;margin-top:7px;padding:9px 0 0;gap:7px;
+    border-top:1px solid color-mix(in srgb,var(--ln2) 70%,rgb(var(--g1)) 30%);
+  }
+  html:not(.view-mobile) .sfoot:before{
+    content:"وضعیت و تنظیمات";
+    display:block;padding:0 8px 1px;color:var(--tx3);
+    font-size:.65rem;font-weight:800;
+  }
+  html:not(.view-mobile) .store{
+    min-height:36px;padding:7px 11px;border-radius:12px;
+    background:linear-gradient(110deg,rgba(34,197,94,.09),color-mix(in srgb,var(--sf2) 88%,transparent));
+    border-color:rgba(34,197,94,.22);font-size:.71rem;font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  html:not(.view-mobile) .dot{width:8px;height:8px;box-shadow:0 0 0 4px rgba(34,197,94,.10),0 0 11px rgba(34,197,94,.38)}
+  html:not(.view-mobile) .uc{
+    min-height:53px;padding:8px 10px;gap:10px;border-radius:14px;
+    background:linear-gradient(115deg,rgba(var(--g1),.105),color-mix(in srgb,var(--sf2) 86%,transparent) 72%);
+    border-color:color-mix(in srgb,var(--ln2) 68%,rgb(var(--g1)) 32%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.23),0 5px 14px rgba(8,18,35,.045);
+  }
+  html:not(.view-mobile) .uc .tile{width:34px;height:34px;flex:0 0 34px;border-radius:11px}
+  html:not(.view-mobile) .uc b{font-size:.79rem}
+  html:not(.view-mobile) .uc small{font-size:.63rem}
+  html:not(.view-mobile) #top{
+    background:linear-gradient(100deg,var(--bg),color-mix(in srgb,var(--bg) 95%,rgb(var(--g1)) 5%));
+    border-bottom:1px solid var(--ln);box-shadow:0 5px 22px rgba(15,23,42,.035);
+  }
+}
+@media(min-width:1280px){
+  html:not(.view-mobile){--side:292px}
+}
+@media(max-height:740px) and (min-width:1024px){
+  html:not(.view-mobile) .logo{min-height:59px;margin-bottom:7px;padding:7px 10px}
+  html:not(.view-mobile) .logo .li{width:39px;height:39px;flex-basis:39px}
+  html:not(.view-mobile) #snav{gap:3px}
+  html:not(.view-mobile) .ni{min-height:41px;padding-top:4px;padding-bottom:4px}
+  html:not(.view-mobile) .ni .nav-mark{width:31px;height:31px;flex-basis:31px}
+  html:not(.view-mobile) .sfoot{margin-top:4px;padding-top:6px;gap:5px}
+  html:not(.view-mobile) .store{min-height:31px}
+  html:not(.view-mobile) .uc{min-height:46px}
+}
+@media(prefers-reduced-motion:reduce){
+  html:not(.view-mobile) .ni,html:not(.view-mobile) .ni .nav-mark{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <div id="err"></div>
