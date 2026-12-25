@@ -920,6 +920,11 @@ const {chromium}=require('playwright');
         amountColor:getComputedStyle(amount).color,
         splitColumns:getComputedStyle(split).gridTemplateColumns.split(' ').length,
         boxes:boxes.map(rect),mini:rect(mini),
+        heroClientWidth:hero.clientWidth,heroScrollWidth:hero.scrollWidth,
+        profitClientWidth:profit.clientWidth,profitScrollWidth:profit.scrollWidth,
+        children:Array.from(hero.children).map(x=>({className:x.className||x.tagName,
+          width:x.getBoundingClientRect().width,scrollWidth:x.scrollWidth,clientWidth:x.clientWidth,
+          display:getComputedStyle(x).display,gridColumn:getComputedStyle(x).gridColumn})),
         overflow:hero.scrollWidth>hero.clientWidth
       };
     });
@@ -930,7 +935,7 @@ const {chromium}=require('playwright');
     assert.ok(mobileHeroLayout.boxes.every(x=>x.width>mobileHeroLayout.profit.width*.35),'commission and reward cards must be enlarged and legible on mobile');
     assert.ok(Math.abs(mobileHeroLayout.boxes[0].width-mobileHeroLayout.boxes[1].width)<2,'commission and reward cards must have equal widths');
     assert.ok(Math.abs(mobileHeroLayout.mini.width-mobileHeroLayout.profitInnerWidth)<2,'six-month commission trend must use the full width beneath the mini cards');
-    assert.equal(mobileHeroLayout.overflow,false,'command center hero must not overflow at 390px');
+    assert.equal(mobileHeroLayout.overflow,false,'command center hero must not overflow at 390px: '+JSON.stringify(mobileHeroLayout));
     await page.setViewportSize({width:320,height:844});
     const compactHeroLayout=await dashboard.locator('.bb-dash-hero').evaluate(hero=>{
       const profit=hero.querySelector('.bb-dash-hero-profit'),split=profit.querySelector('.bb-dash-hero-split');
