@@ -5325,6 +5325,118 @@ html[data-theme="light"] #app .bb-reminders-page details.bb-rem-folder .bb-rem-f
 html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!important}
 </style>
 
+
+<style id="bb-dashboard-installments-layout-fix-v124">
+/* Isolate dashboard operation-card heights; one long card must not stretch its neighbors. */
+#app .bb-dash-ops-grid{
+  align-items:start!important;
+  grid-auto-rows:auto!important;
+}
+#app .bb-dash-ops-grid>.bb-dash-ops-card{
+  height:auto!important;
+  min-height:0!important;
+  align-self:start!important;
+}
+/* Compact, readable installment cards used only in Dashboard > Operations. */
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-card{
+  display:grid!important;
+  grid-template-columns:34px minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  align-items:center!important;
+  gap:7px 8px!important;
+  min-width:0!important;
+  height:auto!important;
+  margin:0!important;
+  padding:9px 10px!important;
+  overflow:hidden!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-card>:first-child{
+  grid-column:1!important;grid-row:1!important;
+  width:34px!important;height:34px!important;min-width:34px!important;
+  max-width:34px!important;align-self:start!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-card>.bb-rem-copy{
+  grid-column:2!important;grid-row:1!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;
+  gap:4px!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  white-space:normal!important;text-align:right!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-heading{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  flex-wrap:nowrap!important;gap:4px!important;width:100%!important;min-width:0!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-seq{
+  flex:0 1 auto!important;min-width:0!important;padding:3px 6px!important;
+  font-size:.57rem!important;line-height:1.35!important;white-space:nowrap!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-heading .bb-rem-type{
+  flex:none!important;font-size:.52rem!important;white-space:nowrap!important;
+  padding:3px 5px!important;gap:3px!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-title{
+  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  font-size:.68rem!important;line-height:1.5!important;overflow-wrap:normal!important;word-break:normal!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-amount{
+  display:flex!important;align-items:baseline!important;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;gap:5px!important;width:100%!important;min-width:0!important;
+  margin:0!important;padding:4px 7px!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-amount>small{
+  flex:none!important;font-size:.53rem!important;white-space:nowrap!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-amount>strong{
+  min-width:0!important;font-size:.77rem!important;line-height:1.4!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-amount>em{
+  flex:none!important;font-size:.52rem!important;white-space:nowrap!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-details{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:4px!important;width:100%!important;min-width:0!important;margin:0!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-detail{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:4px!important;min-width:0!important;padding:4px 5px!important;overflow:hidden!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-detail>small{
+  flex:none!important;font-size:.51rem!important;white-space:nowrap!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-detail>b{
+  display:block!important;min-width:0!important;max-width:66%!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  font-size:.56rem!important;line-height:1.4!important;overflow-wrap:normal!important;word-break:normal!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-insurer{grid-column:1/-1!important}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-actions{
+  grid-column:1/-1!important;grid-row:2!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;gap:5px!important;width:100%!important;min-width:0!important;
+  margin:0!important;padding-top:6px!important;border-top:1px solid var(--ln)!important;
+  overflow:hidden!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-actions .bb-rem-action{
+  flex:none!important;width:27px!important;height:27px!important;
+}
+#app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-actions .bb-rem-complete{
+  flex:none!important;min-height:28px!important;margin-inline-start:auto!important;
+  padding:4px 7px!important;font-size:.56rem!important;line-height:1.3!important;
+  white-space:nowrap!important;
+}
+@media(max-width:767px){
+  #app .bb-dash-ops-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important}
+  #app .bb-dash-ops-grid>.bb-dash-ops-card{height:auto!important;min-height:0!important;align-self:start!important}
+  #app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-card{padding:10px 11px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-dash-ops-card:nth-child(2) .bb-rem-installment-card{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <div id="err"></div>
