@@ -8910,6 +8910,7 @@ function bbTrafficSection() {
     '<div class="bb-traffic-donut-center"><b>' + fa(downPct) + '٪ / ' + fa(upPct) + '٪</b><small>دانلود / آپلود</small></div></div>' +
     '<div class="bb-traffic-share-legend"><span><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود ' + bbTrafficFormat(totals.down) + '</span>' +
     '<span><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود ' + bbTrafficFormat(totals.up) + '</span><small>سهم هر کدام از کل تبادل داده</small></div></div>';
+  var shareBar = '<div class="bb-traffic-share-track" role="img" aria-label="سهم دانلود ' + fa(downPct) + ' درصد، آپلود ' + fa(upPct) + ' درصد"><i class="down" style="width:' + downPct + '%"></i><i class="up" style="width:' + upPct + '%"></i></div>';
   var centralState = cache.error ? 'خطا در دریافت گزارش مرکزی: ' + esc(cache.error) :
     cache.fetchedAt ? 'آخرین دریافت: ' + fa(new Date(cache.fetchedAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})) :
     'برای دریافت گزارش دستگاه‌های دیگر، اتصال امن Firebase باید برقرار باشد.';
@@ -8927,7 +8928,7 @@ function bbTrafficSection() {
       '<div class="bb-traffic-stat upload"><small><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود</small><b class="num">' + bbTrafficFormat(totals.up) + '</b></div>' +
       '<div class="bb-traffic-stat average"><small><i class="bb-traffic-dot" style="background:#f59e0b"></i>میانگین روز فعال</small><b class="num">' + bbTrafficFormat(totals.average) + '</b></div>' +
     '</div>' + compareHtml +
-    '<div class="bb-traffic-breakdown"><div class="bb-traffic-section-head"><b>ترکیب دانلود و آپلود</b><small>' + labels[range] + '</small></div>' + donut +
+    '<div class="bb-traffic-breakdown"><div class="bb-traffic-section-head"><b>ترکیب دانلود و آپلود</b><small>' + labels[range] + '</small></div>' + donut + shareBar +
       '<div class="bb-traffic-section-head"><small>روز پرترافیک: ' + peakText + '</small><small>' + fa(totals.activeDays) + ' روز دارای ثبت</small></div></div>' +
     '<div class="bb-traffic-history"><div class="bb-traffic-section-head"><b>روند روزانه مصرف</b><small>' + (range === 'today' ? 'امروز' : 'نمایش ۱۴ روز پایانی دوره') + '</small></div>' +
       (history.some(function (x) { return x.total > 0; }) ? '<div class="bb-traffic-history-list">' + historyRows + '</div>' : '<div class="bb-traffic-empty">در این بازه هنوز ترافیکی از درخواست‌های برنامه ثبت نشده است.</div>') +
