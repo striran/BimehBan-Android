@@ -1632,6 +1632,8 @@ html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #
 #app .bb-mgmt-finance .bb-finance-metrics .fin-item.variable{--finance-tone:#f59e0b}
 #app .bb-mgmt-finance .bb-finance-metrics .fin-item.fixed{--finance-tone:#a78bfa}
 #app .bb-mgmt-finance .bb-finance-metrics .fin-item.net b{color:var(--okT)}
+#app .bb-mgmt-finance .bb-finance-metrics .fin-item.loss{--finance-tone:#fb7185}
+#app .bb-mgmt-finance .bb-finance-metrics .fin-item.loss b{color:var(--bdT)}
 #app .bb-mgmt-finance .bb-finance-waterfall-wrap{display:grid;gap:8px;min-width:0;margin-top:2px;padding:12px;border:1px solid rgba(20,184,166,.17);border-radius:16px;background:linear-gradient(145deg,rgba(15,23,42,.035),rgba(20,184,166,.045)),var(--sf2);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
 #app .bb-finance-flow-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 #app .bb-finance-flow-head>div{display:grid;gap:2px;min-width:0}
@@ -1646,6 +1648,7 @@ html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #
 #app .bb-finance-flow-value{font-size:12px;font-weight:950;fill:var(--tx)}
 #app .bb-finance-flow-label{font-size:12px;font-weight:850;fill:var(--tx2)}
 #app .bb-finance-flow-label.final{fill:var(--okT)}
+#app .bb-finance-flow-label.final.negative{fill:var(--bdT)}
 #app .bb-finance-flow-unit{font-size:10px;fill:var(--tx3)}
 #app .bb-finance-flow-legend{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 #app .bb-finance-flow-legend>span{display:inline-flex;align-items:center;gap:5px;font-size:.55rem;color:var(--tx2);white-space:nowrap}
@@ -1654,6 +1657,7 @@ html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #
 #app .bb-finance-flow-legend i.variable{background:#f59e0b}
 #app .bb-finance-flow-legend i.fixed{background:#a78bfa}
 #app .bb-finance-flow-legend i.net{background:#10b981}
+#app .bb-finance-flow-legend i.loss{background:#fb7185}
 #app .bb-finance-flow-note{padding:8px 10px;border:1px dashed var(--ln);border-radius:10px;background:rgba(20,184,166,.035);font-size:.57rem!important;line-height:1.85!important;color:var(--tx2)!important}
 #app .bb-mgmt-finance .bb-finance-disclaimer{font-size:.57rem!important;line-height:1.85!important}
 #app .bb-finance-brand-list{display:grid;gap:7px;margin-top:2px}
@@ -2858,12 +2862,12 @@ function bbFinanceWaterfall(f){
     '<text class="bb-finance-flow-label" x="95" y="195" text-anchor="middle">کارمزد ماه</text>' +
     '<text class="bb-finance-flow-label" x="245" y="195" text-anchor="middle">هزینه متغیر</text>' +
     '<text class="bb-finance-flow-label" x="395" y="195" text-anchor="middle">هزینه ثابت</text>' +
-    '<text class="bb-finance-flow-label final" x="545" y="195" text-anchor="middle">سود خالص</text>' +
+    '<text class="bb-finance-flow-label final '+(net>=0?'':'negative')+'" x="545" y="195" text-anchor="middle">سود خالص</text>' +
     '<text class="bb-finance-flow-unit" x="320" y="216" text-anchor="middle">مبالغ به '+currencyUnit()+' · بر پایه اطلاعات ثبت‌شده</text>' +
   '</svg>';
   var note=commission?'پس از کسر هزینه متغیر و هزینه ثابت ماهانه، '+(net>=0?'سود خالص برآوردی ':'زیان برآوردی ')+money(Math.abs(net))+' '+currencyUnit()+' محاسبه شده است.':'برای این ماه هنوز کارمزدی از بیمه‌نامه‌های صادرشده ثبت نشده است؛ هزینه ثابت تنظیم‌شده همچنان در نتیجه لحاظ می‌شود.';
   return '<div class="bb-finance-waterfall-wrap"><div class="bb-finance-flow-head"><div><b>مسیر شکل‌گیری سود خالص</b><small>از کارمزد ثبت‌شده تا نتیجه پس از هزینه‌ها</small></div><span>ماه جاری</span></div>' +
-    '<div class="bb-finance-flow-chart">'+svg+'</div><div class="bb-finance-flow-legend"><span><i class="income"></i>درآمد کارمزدی</span><span><i class="variable"></i>هزینه متغیر</span><span><i class="fixed"></i>هزینه ثابت</span><span><i class="net"></i>نتیجه نهایی</span></div>' +
+    '<div class="bb-finance-flow-chart">'+svg+'</div><div class="bb-finance-flow-legend"><span><i class="income"></i>درآمد کارمزدی</span><span><i class="variable"></i>هزینه متغیر</span><span><i class="fixed"></i>هزینه ثابت</span><span><i class="'+(net>=0?'net':'loss')+'"></i>نتیجه نهایی</span></div>' +
     '<p class="bb-finance-flow-note">'+note+'</p></div>';
 }
 function financePanel() {
@@ -2871,7 +2875,7 @@ function financePanel() {
   return '<section class="ai-pro bb-mgmt-card bb-mgmt-finance"><div class="crm-head"><div class="bb-finance-heading"><h3>موتور مالی نمایندگی</h3><small>تحلیل مسیر درآمد تا سود خالص برآوردی</small></div><button class="btn btn-s btn-xs" data-a="finconfig">تنظیم هزینه‌ها</button></div>' +
     '<div class="fin-grid bb-finance-metrics">' +
       '<div class="fin-item income"><small>کارمزد ثبت‌شده این ماه</small><b class="num">'+money(f.commission)+'</b></div>' +
-      '<div class="fin-item net"><small>سود خالص برآوردی</small><b class="num">'+money(f.net)+'</b></div>' +
+      '<div class="fin-item '+(f.net>=0?'net':'loss')+'"><small>'+(f.net>=0?'سود خالص برآوردی':'زیان خالص برآوردی')+'</small><b class="num">'+money(f.net)+'</b></div>' +
       '<div class="fin-item variable"><small>هزینه متغیر برآوردی</small><b class="num">'+money(f.variableCost)+'</b></div>' +
       '<div class="fin-item fixed"><small>هزینه ثابت ماهانه</small><b class="num">'+money(f.fixed)+'</b></div>' +
     '</div>' + bbFinanceWaterfall(f) +
