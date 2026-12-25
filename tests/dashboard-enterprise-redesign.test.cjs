@@ -124,7 +124,7 @@ test('Firebase resource metrics are measured from the shared application path an
   assert.ok(resource.includes('storageLimit = 1000000000')&&resource.includes('downloadLimit = 10000000000'),'Firebase free-tier reference thresholds must be present');
   assert.ok(resource.includes('اندازه مسیر داده مشترک برنامه'),'storage must be labelled as this app path, not total project storage');
   assert.ok(resource.includes('این دستگاه'),'traffic must clearly be labelled per device');
-  assert.ok(resource.includes('در نمای مجموع دستگاه‌ها، عددها فقط جمع دستگاه‌های ثبت‌شده هستند'),'the resource note must clarify that aggregate device usage is not the entire Firebase project');
+  assert.ok(html.includes('در نمای مجموع دستگاه‌ها، عددها فقط جمع دستگاه‌های ثبت‌شده هستند'),'the usage chart note must clarify that aggregate device usage is not the entire Firebase project');
   assert.ok(resource.includes('console.firebase.google.com/project/bimehban-pro/database'),'link to the authoritative Firebase console must be available');
   assert.ok(html.includes("method === 'GET' && j != null")&&html.includes('bbCloudUsageRecord(j)'),'measurement must happen only on successful existing Firebase GETs');
   assert.ok(html.includes("xs(BB_CLOUD_USAGE_KEY, { bytes: bytes, measuredAt: Date.now() })"),'usage snapshot must stay in local browser metadata, not business records');
