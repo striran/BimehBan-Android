@@ -27,6 +27,7 @@ test('per-device usage uploads only changed daily buckets and does not recursive
     assert.ok(report.includes(token),'missing incremental usage behavior '+token);
   }
   assert.ok(report.includes('deliberately excluded'),'the usage reporter must not inflate its own traffic counters');
+  assert.ok(report.includes("if (ui.page === 'dashboard') bbTrafficCentralRefresh(false);"),'dashboard usage should refresh periodically without polling on every other page');
   assert.ok(report.includes("xs(BB_TRAFFIC_CENTRAL_SYNC_KEY, updated)"),'upload watermark must be saved only after a successful Firebase write');
 });
 
