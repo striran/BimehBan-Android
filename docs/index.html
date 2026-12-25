@@ -13459,6 +13459,56 @@ html.ui-motion-off #app .bb-reminders-page details.bb-rem-customer-group *,
 html.ui-motion-off #app .bb-reminders-page details.bb-rem-customer-group::before,
 html.ui-motion-off #app .bb-reminders-page details.bb-rem-customer-group::after{transition:none!important;animation:none!important}
 </style>
+<style id="bb-reminder-light-theme-v112-css">
+/* v112: light-theme companion surface; same layered glass geometry, bright neutral palette. */
+html[data-theme="light"] #app .bb-reminders-page .bb-rem-list{
+ background:radial-gradient(ellipse at 5% 10%,rgba(45,212,191,.13),transparent 30%),radial-gradient(ellipse at 95% 88%,rgba(99,102,241,.12),transparent 35%),linear-gradient(145deg,#f8fbff 0%,#edf3fa 55%,#f5f2ff 100%)!important;
+ border-color:rgba(100,116,139,.18);box-shadow:0 18px 42px rgba(48,68,95,.09),inset 0 1px 0 rgba(255,255,255,.95);
+}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group::before{
+ border-color:rgba(var(--bb-task-accent),.3);
+ background:linear-gradient(135deg,rgba(var(--bb-task-accent),.18),rgba(255,255,255,.78) 58%,rgba(226,232,240,.7));
+ filter:drop-shadow(0 9px 13px rgba(54,75,105,.10));
+}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group::after{
+ border-color:rgba(148,163,184,.24);
+ background:radial-gradient(ellipse at 88% 12%,rgba(var(--bb-task-accent),.16),transparent 43%),linear-gradient(145deg,#ffffff 0%,#f7faff 56%,#edf3fa 100%);
+ box-shadow:0 17px 35px rgba(51,65,85,.12),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(148,163,184,.12);
+}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group>summary{color:#243247!important}
+html[data-theme="light"] #app .bb-reminders-page .bb-rgroup-person>b{color:#1e293b!important}
+html[data-theme="light"] #app .bb-reminders-page .bb-rphone{
+ color:#087e91!important;background:rgba(var(--bb-task-accent),.10);
+ border-color:rgba(var(--bb-task-accent),.27)
+}
+html[data-theme="light"] #app .bb-reminders-page .bb-rgroup-count,
+html[data-theme="light"] #app .bb-reminders-page .bb-rem-group-next{
+ color:#475569!important;background:rgba(255,255,255,.78);
+ border-color:rgba(148,163,184,.25)
+}
+html[data-theme="light"] #app .bb-reminders-page .bb-rem-group-late{
+ color:#be3455!important;background:rgba(255,228,235,.86);border-color:rgba(244,114,142,.3)
+}
+html[data-theme="light"] #app .bb-reminders-page .bb-rgroup-chevron{
+ color:#334155;background:linear-gradient(145deg,#fff,#eaf0f7);
+ border-color:rgba(148,163,184,.28);box-shadow:0 7px 17px rgba(51,65,85,.12)
+}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group[open]>summary .bb-rgroup-chevron{color:#fff;background:rgb(var(--bb-task-accent))}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items{
+ background:rgba(231,238,247,.76)!important;border-top-color:rgba(148,163,184,.22)!important
+}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items .bb-rem-item{
+ background:rgba(255,255,255,.94)!important;border-color:rgba(148,163,184,.2)!important;color:#334155!important;
+ box-shadow:0 5px 14px rgba(51,65,85,.055),inset 0 1px 0 #fff
+}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items .bb-rem-item *,
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items .bb-rem-copy{color:#334155!important}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items .bb-rem-item .muted,
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items .bb-rem-item small{color:#64748b!important}
+@media(hover:hover) and (pointer:fine){
+ html[data-theme="light"] #app .bb-reminders-page details.bb-rem-customer-group:hover::after{box-shadow:0 23px 42px rgba(51,65,85,.17),inset 0 1px 0 #fff}
+}
+</style>
 
 </body>
 </html>
