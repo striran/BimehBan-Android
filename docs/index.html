@@ -2885,7 +2885,274 @@ function printProforma(id) {
   if (!w) { toast('پنجره چاپ مسدود شد؛ اجازه بازشدن پنجره را فعال کنید.', {type:'warn'}); return; }
   var agency = ST.settings.agency || 'نمایندگی بیمه', agent = ST.settings.agent || '';
   w.document.open();
-  w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>پیش‌فاکتور بیمه</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#172033;margin:32px;line-height:2}header{display:flex;justify-content:space-between;border-bottom:3px solid #0d9488;padding-bottom:18px}h1{font-size:22px;margin:0;color:#0f766e}.muted{color:#64748b;font-size:12px}.box{border:1px solid #dbe3ed;border-radius:12px;padding:16px;margin:18px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{padding:8px;border-bottom:1px solid #edf1f5}.item b{display:block;font-size:12px;color:#64748b}.total{font-size:22px;color:#0f766e;font-weight:bold}.foot{margin-top:38px;display:flex;justify-content:space-between}.stamp{border:1px dashed #94a3b8;border-radius:10px;padding:18px;width:180px;text-align:center;color:#64748b}@media print{button{display:none}body{margin:15mm}}</style><body><header><div><h1>پیش‌فاکتور بیمه</h1><div>' + esc(agency) + '</div><div class="muted">' + esc(agent) + '</div></div><div class="muted">تاریخ تهیه: ' + esc(fj(today())) + '<br>شماره: ' + esc(p.number || 'در انتظار صدور') + '</div></header><div class="box"><b>مشخصات مشتری</b><div class="grid"><div class="item"><b>نام</b>' + esc(c.name) + '</div><div class="item"><b>موبایل</b>' + esc(c.phone) + '</div><div class="item"><b>شهر</b>' + esc(c.city || '—') + '</div><div class="item"><b>کد ملی</b>' + esc(c.national || '—') + '</div></div></div><div class="box"><b>مشخصات بیمه پیشنهادی</b><div class="grid"><div class="item"><b>رشته بیمه</b>' + esc(t ? t.name : '—') + '</div><div class="item"><b>شرکت بیمه‌گر</b>' + esc(p.insurer || '—') + '</div><div class="item"><b>شروع پوشش</b>' + esc(fj(p.start)) + '</div><div class="item"><b>پایان پوشش</b>' + esc(fj(p.end)) + '</div></div></div><div class="box"><div class="item"><b>حق بیمه پیشنهادی</b><span class="total">' + esc(money(p.premium)) + ' تومان</span></div><div class="item"><b>نحوه پرداخت</b>' + (p.payType === 'inst' ? 'اقساطی' : 'نقدی') + '</div></div><p class="muted">این سند صرفاً پیش‌فاکتور و برآورد اولیه است و بیمه‌نامه یا گواهی موقت پوشش بیمه‌ای محسوب نمی‌شود. صدور و شروع تعهدات منوط به تأیید شرکت بیمه و صدور بیمه‌نامه معتبر است.</p><div class="foot"><div class="stamp">مهر و امضای نمایندگی</div><div class="stamp">تأیید مشتری</div></div><button onclick="window.print()">چاپ / ذخیره PDF</button></body></html>');
+  w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>پیش‌فاکتور بیمه</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#172033;margin:32px;line-height:2}header{display:flex;justify-content:space-between;border-bottom:3px solid #0d9488;padding-bottom:18px}h1{font-size:22px;margin:0;color:#0f766e}.muted{color:#64748b;font-size:12px}.box{border:1px solid #dbe3ed;border-radius:12px;padding:16px;margin:18px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{padding:8px;border-bottom:1px solid #edf1f5}.item b{display:block;font-size:12px;color:#64748b}.total{font-size:22px;color:#0f766e;font-weight:bold}.foot{margin-top:38px;display:flex;justify-content:space-between}.stamp{border:1px dashed #94a3b8;border-radius:10px;padding:18px;width:180px;text-align:center;color:#64748b}@media print{button{display:none}body{margin:15mm}}</style><body><header><div><h1>پیش‌فاکتور بیمه</h1><div>' + esc(agency) + '</div><div class="muted">' + esc(agent) + '</div></div><div class="muted">تاریخ تهیه: ' + esc(fj(today())) + '<br>شماره: ' + esc(p.number || 'در انتظار صدور') + '</div></header><div class="box"><b>مشخصات مشتری</b><div class="grid"><div class="item"><b>نام</b>' + esc(c.name) + '</div><div class="item"><b>موبایل</b>' + esc(c.phone) + '</div><div class="item"><b>شهر</b>' + esc(c.city || '—') + '</div><div class="item"><b>کد ملی</b>' + esc(c.national || '—') + '</div></div></div><div class="box"><b>مشخصات بیمه پیشنهادی</b><div class="grid"><div class="item"><b>رشته بیمه</b>' + esc(t ? t.name : '—') + '</div><div class="item"><b>شرکت بیمه‌گر</b>' + esc(p.insurer || '—') + '</div><div class="item"><b>شروع پوشش</b>' + esc(fj(p.start)) + '</div><div class="item"><b>پایان پوشش</b>' + esc(fj(p.end)) + '</div></div></div><div class="box"><div class="item"><b>حق بیمه پیشنهادی</b><span class="total">' + esc(money(p.premium)) + ' تومان</span></div><div class="item"><b>نحوه پرداخت</b>' + (p.payType === 'inst' ? 'اقساطی' : 'نقدی') + '</div></div><p class="muted">این سند صرفاً پیش‌فاکتور و برآورد اولیه است و بیمه‌نامه یا گواهی موقت پوشش بیمه‌ای محسوب نمی‌شود. صدور و شروع تعهدات منوط به تأیید شرکت بیمه و صدور بیمه‌نامه معتبر است.</p><div class="foot"><div class="stamp">مهر و امضای نمایندگی</div><div class="stamp">تأیید مشتری</div></div><button onclick="window.print()">چاپ / ذخیره PDF</button><style id="bb-customer-glass-v105-css">
+/* Customer workspace: translucent fintech surfaces, colorful top rails and unified action tiles. */
+#app .bb-customer-card,
+#app .bb-customer-row{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(var(--btr),.27)!important;
+  background:
+    radial-gradient(ellipse at 92% -8%,rgba(var(--btr),.19),transparent 46%),
+    linear-gradient(145deg,rgba(255,255,255,.075),rgba(var(--btr),.065) 43%,var(--sf) 100%)!important;
+  backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.11),0 13px 30px rgba(0,0,0,.12)!important;
+  transition:transform .22s cubic-bezier(.22,.9,.26,1),border-color .22s,box-shadow .22s,background .22s;
+}
+#app .bb-customer-card:before{
+  top:0!important;right:0!important;bottom:auto!important;left:0!important;
+  width:auto!important;height:4px!important;border-radius:22px 22px 0 0;
+  background:linear-gradient(90deg,rgba(var(--btr),.18),rgba(var(--btr),.98),rgba(var(--g2),.72))!important;
+  opacity:1!important;
+}
+#app .bb-customer-card:after{
+  content:"";position:absolute;z-index:-1;top:18px;left:-42px;width:126px;height:126px;
+  border:1px solid rgba(var(--btr),.13);border-radius:50%;
+  box-shadow:0 0 0 14px rgba(var(--btr),.025),0 0 0 30px rgba(var(--btr),.018);
+  pointer-events:none;
+}
+#app .bb-customer-card-head{position:relative;z-index:1}
+#app .bb-customer-avatar{
+  border:1px solid rgba(255,255,255,.42)!important;
+  box-shadow:0 8px 19px rgba(var(--btr),.22),inset 0 1px 0 rgba(255,255,255,.24)!important;
+}
+#app .bb-customer-card-identity>b{letter-spacing:-.15px}
+#app .bb-customer-card-badges .bchip{
+  border:1px solid rgba(var(--btr),.2);border-radius:999px;
+  background:rgba(var(--btr),.09);backdrop-filter:blur(8px);
+}
+#app .bb-customer-card-stats>div{
+  position:relative;overflow:hidden;padding:9px 6px 8px;
+  border:1px solid rgba(255,255,255,.075);
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(var(--btr),.055));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055);
+}
+#app .bb-customer-card-stats>div:nth-child(1)>b{color:rgb(var(--btr))}
+#app .bb-customer-card-stats>div:nth-child(2)>b{color:var(--okT)}
+#app .bb-customer-card-stats>div:nth-child(3)>b{color:var(--wnT)}
+#app .bb-customer-card-actions{padding-top:11px;border-top:1px solid rgba(var(--btr),.16)}
+#app .bb-customer-card-actions .bb-customer-action{
+  position:relative;overflow:hidden;isolation:isolate;min-height:55px;padding:7px 4px;
+  border:1px solid rgba(255,255,255,.1);border-radius:13px;
+  background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(var(--btr),.075));
+  color:var(--tx2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 12px rgba(0,0,0,.055);
+  transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;
+}
+#app .bb-customer-card-actions .bb-customer-action:before{
+  content:"";position:absolute;inset:0 12px auto;height:2px;border-radius:0 0 5px 5px;
+  background:var(--action-accent,rgb(var(--btr)));opacity:.82;
+}
+#app .bb-customer-card-actions .bb-customer-action:nth-child(1){--action-accent:#38bdf8}
+#app .bb-customer-card-actions .bb-customer-action:nth-child(2){--action-accent:#a78bfa}
+#app .bb-customer-card-actions .bb-customer-action:nth-child(3){--action-accent:#2dd4bf}
+#app .bb-customer-card-actions .bb-customer-action:nth-child(4){--action-accent:#34d399}
+#app .bb-customer-card-actions .bb-customer-action:nth-child(5){--action-accent:#fbbf24}
+#app .bb-customer-card-actions .bb-customer-action:nth-child(6){--action-accent:#fb7185}
+#app .bb-customer-card-actions .bb-customer-action>span{width:26px;height:26px;border-radius:8px;color:var(--action-accent,rgb(var(--btr)));background:color-mix(in srgb,var(--action-accent,rgb(var(--btr))) 13%,transparent)}
+#app .bb-customer-card-actions .bb-customer-action>small{font-size:.59rem;letter-spacing:-.1px}
+#app .bb-customer-card-actions .bb-customer-action.dg{color:#fb7185;background:linear-gradient(145deg,rgba(251,113,133,.10),rgba(251,113,133,.035))}
+#app .bb-customer-open{
+  position:relative;overflow:hidden;min-height:39px;margin-top:1px;
+  border:1px solid rgba(var(--btr),.23);
+  background:linear-gradient(100deg,rgba(var(--btr),.13),rgba(var(--g2),.075));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);transition:transform .18s,filter .18s;
+}
+#app .bb-customer-open:active{transform:scale(.985)}
+#app .bb-customer-row{border-radius:17px}
+#app .bb-customer-row:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,rgba(var(--btr),.9),transparent);pointer-events:none}
+#app .bb-customer-row .cra .ib{
+  width:35px;height:35px;border-radius:11px;
+  border-color:rgba(var(--btr),.18);
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(var(--btr),.07));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+#app .bb-customer-control-card{
+  border-color:rgba(var(--g1),.18);
+  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(var(--g1),.035),var(--sf));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+#app .bb-customer-search .inp,
+#app .bb-customer-select-filter .inp{
+  border:1px solid rgba(var(--g1),.17);
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(var(--g1),.035),var(--sf2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055);
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+#app .bb-customer-search .inp:focus,
+#app .bb-customer-select-filter .inp:focus{
+  border-color:rgba(var(--g1),.6);
+  box-shadow:0 0 0 3px rgba(var(--g1),.1),inset 0 1px 0 rgba(255,255,255,.08);
+}
+#dwr .bb-customer-drawer .dstat>.dsc{
+  position:relative;isolation:isolate;overflow:hidden;min-height:88px;padding:15px 9px 11px;
+  border:1px solid rgba(255,255,255,.105)!important;border-radius:16px;
+  background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(var(--g1),.065),rgba(var(--sf),.78))!important;
+  backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 18px rgba(0,0,0,.075);
+}
+#dwr .bb-customer-drawer .dstat>.dsc:before{
+  content:"";position:absolute;z-index:-1;top:0;left:0;right:0;height:4px;
+  background:var(--metric-accent,linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2))));
+}
+#dwr .bb-customer-drawer .dstat>.dsc:nth-child(1){--metric-accent:linear-gradient(90deg,#38bdf8,#2dd4bf)}
+#dwr .bb-customer-drawer .dstat>.dsc:nth-child(2){--metric-accent:linear-gradient(90deg,#8b5cf6,#38bdf8)}
+#dwr .bb-customer-drawer .dstat>.dsc:nth-child(3){--metric-accent:linear-gradient(90deg,#fbbf24,#fb923c)}
+#dwr .bb-customer-drawer .dstat>.dsc b{font-size:1.04rem!important;line-height:1.65!important;font-weight:950}
+#dwr .bb-customer-drawer .dstat>.dsc:nth-child(1) b{color:#38bdf8}
+#dwr .bb-customer-drawer .dstat>.dsc:nth-child(2) b{color:var(--v2)}
+#dwr .bb-customer-drawer .dstat>.dsc:nth-child(3) b{color:var(--wnT)}
+#dwr .bb-customer-dossier-actions .btn,
+#dwr .bb-policy-actions .bb-policy-action{
+  position:relative;overflow:hidden;isolation:isolate;min-height:43px!important;
+  border:1px solid rgba(255,255,255,.11)!important;border-radius:12px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(var(--g1),.055),var(--sf2))!important;
+  color:var(--tx2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 13px rgba(0,0,0,.06);
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+#dwr .bb-customer-dossier-actions .btn:before,
+#dwr .bb-policy-actions .bb-policy-action:before{
+  content:"";position:absolute;top:0;left:12px;right:12px;height:2px;border-radius:0 0 5px 5px;
+  background:var(--action-accent,rgb(var(--g1)));opacity:.85;
+}
+#dwr .bb-customer-dossier-actions .btn:nth-child(1){--action-accent:#a78bfa}
+#dwr .bb-customer-dossier-actions .btn:nth-child(2){--action-accent:#38bdf8}
+#dwr .bb-customer-dossier-actions .btn:nth-child(3){--action-accent:#2dd4bf}
+#dwr .bb-customer-dossier-actions .btn:nth-child(4){--action-accent:#fbbf24}
+#dwr .bb-customer-dossier-actions .btn:nth-child(5){--action-accent:#fb7185}
+#dwr .bb-policy-actions .bb-policy-action:nth-child(1){--action-accent:#38bdf8}
+#dwr .bb-policy-actions .bb-policy-action:nth-child(2){--action-accent:#a78bfa}
+#dwr .bb-policy-actions .bb-policy-action:nth-child(3){--action-accent:#2dd4bf}
+#dwr .bb-policy-actions .bb-policy-action:nth-child(4){--action-accent:#34d399}
+#dwr .bb-policy-actions .bb-policy-action:nth-child(5){--action-accent:#fbbf24}
+#dwr .bb-policy-actions .bb-policy-action:nth-child(6){--action-accent:#fb7185}
+#dwr .bb-policy-actions .bb-policy-action{min-height:49px!important;border-radius:12px!important}
+#dwr .bb-policy-actions .bb-policy-action svg{color:var(--action-accent,rgb(var(--g1)))}
+#dwr .bb-customer-dossier-actions .bb-customer-dossier-danger,
+#dwr .bb-customer-dossier-actions .btn.btn-d{color:#fb7185!important;background:linear-gradient(145deg,rgba(251,113,133,.13),rgba(251,113,133,.045))!important;border-color:rgba(251,113,133,.2)!important}
+#dwr .bb-policy-card{
+  border:1px solid rgba(var(--g1),.21)!important;border-radius:22px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(var(--g1),.045),var(--sf))!important;
+  backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.085),0 12px 28px rgba(0,0,0,.1)!important;
+}
+#dwr .bb-policy-card-header{
+  border-bottom:1px solid rgba(var(--g1),.15)!important;
+  background:radial-gradient(ellipse at 95% 0,rgba(var(--g1),.16),transparent 58%),linear-gradient(120deg,rgba(255,255,255,.045),rgba(var(--g1),.035),transparent)!important;
+}
+#dwr .bb-policy-detail{
+  border-color:rgba(255,255,255,.085)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(var(--g1),.035),var(--sf2))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+}
+#dwr .bb-policy-money{
+  position:relative;overflow:hidden;padding-top:15px!important;
+  border:1px solid rgba(56,189,248,.25)!important;border-radius:15px!important;
+  background:linear-gradient(145deg,rgba(56,189,248,.13),rgba(255,255,255,.055),var(--sf2))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.085),0 6px 16px rgba(0,0,0,.06);
+}
+#dwr .bb-policy-money:before{
+  content:"";position:absolute;top:0;left:0;right:0;height:4px;
+  background:linear-gradient(90deg,#38bdf8,#2dd4bf);
+}
+#dwr .bb-policy-money b{color:#38bdf8!important}
+#dwr .bb-policy-money.commission{
+  border-color:rgba(251,191,36,.28)!important;
+  background:linear-gradient(145deg,rgba(251,191,36,.13),rgba(255,255,255,.05),var(--sf2))!important;
+}
+#dwr .bb-policy-money.commission:before{background:linear-gradient(90deg,#fbbf24,#fb923c)}
+#dwr .bb-policy-money.commission b{color:var(--wnT)!important}
+#dwr .bb-policy-payment,
+#dwr .bb-policy-installment-summary>span{
+  border-color:rgba(255,255,255,.08);
+  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(var(--g1),.035),var(--bg2));
+}
+#dwr .bb-customer-drawer .dinfo .dir{
+  border-color:rgba(255,255,255,.085);
+  background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(var(--g1),.035),var(--sf2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+}
+.ml.bb-customer-modal .bb-customer-form-intro{
+  border-color:rgba(var(--g1),.25);
+  background:linear-gradient(115deg,rgba(var(--g1),.11),rgba(255,255,255,.06),var(--sf2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.ml.bb-customer-modal .bb-customer-form-stepper button{
+  background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(var(--g1),.035),var(--sf2));
+  border-color:rgba(var(--g1),.13);
+}
+.ml.bb-customer-modal .bb-customer-form-stepper button.active{
+  background:linear-gradient(145deg,rgba(var(--g1),.16),rgba(var(--g2),.075));
+  box-shadow:0 5px 16px rgba(var(--g1),.09),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.ml.bb-customer-modal .bb-customer-form .field>label{
+  color:var(--tx2);font-weight:850;letter-spacing:-.1px;
+}
+.ml.bb-customer-modal .bb-customer-form .field .inp{
+  min-height:44px;border:1px solid rgba(var(--g1),.17);border-radius:12px;
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(var(--g1),.03),var(--sf2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055);
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.ml.bb-customer-modal .bb-customer-form .field textarea.inp{min-height:92px}
+.ml.bb-customer-modal .bb-customer-form .field .inp:focus{
+  border-color:rgba(var(--g1),.62);
+  background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(var(--g1),.055),var(--sf2));
+  box-shadow:0 0 0 3px rgba(var(--g1),.1),0 7px 18px rgba(0,0,0,.055),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.ml.bb-customer-modal .bb-customer-form-footer .btn{
+  border-radius:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.075);
+}
+html[data-theme="light"] #app .bb-customer-card,
+html[data-theme="light"] #app .bb-customer-row{
+  background:radial-gradient(ellipse at 92% -8%,rgba(var(--btr),.14),transparent 46%),linear-gradient(145deg,rgba(255,255,255,.94),rgba(var(--btr),.055),rgba(247,250,253,.92))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 28px rgba(30,64,110,.095)!important;
+}
+html[data-theme="light"] #app .bb-customer-card-stats>div,
+html[data-theme="light"] #app .bb-customer-card-actions .bb-customer-action{
+  border-color:rgba(20,60,105,.1);background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(var(--btr),.055));
+}
+html[data-theme="light"] #dwr .bb-customer-drawer .dstat>.dsc,
+html[data-theme="light"] #dwr .bb-policy-card{
+  background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(var(--g1),.045),rgba(245,249,253,.96))!important;
+  box-shadow:inset 0 1px 0 #fff,0 10px 24px rgba(30,64,110,.08)!important;
+}
+html[data-theme="light"] #dwr .bb-policy-detail,
+html[data-theme="light"] #dwr .bb-policy-money,
+html[data-theme="light"] #dwr .bb-customer-drawer .dinfo .dir{
+  background:linear-gradient(145deg,#fff,rgba(var(--g1),.045),var(--sf2))!important;
+}
+@media(hover:hover) and (pointer:fine){
+  #app .bb-customer-card:hover,#app .bb-customer-row:hover{
+    transform:translateY(-3px);border-color:rgba(var(--btr),.48)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 20px 42px rgba(var(--btr),.12),0 8px 18px rgba(0,0,0,.11)!important;
+  }
+  #app .bb-customer-card-actions .bb-customer-action:hover,
+  #dwr .bb-customer-dossier-actions .btn:hover,
+  #dwr .bb-policy-actions .bb-policy-action:hover{
+    transform:translateY(-2px);border-color:rgba(var(--g1),.32)!important;
+    box-shadow:0 8px 18px rgba(var(--g1),.09),inset 0 1px 0 rgba(255,255,255,.1);
+  }
+}
+@media(max-width:767px){
+  #app .bb-customer-card{border-radius:17px!important;padding-top:16px}
+  #app .bb-customer-card-actions .bb-customer-action{min-height:52px;border-radius:11px}
+  #dwr .bb-customer-drawer .dstat>.dsc{min-height:79px;padding:13px 6px 9px;border-radius:14px}
+  #dwr .bb-customer-dossier-actions .btn{flex:1 1 calc(50% - 7px);justify-content:center;min-height:43px!important}
+  #dwr .bb-policy-money{padding-top:14px!important}
+  .ml.bb-customer-modal .bb-customer-form .field .inp{min-height:43px}
+}
+@media(max-width:380px){
+  #app .bb-customer-card-actions .bb-customer-action>small{font-size:.53rem}
+  #dwr .bb-customer-drawer .dstat>.dsc b{font-size:.9rem!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-customer-card,#app .bb-customer-row,
+  #app .bb-customer-card-actions .bb-customer-action,
+  #dwr .bb-customer-dossier-actions .btn,#dwr .bb-policy-actions .bb-policy-action,
+  .ml.bb-customer-modal .bb-customer-form .field .inp{transition:none!important}
+}
+</style>
+
+</body></html>');
   w.document.close();
 }
 function drawDrawer() {
