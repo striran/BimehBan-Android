@@ -13406,6 +13406,9 @@ html[data-theme="light"] #dwr .bb-customer-drawer .dinfo .dir{
   box-shadow:0 6px 15px rgba(0,0,0,.09);transition:transform .28s ease,background .2s ease,color .2s ease;
 }
 #app .bb-reminders-page .bb-rem-folder .bb-rgroup-chevron svg{width:17px;height:17px;transition:transform .28s ease}
+/* v114: suppress the legacy pseudo-element chevron; the folder button uses its single inline SVG only. */
+#app .bb-reminders-page .bb-rem-folder .bb-rgroup-chevron::before,
+#app .bb-reminders-page .bb-rem-folder .bb-rgroup-chevron::after{content:none!important;display:none!important}
 #app .bb-reminders-page details.bb-rem-folder[open]>.bb-rem-folder-cover{
   border-radius:18px 18px 12px 12px!important;border-bottom-color:transparent!important;
   box-shadow:0 8px 18px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.09);

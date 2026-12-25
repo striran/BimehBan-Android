@@ -59,7 +59,7 @@ test('reminder amounts are separated from counts and grouped customer cards have
 
 test('reminder workspace is responsive and uses the new offline app cache',()=>{
   for(const token of ['bb-reminders-page','bb-rem-hero','bb-rem-kpis','bb-rem-search-row','bb-rem-item','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(html.includes(token),'missing responsive reminder style '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v113-individual-reminder-folders'),'service worker cache must be bumped for the new reminder workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v114-single-reminder-chevron'),'service worker cache must be bumped for the new reminder workspace');
 });
 
 
@@ -72,8 +72,10 @@ test('each reminder customer renders as an independent responsive folder with a 
   const page=bodyOf('function pReminders() {','function cmpCard(');
   for(const token of ['bb-rem-folder bb-rem-customer-group','bb-rem-folder-cover','bb-rem-folder-content','bb-rem-folder-content-inner','bb-rgroup-identity','bb-rgroup-meta','data-customer=','data-search=','items.map(function (r, i) { return remItem(r, i, false); })'])assert.ok(page.includes(token),'individual reminder folder markup missing '+token);
   assert.ok(page.includes('<details class="bb-rem-folder bb-rem-customer-group"')&&page.includes('<summary class="bb-rem-folder-cover">'),'each customer must use one native details/summary disclosure');
-  assert.ok(page.includes('ST.settings.reminderOpen'),'existing local expand preference must remain intact');
   const style=bodyOf('<style id="bb-reminder-individual-folders-v113-css">','</style>');
+  assert.ok(page.includes('<span class="bb-rgroup-chevron" aria-hidden="true"><svg'),'folder toggle must contain exactly the authored inline SVG icon');
+  assert.ok(style.includes('.bb-rgroup-chevron::after{content:none!important;display:none!important}'),'legacy pseudo-element arrow must be suppressed to prevent duplicate chevrons');
+  assert.ok(page.includes('ST.settings.reminderOpen'),'existing local expand preference must remain intact');
   for(const token of ['details.bb-rem-folder::before','details.bb-rem-folder::after','--bb-folder-accent','grid-template-rows:0fr','grid-template-rows:1fr','data-tone="urgent"','data-tone="active"','data-tone="complete"','html[data-theme="light"]','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce','html.ui-motion-off'])assert.ok(style.includes(token),'individual folder styling missing '+token);
   assert.ok(!html.includes('bb-reminder-showcase-v111-css')&&!html.includes('bb-reminder-light-theme-v112-css'),'superseded reminder showcase styles must be removed');
 });
