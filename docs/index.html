@@ -8686,7 +8686,10 @@ function bbTrafficCentralStart() {
   BB_TRAFFIC_CENTRAL_STARTED = true;
   bbTrafficCentralUpload(false);
   window.setInterval(function () {
-    if (!document.hidden && navigator.onLine) bbTrafficCentralUpload(false);
+    if (!document.hidden && navigator.onLine) {
+      if (ui.page === 'dashboard') bbTrafficCentralRefresh(false);
+      else bbTrafficCentralUpload(false);
+    }
   }, 5 * 60 * 1000);
   window.addEventListener('online', function () {
     window.setTimeout(function () { bbTrafficCentralRefresh(false); }, 1200);
