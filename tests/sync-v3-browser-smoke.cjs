@@ -80,37 +80,6 @@ const {chromium}=require('playwright');
       const originalTheme=document.documentElement.getAttribute('data-theme'),result={};
       const panelHtml='<div class="bb-rem-folder-content"><div class="bb-rem-folder-content-inner"><div class="bb-rgroup-items"><div class="bb-rgroup-panel-head"><div class="bb-rgroup-panel-title"><span class="bb-rgroup-panel-mark">✓</span><span class="bb-rgroup-panel-copy"><b>فهرست پیگیری‌ها</b><small>جزئیات و اقدام‌های این شخص</small></span></div><div class="bb-rgroup-panel-metrics"><span class="bb-rgroup-panel-total">۱ مورد</span><span class="bb-rgroup-panel-chip" data-tone="open"><b>۱</b> باز</span></div></div><article class="ri bb-rem-item bb-rem-kind-c"><span class="tile bb-rem-avatar">✓</span><button class="rim bb-rem-copy"><div class="bb-rem-item-heading"><b>پیگیری تمدید آزمایشی</b><span class="bb-rem-type">پیگیری دستی</span></div><small>تاریخ: ۱۴۰۵/۰۹/۲۶</small></button><div class="ris bb-rem-actions"><button class="btn btn-s btn-xs bb-rem-complete">انجام شد</button></div></article></div></div></div>';
       for(const theme of ['light','dark']){
-        document.documentElement.setAttribute('data-theme',theme);
-        const card=document.createElement('details');
-        card.className='bb-rem-folder bb-rem-customer-group';card.setAttribute('data-tone','active');card.setAttribute('data-person-color','214');card.setAttribute('style','--bb-folder-accent:37,99,235');
-        card.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-controls"><span class="bb-rgroup-status" data-status="open">باز</span><span class="bb-rgroup-chevron" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4 7 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary>'+panelHtml;
-        card.open=true;list.appendChild(card);
-        const summary=getComputedStyle(card.querySelector('summary')),surface=getComputedStyle(card,'::after'),backplate=getComputedStyle(card,'::before');
-        const controls=card.querySelector('.bb-rgroup-controls'),status=card.querySelector('.bb-rgroup-status');
-        const panel=card.querySelector('.bb-rgroup-items'),panelHead=card.querySelector('.bb-rgroup-panel-head'),item=card.querySelector('.bb-rem-item');
-        result[theme]={areas:summary.gridTemplateAreas,summaryBg:summary.backgroundColor,surfaceBg:surface.backgroundImage,backplateBg:backplate.backgroundImage,cardWidth:card.getBoundingClientRect().width,listWidth:list.getBoundingClientRect().width,listBg:getComputedStyle(list).backgroundImage,controlsDisplay:getComputedStyle(controls).display,statusText:status.textContent.trim(),statusColor:getComputedStyle(status).color,chevronSvgCount:card.querySelectorAll('.bb-rgroup-chevron svg').length,personAccent:getComputedStyle(card).getPropertyValue('--bb-folder-accent').trim(),panelDisplay:getComputedStyle(panel).display,panelHeadVisible:panelHead.getBoundingClientRect().height>0,itemDisplay:getComputedStyle(item).display,itemAreas:getComputedStyle(item).gridTemplateAreas,panelScrollWidth:panel.scrollWidth,panelClientWidth:panel.clientWidth};
-        card.remove();
-      }
-      if(originalTheme)document.documentElement.setAttribute('data-theme',originalTheme);else document.documentElement.removeAttribute('data-theme');
-      return result;
-    });
-    for(const theme of ['light','dark']){
-        document.documentElement.setAttribute('data-theme',theme);
-        const card=document.createElement('details');
-        card.className='bb-rem-folder bb-rem-customer-group';card.setAttribute('data-tone','active');card.setAttribute('data-person-color','214');card.setAttribute('style','--bb-folder-accent:37,99,235');
-        card.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-controls"><span class="bb-rgroup-status" data-status="open">باز</span><span class="bb-rgroup-chevron" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4 7 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="bb-rgroup-items"></div>';
-        list.appendChild(card);
-        const summary=getComputedStyle(card.querySelector('summary'));
-        const surface=getComputedStyle(card,'::after');
-        const backplate=getComputedStyle(card,'::before');
-        const controls=card.querySelector('.bb-rgroup-controls'),status=card.querySelector('.bb-rgroup-status');
-        result[theme]={areas:summary.gridTemplateAreas,summaryBg:summary.backgroundColor,surfaceBg:surface.backgroundImage,backplateBg:backplate.backgroundImage,cardWidth:card.getBoundingClientRect().width,listWidth:list.getBoundingClientRect().width,listBg:getComputedStyle(list).backgroundImage,controlsDisplay:getComputedStyle(controls).display,statusText:status.textContent.trim(),statusColor:getComputedStyle(status).color,chevronSvgCount:card.querySelectorAll('.bb-rgroup-chevron svg').length,personAccent:getComputedStyle(card).getPropertyValue('--bb-folder-accent').trim()};
-        card.remove();
-      }
-      if(originalTheme)document.documentElement.setAttribute('data-theme',originalTheme);else document.documentElement.removeAttribute('data-theme');
-      return result;
-    });
-    for(const theme of ['light','dark']){
       assert.ok(taskCardProbe[theme].areas.includes('identity')&&taskCardProbe[theme].areas.includes('meta'),'task card identity and status must have dedicated rows in '+theme+' mode');
       assert.notEqual(taskCardProbe[theme].surfaceBg,'none','dark glass card surface must render in '+theme+' mode');
       assert.notEqual(taskCardProbe[theme].backplateBg,'none','layered tilted backplate must render in '+theme+' mode');
