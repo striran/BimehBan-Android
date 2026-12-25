@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v102-management-assistant-trends';
+const CACHE_NAME = 'bimehban-pro-enterprise-v103-dashboard-visual-finish';
 const APP_SHELL = [
   './',
   './index.html',
