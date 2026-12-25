@@ -5896,6 +5896,22 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 }
 </style>
 
+
+<style id="bb-about-runtime-meta-v137">
+.bb-about-runtime-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0 10px}
+.bb-about-runtime-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;min-width:0;padding:12px;border:1px solid var(--ln2);border-radius:15px;background:linear-gradient(145deg,var(--sf2),var(--sf));box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.bb-about-runtime-app{border-color:color-mix(in srgb,var(--v2) 32%,var(--ln));background:linear-gradient(145deg,color-mix(in srgb,var(--v2) 12%,var(--sf2)),var(--sf))}
+.bb-about-runtime-cache{border-color:color-mix(in srgb,var(--v1) 32%,var(--ln));background:linear-gradient(145deg,color-mix(in srgb,var(--v1) 11%,var(--sf2)),var(--sf))}
+.bb-about-runtime-sync{border-color:color-mix(in srgb,var(--v4) 32%,var(--ln));background:linear-gradient(145deg,color-mix(in srgb,var(--v4) 11%,var(--sf2)),var(--sf))}
+.bb-about-runtime-label{display:flex;align-items:center;gap:6px;min-width:0;color:var(--tx2);font-size:.69rem;font-weight:900;line-height:1.7}
+.bb-about-runtime-label svg{color:var(--v2)}
+.bb-about-runtime-card strong{display:block;max-width:100%;color:var(--tx);font-size:1.04rem;font-weight:950;line-height:1.6;overflow-wrap:anywhere}
+.bb-about-runtime-card>small{display:block;max-width:100%;color:var(--tx3);font-size:.61rem;font-weight:750;line-height:1.75;overflow-wrap:anywhere}
+.bb-about-runtime-card>.bb-about-runtime-code{width:100%;direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.55rem;word-break:break-all}
+.bb-about-runtime-note{margin:8px 0 14px;padding:10px 12px;border:1px dashed var(--ln2);border-radius:12px;background:var(--sf2);color:var(--tx2);font-size:.67rem;font-weight:750;line-height:1.95}
+@media(max-width:620px){.bb-about-runtime-grid{grid-template-columns:1fr;gap:7px}.bb-about-runtime-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:10px 12px}.bb-about-runtime-label{grid-column:1;grid-row:1}.bb-about-runtime-card strong{grid-column:2;grid-row:1;text-align:left}.bb-about-runtime-card>small{grid-column:1/-1}.bb-about-runtime-card>.bb-about-runtime-code{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.bb-about-runtime-card{transition:none!important}}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -13918,30 +13934,75 @@ try {
   };
 
 
-  /* App version card and concise release history */
+  /* App version and runtime build metadata. Increment this value for each user-facing release. */
+  var BB_APP_VERSION='14.0.63';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
     return h+'<button type="button" class="card sec bb-version-history-card" data-a="bbversion" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:14px;text-align:right;cursor:pointer">'+
-      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: ۱۴.۰.۶۲</small><small class="hint">مشاهده تغییرات سه نسخه اخیر</small></span></span>'+
+      '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: '+fa(BB_APP_VERSION)+'</small><small class="hint">نسخه برنامه، کش آفلاین و موتور همگام‌سازی</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
+  function bbAboutRefreshRuntimeInfo(){
+    var cacheValue=document.getElementById('bb-about-cache-value');
+    var cacheDetail=document.getElementById('bb-about-cache-detail');
+    var syncValue=document.getElementById('bb-about-sync-value');
+    var syncDetail=document.getElementById('bb-about-sync-detail');
+    if(syncValue){
+      var syncVersion=window.BBSyncV3Bootstrap&&window.BBSyncV3Bootstrap.VERSION||'';
+      var syncShort=syncVersion.match(/r\d+$/);
+      syncValue.textContent=syncShort?syncShort[0]:'در دسترس نیست';
+      syncDetail.textContent=syncVersion||'شناسه موتور هنوز بارگذاری نشده است';
+    }
+    if(!cacheValue)return;
+    if(!window.caches||typeof window.caches.keys!=='function'){
+      cacheValue.textContent='پشتیبانی نمی‌شود';
+      if(cacheDetail)cacheDetail.textContent='مرورگر Cache Storage را در دسترس نگذاشته است';
+      return;
+    }
+    window.caches.keys().then(function(names){
+      var found=(names||[]).filter(function(name){return /^bimehban-pro-enterprise-v\d+-/.test(name);});
+      found.sort(function(x,y){
+        var ax=+(x.match(/-v(\d+)-/)||[])[1]||0;
+        var ay=+(y.match(/-v(\d+)-/)||[])[1]||0;
+        return ax-ay;
+      });
+      var active=found.length?found[found.length-1]:'';
+      var version=active.match(/-v(\d+)-/);
+      cacheValue.textContent=version?'v'+fa(version[1]):'کش فعال پیدا نشد';
+      if(cacheDetail)cacheDetail.textContent=active||'Service Worker هنوز کش برنامه را ثبت نکرده است';
+    }).catch(function(){
+      cacheValue.textContent='قابل خواندن نیست';
+      if(cacheDetail)cacheDetail.textContent='دسترسی به اطلاعات کش توسط مرورگر محدود شده است';
+    });
+  }
   var clickWithVersion=onClick;
   onClick=function(e){
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
-      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">۱۴.۰.۶۲</span></div>'+
-        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه ۱۴.۰.۶۲ • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+      modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>اطلاعات فنی، تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">'+fa(BB_APP_VERSION)+'</span></div>'+
+        '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه '+fa(BB_APP_VERSION)+' • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
+        '<div class="bb-about-runtime-grid">'+
+          '<div class="bb-about-runtime-card bb-about-runtime-app"><span class="bb-about-runtime-label">'+ic('app-window',15)+' نسخه برنامه</span><strong>'+fa(BB_APP_VERSION)+'</strong><small>شماره انتشار قابل‌مشاهده برای کاربر</small></div>'+
+          '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('database',15)+' نسخه کش آفلاین</span><strong id="bb-about-cache-value">در حال بررسی…</strong><small id="bb-about-cache-detail" class="bb-about-runtime-code" dir="ltr">در انتظار خواندن Service Worker</small></div>'+
+          '<div class="bb-about-runtime-card bb-about-runtime-sync"><span class="bb-about-runtime-label">'+ic('refresh-cw',15)+' موتور همگام‌سازی</span><strong id="bb-about-sync-value">در حال بررسی…</strong><small id="bb-about-sync-detail" class="bb-about-runtime-code" dir="ltr">در انتظار شناسه موتور</small></div>'+
+        '</div><p class="bb-about-runtime-note">نسخه برنامه شماره انتشار رابط کاربری است؛ نسخه کش فقط شناسه فایل‌های آفلاین را نشان می‌دهد و نسخه موتور، شناسه داخلی سامانه همگام‌سازی است. تغییر این شماره‌ها به‌تنهایی اطلاعات مشتریان یا بیمه‌نامه‌ها را تغییر نمی‌دهد.</p>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۲</b><span class="badge b-ok">نسخه فعلی</span></div><p>• بازطراحی بصری عمیق پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا.</p><p>• اصلاح نمایش قالب‌های پیامک تمدید و اقساط در دسته پیامک و یادآوری.</p><p>• حفظ رویدادها، مقادیر و منطق ذخیره‌سازی قبلی.</p><p>• تقویم شمسی در پرونده‌های خسارت و فیلترهای گزارش؛ نمایش راهنمای کم‌رنگ قالب ورود تاریخ در همه فیلدهای تاریخ.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی واقعی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها، نمایش مستقل انتخاب‌ها و بهبود چیدمان بخش‌های شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section><section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۵</b></div><p>• بازطراحی نمودار سود به تفکیک شرکت در داشبورد گوشی با نمایش سهم و تعداد بیمه‌نامه‌ها.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۴</b></div><p>• افزودن سه نمای آماری برای کارمزد شش‌ماهه و سود شرکت‌ها در داشبورد گوشی، با حفظ اطلاعات و طراحی دسکتاپ.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ تا هر ۱۰ بخش در یک نگاه دیده شوند.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه '+fa(BB_APP_VERSION)+'</b><span class="badge b-ok">نسخه فعلی</span></div><p>• تقویت قفل نمایش عمودی در نسخه نصب‌شده PWA و هماهنگ‌سازی تنظیم جهت با نسخه اندروید.</p><p>• نمایش زنده شناسه کش آفلاین و نسخه واقعی موتور همگام‌سازی در پنجره درباره برنامه.</p><p>• بازطراحی مدیریت مدارک و فیلدهای اطلاعاتی با کنترل‌های مدرن و واکنش‌گرا.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۲</b></div><p>• بازطراحی بصری پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا؛ اصلاح قالب پیامک‌ها و ورودی تاریخ شمسی.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها و بهبود چیدمان بخش شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۵</b></div><p>• بهبود نمودار سود به تفکیک شرکت در داشبورد گوشی.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۴</b></div><p>• افزودن نماهای آماری برای کارمزد و سود شرکت‌ها در داشبورد گوشی.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۳</b></div><p>• جمع‌وجورتر شدن سربرگ و گزینه‌های منوی دسکتاپ.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۲</b></div><p>• اصلاح طراحی منوی دسکتاپ و هماهنگی بصری آن با نوار بالایی.</p></section>'+
-        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۷</b></div><p>• بازطراحی بخش فونت‌ها و انتخاب شش قلم خوانا و مناسب متن فارسی همراه با پیش‌نمایش.</p></section>'+
+        '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۷</b></div><p>• بازطراحی بخش فونت‌ها و افزودن پیش‌نمایش قلم‌های فارسی.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۴۶</b></div><p>• اضافه شدن بخش درباره برنامه و تاریخچه نسخه‌ها به تنظیمات.</p></section>'+
         '</div></div><div class="mft bb-about-footer"><button type="button" class="btn btn-p" data-a="mclose">'+ic('check',15)+' بستن پنجره</button></div>',{size:'md'});
+      setTimeout(bbAboutRefreshRuntimeInfo,0);
+      if(navigator.serviceWorker&&navigator.serviceWorker.ready)
+        navigator.serviceWorker.ready.then(bbAboutRefreshRuntimeInfo).catch(function(){});
       return;
     }
     clickWithVersion(e);
@@ -15778,6 +15839,7 @@ window.xrender=xrender;window.render=render;
 
 
 
+<script src="./pwa-orientation.js?v=portrait-lock-v2"></script>
 <script src="./sync-v3-core.js"></script>
 <script src="./sync-v3-transport.js"></script>
 <script src="./sync-v3-migration.js"></script>

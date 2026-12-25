@@ -4,6 +4,7 @@
   if(root)root.BBSyncV3Bootstrap=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
+  var VERSION='sync-v3-2026.12.24-r61';
   function canonical(value){
     if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';
     if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(function(k){return JSON.stringify(k)+':'+canonical(value[k]);}).join(',')+'}';
@@ -138,7 +139,7 @@
       var readiness=null,readinessError=null;
       try{readiness=await rollout.status();}catch(error){readinessError=String(error&&error.message||error||'Firebase connection unavailable');}
       var registered=(readiness&&readiness.readyIds||[]).map(function(deviceId){return {device:String(deviceId).slice(-6),appVersion:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].appVersion)||''),hash:String((readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].stateHash)||'').slice(0,12),paused:!!(readiness.devices&&readiness.devices[deviceId]&&readiness.devices[deviceId].paused)};});
-      return {appVersion:'sync-v3-2026.12.24-r61',device:id().slice(-6),sections:sections,records:recordDetails,deletedRecords:deletedRecords,customerVersions:customerVersions,settings:settingHashes,readiness:readiness?{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}:null,readinessError:readinessError};
+      return {appVersion:VERSION,device:id().slice(-6),sections:sections,records:recordDetails,deletedRecords:deletedRecords,customerVersions:customerVersions,settings:settingHashes,readiness:readiness?{expected:readiness.expected,readyCount:readiness.readyCount,stateHashCount:readiness.stateHashCount,devices:registered}:null,readinessError:readinessError};
     }
     async function registerReady(appVersion){
       var hash=await localHash();await rollout.registerReady(id(),appVersion,hash);
@@ -225,5 +226,5 @@
     function stop(){if(session){session.stop();session=null;}}
     return {getDeviceId:id,registerReady:registerReady,diagnose:diagnose,pauseDevice:pauseDevice,resumeDevice:resumeDevice,activate:activate,stop:stop,status:rollout.status};
   }
-  return {createBootstrap:createBootstrap,canonical:canonical,view:view};
+  return {VERSION:VERSION,createBootstrap:createBootstrap,canonical:canonical,view:view};
 });

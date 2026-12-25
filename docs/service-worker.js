@@ -1,9 +1,10 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v136-mobile-portrait';
+const CACHE_NAME = 'bimehban-pro-enterprise-v137-mobile-portrait-runtime-meta';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './pwa-orientation.js?v=portrait-lock-v2',
   './icons/icon-192.svg',
   './icons/icon-512.svg',
   './icons/icon-maskable-512.svg',
