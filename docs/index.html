@@ -5437,6 +5437,123 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 }
 </style>
 
+
+<style id="bb-dashboard-desktop-ops-align-and-installment-chart-v126">
+/* Desktop only: keep the three operation cards on one shared height. */
+@media(min-width:1201px){
+  #app .bb-dash-ops-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    align-items:stretch!important;
+    grid-auto-rows:1fr!important;
+  }
+  #app .bb-dash-ops-grid>.bb-dash-ops-card{
+    display:flex!important;
+    flex-direction:column!important;
+    height:100%!important;
+    min-height:0!important;
+    align-self:stretch!important;
+  }
+  #app .bb-dash-ops-card .bb-dash-op-list{flex:1 1 auto!important}
+}
+
+/* Fill the installment card's existing free vertical space with a compact count chart.
+   The desktop card height is not increased and the mobile summary is untouched. */
+@media(min-width:768px){
+  #app .bb-dash-insight-grid>.bb-dash-insight-installments{
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0;
+  }
+  #app .bb-dash-insight-installments>.db-box{
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column!important;
+    min-height:0!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-desktop{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    height:100%!important;
+    grid-template-rows:minmax(132px,1fr) minmax(72px,.72fr)!important;
+    align-content:stretch!important;
+    align-items:stretch!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-counts{
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    height:100%!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+    padding:8px 10px!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-counts-head{margin-bottom:5px!important}
+  #app .bb-dash-insight-installments .bb-dash-installment-counts-head>b{font-size:.62rem!important}
+  #app .bb-dash-insight-installments .bb-dash-installment-counts-grid{
+    display:grid!important;
+    flex:1 1 auto!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    align-items:stretch!important;
+    min-height:0!important;
+    height:100%!important;
+    gap:10px!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-count-item{
+    display:grid!important;
+    grid-template-rows:auto minmax(18px,1fr) auto!important;
+    align-items:stretch!important;
+    justify-items:center!important;
+    gap:3px!important;
+    min-height:0!important;
+    height:100%!important;
+    text-align:center!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-count-item>strong{
+    font-size:.72rem!important;
+    line-height:1.2!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-count-item>.bb-dash-installment-count-bar{
+    display:flex!important;
+    align-items:flex-end!important;
+    justify-content:center!important;
+    width:min(34px,48%)!important;
+    height:100%!important;
+    min-height:18px!important;
+    padding:0!important;
+    overflow:hidden!important;
+    border-radius:8px!important;
+    background:rgba(148,163,184,.10)!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-count-item>.bb-dash-installment-count-bar>i{
+    display:block!important;
+    width:100%!important;
+    min-height:3px!important;
+    border-radius:7px 7px 2px 2px!important;
+    box-shadow:0 3px 10px rgba(15,23,42,.12)!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-count-item>span{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:4px!important;
+    min-width:0!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-count-item>span>i{
+    width:6px!important;height:6px!important;flex:none!important;border-radius:50%!important;
+  }
+  #app .bb-dash-insight-installments .bb-dash-installment-count-item>span>b{
+    font-size:.55rem!important;
+    white-space:nowrap!important;
+  }
+}
+@media(max-width:767px){
+  #app .bb-dash-insight-installments .bb-dash-installment-counts{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-dash-insight-installments .bb-dash-installment-count-bar>i{transition:none!important;animation:none!important}
+}
+</style>
+
 </head>
 <body>
 <div id="err"></div>
@@ -9729,8 +9846,8 @@ function money3(a) {
   var paidPct=total?Math.round(paid/total*100):0;
   var countRows=[{l:'وصول‌شده',n:paidCount,c:'#10b981'},{l:'در آینده',n:futureCount,c:'#0ea5e9'},{l:'معوق',n:overdueCount,c:'#ef4444'}];
   var maxCount=Math.max(1,Math.max.apply(null,countRows.map(function(x){return x.n;})));
-  var countChart='<div class="bb-dash-installment-counts"><div class="bb-dash-installment-counts-head"><b>تعداد اقساط به تفکیک وضعیت</b><small>'+fa(paidCount+futureCount+overdueCount)+' قسط دارای تاریخ</small></div><div class="bb-dash-installment-counts-grid">'+
-    countRows.map(function(x){return '<div class="bb-dash-installment-count-item"><span><i style="background:'+x.c+'"></i><b>'+x.l+'</b></span><strong class="num">'+fa(x.n)+'</strong><div><i style="width:'+(x.n/maxCount*100).toFixed(1)+'%;background:'+x.c+'"></i></div></div>';}).join('')+
+  var countChart='<div class="bb-dash-installment-counts"><div class="bb-dash-installment-counts-head"><b>نمودار تعداد اقساط</b><small>'+fa(paidCount+futureCount+overdueCount)+' قسط دارای تاریخ</small></div><div class="bb-dash-installment-counts-grid">'+
+    countRows.map(function(x){return '<div class="bb-dash-installment-count-item"><strong class="num">'+fa(x.n)+'</strong><div class="bb-dash-installment-count-bar"><i style="height:'+Math.max(x.n?x.n/maxCount*100:0,3).toFixed(1)+'%;background:'+x.c+'"></i></div><span><i style="background:'+x.c+'"></i><b>'+x.l+'</b></span></div>';}).join('')+
     '</div></div>';
   var desktop='<div class="bb-dash-installment-desktop">'+
     '<div class="bb-dash-installment-donut" style="background:'+donutBg+'" role="img" aria-label="نمودار حلقه‌ای وضعیت اقساط: '+fa(paidPct)+' درصد وصول‌شده">'+
