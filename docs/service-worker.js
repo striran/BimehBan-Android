@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v101-finance-waterfall';
+const CACHE_NAME = 'bimehban-pro-enterprise-v102-management-assistant-trends';
 const APP_SHELL = [
   './',
   './index.html',
