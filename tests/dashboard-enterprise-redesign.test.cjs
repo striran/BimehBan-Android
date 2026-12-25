@@ -45,12 +45,12 @@ test('executive dashboard becomes the primary classic view on desktop and mobile
 
 test('monthly sales goal tracker uses a fintech progress ring while preserving real goal and sales data',()=>{
   const target=bodyOf('function targetPanel(){','function predictivePanel(){');
-  for(const token of ['ST.settings.goal','a=analytics()','a.cur.prem','bb-goal-ring-layout','bb-goal-ring-visual','bb-goal-ring-progress','bb-goal-sales','bb-goal-metrics','bb-goal-status','data-a="nav" data-p="tools"']) {
+  for(const token of ['ST.settings.goal','a=analytics()','a.cur.prem','bb-goal-ring-layout','bb-goal-ring-visual','bb-goal-ring-progress','bb-goal-sales','bb-goal-metrics','bb-goal-status','linearGradient','data-a="nav" data-p="tools"']) {
     assert.ok(target.includes(token),'monthly goal ring must retain and display '+token);
   }
   assert.ok(target.includes('Math.min(100,pct)')||target.includes('Math.min(100,Math.max(0,pct))'),'ring fill must cap at 100 percent without capping the displayed achievement');
   const css=bodyOf('<style id="bb-goal-ring-v100-css">','</style>');
-  for(const token of ['bb-goal-ring-track','bb-goal-ring-progress','linearGradient','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
+  for(const token of ['bb-goal-ring-track','bb-goal-ring-progress','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(css.includes(token),'monthly goal ring responsive styling missing '+token);
   }
 });
