@@ -141,6 +141,55 @@ const {chromium}=require('playwright');
     assert.ok(mobileTaskCard.panelScrollWidth<=mobileTaskCard.panelClientWidth+1,'mobile expanded panel must not overflow horizontally');
     assert.ok(mobileTaskCard.cardWidth<=mobileTaskCard.listWidth+1,'dark task card must fit at 320px width');
     assert.ok(mobileTaskCard.scrollWidth<=mobileTaskCard.viewport+1,'reminder redesign must not cause horizontal page overflow');
+    // Verify the individual installment card itself, not only the customer folder shell.
+    const installmentProbe=await page.evaluate(()=>{
+      const host=document.querySelector('#app .bb-reminders-page'),list=host.querySelector('.bb-rem-list');
+      const originalTheme=document.documentElement.getAttribute('data-theme');
+      const folder=document.createElement('details');
+      folder.className='bb-rem-folder bb-rem-customer-group';folder.open=true;
+      folder.setAttribute('style','--bb-folder-accent:45,212,191');
+      folder.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۷ مورد</span></span><span class="bb-rgroup-controls"><span class="bb-rgroup-status" data-status="open">باز</span><span class="bb-rgroup-chevron"><svg viewBox="0 0 20 20"><path d="m4 7 6 6 6-6-6-6"/></svg></span></span></summary><div class="bb-rem-folder-content"><div class="bb-rem-folder-content-inner"><div class="bb-rgroup-items"><article class="ri bb-rem-item bb-rem-kind-i bb-rem-installment-card" data-state="b-wn"><span class="brand" aria-hidden="true">ب</span><button class="rim bb-rem-copy"><span class="bb-rem-installment-heading"><span class="bb-rem-installment-seq">قسط ۱ از ۷</span><span class="bb-rem-type">قسط بیمه‌نامه</span></span><span class="bb-rem-installment-title">قسط بیمه‌نامه شخص آزمایشی</span><span class="bb-rem-installment-amount"><small>مبلغ این قسط</small><strong class="num">۱۲٬۵۰۰٬۰۰۰</strong><em>تومان</em></span><span class="bb-rem-installment-details"><span class="bb-rem-installment-detail bb-rem-installment-due"><small>سررسید قسط</small><b class="num">۱۴۰۵/۰۹/۲۶</b></span><span class="bb-rem-installment-detail"><small>شماره بیمه‌نامه</small><b class="num">۱۲۳۴۵۶</b></span><span class="bb-rem-installment-detail bb-rem-installment-insurer"><small>شرکت بیمه</small><b>بیمه نمونه</b></span></span></button><div class="ris bb-rem-actions bb-rem-installment-actions"><span class="badge b-wn">نزدیک به سررسید</span><button class="ib sm">پیامک</button><button class="btn btn-s btn-xs bb-rem-complete">پرداخت شد</button></div></article></div></div></div>';
+      list.appendChild(folder);
+      const item=folder.querySelector('.bb-rem-installment-card'),copy=item.querySelector('.bb-rem-copy'),amount=item.querySelector('.bb-rem-installment-amount'),actions=item.querySelector('.bb-rem-installment-actions');
+      const out={};
+      for(const theme of ['light','dark']){
+        document.documentElement.setAttribute('data-theme',theme);
+        const s=getComputedStyle(item);
+        out[theme]={display:s.display,areas:s.gridTemplateAreas,columns:s.gridTemplateColumns,bg:s.backgroundImage,borderRadius:s.borderRadius,
+          amountFont:getComputedStyle(amount.querySelector('strong')).fontSize,amountVisible:amount.getBoundingClientRect().height>0,
+          detailsCount:item.querySelectorAll('.bb-rem-installment-detail').length,actionsDisplay:getComputedStyle(actions).display,
+          copyDisplay:getComputedStyle(copy).display,scrollWidth:item.scrollWidth,clientWidth:item.clientWidth};
+      }
+      folder.remove();
+      if(originalTheme)document.documentElement.setAttribute('data-theme',originalTheme);else document.documentElement.removeAttribute('data-theme');
+      return out;
+    });
+    for(const theme of ['light','dark']){
+      assert.equal(installmentProbe[theme].display,'grid','individual installment must be a dedicated grid card in '+theme+' mode');
+      assert.equal(installmentProbe[theme].areas,'"icon body" "actions actions"','installment card must separate details and action bar in '+theme+' mode');
+      assert.notEqual(installmentProbe[theme].bg,'none','individual installment must have its own layered surface in '+theme+' mode');
+      assert.ok(parseFloat(installmentProbe[theme].amountFont)>=14,'installment amount must be visually emphasized in '+theme+' mode');
+      assert.equal(installmentProbe[theme].amountVisible,true,'installment amount must remain visible in '+theme+' mode');
+      assert.equal(installmentProbe[theme].detailsCount,3,'installment card must display due date, policy number and insurer');
+      assert.equal(installmentProbe[theme].actionsDisplay,'flex','installment actions must remain visible in '+theme+' mode');
+      assert.ok(installmentProbe[theme].scrollWidth<=installmentProbe[theme].clientWidth+1,'installment card must not overflow in '+theme+' mode');
+    }
+    await page.setViewportSize({width:320,height:844});
+    const mobileInstallmentProbe=await page.evaluate(()=>{
+      const list=document.querySelector('#app .bb-reminders-page .bb-rem-list');
+      const wrapper=document.createElement('details');wrapper.className='bb-rem-folder';wrapper.open=true;wrapper.setAttribute('style','--bb-folder-accent:45,212,191');
+      const card=document.createElement('article');
+      card.className='ri bb-rem-item bb-rem-kind-i bb-rem-installment-card';
+      card.innerHTML='<span class="brand">ب</span><button class="rim bb-rem-copy"><span class="bb-rem-installment-heading"><span class="bb-rem-installment-seq">قسط ۷ از ۷</span><span class="bb-rem-type">قسط بیمه‌نامه</span></span><span class="bb-rem-installment-title">قسط بیمه‌نامه آزمایشی</span><span class="bb-rem-installment-amount"><small>مبلغ این قسط</small><strong>۱۲٬۵۰۰٬۰۰۰</strong><em>تومان</em></span><span class="bb-rem-installment-details"><span class="bb-rem-installment-detail"><small>سررسید</small><b>۱۴۰۵/۰۹/۲۶</b></span><span class="bb-rem-installment-detail"><small>شماره بیمه‌نامه</small><b>۱۲۳۴۵۶</b></span></span></button><div class="ris bb-rem-actions bb-rem-installment-actions"><span class="badge b-bd">عقب‌افتاده</span><button class="btn btn-s btn-xs">پرداخت شد</button></div>';
+      wrapper.appendChild(card);list.appendChild(wrapper);
+      const result={width:card.getBoundingClientRect().width,scrollWidth:card.scrollWidth,clientWidth:card.clientWidth,areas:getComputedStyle(card).gridTemplateAreas,amountWidth:card.querySelector('.bb-rem-installment-amount').getBoundingClientRect().width,actions:getComputedStyle(card.querySelector('.bb-rem-installment-actions')).display};
+      wrapper.remove();return result;
+    });
+    assert.equal(mobileInstallmentProbe.areas,'"icon body" "actions actions"','mobile installment must stack its action bar below details');
+    assert.ok(mobileInstallmentProbe.scrollWidth<=mobileInstallmentProbe.clientWidth+1,'mobile installment card must not overflow horizontally');
+    assert.ok(mobileInstallmentProbe.width<=320,'mobile installment card must fit a 320px viewport');
+    assert.equal(mobileInstallmentProbe.actions,'flex','mobile installment actions must remain visible');
+    await page.setViewportSize({width:390,height:844});
     await page.locator('#bn [data-p="settings"]').click();
     await page.waitForFunction(()=>location.hash==='#/settings');
     await page.locator('#app .bb-settings-view[data-category="home"] [data-a="bbsettingscat"][data-cat="appearance"]').click();
