@@ -59,7 +59,7 @@ test('reminder amounts are separated from counts and grouped customer cards have
 
 test('reminder workspace is responsive and uses the new offline app cache',()=>{
   for(const token of ['bb-reminders-page','bb-rem-hero','bb-rem-kpis','bb-rem-search-row','bb-rem-item','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(html.includes(token),'missing responsive reminder style '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v118-installment-card-redesign'),'service worker cache must be bumped for the new reminder workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v119-folder-card-consistency'),'service worker cache must be bumped for the new reminder workspace');
 });
 
 
@@ -70,7 +70,7 @@ test('final reminder surface explicitly styles all customer summary text in dark
 
 test('each reminder customer renders as an independent responsive folder with a single native disclosure control',()=>{
   const page=bodyOf('function pReminders() {','function cmpCard(');
-  for(const token of ['bb-rem-folder bb-rem-customer-group','bb-rem-folder-cover','bb-rem-folder-content','bb-rem-folder-content-inner','bb-rgroup-identity','bb-rgroup-meta','data-customer=','data-search=','items.map(function (r, i) { return remItem(r, i, false); })'])assert.ok(page.includes(token),'individual reminder folder markup missing '+token);
+  for(const token of ['bb-rem-folder bb-rem-customer-group','bb-rem-folder-cover','bb-rem-folder-content','bb-rem-folder-content-inner','bb-rgroup-identity','bb-rgroup-meta','data-customer=','data-search=','items.map(function (r, i) { return remItem(r, i, false, true); })'])assert.ok(page.includes(token),'individual reminder folder markup missing '+token);
   assert.ok(page.includes('<details class="bb-rem-folder bb-rem-customer-group"')&&page.includes('<summary class="bb-rem-folder-cover">'),'each customer must use one native details/summary disclosure');
   const style=bodyOf('<style id="bb-reminder-individual-folders-v113-css">','</style>');
   assert.ok(page.includes('<span class="bb-rgroup-chevron" aria-hidden="true"><svg'),'folder toggle must contain exactly the authored inline SVG icon');
@@ -122,12 +122,31 @@ test('individual installment reminders use a purpose-built premium card with amo
     assert.ok(html.includes(token),'installment card styling missing '+token);
   }
   assert.ok(installment.includes('data-a="rdone"')||installment.includes("actions + '</div></article>'"),'installment payment action must remain part of the redesigned card');
-  assert.ok(installment.includes('bb-rem-installment-card' + "' + (r.done ? ' done' : '')"),'completed installments must retain their done state');
+  assert.ok(installment.includes('bb-rem-installment-card' + "' + folderClass + (r.done ? ' done' : '')"),'completed installments must retain their done state');
+});
+
+
+test('every generated card inside a customer folder receives the unified modern shell, including the final paid installment',()=>{
+  const page=bodyOf('function pReminders() {','function cmpCard(');
+  assert.ok(page.includes('remItem(r, i, false, true)'),'expanded customer folders must explicitly use the folder-card renderer mode');
+  const card=bodyOf('function remItem(', 'function insightPanel(');
+  assert.ok(card.includes('function remItem(r, i, compact, folderMode)'),'the renderer must distinguish folder cards from compact dashboard cards');
+  assert.ok(card.includes("var folderClass = folderMode ? ' bb-rem-folder-card' : '';"),'all folder cards must receive the shared visual class only in folder mode');
+  assert.ok(card.includes('window.__BB_TEST_MODE__ === true')&&card.includes('window.__BB_TEST_REM_ITEM__ = remItem;'),'the real renderer must be available only to explicitly opted-in browser regression tests');
+  const branch=card.indexOf("if (r.k === 'i') {");
+  const generic=card.indexOf("  return '<article class=\"ri bb-rem-item bb-rem-kind-' + r.k",branch);
+  const installment=card.slice(branch,generic);
+  assert.ok(installment.includes('bb-rem-installment-card' + "' + folderClass"),'each installment in the folder must keep its specialized class and shared folder shell');
+  assert.ok(card.includes("bb-rem-kind-' + r.k + folderClass"),'renewal and manual cards inside folders must not fall back to the legacy shell');
+  const css=bodyOf('<style id="bb-reminder-folder-card-consistency-v119-css">','</style>');
+  for(const token of ['.bb-rem-folder-card:not(.bb-rem-installment-card)','grid-template-areas:"icon body" "actions actions"','bb-rem-item-heading','bb-rem-item-meta','bb-rem-actions','@media(max-width:767px)','@media(max-width:380px)','html[data-theme="light"]']) assert.ok(css.includes(token),'unified folder card styling missing '+token);
+  const completed=bodyOf('<style id="bb-reminder-installment-cards-v118-css">','</style>');
+  assert.ok(completed.includes('bb-rem-installment-card.done{\n  border-style:solid!important;opacity:1!important;'),'completed/final installments must retain the same solid modern card structure');
 });
 
 test('reminder folder visuals do not replace reminder actions, customer search, or underlying records',()=>{
   const page=bodyOf('function pReminders() {','function cmpCard(');
-  for(const token of ['remItem(r, i, false)','data-search=','data-customer=','bb-rem-search-empty','data-tone='])assert.ok(page.includes(token),'reminder grouping behavior missing '+token);
+  for(const token of ['remItem(r, i, false, true)','data-search=','data-customer=','bb-rem-search-empty','data-tone='])assert.ok(page.includes(token),'reminder grouping behavior missing '+token);
   const card=bodyOf('function remItem(', 'function cmpCard(');
   for(const token of ['data-a="rdone"','data-a="rundo"','data-a="remedit"'])assert.ok(card.includes(token),'existing reminder action missing '+token);
   assert.ok(html.includes("case 'remedit': remForm(id); break;"),'manual reminder editing must remain wired');
