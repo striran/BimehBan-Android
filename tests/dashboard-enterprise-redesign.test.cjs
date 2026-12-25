@@ -168,7 +168,7 @@ test('dashboard repair keeps the traffic chart visible and spells out the four f
   for(const token of ['bb-dash-money-words','amountWords(displayAmount(s.prem))','amountWords(displayAmount(s.comm))','amountWords(displayAmount(s.coll))','amountWords(displayAmount(s.prizeWon))']) assert.ok(page.includes(token),'financial cards must spell out '+token);
   const panel=bodyOf('function bbResourcePanel()', 'function bbDashTrendChart(a, mobile)');
   assert.ok(panel.includes('bbTrafficSection()'),'Firebase resource panel must include the upload/download traffic chart');
-  assert.ok(panel.includes('مصرف اینترنت این دستگاه'),'traffic chart must be clearly labelled per device');
+  assert.ok(panel.includes('گزارش مصرف اینترنت دستگاه‌ها'),'traffic analytics panel must have its new central multi-device title');
   const style=bodyOf('<style id="bb-dashboard-enterprise-premium-css">','</style>');
   for(const token of ['#app .bb-dash-portfolio-body{grid-template-columns:minmax(0,1fr)','transform:scaleY(1)','align-items:start','@media(max-width:767px)','#app .profit-chart-layout']) assert.ok(style.includes(token),'dashboard repair CSS must include '+token);
 });
@@ -178,7 +178,7 @@ test('dashboard refinements improve operations rows, traffic reporting, manageme
   const traffic=bodyOf('function bbTrafficTotals(range)', 'function bbTrafficFormat(bytes)');
   for(const token of ["range === '7d'","range === '30d'",'activeDays','average:','peak:','days: rows']) assert.ok(traffic.includes(token),'traffic statistics missing '+token);
   const trafficUi=bodyOf('function bbTrafficSection()', 'function pDashMobile()');
-  for(const token of ['bb-traffic-day-row','bb-traffic-scope-options','این دستگاه','همه دستگاه‌ها · غیرفعال','گزارش مرکزی ندارد','میانگین هر روزِ ثبت‌شده','روز پرترافیک']) assert.ok(trafficUi.includes(token),'traffic UI missing '+token);
+  for(const token of ['bb-traffic-day-row','bb-traffic-device-tabs','مجموع دستگاه‌ها','مقایسه مصرف دستگاه‌ها','میانگین روز فعال','روز پرترافیک']) assert.ok(trafficUi.includes(token),'traffic UI missing '+token);
   const commission=bodyOf('function bbDashCommissionChart()', 'function bbDashOperations()');
   assert.ok(commission.includes('palette')&&commission.includes('--bar-top:')&&commission.includes('--bar-bottom:'),'commission bars must use a distinct color palette');
   for(const token of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target']) assert.ok(html.includes(token),'management panel must be redesigned: '+token);
