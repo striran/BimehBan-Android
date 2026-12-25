@@ -138,8 +138,9 @@ test('GitHub resource metrics use public repository and artifact APIs and do not
   assert.ok(resource.includes('partial: all.length <'),'partial results must be identified');
   assert.ok(resource.includes('6 * 60 * 60 * 1000'),'GitHub API results must be cached to limit API calls');
   const panel=bodyOf('function bbResourcePanel()', 'function bbDashTrendChart(a, mobile)');
-  assert.ok(panel.includes('اندازه مخزن کد')&&panel.includes('حجم Artifacts فعال'),'repository size and artifact storage must be shown separately');
-  assert.ok(panel.includes('سهمیه باقی‌مانده حساب GitHub از API عمومی مخزن قابل‌مشاهده نیست'),'the UI must not fabricate a personal remaining quota');
+  assert.ok(panel.includes('اندازه مخزن کد')&&panel.includes('فضای Artifacts فعال'),'repository size and artifact storage must be shown separately');
+  assert.ok(panel.includes('طرح فعلی حساب از API عمومی مخزن قابل تشخیص نیست')&&panel.includes('فضای مشترک با GitHub Packages'),'the UI must disclose account-plan and package-storage uncertainty instead of inventing a remaining quota');
+  assert.ok(panel.includes('bbGithubTrafficSection()')&&panel.includes('مجموع فضای قابل‌اندازه‌گیری همین مخزن'),'GitHub panel must include device API traffic and a transparent repository total');
   assert.ok(panel.includes('github.com/settings/billing'),'official GitHub billing page link must be available');
   assert.ok(html.includes("case 'bbmetrics-refresh'")&&html.includes('bbPlatformMetricsLoad(true)'),'manual GitHub metrics refresh must be wired');
 });
@@ -159,7 +160,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -194,7 +195,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
@@ -261,7 +262,7 @@ test('dashboard visual finish aligns traffic stats, styles six quick actions, us
   for(const token of ['bb-quick-icon','quick-cyan','quick-blue','quick-rose','quick-violet','quick-teal','quick-amber','@media(min-width:768px)','bb-dash-chart-grid','bb-dash-insight-grid','bb-dash-management-grid','bb-dash-op-list','@media(max-width:767px)']) {
     assert.ok(css.includes(token),'dashboard desktop/mobile visual finish missing '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be updated for the dashboard visual finish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'),'service worker cache must be updated for the dashboard visual finish');
 });
 
 
@@ -288,5 +289,5 @@ test('command center hero centers total profit, enlarges commission/reward cards
     'جایزه کمپین <b class="num">',
     'bbDashProfitMiniTrend(a.months)'
   ]) assert.ok(page.includes(token),'command center financial content must be preserved: '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be bumped for this UI-only release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'),'service worker cache must be bumped for this UI-only release');
 });
