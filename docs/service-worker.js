@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v120-command-center-hero-balance';
+const CACHE_NAME = 'bimehban-pro-enterprise-v121-device-usage-analytics';
 const APP_SHELL = [
   './',
   './index.html',
