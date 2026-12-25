@@ -53,3 +53,18 @@ test('professional utilities include installment planning, cash flow, renewals, 
   assert.ok(html.includes('updateBbtCommissionCalculator()'),'commission calculator must update live');
   assert.ok(html.includes('bbt-pro-quality-row'),'data quality summary must be visible');
 });
+
+test('report chart selections render automatically and enforce chart-specific data requirements',()=>{
+  assert.ok(html.includes("if(c.chart==='line'||c.chart==='area')"),'monthly trends must switch grouping to month');
+  assert.ok(html.includes("if(c.chart==='stacked')"),'stacked mode must switch to installment data');
+  assert.ok(html.includes("if(ui.toolsTab==='reports')setTimeout(function(){bbfRun();},0)"),'opening reports must populate the preview');
+  assert.ok(html.includes("if(ui.toolsTab==='reports'&&document.getElementById('bbf-output'))bbfRun();"),'dataset card selection must refresh the preview');
+  assert.ok(html.includes("document.addEventListener('change',function(e){\n    var el=e.target;"),'report filters and chart selections must refresh the preview');
+});
+test('donut and monthly sales goal geometry remain circular and do not overflow narrow screens',()=>{
+  assert.ok(html.includes("bbtChartGoalHotfixCss.id='bbt-chart-goal-hotfix-v134'"),'final chart/goal CSS hotfix must load');
+  assert.ok(html.includes('height:clamp(170px,25vw,220px)!important'),'donut height must match its width on desktop');
+  assert.ok(html.includes('height:clamp(160px,54vw,190px)!important'),'donut must stay circular on mobile');
+  assert.ok(html.includes('#app .bbt-goal-layout>.db-gauge{width:100%!important;max-width:145px;min-width:0'),'goal gauge must fit its grid column');
+  assert.ok(html.includes('max-width:330px;min-width:0;margin-top:8px'),'goal input field must be constrained to its content column');
+});
