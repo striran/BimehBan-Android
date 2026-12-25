@@ -122,7 +122,7 @@ test('individual installment reminders use a purpose-built premium card with amo
     assert.ok(html.includes(token),'installment card styling missing '+token);
   }
   assert.ok(installment.includes('data-a="rdone"')||installment.includes("actions + '</div></article>'"),'installment payment action must remain part of the redesigned card');
-  assert.ok(installment.includes('bb-rem-installment-card' + "' + (r.done ? ' done' : '')"),'completed installments must retain their done state');
+  assert.ok(installment.includes('bb-rem-installment-card' + "' + folderClass + (r.done ? ' done' : '')"),'completed installments must retain their done state');
 });
 
 
