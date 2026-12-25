@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v116-expanded-reminder-panel';
+const CACHE_NAME = 'bimehban-pro-enterprise-v117-reminder-panel-first-paint';
 const APP_SHELL = [
   './',
   './index.html',
