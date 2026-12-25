@@ -8269,7 +8269,7 @@ function bbResourcePanel() {
         '<div class="bb-resource-progress"><div><span>ذخیره‌سازی مسیر برنامه تا آستانه رایگان</span><b class="num" id="bb-fb-storage-percent">' + (cloud?fa(storagePct)+'٪ از آستانه رایگان ۱ گیگابایت':'هنوز اندازه‌گیری نشده') + '</b></div><i><em id="bb-fb-storage-bar" style="width:' + storagePct + '%"></em></i></div>' +
         '<div class="bb-resource-progress"><div><span>داده دانلودشده روی این دستگاه در ماه جاری</span><b class="num" id="bb-fb-download-percent">' + fa(downloadPct) + '٪ از آستانه رایگان ماهانه ۱۰ گیگابایت</b></div><i><em id="bb-fb-download-bar" style="width:' + downloadPct + '%"></em></i></div>' +
         '<div class="bb-resource-device"><span>دانلود ثبت‌شده این دستگاه</span><b class="num" id="bb-fb-download-size">' + bbTrafficFormat(traffic.down) + '</b></div>' +
-        '<div class="bb-resource-traffic"><div class="bb-resource-traffic-title"><b>مصرف اینترنت این دستگاه</b><small>حجم دانلود و آپلود درخواست‌های خود برنامه</small></div>' + bbTrafficSection() + '</div>' +
+        '<div class="bb-resource-traffic"><div class="bb-resource-traffic-title"><b>گزارش مصرف اینترنت دستگاه‌ها</b><small>مقایسه سه دستگاه و مجموع مصرف آن‌ها</small></div>' + bbTrafficSection() + '</div>' +
         '<div class="bb-resource-foot"><small id="bb-fb-cloud-date">' + (cloud&&cloud.measuredAt?'آخرین اندازه‌گیری: '+fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})):'با همگام‌سازی بعدی اندازه‌گیری می‌شود') + '</small><a href="https://console.firebase.google.com/project/bimehban-pro/database" target="_blank" rel="noopener">گزارش رسمی Firebase ' + ic('globe',12) + '</a></div>' +
       '</article>' +
       '<article class="bb-resource-card github"><div class="bb-resource-card-head"><span class="bb-resource-logo gh">GH</span><div><b>GitHub Repository</b><small>striran / BimehBan-Android</small></div><span class="bb-resource-public">مخزن عمومی</span></div>' +
@@ -8530,6 +8530,232 @@ function bbTrafficFormat(bytes) {
   if (bytes < 1073741824) return fa((bytes / 1048576).toFixed(2)) + ' مگابایت';
   return fa((bytes / 1073741824).toFixed(2)) + ' گیگابایت';
 }
+
+/* ---- Central per-device usage reporting; isolated from business/sync records ---- */
+var BB_TRAFFIC_CENTRAL_CACHE_KEY = 'bb_traffic_central_v1';
+var BB_TRAFFIC_CENTRAL_SYNC_KEY = 'bb_traffic_central_uploaded_v1';
+var BB_TRAFFIC_CENTRAL_UPLOAD_BUSY = null;
+var BB_TRAFFIC_CENTRAL_FETCH_BUSY = null;
+var BB_TRAFFIC_CENTRAL_STARTED = false;
+function bbTrafficDeviceId() {
+  try {
+    if (window.BBSyncV3Core && typeof window.BBSyncV3Core.getDeviceId === 'function')
+      return window.BBSyncV3Core.getDeviceId(localStorage, window.crypto);
+    var saved = localStorage.getItem('bb_sync_v3_device');
+    return saved && /^[a-f0-9]{32}$/.test(saved) ? saved : '';
+  } catch (e) { return ''; }
+}
+function bbTrafficDeviceLabel(id) {
+  var tail = String(id || '').slice(-6).toLowerCase();
+  var known = {
+    'af41d0': 'گوشی اصلی',
+    'a993ab': 'گوشی همسر',
+    '056e50': 'کامپیوتر منزل'
+  };
+  return known[tail] || ('دستگاه ' + String(id || '').slice(-6).toUpperCase());
+}
+function bbTrafficDeviceType() {
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ? 'mobile' : 'desktop';
+}
+function bbTrafficCentralRequest(path, method, body) {
+  var cfg = fbConfig();
+  if (!cfg || !cfg.databaseURL) return Promise.reject(new Error('تنظیمات Firebase در دسترس نیست.'));
+  return fbGetToken(false).then(function (token) {
+    var url = String(cfg.databaseURL).replace(/\/+$/, '') + '/' +
+      String(path || '').replace(/^\/+/, '') + '.json?auth=' + encodeURIComponent(token);
+    var payload = body === undefined ? undefined : JSON.stringify(body);
+    return fetch(url, {
+      method: method || 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      cache: 'no-store'
+    }).then(function (response) {
+      return response.text().then(function (raw) {
+        // The meter's own administrative reads/writes are deliberately excluded
+        // so reporting does not recursively inflate the reported application traffic.
+        var data = null;
+        try { data = raw ? JSON.parse(raw) : null; } catch (e) {}
+        if (!response.ok) throw fbApiError(data, 'دریافت گزارش مصرف دستگاه‌ها ناموفق بود: HTTP ' + response.status);
+        return data;
+      });
+    });
+  });
+}
+function bbTrafficCentralUpload(force) {
+  if (BB_TRAFFIC_CENTRAL_UPLOAD_BUSY) return BB_TRAFFIC_CENTRAL_UPLOAD_BUSY;
+  if (!navigator.onLine || !fbAuthSaved() || localStorage.getItem('bb_sync_v3_active') !== 'true')
+    return Promise.resolve({ status: 'local-only' });
+  var id = bbTrafficDeviceId();
+  if (!id) return Promise.resolve({ status: 'no-device-id' });
+  var local = xl(BB_TRAFFIC_KEY, { days: {} }) || { days: {} };
+  var synced = xl(BB_TRAFFIC_CENTRAL_SYNC_KEY, { days: {}, lastSentAt: 0 }) || { days: {}, lastSentAt: 0 };
+  var localDays = local.days || {}, sentDays = synced.days || {};
+  var current = today(), pendingDays = {}, now = Date.now();
+  for (var offset = 30; offset >= 0; offset--) {
+    var dayKey = addD(current, -offset), value = localDays[dayKey] || {};
+    var next = {
+      up: Math.max(0, +value.up || 0),
+      down: Math.max(0, +value.down || 0)
+    };
+    var previous = sentDays[dayKey] || {};
+    if (next.up !== Math.max(0, +previous.up || 0) || next.down !== Math.max(0, +previous.down || 0))
+      pendingDays[dayKey] = next;
+  }
+  var heartbeat = !synced.lastSentAt || now - (+synced.lastSentAt || 0) >= 15 * 60 * 1000;
+  if (!force && !Object.keys(pendingDays).length && !heartbeat)
+    return Promise.resolve({ status: 'current' });
+  var payload = {
+    schema: 1,
+    displayName: bbTrafficDeviceLabel(id),
+    deviceType: bbTrafficDeviceType(),
+    shortId: id.slice(-6).toUpperCase(),
+    lastSeenAt: now
+  };
+  if (Object.keys(pendingDays).length) payload.days = pendingDays;
+  var path = 'bimehban/shared/v3Ready/devices/' + id + '/usage';
+  var work = bbTrafficCentralRequest(path, 'PATCH', payload).then(function () {
+    var updated = { days: Object.assign({}, sentDays), lastSentAt: now };
+    Object.keys(pendingDays).forEach(function (day) { updated.days[day] = pendingDays[day]; });
+    var keepFrom = addD(current, -35);
+    Object.keys(updated.days).forEach(function (day) { if (day < keepFrom) delete updated.days[day]; });
+    xs(BB_TRAFFIC_CENTRAL_SYNC_KEY, updated);
+    return { status: 'uploaded', deviceId: id, days: Object.keys(pendingDays).length };
+  }).catch(function (error) {
+    return { status: 'error', error: error && error.message ? error.message : 'ثبت گزارش مصرف ناموفق بود.' };
+  });
+  BB_TRAFFIC_CENTRAL_UPLOAD_BUSY = work.then(function (result) {
+    BB_TRAFFIC_CENTRAL_UPLOAD_BUSY = null; return result;
+  }, function (error) {
+    BB_TRAFFIC_CENTRAL_UPLOAD_BUSY = null; throw error;
+  });
+  return BB_TRAFFIC_CENTRAL_UPLOAD_BUSY;
+}
+function bbTrafficCentralFetch(force) {
+  var cached = xl(BB_TRAFFIC_CENTRAL_CACHE_KEY, null), now = Date.now();
+  if (!navigator.onLine || !fbAuthSaved() || localStorage.getItem('bb_sync_v3_active') !== 'true')
+    return Promise.resolve(cached || { devices: {}, fetchedAt: 0, error: '' });
+  if (!force && cached && cached.fetchedAt && now - cached.fetchedAt < 2 * 60 * 1000)
+    return Promise.resolve(cached);
+  if (BB_TRAFFIC_CENTRAL_FETCH_BUSY) return BB_TRAFFIC_CENTRAL_FETCH_BUSY;
+  var work = bbTrafficCentralRequest('bimehban/shared/v3Ready/devices', 'GET').then(function (value) {
+    var source = value && typeof value === 'object' ? value : {}, devices = {};
+    Object.keys(source).forEach(function (id) {
+      var item = source[id];
+      if (!/^[a-f0-9]{32}$/.test(id) || !item || typeof item !== 'object') return;
+      if (item.ready === true || item.usage) {
+        devices[id] = {
+          ready: item.ready === true,
+          paused: item.paused === true,
+          updatedAt: Math.max(0, +item.updatedAt || 0),
+          usage: item.usage && typeof item.usage === 'object' ? item.usage : null
+        };
+      }
+    });
+    var result = { devices: devices, fetchedAt: Date.now(), error: '' };
+    xs(BB_TRAFFIC_CENTRAL_CACHE_KEY, result);
+    return result;
+  }).catch(function (error) {
+    var fallback = cached ? Object.assign({}, cached) : { devices: {}, fetchedAt: 0 };
+    fallback.error = error && error.message ? error.message : 'دریافت گزارش مرکزی ناموفق بود.';
+    xs(BB_TRAFFIC_CENTRAL_CACHE_KEY, fallback);
+    return fallback;
+  });
+  BB_TRAFFIC_CENTRAL_FETCH_BUSY = work.then(function (result) {
+    BB_TRAFFIC_CENTRAL_FETCH_BUSY = null; return result;
+  }, function (error) {
+    BB_TRAFFIC_CENTRAL_FETCH_BUSY = null; throw error;
+  });
+  return BB_TRAFFIC_CENTRAL_FETCH_BUSY;
+}
+function bbTrafficCentralRefresh(force) {
+  return bbTrafficCentralUpload(!!force).then(function (upload) {
+    return bbTrafficCentralFetch(!!force).then(function (result) {
+      result.uploadStatus = upload && upload.status || 'unknown';
+      if (upload && upload.status === 'error') result.uploadError = upload.error;
+      xs(BB_TRAFFIC_CENTRAL_CACHE_KEY, result);
+      var mount = $('#bb-traffic-central-panel');
+      if (mount) mount.outerHTML = bbTrafficSection();
+      return result;
+    });
+  }).catch(function (error) {
+    return { error: error && error.message ? error.message : 'به‌روزرسانی گزارش مصرف ناموفق بود.' };
+  });
+}
+function bbTrafficCentralStart() {
+  if (BB_TRAFFIC_CENTRAL_STARTED) return;
+  BB_TRAFFIC_CENTRAL_STARTED = true;
+  bbTrafficCentralUpload(false);
+  window.setInterval(function () {
+    if (!document.hidden && navigator.onLine) {
+      if (ui.page === 'dashboard') bbTrafficCentralRefresh(false);
+      else bbTrafficCentralUpload(false);
+    }
+  }, 5 * 60 * 1000);
+  window.addEventListener('online', function () {
+    window.setTimeout(function () { bbTrafficCentralRefresh(false); }, 1200);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && navigator.onLine) bbTrafficCentralRefresh(false);
+  });
+}
+function bbTrafficTotalsFromDays(days, range) {
+  days = days || {};
+  var current = today();
+  var periodDays = range === 'today' ? 1 : range === '7d' ? 7 : range === '30d' ? 30 :
+    Math.max(1, parseInt(current.slice(8, 10), 10) || 1);
+  var first = addD(current, 1 - periodDays), rows = [], up = 0, down = 0, activeDays = 0, peak = null;
+  for (var i = 0; i < periodDays; i++) {
+    var key = addD(first, i), item = days[key] || {};
+    var dayUp = Math.max(0, +item.up || 0), dayDown = Math.max(0, +item.down || 0);
+    var total = dayUp + dayDown, row = { key: key, up: dayUp, down: dayDown, total: total };
+    rows.push(row); up += dayUp; down += dayDown;
+    if (total > 0) activeDays++;
+    if (!peak || total > peak.total) peak = row;
+  }
+  return {
+    up: up, down: down, total: up + down, days: rows, activeDays: activeDays,
+    average: activeDays ? Math.round((up + down) / activeDays) : 0,
+    peak: peak && peak.total ? peak : null, periodDays: periodDays
+  };
+}
+function bbTrafficCentralDeviceRows() {
+  var cached = xl(BB_TRAFFIC_CENTRAL_CACHE_KEY, null) || {}, source = cached.devices || {};
+  var id = bbTrafficDeviceId(), local = xl(BB_TRAFFIC_KEY, { days: {} }) || { days: {} };
+  var ids = Object.keys(source).filter(function (key) {
+    var item = source[key];
+    return /^[a-f0-9]{32}$/.test(key) && item && (item.ready === true || item.usage);
+  });
+  if (id && ids.indexOf(id) < 0) ids.push(id);
+  ids.sort(function (a, b) {
+    var order = { 'af41d0': 0, 'a993ab': 1, '056e50': 2 };
+    var aa = order[a.slice(-6).toLowerCase()], bb = order[b.slice(-6).toLowerCase()];
+    return (aa == null ? 99 : aa) - (bb == null ? 99 : bb) || a.localeCompare(b);
+  });
+  return ids.map(function (deviceId) {
+    var remote = source[deviceId] || {}, usage = remote.usage || {}, days = {};
+    Object.keys(usage.days || {}).forEach(function (key) {
+      var item = usage.days[key] || {};
+      days[key] = { up: Math.max(0, +item.up || 0), down: Math.max(0, +item.down || 0) };
+    });
+    if (deviceId === id) {
+      Object.keys(local.days || {}).forEach(function (key) {
+        var item = local.days[key] || {}, previous = days[key] || {};
+        days[key] = {
+          up: Math.max(Math.max(0, +item.up || 0), previous.up || 0),
+          down: Math.max(Math.max(0, +item.down || 0), previous.down || 0)
+        };
+      });
+    }
+    return {
+      id: deviceId, shortId: deviceId.slice(-6).toUpperCase(),
+      name: usage.displayName || bbTrafficDeviceLabel(deviceId),
+      type: usage.deviceType || '',
+      days: days, lastSeenAt: Math.max(0, +usage.lastSeenAt || 0),
+      current: deviceId === id, ready: remote.ready === true
+    };
+  });
+}
+
 function bbTrafficEnsureCss() {
   if (document.getElementById('bb-traffic-meter-style')) return;
   var style = document.createElement('style');
@@ -8580,12 +8806,67 @@ function bbTrafficEnsureCss() {
     '.bb-traffic-note{margin:0;padding:10px 12px;border:1px dashed var(--ln);border-radius:12px;color:var(--tx3);font-size:.62rem;line-height:1.9;background:rgba(var(--g1),.025)}' +
     '@media(max-width:620px){.bb-traffic-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-traffic-scopebar{align-items:flex-start}.bb-traffic-day-row{grid-template-columns:48px minmax(0,1fr) 76px;gap:7px}.bb-traffic-stat{padding:11px}.bb-traffic-stat b{font-size:.8rem}}' +
     '@media(max-width:380px){.bb-traffic-range button{font-size:.64rem}.bb-traffic-day-row{grid-template-columns:42px minmax(0,1fr) 68px;gap:5px}.bb-traffic-day-total{font-size:.58rem}}';
+
+  style.textContent +=
+    '.bb-traffic-device-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px;border:1px solid rgba(59,130,246,.2);border-radius:16px;background:radial-gradient(circle at 8% 0%,rgba(45,212,191,.13),transparent 42%),linear-gradient(135deg,rgba(59,130,246,.09),var(--sf2))}' +
+    '.bb-traffic-device-head>div{display:grid;gap:3px;min-width:0}' +
+    '.bb-traffic-device-head b{font-size:.8rem;font-weight:950}' +
+    '.bb-traffic-device-head small{font-size:.63rem;line-height:1.7;color:var(--tx3)}' +
+    '.bb-traffic-refresh{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 11px;border:1px solid rgba(45,212,191,.28);border-radius:11px;background:linear-gradient(135deg,rgba(20,184,166,.16),rgba(59,130,246,.1));color:var(--tx);font:inherit;font-size:.67rem;font-weight:900;white-space:nowrap}' +
+    '.bb-traffic-device-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;min-width:0}' +
+    '.bb-traffic-device-tab{display:grid;gap:3px;min-width:0;min-height:58px;padding:9px 8px;text-align:right;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);color:var(--tx2);font:inherit;transition:all .18s}' +
+    '.bb-traffic-device-tab b{font-size:.68rem;font-weight:950;overflow-wrap:anywhere}' +
+    '.bb-traffic-device-tab small{font-size:.57rem;color:var(--tx3);direction:ltr;text-align:right}' +
+    '.bb-traffic-device-tab.on{border-color:rgba(45,212,191,.48);background:linear-gradient(145deg,rgba(20,184,166,.16),rgba(59,130,246,.09));color:var(--tx);box-shadow:0 6px 18px rgba(20,184,166,.08),inset 0 1px 0 rgba(255,255,255,.04)}' +
+    '.bb-traffic-device-tab.on b{color:var(--v1)}' +
+    '.bb-traffic-device-hero{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;border:1px solid var(--ln);border-radius:14px;background:linear-gradient(120deg,rgba(139,92,246,.09),var(--sf2))}' +
+    '.bb-traffic-device-hero .tile{width:42px;height:42px;border-radius:12px}' +
+    '.bb-traffic-device-hero>div{display:grid;gap:3px;min-width:0}' +
+    '.bb-traffic-device-hero b{font-size:.76rem;font-weight:950}' +
+    '.bb-traffic-device-hero small{font-size:.61rem;color:var(--tx3);line-height:1.7}' +
+    '.bb-traffic-device-compare{display:grid;gap:11px;padding:13px;border:1px solid var(--ln);border-radius:15px;background:linear-gradient(150deg,rgba(139,92,246,.055),var(--sf2))}' +
+    '.bb-traffic-compare-row{display:grid;grid-template-columns:minmax(82px,120px) minmax(0,1fr) minmax(70px,100px);align-items:center;gap:9px;min-width:0}' +
+    '.bb-traffic-compare-name{display:grid;gap:2px;min-width:0}' +
+    '.bb-traffic-compare-name b{font-size:.65rem;font-weight:900;overflow-wrap:anywhere}' +
+    '.bb-traffic-compare-name small{font-size:.55rem;color:var(--tx3);direction:ltr;text-align:right}' +
+    '.bb-traffic-compare-track{display:flex;height:13px;min-width:0;overflow:hidden;border-radius:99px;background:var(--bd);box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}' +
+    '.bb-traffic-compare-track i{display:block;height:100%;min-width:0}' +
+    '.bb-traffic-compare-track .down{background:linear-gradient(90deg,#60a5fa,#4338ca)}' +
+    '.bb-traffic-compare-track .up{background:linear-gradient(90deg,#2dd4bf,#0f766e)}' +
+    '.bb-traffic-compare-total{font-size:.62rem;font-weight:950;text-align:left;white-space:nowrap;color:var(--tx2)}' +
+    '.bb-traffic-donut-layout{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:14px;min-width:0}' +
+    '.bb-traffic-donut{display:grid;place-items:center;width:108px;height:108px;border-radius:50%;position:relative;box-shadow:0 7px 20px rgba(15,23,42,.1)}' +
+    '.bb-traffic-donut:before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--sf2);border:1px solid var(--ln)}' +
+    '.bb-traffic-donut-center{position:relative;z-index:1;display:grid;gap:1px;text-align:center;max-width:82px}' +
+    '.bb-traffic-donut-center b{font-size:.65rem;font-weight:950;overflow-wrap:anywhere}' +
+    '.bb-traffic-donut-center small{font-size:.55rem;color:var(--tx3)}' +
+    '.bb-traffic-status{margin-inline-start:auto;padding:4px 8px;border:1px solid rgba(20,184,166,.25);border-radius:99px;background:rgba(20,184,166,.08);color:var(--v1);font-size:.57rem;font-weight:900;white-space:nowrap}' +
+    '.bb-traffic-status.wait{border-color:var(--ln);background:var(--sf);color:var(--tx3)}' +
+    '.bb-traffic-sync-note{padding:10px 12px;border:1px dashed var(--ln);border-radius:12px;background:rgba(var(--g1),.025);color:var(--tx3);font-size:.61rem;line-height:1.9}' +
+    '@media(max-width:620px){.bb-traffic-device-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-traffic-compare-row{grid-template-columns:minmax(75px,100px) minmax(0,1fr) minmax(68px,82px);gap:6px}.bb-traffic-donut-layout{grid-template-columns:92px minmax(0,1fr);gap:9px}.bb-traffic-donut{width:88px;height:88px}.bb-traffic-donut:before{inset:10px}}' +
+    '@media(max-width:380px){.bb-traffic-device-tab{min-height:54px;padding:8px 7px}.bb-traffic-device-tab b{font-size:.63rem}.bb-traffic-compare-row{grid-template-columns:72px minmax(0,1fr) 68px;gap:5px}.bb-traffic-compare-total{font-size:.56rem}.bb-traffic-donut-layout{grid-template-columns:1fr}.bb-traffic-donut{margin-inline:auto}}' +
+    '@media(prefers-reduced-motion:reduce){.bb-traffic-device-tab,.bb-traffic-refresh{transition:none!important}}';
   document.head.appendChild(style);
 }
+
 function bbTrafficSection() {
   bbTrafficEnsureCss();
   var range = ['today','7d','30d','month'].indexOf(ui.trafficRange) >= 0 ? ui.trafficRange : 'month';
-  var totals = bbTrafficTotals(range), upPct = totals.total ? Math.round(totals.up / totals.total * 100) : 0;
+  var cache = xl(BB_TRAFFIC_CENTRAL_CACHE_KEY, null) || {}, devices = bbTrafficCentralDeviceRows();
+  var selected = String(ui.trafficDevice || 'all');
+  if (selected !== 'all' && !devices.some(function (x) { return x.id === selected; })) selected = 'all';
+  var selectedRows = selected === 'all' ? devices : devices.filter(function (x) { return x.id === selected; });
+  var aggregateDays = {};
+  selectedRows.forEach(function (device) {
+    Object.keys(device.days || {}).forEach(function (day) {
+      var item = device.days[day] || {}, target = aggregateDays[day] || { up: 0, down: 0 };
+      target.up += Math.max(0, +item.up || 0);
+      target.down += Math.max(0, +item.down || 0);
+      aggregateDays[day] = target;
+    });
+  });
+  var totals = bbTrafficTotalsFromDays(aggregateDays, range);
+  var upPct = totals.total ? Math.round(totals.up / totals.total * 100) : 0;
   var downPct = totals.total ? 100 - upPct : 0;
   var labels = { today:'امروز', '7d':'۷ روز اخیر', '30d':'۳۰ روز اخیر', month:'ماه جاری' };
   var history = range === 'today' ? totals.days.slice(-1) : totals.days.slice(-14);
@@ -8598,9 +8879,49 @@ function bbTrafficSection() {
       '<b class="bb-traffic-day-total num">' + bbTrafficFormat(x.total) + '</b></div>';
   }).join('');
   var peakText = totals.peak ? fj(totals.peak.key) + ' · ' + bbTrafficFormat(totals.peak.total) : 'هنوز داده‌ای ثبت نشده';
-  return '<div class="bb-traffic-body">' +
-    '<div class="bb-traffic-scopebar"><div><b>دامنهٔ اندازه‌گیری</b><small>مصرف شبکهٔ خود برنامه در این نصب؛ نه تمام اینترنت گوشی</small></div>' +
-      '<div class="bb-traffic-scope-options"><span class="active">' + ic('smartphone',13) + ' این دستگاه</span><span class="unavailable" aria-disabled="true" title="برای جمع چنددستگاهی، گزارش مرکزی دستگاه‌ها هنوز فعال نشده است">' + ic('monitor',13) + ' همه دستگاه‌ها · غیرفعال</span></div></div>' +
+  var tabHtml = '<button type="button" class="bb-traffic-device-tab ' + (selected === 'all' ? 'on' : '') + '" data-a="trafficdevice" data-m="all"><b>' +
+    ic('layers',13) + ' مجموع دستگاه‌ها</b><small>' + fa(devices.length) + ' دستگاه شناسایی‌شده</small></button>';
+  devices.forEach(function (device) {
+    tabHtml += '<button type="button" class="bb-traffic-device-tab ' + (selected === device.id ? 'on' : '') + '" data-a="trafficdevice" data-m="' + device.id + '">' +
+      '<b>' + ic(device.type === 'desktop' ? 'monitor' : 'smartphone',13) + ' ' + esc(device.name) + '</b><small>' + device.shortId + '</small></button>';
+  });
+  var selectedDevice = selected === 'all' ? null : selectedRows[0];
+  var hero = selectedDevice
+    ? '<div class="bb-traffic-device-hero"><span class="tile" style="--tc:' + (selectedDevice.type === 'desktop' ? '#60a5fa' : '#2dd4bf') + '">' +
+        ic(selectedDevice.type === 'desktop' ? 'monitor' : 'smartphone',21) + '</span><div><b>' + esc(selectedDevice.name) + '</b><small>شناسه اختصاصی: <span class="num">' + selectedDevice.shortId +
+        '</span> · آخرین گزارش: ' + (selectedDevice.lastSeenAt ? fa(new Date(selectedDevice.lastSeenAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})) : 'در انتظار گزارش اولیه') + '</small></div>' +
+        '<span class="bb-traffic-status ' + (selectedDevice.lastSeenAt ? '' : 'wait') + '">' + (selectedDevice.lastSeenAt ? 'ثبت‌شده' : 'در انتظار') + '</span></div>'
+    : '<div class="bb-traffic-device-hero"><span class="tile" style="--tc:#a78bfa">' + ic('layers',21) + '</span><div><b>مجموع مصرف ' + fa(devices.length) + ' دستگاه</b><small>آمار هر دستگاه با شناسه مستقل در Firebase ذخیره و در اینجا تجمیع می‌شود.</small></div><span class="bb-traffic-status">' + (devices.length >= 3 ? 'سه دستگاه' : 'در حال تکمیل') + '</span></div>';
+  var compareHtml = '';
+  if (selected === 'all') {
+    var compare = devices.map(function (device) {
+      return { device: device, stat: bbTrafficTotalsFromDays(device.days, range) };
+    });
+    var maxDevice = Math.max(1, compare.reduce(function (m, item) { return Math.max(m, item.stat.total); }, 0));
+    compareHtml = '<div class="bb-traffic-device-compare"><div class="bb-traffic-section-head"><b>مقایسه مصرف دستگاه‌ها</b><small>' + labels[range] + '</small></div>' +
+      (compare.length ? compare.map(function (item) {
+        var down = Math.round(item.stat.down / maxDevice * 100), up = Math.round(item.stat.up / maxDevice * 100);
+        return '<div class="bb-traffic-compare-row"><div class="bb-traffic-compare-name"><b>' + esc(item.device.name) + '</b><small>' + item.device.shortId + '</small></div>' +
+          '<div class="bb-traffic-compare-track" role="img" aria-label="دانلود ' + bbTrafficFormat(item.stat.down) + '، آپلود ' + bbTrafficFormat(item.stat.up) + '">' +
+          '<i class="down" style="width:' + down + '%"></i><i class="up" style="width:' + up + '%"></i></div>' +
+          '<b class="bb-traffic-compare-total num">' + bbTrafficFormat(item.stat.total) + '</b></div>';
+      }).join('') : '<div class="bb-traffic-empty">هنوز گزارشی از دستگاه‌ها به Firebase نرسیده است.</div>') +
+      '<div class="bb-traffic-share-legend"><span><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود</span><span><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود</span></div></div>';
+  }
+  var donutBackground = totals.total ? 'conic-gradient(#3b82f6 0 ' + downPct + '%,#14b8a6 ' + downPct + '% 100%)' : 'var(--bd)';
+  var donut = '<div class="bb-traffic-donut-layout"><div class="bb-traffic-donut" style="background:' + donutBackground + '">' +
+    '<div class="bb-traffic-donut-center"><b>' + fa(downPct) + '٪ / ' + fa(upPct) + '٪</b><small>دانلود / آپلود</small></div></div>' +
+    '<div class="bb-traffic-share-legend"><span><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود ' + bbTrafficFormat(totals.down) + '</span>' +
+    '<span><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود ' + bbTrafficFormat(totals.up) + '</span><small>سهم هر کدام از کل تبادل داده</small></div></div>';
+  var shareBar = '<div class="bb-traffic-share-track" role="img" aria-label="سهم دانلود ' + fa(downPct) + ' درصد، آپلود ' + fa(upPct) + ' درصد"><i class="down" style="width:' + downPct + '%"></i><i class="up" style="width:' + upPct + '%"></i></div>';
+  var centralState = cache.error ? 'خطا در دریافت گزارش مرکزی: ' + esc(cache.error) :
+    cache.fetchedAt ? 'آخرین دریافت: ' + fa(new Date(cache.fetchedAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})) :
+    'برای دریافت گزارش دستگاه‌های دیگر، اتصال امن Firebase باید برقرار باشد.';
+  if (cache.uploadError) centralState += ' · ' + esc(cache.uploadError);
+  return '<div class="bb-traffic-body" id="bb-traffic-central-panel">' +
+    '<div class="bb-traffic-device-head"><div><b>تحلیل مصرف اینترنت دستگاه‌ها</b><small>گزارش مستقل سه نصب · دریافت از Firebase · بدون اجرای همگام‌سازی اطلاعات</small></div>' +
+      '<button type="button" class="bb-traffic-refresh" data-a="trafficcentralrefresh">' + ic('rot',13) + ' به‌روزرسانی گزارش</button></div>' +
+    '<div class="bb-traffic-device-tabs">' + tabHtml + '</div>' + hero +
     '<div class="bb-traffic-range">' +
       [['today','امروز'],['7d','۷ روز'],['30d','۳۰ روز'],['month','ماه جاری']].map(function (x) { return '<button type="button" class="' + (range === x[0] ? 'on' : '') + '" data-a="trafficrange" data-m="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
     '</div>' +
@@ -8608,16 +8929,15 @@ function bbTrafficSection() {
       '<div class="bb-traffic-stat total"><small><i class="bb-traffic-dot" style="background:#8b5cf6"></i>کل تبادل داده</small><b class="num">' + bbTrafficFormat(totals.total) + '</b></div>' +
       '<div class="bb-traffic-stat download"><small><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود</small><b class="num">' + bbTrafficFormat(totals.down) + '</b></div>' +
       '<div class="bb-traffic-stat upload"><small><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود</small><b class="num">' + bbTrafficFormat(totals.up) + '</b></div>' +
-      '<div class="bb-traffic-stat average"><small><i class="bb-traffic-dot" style="background:#f59e0b"></i>میانگین هر روزِ ثبت‌شده</small><b class="num">' + bbTrafficFormat(totals.average) + '</b></div>' +
-    '</div>' +
-    '<div class="bb-traffic-breakdown"><div class="bb-traffic-section-head"><b>سهم دانلود و آپلود</b><small>' + labels[range] + '</small></div>' +
-      '<div class="bb-traffic-share-legend"><span><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود ' + fa(downPct) + '٪</span><span><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود ' + fa(upPct) + '٪</span></div>' +
-      '<div class="bb-traffic-share-track" role="img" aria-label="سهم دانلود ' + fa(downPct) + ' درصد و آپلود ' + fa(upPct) + ' درصد"><i class="down" style="width:' + downPct + '%"></i><i class="up" style="width:' + upPct + '%"></i></div>' +
+      '<div class="bb-traffic-stat average"><small><i class="bb-traffic-dot" style="background:#f59e0b"></i>میانگین روز فعال</small><b class="num">' + bbTrafficFormat(totals.average) + '</b></div>' +
+    '</div>' + compareHtml +
+    '<div class="bb-traffic-breakdown"><div class="bb-traffic-section-head"><b>ترکیب دانلود و آپلود</b><small>' + labels[range] + '</small></div>' + donut + shareBar +
       '<div class="bb-traffic-section-head"><small>روز پرترافیک: ' + peakText + '</small><small>' + fa(totals.activeDays) + ' روز دارای ثبت</small></div></div>' +
-    '<div class="bb-traffic-history"><div class="bb-traffic-section-head"><b>روند روزانه</b><small>' + (range === 'today' ? 'امروز' : 'نمایش ۱۴ روز پایانی دوره') + '</small></div>' +
+    '<div class="bb-traffic-history"><div class="bb-traffic-section-head"><b>روند روزانه مصرف</b><small>' + (range === 'today' ? 'امروز' : 'نمایش ۱۴ روز پایانی دوره') + '</small></div>' +
       (history.some(function (x) { return x.total > 0; }) ? '<div class="bb-traffic-history-list">' + historyRows + '</div>' : '<div class="bb-traffic-empty">در این بازه هنوز ترافیکی از درخواست‌های برنامه ثبت نشده است.</div>') +
     '</div>' +
-    '<p class="bb-traffic-note">این آمار از زمان فعال بودن شمارنده، حجم نشانی و بدنهٔ درخواست‌ها و پاسخ‌های ورود و همگام‌سازی Firebase همین برنامه را روی این دستگاه محاسبه می‌کند. سربار شبکه، مصرف سایر برنامه‌ها و اینترنت سیم‌کارت یا Wi‑Fi را شامل نمی‌شود. جمع چنددستگاهی هنوز گزارش مرکزی ندارد؛ بنابراین عدد مشترک برای همه گوشی‌ها نمایش داده نمی‌شود.</p>' +
+    '<p class="bb-traffic-sync-note">' + centralState + '</p>' +
+    '<p class="bb-traffic-note">این آمار از حجم نشانی، بدنه درخواست‌ها و پاسخ‌های Firebase خود بیمه‌بان پرو برای هر شناسه دستگاه محاسبه می‌شود. گزارش‌ها به‌صورت تجمیعی و کم‌حجم ارسال می‌شوند؛ درخواست‌های خود پنل گزارش‌گیری برای جلوگیری از حلقه اندازه‌گیری شمرده نمی‌شوند و داده‌های مشتریان، بیمه‌نامه‌ها و صف همگام‌سازی تغییر نمی‌کنند. سربار شبکه و مصرف سایر برنامه‌ها یا اینترنت سیم‌کارت و Wi‑Fi خارج از این اندازه‌گیری است. در نمای مجموع دستگاه‌ها، عددها فقط جمع دستگاه‌های ثبت‌شده هستند و آمار کل پروژه Firebase محسوب نمی‌شوند.</p>' +
   '</div>';
 }
 
@@ -9210,7 +9530,8 @@ function render() {
       $$('.pfill').forEach(function (b) { b.style.width = (b.getAttribute('data-w') || 0) + '%'; });
     });
   });
-  if (ui.page === 'dashboard') bbPlatformMetricsLoad(false);
+  bbTrafficCentralStart();
+  if (ui.page === 'dashboard') { bbPlatformMetricsLoad(false); bbTrafficCentralRefresh(false); }
   if (ui.page === 'settings') { loadFonts(); tplPreview(); }
   if (ui.focus) {
     var q = $('#cq');
@@ -9834,6 +10155,8 @@ function onClick(e) {
     case 'cmetric': ui.cmetric = el.getAttribute('data-m') || 'commission'; render(); break;
     case 'pmetric': ui.pmetric = el.getAttribute('data-m') || 'total'; render(); break;
     case 'trafficrange': ui.trafficRange = ['today','7d','30d','month'].indexOf(el.getAttribute('data-m')) >= 0 ? el.getAttribute('data-m') : 'month'; render(); break;
+    case 'trafficdevice': ui.trafficDevice = el.getAttribute('data-m') || 'all'; render(); break;
+    case 'trafficcentralrefresh': bbTrafficCentralRefresh(true).then(function (result) { toast(result && (result.error || result.uploadError) ? (result.error || result.uploadError) : 'گزارش مصرف دستگاه‌ها به‌روزرسانی شد ✓', {type:result && (result.error || result.uploadError)?'warn':'ok'}); }); break;
     case 'dashmetric': ui.dashMetric = el.getAttribute('data-m') || 'prem'; render(); break;
     case 'dashrange': ui.dashRange = el.getAttribute('data-m') === '6' ? '6' : '12'; render(); break;
     case 'bbmetrics-refresh': bbPlatformMetricsLoad(true).then(function (m) { toast(m && !m.error ? 'آمار GitHub به‌روزرسانی شد ✓' : (m && m.error ? m.error : 'دریافت آمار ممکن نشد'), {type:m && !m.error?'ok':'warn'}); }); break;

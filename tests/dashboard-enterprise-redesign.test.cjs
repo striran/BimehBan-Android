@@ -124,7 +124,7 @@ test('Firebase resource metrics are measured from the shared application path an
   assert.ok(resource.includes('storageLimit = 1000000000')&&resource.includes('downloadLimit = 10000000000'),'Firebase free-tier reference thresholds must be present');
   assert.ok(resource.includes('اندازه مسیر داده مشترک برنامه'),'storage must be labelled as this app path, not total project storage');
   assert.ok(resource.includes('این دستگاه'),'traffic must clearly be labelled per device');
-  assert.ok(resource.includes('کل پایگاه‌داده یا ترافیک سایر دستگاه‌ها را شامل نمی‌شود'),'the resource note must disclose that these are not whole-project totals');
+  assert.ok(html.includes('در نمای مجموع دستگاه‌ها، عددها فقط جمع دستگاه‌های ثبت‌شده هستند'),'the usage chart note must clarify that aggregate device usage is not the entire Firebase project');
   assert.ok(resource.includes('console.firebase.google.com/project/bimehban-pro/database'),'link to the authoritative Firebase console must be available');
   assert.ok(html.includes("method === 'GET' && j != null")&&html.includes('bbCloudUsageRecord(j)'),'measurement must happen only on successful existing Firebase GETs');
   assert.ok(html.includes("xs(BB_CLOUD_USAGE_KEY, { bytes: bytes, measuredAt: Date.now() })"),'usage snapshot must stay in local browser metadata, not business records');
@@ -159,7 +159,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -168,7 +168,7 @@ test('dashboard repair keeps the traffic chart visible and spells out the four f
   for(const token of ['bb-dash-money-words','amountWords(displayAmount(s.prem))','amountWords(displayAmount(s.comm))','amountWords(displayAmount(s.coll))','amountWords(displayAmount(s.prizeWon))']) assert.ok(page.includes(token),'financial cards must spell out '+token);
   const panel=bodyOf('function bbResourcePanel()', 'function bbDashTrendChart(a, mobile)');
   assert.ok(panel.includes('bbTrafficSection()'),'Firebase resource panel must include the upload/download traffic chart');
-  assert.ok(panel.includes('مصرف اینترنت این دستگاه'),'traffic chart must be clearly labelled per device');
+  assert.ok(panel.includes('گزارش مصرف اینترنت دستگاه‌ها'),'traffic analytics panel must have its new central multi-device title');
   const style=bodyOf('<style id="bb-dashboard-enterprise-premium-css">','</style>');
   for(const token of ['#app .bb-dash-portfolio-body{grid-template-columns:minmax(0,1fr)','transform:scaleY(1)','align-items:start','@media(max-width:767px)','#app .profit-chart-layout']) assert.ok(style.includes(token),'dashboard repair CSS must include '+token);
 });
@@ -178,7 +178,7 @@ test('dashboard refinements improve operations rows, traffic reporting, manageme
   const traffic=bodyOf('function bbTrafficTotals(range)', 'function bbTrafficFormat(bytes)');
   for(const token of ["range === '7d'","range === '30d'",'activeDays','average:','peak:','days: rows']) assert.ok(traffic.includes(token),'traffic statistics missing '+token);
   const trafficUi=bodyOf('function bbTrafficSection()', 'function pDashMobile()');
-  for(const token of ['bb-traffic-day-row','bb-traffic-scope-options','این دستگاه','همه دستگاه‌ها · غیرفعال','گزارش مرکزی ندارد','میانگین هر روزِ ثبت‌شده','روز پرترافیک']) assert.ok(trafficUi.includes(token),'traffic UI missing '+token);
+  for(const token of ['bb-traffic-day-row','bb-traffic-device-tabs','مجموع دستگاه‌ها','مقایسه مصرف دستگاه‌ها','میانگین روز فعال','روز پرترافیک']) assert.ok(trafficUi.includes(token),'traffic UI missing '+token);
   const commission=bodyOf('function bbDashCommissionChart()', 'function bbDashOperations()');
   assert.ok(commission.includes('palette')&&commission.includes('--bar-top:')&&commission.includes('--bar-bottom:'),'commission bars must use a distinct color palette');
   for(const token of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target']) assert.ok(html.includes(token),'management panel must be redesigned: '+token);
@@ -194,7 +194,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
@@ -261,7 +261,7 @@ test('dashboard visual finish aligns traffic stats, styles six quick actions, us
   for(const token of ['bb-quick-icon','quick-cyan','quick-blue','quick-rose','quick-violet','quick-teal','quick-amber','@media(min-width:768px)','bb-dash-chart-grid','bb-dash-insight-grid','bb-dash-management-grid','bb-dash-op-list','@media(max-width:767px)']) {
     assert.ok(css.includes(token),'dashboard desktop/mobile visual finish missing '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'),'service worker cache must be updated for the dashboard visual finish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be updated for the dashboard visual finish');
 });
 
 
@@ -288,5 +288,5 @@ test('command center hero centers total profit, enlarges commission/reward cards
     'جایزه کمپین <b class="num">',
     'bbDashProfitMiniTrend(a.months)'
   ]) assert.ok(page.includes(token),'command center financial content must be preserved: '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'),'service worker cache must be bumped for this UI-only release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be bumped for this UI-only release');
 });
