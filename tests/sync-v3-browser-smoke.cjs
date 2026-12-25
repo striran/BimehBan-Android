@@ -82,13 +82,14 @@ const {chromium}=require('playwright');
       for(const theme of ['light','dark']){
         document.documentElement.setAttribute('data-theme',theme);
         const card=document.createElement('details');
-        card.className='bb-rem-folder bb-rem-customer-group';card.setAttribute('data-tone','active');
-        card.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary><div class="bb-rgroup-items"></div>';
+        card.className='bb-rem-folder bb-rem-customer-group';card.setAttribute('data-tone','active');card.setAttribute('data-person-color','214');card.setAttribute('style','--bb-folder-accent:37,99,235');
+        card.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-controls"><span class="bb-rgroup-status" data-status="open">باز</span><span class="bb-rgroup-chevron" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4 7 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="bb-rgroup-items"></div>';
         list.appendChild(card);
         const summary=getComputedStyle(card.querySelector('summary'));
         const surface=getComputedStyle(card,'::after');
         const backplate=getComputedStyle(card,'::before');
-        result[theme]={areas:summary.gridTemplateAreas,summaryBg:summary.backgroundColor,surfaceBg:surface.backgroundImage,backplateBg:backplate.backgroundImage,cardWidth:card.getBoundingClientRect().width,listWidth:list.getBoundingClientRect().width,listBg:getComputedStyle(list).backgroundImage};
+        const controls=card.querySelector('.bb-rgroup-controls'),status=card.querySelector('.bb-rgroup-status');
+        result[theme]={areas:summary.gridTemplateAreas,summaryBg:summary.backgroundColor,surfaceBg:surface.backgroundImage,backplateBg:backplate.backgroundImage,cardWidth:card.getBoundingClientRect().width,listWidth:list.getBoundingClientRect().width,listBg:getComputedStyle(list).backgroundImage,controlsDisplay:getComputedStyle(controls).display,statusText:status.textContent.trim(),statusColor:getComputedStyle(status).color,chevronSvgCount:card.querySelectorAll('.bb-rgroup-chevron svg').length,personAccent:getComputedStyle(card).getPropertyValue('--bb-folder-accent').trim()};
         card.remove();
       }
       if(originalTheme)document.documentElement.setAttribute('data-theme',originalTheme);else document.documentElement.removeAttribute('data-theme');
@@ -100,15 +101,21 @@ const {chromium}=require('playwright');
       assert.notEqual(taskCardProbe[theme].backplateBg,'none','layered tilted backplate must render in '+theme+' mode');
       assert.ok(taskCardProbe[theme].cardWidth<=taskCardProbe[theme].listWidth+1,'task card must fit the reminder list in '+theme+' mode');
       assert.notEqual(taskCardProbe[theme].listBg,'none','reminder list must use the dark showcase stage in '+theme+' mode');
+      assert.equal(taskCardProbe[theme].controlsDisplay,'flex','status and chevron must share one compact control group in '+theme+' mode');
+      assert.equal(taskCardProbe[theme].statusText,'باز','open status chip must remain visible in '+theme+' mode');
+      assert.notEqual(taskCardProbe[theme].statusColor,'','status chip must have a readable status color in '+theme+' mode');
+      assert.equal(taskCardProbe[theme].chevronSvgCount,1,'each folder must keep exactly one SVG chevron in '+theme+' mode');
+      assert.ok(taskCardProbe[theme].personAccent.length>0,'each folder must expose its personal accent color in '+theme+' mode');
     }
     await page.setViewportSize({width:320,height:844});
     const mobileTaskCard=await page.evaluate(()=>{
       const host=document.querySelector('#app .bb-reminders-page'),list=host.querySelector('.bb-rem-list');
-      const card=document.createElement('details');card.className='bb-rem-folder bb-rem-customer-group';card.setAttribute('data-tone','urgent');
-      card.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی با نام بلندتر</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-late">۱ عقب‌افتاده</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary>';
+      const card=document.createElement('details');card.className='bb-rem-folder bb-rem-customer-group';card.setAttribute('data-tone','urgent');card.setAttribute('data-person-color','18');card.setAttribute('style','--bb-folder-accent:225,83,111');
+      card.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی با نام بلندتر</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-late">۱ عقب‌افتاده</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-controls"><span class="bb-rgroup-status" data-status="overdue">عقب‌افتاده</span><span class="bb-rgroup-chevron" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4 7 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary>';
       list.appendChild(card);const r={cardWidth:card.getBoundingClientRect().width,listWidth:list.getBoundingClientRect().width,scrollWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,areas:getComputedStyle(card.querySelector('summary')).gridTemplateAreas};card.remove();return r;
     });
     assert.ok(mobileTaskCard.areas.includes('identity')&&mobileTaskCard.areas.includes('meta'),'mobile task card must preserve identity and status rows');
+    assert.equal(await page.locator('.bb-rem-folder .bb-rgroup-status').count(),0,'synthetic mobile probe must be removed after layout measurement');
     assert.ok(mobileTaskCard.cardWidth<=mobileTaskCard.listWidth+1,'dark task card must fit at 320px width');
     assert.ok(mobileTaskCard.scrollWidth<=mobileTaskCard.viewport+1,'reminder redesign must not cause horizontal page overflow');
     await page.locator('#bn [data-p="settings"]').click();
