@@ -1576,7 +1576,7 @@ html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #
 #app .bb-goal-ring-visual:before{content:'';position:absolute;inset:13%;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.18),rgba(34,211,238,.07) 48%,transparent 73%);filter:blur(8px)}
 #app .bb-goal-ring-visual>svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 7px 13px rgba(99,102,241,.13))}
 #app .bb-goal-ring-track{fill:none;stroke:rgba(130,153,181,.20);stroke-width:11}
-#app .bb-goal-ring-progress{fill:none;stroke:url(#bbGoalRingGradient);stroke-width:11;stroke-linecap:round;transform:rotate(-90deg);transform-origin:80px 80px;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+#app .bb-goal-ring-progress{fill:none;stroke:url(#bbGoalRingGradient);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
 #app .bb-goal-ring-core{fill:var(--sf2);stroke:rgba(139,92,246,.16);stroke-width:1}
 #app .bb-goal-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;pointer-events:none}
 #app .bb-goal-ring-center>b{font-size:1.34rem;line-height:1.25;font-weight:1000;letter-spacing:-.04em;color:var(--tx)}
@@ -2784,7 +2784,7 @@ function targetPanel(){
       '<div class="bb-goal-ring-visual" role="img" aria-label="درصد تحقق هدف فروش ماهانه: '+(goal?fa(pct)+' درصد':'هدف تعیین نشده')+'">' +
         '<svg viewBox="0 0 160 160" aria-hidden="true" focusable="false"><defs><linearGradient id="bbGoalRingGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="52%" stop-color="#6366f1"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient></defs>' +
           '<circle class="bb-goal-ring-track" cx="80" cy="80" r="64"/>' +
-          '<circle class="bb-goal-ring-progress" cx="80" cy="80" r="64" stroke-dasharray="'+circumference+'" stroke-dashoffset="'+dashOffset+'"/>' +
+          '<circle class="bb-goal-ring-progress" cx="80" cy="80" r="64" transform="rotate(-90 80 80)" stroke-dasharray="'+circumference+'" stroke-dashoffset="'+dashOffset+'"/>' +
           '<circle class="bb-goal-ring-core" cx="80" cy="80" r="49"/>' +
         '</svg><div class="bb-goal-ring-center"><b class="num">'+(goal?fa(pct)+'٪':'—')+'</b><small>'+(goal?'از هدف':'هدف تنظیم نشده')+'</small></div>' +
       '</div>' +
