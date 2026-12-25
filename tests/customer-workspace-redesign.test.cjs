@@ -44,7 +44,7 @@ test('mobile customer form footer keeps all complete labels and responsive layou
 });
 
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v110-reminder-folder-cascade-fix'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v111-reminder-showcase-dark-glass'));
 });
 
 test('customer workspace uses a premium glass language for cards, actions, dossier metrics, policy money and fields',()=>{
