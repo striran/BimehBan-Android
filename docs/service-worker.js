@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v105-customer-glass-workspace';
+const CACHE_NAME = 'bimehban-pro-enterprise-v106-customer-dossier-hover';
 const APP_SHELL = [
   './',
   './index.html',
