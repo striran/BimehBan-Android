@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v134-chart-goal-hotfix';
+const CACHE_NAME = 'bimehban-pro-enterprise-v135-documents-fields-premium';
 const APP_SHELL = [
   './',
   './index.html',
