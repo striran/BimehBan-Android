@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v123-premium-aging-forecast-charts';
+const CACHE_NAME = 'bimehban-pro-enterprise-v124-installment-donut';
 const APP_SHELL = [
   './',
   './index.html',
