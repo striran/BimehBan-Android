@@ -93,6 +93,15 @@ test('each reminder customer keeps a deterministic personal color and gets a sep
   for(const token of ['data-status="overdue"','data-status="open"','data-status="complete"','color:#fda4af','color:#93c5fd','color:#86efac'])assert.ok(style.includes(token),'status chip styling missing '+token);
 });
 
+test('expanded reminder folders present a structured personal follow-up panel with responsive item cards',()=>{
+  const page=bodyOf('function pReminders() {','function cmpCard(');
+  for(const token of ['bb-rgroup-panel-head','bb-rgroup-panel-title','فهرست پیگیری‌ها','جزئیات و اقدام‌های این شخص','bb-rgroup-panel-metrics','bb-rgroup-panel-total','bb-rgroup-panel-chip','fa(items.length)','fa(pending.length)','items.length - pending.length'])assert.ok(page.includes(token),'expanded reminder panel is missing '+token);
+  const style=bodyOf('<style id="bb-reminder-expanded-panel-v116-css">','</style>');
+  for(const token of ['.bb-rgroup-panel-head','.bb-rgroup-panel-title','.bb-rgroup-panel-metrics','data-tone="overdue"','data-tone="open"','data-tone="complete"','grid-template-areas:"icon body actions"','grid-template-areas:"icon body" "actions actions"','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(style.includes(token),'expanded panel styling is missing '+token);
+  const card=bodyOf('function remItem(', 'function insightPanel(');
+  for(const token of ['data-a="rdone"','data-a="rundo"','data-a="remedit"','data-a="smsinst"','data-a="smspol"'])assert.ok(card.includes(token)||html.includes(token),'existing reminder actions must remain available after the visual redesign: '+token);
+});
+
 test('reminder folder visuals do not replace reminder actions, customer search, or underlying records',()=>{
   const page=bodyOf('function pReminders() {','function cmpCard(');
   for(const token of ['remItem(r, i, false)','data-search=','data-customer=','bb-rem-search-empty','data-tone='])assert.ok(page.includes(token),'reminder grouping behavior missing '+token);
