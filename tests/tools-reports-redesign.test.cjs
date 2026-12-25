@@ -10,7 +10,7 @@ test('tools page has three professional workspaces and real analysis sections',(
   for(const tab of ['overview','reports','utilities'])assert.ok(html.includes('data-tab="'+tab+'"'),'missing tools tab '+tab);
 });
 test('report builder covers six datasets, filters, charts, saved presets, print and detailed CSV',()=>{
-  for(const token of ["['customers','مشتریان']","['policies','بیمه‌نامه‌ها']","['installments','اقساط']","['renewals','تمدیدها']","['reminders','یادآوری‌ها']","['campaigns','کمپین‌ها و جشنواره‌ها']",'bbfDetail(rows,c.dataset)','function bbfCSV()','function bbfPrint()','bbflexdelete','bbflexsave','bbflexload','bbflexcsv','bbflexprint'])assert.ok(html.includes(token),'missing report feature '+token);
+  for(const token of ["id:'customers',title:'مشتریان'","id:'policies',title:'بیمه‌نامه‌ها'","id:'installments',title:'اقساط'","id:'renewals',title:'تمدیدها'","id:'reminders',title:'یادآوری‌ها'","id:'campaigns',title:'کمپین‌ها و جشنواره‌ها'","bbfDetail(rows,c.dataset)","function bbfCSV()","function bbfPrint()","bbflexdelete","bbflexsave","bbflexload","bbflexcsv","bbflexprint"])assert.ok(html.includes(token),"missing report feature "+token);
   for(const id of ['bbf-city','bbf-company','bbf-type','bbf-status','bbf-metric','bbf-group','bbf-chart'])assert.ok(html.includes("bbfOpts('"+id+"'"),'missing report filter '+id);
   assert.ok(html.includes("bbfText('bbf-query'"),'missing report query filter');
   for(const id of ['bbf-from','bbf-to'])assert.ok(html.includes("bbfDate('"+id+"'"),'missing report date filter '+id);
@@ -19,12 +19,14 @@ test('report builders use real customer/policy/installment/reminder/campaign sou
   for(const token of ['D().customers.forEach','D().policies.forEach','rems().forEach','cmpCalc(cm)','p.installments||[]','r.premium','r.commission'])assert.ok(html.includes(token),'missing real data source '+token);
   for(const token of ['id="tl-goal"','id="cv-p"','id="cv-d"','id="cv-n"','id="cv-out"','data-a="csv"'])assert.ok(html.includes(token),'previous utility missing '+token);
   assert.ok(html.includes('ST.settings.bbReportPresets'),'existing saved reports must be preserved');
+  assert.ok(html.includes("if(action==='bbfdataset')"),'dataset cards must update the original report dataset selector');
+  assert.ok(!html.includes('.sliders(Boolean)')&&html.includes('.filter(Boolean)'),'city list filtering must use the native Array.filter method');
 });
 test('report CSV exports detail rows with spreadsheet formula guard and safe current-currency amounts',()=>{
   assert.ok(html.includes('test(v))v='),'CSV formula cells must be neutralized before export');
   assert.ok(html.includes('displayAmount(v||0)'),'money cells must use the active currency display');
   assert.ok(html.includes("a.download='bimehban-'+r.cfg.dataset+'-report-'"),'detail report download name must identify dataset');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v125-dashboard-refresh-layout'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v132-report-builder-studio'),'service worker cache must be refreshed for the report builder hotfix');
 });
 
 test('mobile document kind selector is centered and the commission calculator formats and spells out money',()=>{
