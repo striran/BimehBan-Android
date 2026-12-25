@@ -2834,8 +2834,8 @@ function bbFinanceWaterfall(f){
     var y1=y(from),y2=y(to),yy=Math.min(y1,y2),hh=Math.max(2,Math.abs(y2-y1));
     return '<rect x="'+x+'" y="'+yy.toFixed(2)+'" width="66" height="'+hh.toFixed(2)+'" rx="8" fill="'+fill+'"/>';
   }
-  function valueLabel(x,v,negative){
-    return '<text class="bb-finance-flow-value" x="'+(x+33)+'" y="'+Math.max(14,Math.min(177,y(v)+(negative?17:-9)).toFixed(2))+'" text-anchor="middle">'+(negative?'−':'')+shortM(Math.abs(v))+'</text>';
+  function valueLabel(x,v,labelY,negative){
+    return '<text class="bb-finance-flow-value" x="'+(x+33)+'" y="'+Math.max(14,Math.min(177,labelY)).toFixed(2)+'" text-anchor="middle">'+(negative?'−':'')+shortM(Math.abs(v))+'</text>';
   }
   var zeroY=y(0),vY=y(afterVariable),cY=y(commission),nY=y(net);
   var svg='<svg class="bb-finance-flow-svg" viewBox="0 0 640 224" role="img" aria-label="نمودار آبشاری مالی: کارمزد '+money(commission)+'، هزینه متغیر '+money(variable)+'، هزینه ثابت '+money(fixed)+'، سود خالص برآوردی '+money(net)+' '+currencyUnit()+'">' +
@@ -2854,7 +2854,7 @@ function bbFinanceWaterfall(f){
     bar(212,commission,afterVariable,'url(#bbFinanceFlowVariable)') +
     bar(362,afterVariable,net,'url(#bbFinanceFlowFixed)') +
     bar(512,0,net,'url(#bbFinanceFlowNet)') +
-    valueLabel(62,commission,false)+valueLabel(212,variable,false)+valueLabel(362,fixed,false)+valueLabel(512,net,net<0) +
+    valueLabel(62,commission,y(commission)-9,false)+valueLabel(212,variable,(y(commission)+y(afterVariable))/2+4,false)+valueLabel(362,fixed,(y(afterVariable)+y(net))/2+4,false)+valueLabel(512,net,net<0?y(net)+17:y(net)-9,net<0) +
     '<text class="bb-finance-flow-label" x="95" y="195" text-anchor="middle">کارمزد ماه</text>' +
     '<text class="bb-finance-flow-label" x="245" y="195" text-anchor="middle">هزینه متغیر</text>' +
     '<text class="bb-finance-flow-label" x="395" y="195" text-anchor="middle">هزینه ثابت</text>' +
