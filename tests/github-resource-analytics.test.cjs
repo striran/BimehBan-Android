@@ -15,25 +15,25 @@ function section(start,end){
 
 test('GitHub API request and response sizes are counted locally per existing device',()=>{
   const add=section('function bbGithubTrafficAdd(kind, bytes)','function bbTrafficCentralFetch(force)');
-  assert.ok(html.includes(\"var BB_GITHUB_TRAFFIC_KEY = 'bb_github_traffic_v1'\"));
-  assert.ok(add.includes(\"xs(BB_GITHUB_TRAFFIC_KEY, record)\"));
+  assert.ok(html.includes("var BB_GITHUB_TRAFFIC_KEY = 'bb_github_traffic_v1'"));
+  assert.ok(add.includes("xs(BB_GITHUB_TRAFFIC_KEY, record)"));
   assert.ok(add.includes('day[kind] = Math.max(0, +day[kind] || 0) + Math.max(0, +bytes || 0)'));
   const api=section('function bbGithubJson(url)','function bbResourcePatch(loading)');
-  assert.ok(api.includes(\"bbGithubTrafficAdd('up', bbTrafficBytes(url))\"));
-  assert.ok(api.includes(\"bbGithubTrafficAdd('down', bbTrafficBytes(raw))\"));
-  assert.ok(api.includes(\"return r.text().then(function (raw)\"));
+  assert.ok(api.includes("bbGithubTrafficAdd('up', bbTrafficBytes(url))"));
+  assert.ok(api.includes("bbGithubTrafficAdd('down', bbTrafficBytes(raw))"));
+  assert.ok(api.includes("return r.text().then(function (raw)"));
 });
 
 test('GitHub usage is stored separately from Firebase transfer counters and merged centrally',()=>{
   const upload=section('function bbGithubTrafficAdd(kind, bytes)','function bbTrafficCentralFetch(force)');
   assert.ok(upload.includes('var pendingGithubDays = {}'));
   assert.ok(upload.includes('payload.githubDays = githubSnapshot'));
-  assert.ok(upload.includes(\"var path = 'bimehban/shared/v3Ready/devices/' + id + '/usage'\"));
+  assert.ok(upload.includes("var path = 'bimehban/shared/v3Ready/devices/' + id + '/usage'"));
   assert.ok(upload.includes('githubDays: Object.assign({}, sentGithubDays)'));
   const rows=section('function bbTrafficCentralDeviceRows()','function bbTrafficEnsureCss()');
   assert.ok(rows.includes('usage.githubDays'));
   assert.ok(rows.includes('githubDays: githubDays'));
-  assert.ok(rows.includes(\"BB_GITHUB_TRAFFIC_KEY, { days: {} }\"));
+  assert.ok(rows.includes("BB_GITHUB_TRAFFIC_KEY, { days: {} }"));
   assert.ok(!upload.includes('bbV3SyncRequest')&&!upload.includes('fbSync(true)'));
 });
 
@@ -66,8 +66,8 @@ test('GitHub telemetry stays separate from customer, policy and incremental-sync
     assert.ok(!report.includes(forbidden),'GitHub usage telemetry must not write business or sync records: '+forbidden);
   }
   const syncApp=fs.readFileSync(path.join(__dirname,'../docs/sync-v3-app.js'),'utf8');
-  assert.ok(syncApp.includes(\"base+'/v3'\"));
-  assert.ok(syncApp.includes(\"'/bimehban/shared'\"));
+  assert.ok(syncApp.includes("base+'/v3'"));
+  assert.ok(syncApp.includes("'/bimehban/shared'"));
 });
 
 test('PWA cache is refreshed for the expanded GitHub resource dashboard',()=>{
