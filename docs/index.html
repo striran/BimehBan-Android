@@ -8905,7 +8905,8 @@ function bbTrafficSection() {
       }).join('') : '<div class="bb-traffic-empty">هنوز گزارشی از دستگاه‌ها به Firebase نرسیده است.</div>') +
       '<div class="bb-traffic-share-legend"><span><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود</span><span><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود</span></div></div>';
   }
-  var donut = '<div class="bb-traffic-donut-layout"><div class="bb-traffic-donut" style="background:conic-gradient(#3b82f6 0 ' + downPct + '%,#14b8a6 ' + downPct + '% 100%)">' +
+  var donutBackground = totals.total ? 'conic-gradient(#3b82f6 0 ' + downPct + '%,#14b8a6 ' + downPct + '% 100%)' : 'var(--bd)';
+  var donut = '<div class="bb-traffic-donut-layout"><div class="bb-traffic-donut" style="background:' + donutBackground + '">' +
     '<div class="bb-traffic-donut-center"><b>' + fa(downPct) + '٪ / ' + fa(upPct) + '٪</b><small>دانلود / آپلود</small></div></div>' +
     '<div class="bb-traffic-share-legend"><span><i class="bb-traffic-dot" style="background:#3b82f6"></i>دانلود ' + bbTrafficFormat(totals.down) + '</span>' +
     '<span><i class="bb-traffic-dot" style="background:#14b8a6"></i>آپلود ' + bbTrafficFormat(totals.up) + '</span><small>سهم هر کدام از کل تبادل داده</small></div></div>';
