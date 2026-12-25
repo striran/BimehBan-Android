@@ -2917,11 +2917,11 @@ function drawDrawer() {
       '<span class="bb-policy-detail"><small>تاریخ شروع</small><b class="num">' + fj(p.start) + '</b></span>' +
       '<span class="bb-policy-detail"><small>تاریخ پایان</small><b class="num">' + fj(p.end) + '</b></span></div>' +
       '<div class="bb-policy-financial-grid">' +
-      '<div class="bb-policy-money"><small>حق بیمه</small><b class="num">' + money(p.premium) + '</b><span>' + currencyUnit() + '</span></div>' +
-      '<div class="bb-policy-money commission"><small>کارمزد نمایندگی</small><b class="num">' + money(p.commission) + '</b><span>' + currencyUnit() + '</span></div></div>' +
+      '<div class="bb-policy-money"><small><span class="bb-policy-metric-icon premium">' + ic('shieldc', 13) + '</span>حق بیمه</small><b class="num">' + money(p.premium) + '</b><span>' + currencyUnit() + '</span></div>' +
+      '<div class="bb-policy-money commission"><small><span class="bb-policy-metric-icon commission">' + ic('coins', 13) + '</span>کارمزد نمایندگی</small><b class="num">' + money(p.commission) + '</b><span>' + currencyUnit() + '</span></div></div>' +
       (p.payType === 'inst' ? '<div class="bb-policy-payment"><div class="bb-policy-section-title"><b>برنامه اقساط</b><span>' + fa(p.installments.length) + ' قسط</span></div>' +
         '<div class="bb-policy-installment-summary"><span><small>وصول‌شده</small><b class="num">' + money(is.paid) + '</b><small>' + currencyUnit() + '</small></span>' +
-        '<span class="outstanding"><small>مانده اقساط</small><b class="num">' + money(is.left) + '</b><small>' + currencyUnit() + '</small></span></div>' +
+        '<span class="outstanding"><small><span class="bb-policy-metric-icon outstanding">' + ic('wallet', 13) + '</span>مانده اقساط</small><b class="num">' + money(is.left) + '</b><small>' + currencyUnit() + '</small></span></div>' +
         '<div class="bb-policy-installment-list">' + instListHtml(p) + '</div></div>' :
         '<div class="bb-policy-cash-note">' + ic('checkc', 14) + '<span>روش پرداخت: نقدی</span></div>') +
       shownFields(p) +
@@ -3262,7 +3262,41 @@ function instSummary() {
     '<span>مانده: <b class="num">' + money(t - pd) + '</b></span>' +
     (d.inst.length && prem ? '<span class="' + (df ? 'w' : '') + '">' + (df ? 'اختلاف با حق بیمه: <b class="num">' + money(Math.abs(df)) + '</b>' : 'مطابق حق بیمه ✓') + '</span>' : '');
 }
-function syncInst() { $('#instRows').innerHTML = instRows(); $('#isum').innerHTML = instSummary(); applyCurrencyLabels($('#isum')); refreshMoneyWords($('#instRows')); applyCurrencyLabels($('#isum')); }
+function decoratePolicyInputs(root) {
+  var form = root || document.getElementById('fp');
+  if (!form) return;
+  var fields = [
+    ['p-c','users','identity'],['p-t','shield','policy'],['p-n','hash','policy'],
+    ['p-co','shieldc','company'],['p-s','cal','date'],['p-e','cal','date'],
+    ['p-pr','coins','money'],['p-cm','percent','money'],['p-no','file','note'],
+    ['g-dp','wallet','money'],['g-d','cal','date']
+  ];
+  function add(el, name, tone) {
+    if (!el || el.getAttribute('data-bb-policy-iconized') === '1') return;
+    var span = document.createElement('span');
+    span.className = 'bb-policy-field-icon tone-' + tone;
+    span.setAttribute('aria-hidden', 'true');
+    span.innerHTML = ic(name, 16);
+    var dw = el.closest('.dw');
+    if (dw) {
+      dw.classList.add('bb-policy-date-field');
+      dw.appendChild(span);
+      el.classList.add('bb-policy-icon-input');
+    } else {
+      var wrap = document.createElement('span');
+      wrap.className = 'bb-policy-input-wrap';
+      el.parentNode.insertBefore(wrap, el);
+      wrap.appendChild(el);
+      wrap.appendChild(span);
+      el.classList.add('bb-policy-icon-input');
+    }
+    el.setAttribute('data-bb-policy-iconized', '1');
+  }
+  fields.forEach(function (x) { add(form.querySelector('#' + x[0]), x[1], x[2]); });
+  Array.prototype.forEach.call(form.querySelectorAll('[data-inst="amount"]'), function (el) { add(el, 'coins', 'money'); });
+  Array.prototype.forEach.call(form.querySelectorAll('[data-inst-due]'), function (el) { add(el, 'cal', 'date'); });
+}
+function syncInst() { $('#instRows').innerHTML = instRows(); $('#isum').innerHTML = instSummary(); applyCurrencyLabels($('#isum')); refreshMoneyWords($('#instRows')); decoratePolicyInputs(); applyCurrencyLabels($('#isum')); }
 function premHint() {
   var el = $('#p-pr'), h = $('#prh');
   if (!el || !h) return;
@@ -3334,7 +3368,7 @@ function polForm(pid, cid) {
     '</div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
     '<button type="submit" class="btn btn-p">' + ic('check', 16) + ' ذخیره بیمه‌نامه</button></div></form>', { size: 'lg' });
   guardForm('fp', function () { return ui.pf; });
-  premHint(); commHint();
+  premHint(); commHint(); decoratePolicyInputs();
 }
 function iconGrid() {
   var q = norm(ui.iconQ);
@@ -13241,6 +13275,48 @@ html[data-theme="light"] #dwr .bb-customer-drawer .dinfo .dir{
   #dwr .bb-policy-actions .bb-policy-action,
   #dwr .bb-policy-actions .bb-policy-action:before,
   #dwr .bb-policy-actions .bb-policy-action:after{transition:none!important}
+}
+
+/* v108: compact subject icons for policy financial tiles and policy form inputs. */
+#dwr .bb-policy-money small,
+#dwr .bb-policy-installment-summary .outstanding small{
+  display:flex;align-items:center;gap:6px;min-width:0;
+}
+#dwr .bb-policy-metric-icon{
+  width:22px;height:22px;min-width:22px;display:inline-grid;place-items:center;
+  border-radius:8px;border:1px solid currentColor;background:rgba(255,255,255,.07);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+}
+#dwr .bb-policy-metric-icon svg{width:13px;height:13px;stroke-width:2.1}
+#dwr .bb-policy-metric-icon.premium{color:#38bdf8;background:rgba(56,189,248,.11);border-color:rgba(56,189,248,.22)}
+#dwr .bb-policy-metric-icon.commission{color:#fbbf24;background:rgba(251,191,36,.11);border-color:rgba(251,191,36,.24)}
+#dwr .bb-policy-metric-icon.outstanding{color:#a78bfa;background:rgba(167,139,250,.11);border-color:rgba(167,139,250,.23)}
+#fp .bb-policy-input-wrap{position:relative;display:block;width:100%;min-width:0}
+#fp .bb-policy-input-wrap>.inp,
+#fp .dw .bb-policy-icon-input{padding-right:42px!important}
+#fp .bb-policy-field-icon{
+  position:absolute;z-index:2;right:11px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;display:grid;place-items:center;pointer-events:none;
+  color:var(--tx3);opacity:.9;
+}
+#fp .bb-policy-field-icon svg{width:16px;height:16px;stroke-width:2}
+#fp .bb-policy-field-icon.tone-identity{color:#38bdf8}
+#fp .bb-policy-field-icon.tone-policy{color:#8b5cf6}
+#fp .bb-policy-field-icon.tone-company{color:#2dd4bf}
+#fp .bb-policy-field-icon.tone-date{color:#38bdf8}
+#fp .bb-policy-field-icon.tone-money{color:#f59e0b}
+#fp .bb-policy-field-icon.tone-note{color:#94a3b8}
+#fp .dw.bb-policy-date-field .bb-policy-field-icon{right:10px}
+#fp .dw.bb-policy-date-field .inp{padding-right:40px!important;padding-left:42px!important}
+#fp .bb-policy-icon-input:focus{border-color:rgba(var(--g1),.6)!important;box-shadow:0 0 0 3px rgba(var(--g1),.09)!important}
+#fp .bb-policy-input-wrap:focus-within .bb-policy-field-icon,
+#fp .dw.bb-policy-date-field:focus-within .bb-policy-field-icon{opacity:1;filter:drop-shadow(0 1px 4px currentColor)}
+@media(max-width:767px){
+  #dwr .bb-policy-metric-icon{width:20px;height:20px;min-width:20px;border-radius:7px}
+  #fp .bb-policy-field-icon{right:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #fp .bb-policy-field-icon{transition:none!important}
 }
 </style>
 </body>
