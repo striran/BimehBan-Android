@@ -59,7 +59,7 @@ test('reminder amounts are separated from counts and grouped customer cards have
 
 test('reminder workspace is responsive and uses the new offline app cache',()=>{
   for(const token of ['bb-reminders-page','bb-rem-hero','bb-rem-kpis','bb-rem-search-row','bb-rem-item','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(html.includes(token),'missing responsive reminder style '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v112-reminder-light-glass'),'service worker cache must be bumped for the new reminder workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v113-individual-reminder-folders'),'service worker cache must be bumped for the new reminder workspace');
 });
 
 
@@ -68,11 +68,19 @@ test('final reminder surface explicitly styles all customer summary text in dark
   for(const token of ['html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person>b','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rphone','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item .bb-rem-copy','bb-rem-group-late','bb-rem-group-next']) assert.ok(style.includes(token),'dark reminder presentation missing '+token);
 });
 
-test('reminder customer cards follow the selected dark glass task-card reference and final CSS wins over legacy layers',()=>{
+test('each reminder customer renders as an independent responsive folder with a single native disclosure control',()=>{
   const page=bodyOf('function pReminders() {','function cmpCard(');
-  assert.ok(page.includes('data-tone=')&&page.includes('bb-rgroup-identity')&&page.includes('bb-rgroup-meta'),'customer identity and status metadata must remain present');
-  const style=bodyOf('<style id="bb-reminder-showcase-v111-css">','</style>');
-  for(const token of ['.bb-rem-list','linear-gradient(145deg,#11151d','rgba(67,72,82,.99)','details.bb-rem-customer-group::before','details.bb-rem-customer-group::after','border-radius:27px','grid-template-areas:"identity toggle" "meta toggle"!important','data-tone="urgent"','data-tone="active"','data-tone="complete"','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(style.includes(token),'v111 reference-led dark card treatment missing '+token);
-  assert.ok(html.indexOf('bb-reminder-showcase-v111-css')>html.indexOf('bb-customer-glass-v105-css'),'v111 card surface must win after all older embedded styles');
-  assert.ok(!html.includes('bb-reminder-folder-cascade-v110-css')&&!html.includes('bb-reminder-folder-cards-v109-css'),'superseded folder designs must be removed');
+  for(const token of ['bb-rem-folder bb-rem-customer-group','bb-rem-folder-cover','bb-rem-folder-content','bb-rem-folder-content-inner','bb-rgroup-identity','bb-rgroup-meta','data-customer=','data-search=','items.map(function (r, i) { return remItem(r, i, false); })'])assert.ok(page.includes(token),'individual reminder folder markup missing '+token);
+  assert.ok(page.includes('<details class="bb-rem-folder bb-rem-customer-group"')&&page.includes('<summary class="bb-rem-folder-cover">'),'each customer must use one native details/summary disclosure');
+  assert.ok(page.includes('ST.settings.reminderOpen'),'existing local expand preference must remain intact');
+  const style=bodyOf('<style id="bb-reminder-individual-folders-v113-css">','</style>');
+  for(const token of ['details.bb-rem-folder::before','details.bb-rem-folder::after','--bb-folder-accent','grid-template-rows:0fr','grid-template-rows:1fr','data-tone="urgent"','data-tone="active"','data-tone="complete"','html[data-theme="light"]','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce','html.ui-motion-off'])assert.ok(style.includes(token),'individual folder styling missing '+token);
+  assert.ok(!html.includes('bb-reminder-showcase-v111-css')&&!html.includes('bb-reminder-light-theme-v112-css'),'superseded reminder showcase styles must be removed');
+});
+test('reminder folder visuals do not replace reminder actions, customer search, or underlying records',()=>{
+  const page=bodyOf('function pReminders() {','function cmpCard(');
+  for(const token of ['remItem(r, i, false)','data-search=','data-customer=','bb-rem-search-empty','data-tone='])assert.ok(page.includes(token),'reminder grouping behavior missing '+token);
+  const card=bodyOf('function remItem(', 'function cmpCard(');
+  for(const token of ['data-a="rdone"','data-a="rundo"','data-a="remedit"'])assert.ok(card.includes(token),'existing reminder action missing '+token);
+  assert.ok(html.includes("case 'remedit': remForm(id); break;"),'manual reminder editing must remain wired');
 });
