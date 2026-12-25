@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v112-reminder-light-glass';
+const CACHE_NAME = 'bimehban-pro-enterprise-v113-individual-reminder-folders';
 const APP_SHELL = [
   './',
   './index.html',

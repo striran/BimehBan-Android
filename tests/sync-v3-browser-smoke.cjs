@@ -82,8 +82,8 @@ const {chromium}=require('playwright');
       for(const theme of ['light','dark']){
         document.documentElement.setAttribute('data-theme',theme);
         const card=document.createElement('details');
-        card.className='card bb-rgroup bb-rem-customer-group';card.setAttribute('data-tone','active');
-        card.innerHTML='<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary><div class="bb-rgroup-items"></div>';
+        card.className='bb-rem-folder bb-rem-customer-group';card.setAttribute('data-tone','active');
+        card.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary><div class="bb-rgroup-items"></div>';
         list.appendChild(card);
         const summary=getComputedStyle(card.querySelector('summary'));
         const surface=getComputedStyle(card,'::after');
@@ -104,8 +104,8 @@ const {chromium}=require('playwright');
     await page.setViewportSize({width:320,height:844});
     const mobileTaskCard=await page.evaluate(()=>{
       const host=document.querySelector('#app .bb-reminders-page'),list=host.querySelector('.bb-rem-list');
-      const card=document.createElement('details');card.className='card bb-rgroup bb-rem-customer-group';card.setAttribute('data-tone','urgent');
-      card.innerHTML='<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی با نام بلندتر</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-late">۱ عقب‌افتاده</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary>';
+      const card=document.createElement('details');card.className='bb-rem-folder bb-rem-customer-group';card.setAttribute('data-tone','urgent');
+      card.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی با نام بلندتر</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-late">۱ عقب‌افتاده</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary>';
       list.appendChild(card);const r={cardWidth:card.getBoundingClientRect().width,listWidth:list.getBoundingClientRect().width,scrollWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,areas:getComputedStyle(card.querySelector('summary')).gridTemplateAreas};card.remove();return r;
     });
     assert.ok(mobileTaskCard.areas.includes('identity')&&mobileTaskCard.areas.includes('meta'),'mobile task card must preserve identity and status rows');
