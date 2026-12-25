@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v114-single-reminder-chevron';
+const CACHE_NAME = 'bimehban-pro-enterprise-v115-person-colors-status-chips';
 const APP_SHELL = [
   './',
   './index.html',
