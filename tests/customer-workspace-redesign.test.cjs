@@ -44,7 +44,7 @@ test('mobile customer form footer keeps all complete labels and responsive layou
 });
 
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v105-customer-glass-workspace'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v106-customer-dossier-hover'));
 });
 
 test('customer workspace uses a premium glass language for cards, actions, dossier metrics, policy money and fields',()=>{
@@ -56,4 +56,21 @@ test('customer workspace uses a premium glass language for cards, actions, dossi
     assert.ok(css.includes(token),'glass workspace must include '+token);
   }
   assert.ok(css.includes('linear-gradient(90deg,#fbbf24,#fb923c)'),'commission tiles must have a distinct amber accent');
+});
+
+test('customer dossier action rails blend into buttons and tint on hover or touch',()=>{
+  const start=html.indexOf('<style id="bb-customer-glass-v105-css">');
+  const end=html.indexOf('</style>',start);
+  const css=html.slice(start,end);
+  for(const token of [
+    'bb-customer-dossier-actions .btn:after',
+    'top:0!important;left:0!important;right:0!important;bottom:auto!important',
+    'height:3px!important',
+    'color-mix(in srgb,var(--action-accent) 16%',
+    'bb-customer-dossier-actions .btn:hover:after',
+    '@media(hover:none)',
+    'bb-customer-dossier-actions .btn:active',
+    'prefers-reduced-motion:reduce'
+  ]) assert.ok(css.includes(token),'dossier action hover polish must include '+token);
+  for(const color of ['#a78bfa','#38bdf8','#2dd4bf','#fbbf24','#fb7185']) assert.ok(css.includes(color),'each dossier action needs its own matching accent '+color);
 });
