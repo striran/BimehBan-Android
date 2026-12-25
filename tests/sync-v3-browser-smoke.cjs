@@ -152,6 +152,14 @@ const {chromium}=require('playwright');
     await page.locator('.ml.bb-customer-modal').waitFor({state:'detached',timeout:10000});
     await page.setViewportSize({width:1366,height:900});
     const firstCustomerCard=page.locator('.bb-customer-card').first();
+    const customerCardVisual=await firstCustomerCard.evaluate(el=>{
+      const card=getComputedStyle(el),rail=getComputedStyle(el,'::before'),action=el.querySelector('.bb-customer-action'),act=getComputedStyle(action);
+      return {background:card.backgroundImage,blur:card.backdropFilter||card.webkitBackdropFilter,railHeight:rail.height,actionBackground:act.backgroundImage,actionBorder:act.borderTopColor};
+    });
+    assert.match(customerCardVisual.background,/linear-gradient/,'customer cards must use a layered glass gradient');
+    assert.match(customerCardVisual.blur,/blur/,'customer cards must use a frosted glass backdrop');
+    assert.equal(customerCardVisual.railHeight,'4px','customer card must have a full-width colored top rail');
+    assert.notEqual(customerCardVisual.actionBackground,'none','customer actions must use the dashboard-style colored tile treatment');
     const policyCustomerId=await page.evaluate(()=>{
       const state=JSON.parse(localStorage.getItem('bimehban6')||'{}');
       const customers=state&&state.data&&state.data.customers||[];
@@ -168,6 +176,12 @@ const {chromium}=require('playwright');
     await policyCustomerCard.click();
     const customerDrawer=page.locator('#dwr .bb-customer-drawer');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
+    const dossierMetricVisual=await customerDrawer.locator('.bb-customer-dossier-summary .dsc').first().evaluate(el=>{
+      const cs=getComputedStyle(el),rail=getComputedStyle(el,'::before');
+      return {background:cs.backgroundImage,blur:cs.backdropFilter||cs.webkitBackdropFilter,railHeight:rail.height};
+    });
+    assert.match(dossierMetricVisual.blur,/blur/,'customer dossier summary metrics must use glass surfaces');
+    assert.equal(dossierMetricVisual.railHeight,'4px','customer summary metrics must have colored top rails');
     const dossierCloseStyle=await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>{
       const style=getComputedStyle(el);return {background:style.backgroundImage,color:style.color,shadow:style.boxShadow};
     });
@@ -196,6 +210,12 @@ const {chromium}=require('playwright');
     }
     assert.equal(await firstCustomerPolicy.locator('.bb-policy-detail').count(),4,'policy card must display the policy number, insurer and both dates');
     assert.equal(await firstCustomerPolicy.locator('.bb-policy-money').count(),2,'policy card must display premium and commission');
+    const policyMoneyVisual=await firstCustomerPolicy.locator('.bb-policy-money').first().evaluate(el=>{
+      const cs=getComputedStyle(el),rail=getComputedStyle(el,'::before');
+      return {background:cs.backgroundImage,railHeight:rail.height};
+    });
+    assert.match(policyMoneyVisual.background,/linear-gradient/,'premium and commission figures must have glass gradients');
+    assert.equal(policyMoneyVisual.railHeight,'4px','premium and commission boxes must have their own colored top accents');
     for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol'])assert.equal(await firstCustomerPolicy.locator('[data-a="'+action+'"]').count(),1,'policy card must retain '+action+' action');
     const desktopPolicyOverflow=await firstCustomerPolicy.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(desktopPolicyOverflow.scroll<=desktopPolicyOverflow.client+1,'desktop policy card must not overflow horizontally: '+JSON.stringify(desktopPolicyOverflow));
