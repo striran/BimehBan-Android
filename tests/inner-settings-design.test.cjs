@@ -31,7 +31,7 @@ test('settings inner panels are visually refreshed without replacing existing co
 test('the inner settings refresh is responsive and updates the app shell cache', () => {
   assert.ok(html.includes('@media(max-width:767px)'));
   assert.ok(html.includes('@media(min-width:1100px)'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v110-reminder-folder-cascade-fix'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v111-reminder-showcase-dark-glass'));
 });
 
 
@@ -48,7 +48,7 @@ test('original button styling is restored while prior diagnostic action polish r
   assert.ok(html.includes('.btn-p{background:linear-gradient(135deg,rgb(var(--g1)),rgb(var(--g2)))'), 'original primary button styling must remain');
   assert.ok(html.includes('.btn-d{background:linear-gradient(135deg,#e11d48,#f43f5e)'), 'original danger button styling must remain');
   assert.ok(html.includes('bb-action-close-polish'), 'previous diagnostic/download/close improvements must remain');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v110-reminder-folder-cascade-fix'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v111-reminder-showcase-dark-glass'));
 });
 
 test('settings categories open into tone-matched nested section cards without duplicating existing controls', () => {

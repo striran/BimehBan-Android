@@ -73,51 +73,44 @@ const {chromium}=require('playwright');
     await page.locator('#bn [data-p="reminders"]').click();
     await page.waitForFunction(()=>location.hash==='#/reminders');
     await page.locator('#app .bb-reminders-page').waitFor({state:'visible',timeout:10000});
-    // Probe the real reminder folder selectors with deterministic sample markup.
-    // This verifies the final CSS cascade in both themes and on narrow mobile widths,
-    // even when the smoke-test browser has no persisted customer reminders.
-    const folderThemeProbe=await page.evaluate(()=>{
+    // Probe the real dark-glass customer task card in both app themes and narrow mobile.
+    const taskCardProbe=await page.evaluate(()=>{
       const host=document.querySelector('#app .bb-reminders-page');
+      const list=host.querySelector('.bb-rem-list');
       const originalTheme=document.documentElement.getAttribute('data-theme');
       const result={};
       for(const theme of ['light','dark']){
         document.documentElement.setAttribute('data-theme',theme);
-        const folder=document.createElement('details');
-        folder.className='card bb-rgroup bb-rem-customer-group';
-        folder.setAttribute('data-tone','active');
-        folder.innerHTML='<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary><div class="bb-rgroup-items"></div>';
-        host.appendChild(folder);
-        const summary=folder.querySelector('summary');
-        const summaryStyle=getComputedStyle(summary);
-        const tab=getComputedStyle(folder,'::before');
-        const body=getComputedStyle(folder,'::after');
-        result[theme]={display:summaryStyle.display,areas:summaryStyle.gridTemplateAreas,tabContent:tab.content,bodyBackground:body.backgroundImage,folderWidth:folder.getBoundingClientRect().width,hostWidth:host.getBoundingClientRect().width};
-        folder.remove();
+        const card=document.createElement('details');
+        card.className='card bb-rgroup bb-rem-customer-group';card.setAttribute('data-tone','active');
+        card.innerHTML='<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary><div class="bb-rgroup-items"></div>';
+        list.appendChild(card);
+        const summary=getComputedStyle(card.querySelector('summary'));
+        const surface=getComputedStyle(card,'::after');
+        const backplate=getComputedStyle(card,'::before');
+        result[theme]={areas:summary.gridTemplateAreas,summaryBg:summary.backgroundColor,surfaceBg:surface.backgroundImage,backplateBg:backplate.backgroundImage,cardWidth:card.getBoundingClientRect().width,listWidth:list.getBoundingClientRect().width,listBg:getComputedStyle(list).backgroundImage};
+        card.remove();
       }
-      if(originalTheme)document.documentElement.setAttribute('data-theme',originalTheme);
-      else document.documentElement.removeAttribute('data-theme');
+      if(originalTheme)document.documentElement.setAttribute('data-theme',originalTheme);else document.documentElement.removeAttribute('data-theme');
       return result;
     });
     for(const theme of ['light','dark']){
-      assert.equal(folderThemeProbe[theme].display,'grid','reminder folder summary must use the final grid layout in '+theme+' mode');
-      assert.ok(folderThemeProbe[theme].areas.includes('identity')&&folderThemeProbe[theme].areas.includes('meta'),'reminder identity and metadata regions must remain arranged in '+theme+' mode');
-      assert.ok(folderThemeProbe[theme].tabContent.includes('پرونده'),'the folder tab must render in '+theme+' mode');
-      assert.notEqual(folderThemeProbe[theme].bodyBackground,'none','the folder body must render its layered glass background in '+theme+' mode');
-      assert.ok(folderThemeProbe[theme].folderWidth<=folderThemeProbe[theme].hostWidth+1,'reminder folder must fit its content width in '+theme+' mode');
+      assert.ok(taskCardProbe[theme].areas.includes('identity')&&taskCardProbe[theme].areas.includes('meta'),'task card identity and status must have dedicated rows in '+theme+' mode');
+      assert.notEqual(taskCardProbe[theme].surfaceBg,'none','dark glass card surface must render in '+theme+' mode');
+      assert.notEqual(taskCardProbe[theme].backplateBg,'none','layered tilted backplate must render in '+theme+' mode');
+      assert.ok(taskCardProbe[theme].cardWidth<=taskCardProbe[theme].listWidth+1,'task card must fit the reminder list in '+theme+' mode');
+      assert.notEqual(taskCardProbe[theme].listBg,'none','reminder list must use the dark showcase stage in '+theme+' mode');
     }
     await page.setViewportSize({width:320,height:844});
-    const mobileFolderProbe=await page.evaluate(()=>{
-      const host=document.querySelector('#app .bb-reminders-page');
-      const folder=document.createElement('details');
-      folder.className='card bb-rgroup bb-rem-customer-group';folder.setAttribute('data-tone','urgent');
-      folder.innerHTML='<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی با نام بلندتر</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-late">۱ عقب‌افتاده</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary>';
-      host.appendChild(folder);
-      const summary=folder.querySelector('summary'),style=getComputedStyle(summary);
-      const result={areas:style.gridTemplateAreas,width:folder.getBoundingClientRect().width,hostWidth:host.getBoundingClientRect().width,scrollWidth:summary.scrollWidth,clientWidth:summary.clientWidth};
-      folder.remove();return result;
+    const mobileTaskCard=await page.evaluate(()=>{
+      const host=document.querySelector('#app .bb-reminders-page'),list=host.querySelector('.bb-rem-list');
+      const card=document.createElement('details');card.className='card bb-rgroup bb-rem-customer-group';card.setAttribute('data-tone','urgent');
+      card.innerHTML='<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی با نام بلندتر</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-late">۱ عقب‌افتاده</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary>';
+      list.appendChild(card);const r={cardWidth:card.getBoundingClientRect().width,listWidth:list.getBoundingClientRect().width,scrollWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,areas:getComputedStyle(card.querySelector('summary')).gridTemplateAreas};card.remove();return r;
     });
-    assert.ok(mobileFolderProbe.areas.includes('identity')&&mobileFolderProbe.areas.includes('meta'),'mobile folder must stack identity and metadata into separate rows');
-    assert.ok(mobileFolderProbe.width<=mobileFolderProbe.hostWidth+1,'folder card must fit a 320px phone without horizontal overflow');
+    assert.ok(mobileTaskCard.areas.includes('identity')&&mobileTaskCard.areas.includes('meta'),'mobile task card must preserve identity and status rows');
+    assert.ok(mobileTaskCard.cardWidth<=mobileTaskCard.listWidth+1,'dark task card must fit at 320px width');
+    assert.ok(mobileTaskCard.scrollWidth<=mobileTaskCard.viewport+1,'reminder redesign must not cause horizontal page overflow');
     await page.locator('#bn [data-p="settings"]').click();
     await page.waitForFunction(()=>location.hash==='#/settings');
     await page.locator('#app .bb-settings-view[data-category="home"] [data-a="bbsettingscat"][data-cat="appearance"]').click();
