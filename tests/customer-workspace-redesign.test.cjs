@@ -44,7 +44,7 @@ test('mobile customer form footer keeps all complete labels and responsive layou
 });
 
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v106-customer-dossier-hover'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v107-customer-policy-action-hover'));
 });
 
 test('customer workspace uses a premium glass language for cards, actions, dossier metrics, policy money and fields',()=>{
@@ -73,4 +73,24 @@ test('customer dossier action rails blend into buttons and tint on hover or touc
     'prefers-reduced-motion:reduce'
   ]) assert.ok(css.includes(token),'dossier action hover polish must include '+token);
   for(const color of ['#a78bfa','#38bdf8','#2dd4bf','#fbbf24','#fb7185']) assert.ok(css.includes(color),'each dossier action needs its own matching accent '+color);
+});
+
+test('customer-card and six policy actions share matching accent rails with hover and touch feedback',()=>{
+  const start=html.lastIndexOf('/* v107: matching color rails and soft hover washes for customer-card and policy actions. */');
+  const end=html.indexOf('</style>',start);
+  assert.ok(start>=0&&end>start,'v107 action accent styles must be present in the customer glass layer');
+  const css=html.slice(start,end);
+  for(const token of [
+    '#app .bb-customer-card-actions .bb-customer-action',
+    '#dwr .bb-policy-actions .bb-policy-action',
+    'bb-customer-action:nth-child(6)',
+    'bb-policy-action:nth-child(6)',
+    'bb-customer-card-actions .bb-customer-action:hover:after',
+    'bb-policy-actions .bb-policy-action:hover:after',
+    '@media(hover:none)',
+    'bb-policy-actions .bb-policy-action:active',
+    'prefers-reduced-motion:reduce'
+  ]) assert.ok(css.includes(token),'matching card and policy action hover treatment must include '+token);
+  for(const color of ['#38bdf8','#a78bfa','#2dd4bf','#34d399','#fbbf24','#fb7185']) assert.ok(css.includes(color),'action family must retain accent '+color);
+  for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol']) assert.ok(html.includes('data-a="'+action+'"'),'all six existing policy actions must remain '+action);
 });
