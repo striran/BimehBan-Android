@@ -132,6 +132,7 @@ test('every generated card inside a customer folder receives the unified modern 
   const card=bodyOf('function remItem(', 'function insightPanel(');
   assert.ok(card.includes('function remItem(r, i, compact, folderMode)'),'the renderer must distinguish folder cards from compact dashboard cards');
   assert.ok(card.includes("var folderClass = folderMode ? ' bb-rem-folder-card' : '';"),'all folder cards must receive the shared visual class only in folder mode');
+  assert.ok(card.includes('window.__BB_TEST_MODE__ === true')&&card.includes('window.__BB_TEST_REM_ITEM__ = remItem;'),'the real renderer must be available only to explicitly opted-in browser regression tests');
   const branch=card.indexOf("if (r.k === 'i') {");
   const generic=card.indexOf("  return '<article class=\"ri bb-rem-item bb-rem-kind-' + r.k",branch);
   const installment=card.slice(branch,generic);
