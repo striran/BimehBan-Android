@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v122-github-resource-analytics';
+const CACHE_NAME = 'bimehban-pro-enterprise-v123-premium-aging-forecast-charts';
 const APP_SHELL = [
   './',
   './index.html',
