@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v107-customer-policy-action-hover';
+const CACHE_NAME = 'bimehban-pro-enterprise-v108-policy-card-and-field-icons';
 const APP_SHELL = [
   './',
   './index.html',

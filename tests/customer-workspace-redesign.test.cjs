@@ -44,7 +44,7 @@ test('mobile customer form footer keeps all complete labels and responsive layou
 });
 
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v107-customer-policy-action-hover'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v108-policy-card-and-field-icons'));
 });
 
 test('customer workspace uses a premium glass language for cards, actions, dossier metrics, policy money and fields',()=>{
@@ -93,4 +93,20 @@ test('customer-card and six policy actions share matching accent rails with hove
   ]) assert.ok(css.includes(token),'matching card and policy action hover treatment must include '+token);
   for(const color of ['#38bdf8','#a78bfa','#2dd4bf','#34d399','#fbbf24','#fb7185']) assert.ok(css.includes(color),'action family must retain accent '+color);
   for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol']) assert.ok(html.includes('data-a="'+action+'"'),'all six existing policy actions must remain '+action);
+});
+
+test('policy financial cards and policy form inputs show small subject icons',()=>{
+  const drawStart=html.indexOf('function drawDrawer()');
+  const drawEnd=html.indexOf('/* ---------- CRM Pro + customer archive ---------- */',drawStart);
+  const draw=html.slice(drawStart,drawEnd);
+  for(const token of ['bb-policy-metric-icon premium','ic(\'shieldc\', 13)','bb-policy-metric-icon commission','ic(\'coins\', 13)','bb-policy-metric-icon outstanding','ic(\'wallet\', 13)']) assert.ok(draw.includes(token),'missing subject icon in policy financial card: '+token);
+  const formStart=html.indexOf('function decoratePolicyInputs(root)');
+  const formEnd=html.indexOf('function syncInst()',formStart);
+  const helper=html.slice(formStart,formEnd);
+  for(const token of ['p-c','p-t','p-n','p-co','p-s','p-e','p-pr','p-cm','p-no','g-dp','g-d','data-inst="amount"','data-inst-due','bb-policy-field-icon','aria-hidden']) assert.ok(helper.includes(token),'policy form input icon mapping must include '+token);
+  const cssStart=html.indexOf('/* v108: compact subject icons for policy financial tiles and policy form inputs. */');
+  const cssEnd=html.indexOf('</style>',cssStart);
+  const css=html.slice(cssStart,cssEnd);
+  for(const token of ['bb-policy-metric-icon.premium','bb-policy-metric-icon.commission','bb-policy-metric-icon.outstanding','bb-policy-input-wrap','bb-policy-date-field','prefers-reduced-motion:reduce']) assert.ok(css.includes(token),'policy icon styles must include '+token);
+  assert.ok(html.includes('decoratePolicyInputs();'),'policy form should decorate initial and generated installment fields');
 });
