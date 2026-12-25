@@ -83,11 +83,11 @@ test('each reminder customer keeps a deterministic personal color and gets a sep
   const page=bodyOf('function pReminders() {','function cmpCard(');
   assert.ok(page.includes("var personKey = String(key || g.name || '');"),'person color must derive from the stable customer key');
   assert.ok(page.includes('Math.abs(personHash) % 360'),'customer color must be stable across sorting, filtering and re-rendering');
-  assert.ok(page.includes('style="--bb-folder-accent:' + personAccent + ';"'),'the per-customer accent must be applied to that folder only');
-  assert.ok(page.includes('data-person-color="' + personHue + '"'),'the computed personal hue must be exposed for regression checks');
+  assert.ok(page.includes("style=\"--bb-folder-accent:' + personAccent + ';\""),'the per-customer accent must be applied to that folder only');
+  assert.ok(page.includes("data-person-color=\"' + personHue + '\""),'the computed personal hue must be exposed for regression checks');
   assert.ok(page.includes("var groupStatus = late ? 'overdue' : (pending.length ? 'open' : 'complete');"),'status must prefer overdue, then open, then complete');
   assert.ok(page.includes("var groupStatusLabel = late ? 'عقب‌افتاده' : (pending.length ? 'باز' : 'تکمیل‌شده');"),'all three status labels must be localized');
-  assert.ok(page.includes('class="bb-rgroup-controls"><span class="bb-rgroup-status" data-status="' + groupStatus + '">'),'the status chip must share the control group beside the chevron');
+  assert.ok(page.includes("class=\"bb-rgroup-controls\"><span class=\"bb-rgroup-status\" data-status=\"' + groupStatus + '\">"),'the status chip must share the control group beside the chevron');
   assert.ok(page.includes('class="bb-rgroup-chevron" aria-hidden="true"><svg'),'the existing single SVG chevron must remain');
   const style=bodyOf('<style id="bb-reminder-individual-folders-v113-css">','</style>');
   for(const token of ['data-status="overdue"','data-status="open"','data-status="complete"','color:#fda4af','color:#93c5fd','color:#86efac'])assert.ok(style.includes(token),'status chip styling missing '+token);
