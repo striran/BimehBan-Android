@@ -1437,6 +1437,84 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
   .bb-doc-preview-actions .btn{flex:1;justify-content:center}
 }
 </style>
+
+<style id="bb-docs-management-fields-premium">
+.bb-doc-item-modern{position:relative;overflow:hidden;padding:15px 15px 13px;border:1px solid color-mix(in srgb,var(--ln2) 78%,transparent);border-radius:17px;background:linear-gradient(145deg,var(--sf),var(--sf2));box-shadow:0 5px 16px rgba(15,23,42,.045);transition:border-color .2s,box-shadow .2s,transform .2s}
+.bb-doc-item-modern:before{content:"";position:absolute;inset:0 0 0 auto;width:4px;border-radius:0 17px 17px 0;background:linear-gradient(180deg,rgb(var(--g1)),rgb(var(--b1)),rgb(var(--p1)));opacity:.82}
+.bb-doc-item-modern:hover{border-color:rgba(var(--g1),.34);box-shadow:0 10px 24px rgba(15,23,42,.075);transform:translateY(-1px)}
+.bb-doc-item-modern .bb-doc-item-head{grid-template-columns:42px minmax(0,1fr) auto;gap:11px;align-items:center}
+.bb-doc-item-modern .bb-doc-item-no{width:42px;height:44px;display:flex;flex-direction:column;justify-content:center;gap:1px;border:1px solid rgba(var(--g1),.16);border-radius:13px;background:linear-gradient(145deg,rgba(var(--g1),.13),rgba(var(--b1),.08));color:rgb(var(--g1))}
+.bb-doc-item-modern .bb-doc-item-no>b{font-size:.92rem;line-height:1.15;font-weight:950}
+.bb-doc-item-modern .bb-doc-item-no>small{font-size:.5rem;font-weight:800;opacity:.72}
+.bb-doc-item-modern .bb-doc-item-title{gap:7px}
+.bb-doc-item-modern .bb-doc-field-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.bb-doc-item-modern .bb-doc-field-heading>label{font-size:.68rem;font-weight:900;color:var(--tx2)}
+.bb-doc-item-modern .bb-doc-field-heading>span{font-size:.56rem;color:var(--tx3);white-space:nowrap}
+.bb-doc-item-modern .bb-doc-input-shell,.bb-doc-item-modern .bb-doc-select-shell,.bb-doc-item-modern .bb-doc-note-shell{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:0 10px;border:1px solid var(--ln2);border-radius:12px;background:var(--sf2);transition:border-color .18s,box-shadow .18s,background .18s}
+.bb-doc-item-modern .bb-doc-input-shell:focus-within,.bb-doc-item-modern .bb-doc-select-shell:focus-within,.bb-doc-item-modern .bb-doc-note-shell:focus-within{border-color:rgb(var(--g1));background:var(--sf);box-shadow:0 0 0 3px rgba(var(--g1),.095)}
+.bb-doc-item-modern .bb-doc-input-shell>i,.bb-doc-item-modern .bb-doc-select-shell>i,.bb-doc-item-modern .bb-doc-note-shell>i{display:grid;place-items:center;flex:none;color:rgb(var(--pt));opacity:.82;font-style:normal}
+.bb-doc-item-modern .bb-doc-input-shell>.inp,.bb-doc-item-modern .bb-doc-note-shell>.inp{width:100%;min-width:0;height:43px!important;min-height:43px!important;padding:0!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--tx);font-size:.77rem;font-weight:800}
+.bb-doc-item-modern .bb-doc-input-shell>.inp:focus,.bb-doc-item-modern .bb-doc-note-shell>.inp:focus{box-shadow:none!important}
+.bb-doc-item-modern .bb-doc-item-actions{display:flex;align-items:center;gap:5px;padding:4px;border:1px solid var(--ln);border-radius:12px;background:var(--sf2)}
+.bb-doc-item-modern .bb-doc-action{width:31px;height:31px;display:grid;place-items:center;border:1px solid transparent;border-radius:9px;background:var(--sf);color:var(--tx2);transition:background .16s,border-color .16s,color .16s,transform .16s}
+.bb-doc-item-modern .bb-doc-action:hover{border-color:rgba(var(--g1),.23);background:rgba(var(--g1),.09);color:rgb(var(--pt));transform:translateY(-1px)}
+.bb-doc-item-modern .bb-doc-action.dg{color:#d65d65}
+.bb-doc-item-modern .bb-doc-item-fields{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:10px;align-items:stretch;margin:13px 0 10px}
+.bb-doc-item-modern .bb-doc-kind-field{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0;padding:9px 10px;border:1px solid var(--ln);border-radius:13px;background:color-mix(in srgb,var(--sf2) 72%,transparent)}
+.bb-doc-item-modern .bb-doc-kind-field .bb-doc-field-heading{margin-bottom:1px}
+.bb-doc-item-modern .bb-doc-select-shell{height:40px;padding-inline:9px;background:var(--sf)}
+.bb-doc-item-modern .bb-doc-select-shell>.inp{width:100%;min-width:0;height:38px!important;min-height:38px!important;padding:0 2px!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--tx);font-size:.68rem;font-weight:850;appearance:none;-webkit-appearance:none}
+.bb-doc-item-modern .bb-doc-select-chevron{display:grid;place-items:center;flex:none;color:var(--tx3);pointer-events:none}
+.bb-doc-item-modern .bb-doc-required-switch{position:relative;display:flex;align-items:center;gap:9px;min-width:0;min-height:67px;padding:10px 11px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);color:var(--tx2);cursor:pointer;white-space:normal;transition:border-color .18s,background .18s,box-shadow .18s}
+.bb-doc-item-modern .bb-doc-required-switch.on{border-color:rgba(var(--g1),.35);background:linear-gradient(120deg,rgba(var(--g1),.105),rgba(var(--b1),.055));color:var(--tx)}
+.bb-doc-item-modern .bb-doc-required-switch>input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none}
+.bb-doc-item-modern .bb-doc-required-icon{width:32px;height:32px;display:grid;place-items:center;flex:none;border-radius:10px;background:var(--sf);color:var(--tx3)}
+.bb-doc-item-modern .bb-doc-required-switch.on .bb-doc-required-icon{background:rgba(var(--g1),.13);color:rgb(var(--g1))}
+.bb-doc-item-modern .bb-doc-required-copy{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.bb-doc-item-modern .bb-doc-required-copy>b{font-size:.68rem;font-weight:950;line-height:1.4}
+.bb-doc-item-modern .bb-doc-required-copy>small{font-size:.53rem;line-height:1.45;color:var(--tx3)}
+.bb-doc-item-modern .bb-doc-switch{position:relative;width:35px;height:20px;flex:none;border-radius:99px;background:var(--ln2);transition:background .18s}
+.bb-doc-item-modern .bb-doc-switch>i{position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+.bb-doc-item-modern .bb-doc-required-switch.on .bb-doc-switch{background:rgb(var(--g1))}
+.bb-doc-item-modern .bb-doc-required-switch.on .bb-doc-switch>i{transform:translateX(-15px)}
+.bb-doc-item-modern .bb-doc-required-switch:focus-within{outline:2px solid rgba(var(--g1),.42);outline-offset:2px}
+.bb-doc-item-modern .bb-doc-item-note{gap:7px;margin:0;padding:9px 10px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2)}
+.bb-doc-item-modern .bb-doc-item-note .bb-doc-field-heading>span{padding:3px 7px;border-radius:999px;background:var(--sf);color:var(--tx3)}
+.bb-doc-item-modern .bb-doc-note-shell{height:39px;background:var(--sf)}
+.bb-doc-item-modern .bb-doc-note-shell>.inp{height:37px!important;min-height:37px!important;font-size:.67rem;font-weight:600}
+@media(max-width:767px){
+ .bb-doc-item-modern{padding:12px 11px 11px;border-radius:15px}
+ .bb-doc-item-modern:before{width:3px;border-radius:0 15px 15px 0}
+ .bb-doc-item-modern .bb-doc-item-head{grid-template-columns:36px minmax(0,1fr);gap:8px;align-items:start}
+ .bb-doc-item-modern .bb-doc-item-no{grid-column:1;grid-row:1;width:36px;height:39px;border-radius:11px}
+ .bb-doc-item-modern .bb-doc-item-title{grid-column:2;grid-row:1;gap:5px}
+ .bb-doc-item-modern .bb-doc-field-heading>span{font-size:.51rem}
+ .bb-doc-item-modern .bb-doc-item-title .bb-doc-field-heading>span{display:none}
+ .bb-doc-item-modern .bb-doc-item-actions{grid-column:2;grid-row:2;justify-self:start;margin-top:1px}
+ .bb-doc-item-modern .bb-doc-action{width:29px;height:28px}
+ .bb-doc-item-modern .bb-doc-item-fields{grid-template-columns:minmax(0,1fr) minmax(112px,.88fr);gap:7px;margin:10px 0 8px}
+ .bb-doc-item-modern .bb-doc-kind-field{padding:8px;gap:6px}
+ .bb-doc-item-modern .bb-doc-kind-field .bb-doc-field-heading>span{display:none}
+ .bb-doc-item-modern .bb-doc-select-shell{height:38px;padding-inline:7px;gap:5px}
+ .bb-doc-item-modern .bb-doc-select-shell>.inp{font-size:.61rem!important}
+ .bb-doc-item-modern .bb-doc-required-switch{gap:6px;padding:8px 7px;min-height:62px}
+ .bb-doc-item-modern .bb-doc-required-icon{width:26px;height:28px;border-radius:8px}
+ .bb-doc-item-modern .bb-doc-required-copy>b{font-size:.6rem}
+ .bb-doc-item-modern .bb-doc-required-copy>small{font-size:.48rem}
+ .bb-doc-item-modern .bb-doc-switch{width:30px;height:18px}
+ .bb-doc-item-modern .bb-doc-switch>i{width:12px;height:12px}
+ .bb-doc-item-modern .bb-doc-required-switch.on .bb-doc-switch>i{transform:translateX(-12px)}
+ .bb-doc-item-modern .bb-doc-item-note{padding:8px}
+ .bb-doc-item-modern .bb-doc-note-shell{height:37px}
+ .bb-doc-item-modern .bb-doc-note-shell>.inp{height:35px!important;min-height:35px!important}
+}
+@media(max-width:370px){
+ .bb-doc-item-modern .bb-doc-item-fields{grid-template-columns:minmax(0,1fr);gap:7px}
+ .bb-doc-item-modern .bb-doc-required-switch{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){.bb-doc-item-modern,.bb-doc-item-modern *{transition:none!important}}
+</style>
+
 <style id="bb-signature-stamp-presets">
 .bb-xstyle-intro{margin:4px 0 13px!important;font-size:.77rem!important}
 .bb-xstyle-section{padding:13px 0;border-top:1px solid var(--ln)}
@@ -7821,11 +7899,12 @@ function refreshDocsPrev() {
 function docRowsHtml(rows) {
   if (!rows.length) return '<div class="bb-doc-empty"><span class="bb-doc-empty-icon">' + ic('clip', 24) + '</span><b>هنوز مدرکی در این فهرست نیست</b><span>از «افزودن مدرک» شروع کن یا موارد پیشنهادی را اضافه کن.</span></div>';
   return rows.map(function (r, i) {
-    return '<article class="bb-doc-item" data-doc-card>' +
+    return '<article class="bb-doc-item bb-doc-item-modern" data-doc-card>' +
       '<div class="bb-doc-item-head">' +
-        '<span class="bb-doc-item-no num">' + fa(i + 1) + '</span>' +
-        '<div class="bb-doc-item-title"><label>عنوان مدرک یا اطلاعات</label>' +
-          '<input class="inp sm dl" data-doc="label" data-i="' + i + '" value="' + esc(r.label) + '" placeholder="مثلاً کارت خودرو (پشت و رو)">' +
+        '<span class="bb-doc-item-no num"><b>' + fa(i + 1) + '</b><small>مورد</small></span>' +
+        '<div class="bb-doc-item-title">' +
+          '<div class="bb-doc-field-heading"><label>عنوان مدرک یا اطلاعات</label><span>عنوان نمایشی در پرونده مشتری</span></div>' +
+          '<div class="bb-doc-input-shell"><i>' + ic('file-text', 16) + '</i><input class="inp sm dl" data-doc="label" data-i="' + i + '" value="' + esc(r.label) + '" placeholder="مثلاً کارت خودرو (پشت و رو)"></div>' +
         '</div>' +
         '<div class="bb-doc-item-actions">' +
           '<button type="button" class="ib xs bb-doc-action" data-a="dup" data-i="' + i + '" title="انتقال به بالا" aria-label="انتقال ردیف ' + fa(i + 1) + ' به بالا">' + ic('cu', 13) + '</button>' +
@@ -7834,13 +7913,22 @@ function docRowsHtml(rows) {
         '</div>' +
       '</div>' +
       '<div class="bb-doc-item-fields">' +
-        '<div class="bb-doc-kind-field"><label>ماهیت مورد</label><select class="inp sm dk" data-doc="kind" data-i="' + i + '">' +
-          '<option value="info"' + (r.kind !== 'doc' ? ' selected' : '') + '>اطلاعات / مشخصات</option>' +
-          '<option value="doc"' + (r.kind === 'doc' ? ' selected' : '') + '>مدرک / تصویر</option></select></div>' +
-        '<label class="bb-doc-required ck mini' + (r.req ? ' on' : '') + '"><input type="checkbox" data-docreq data-i="' + i + '"' + (r.req ? ' checked' : '') + '> <span>الزامی برای صدور</span></label>' +
+        '<div class="bb-doc-kind-field">' +
+          '<div class="bb-doc-field-heading"><label>نوع اطلاعات</label><span>نحوه دریافت از مشتری</span></div>' +
+          '<div class="bb-doc-select-shell"><i>' + ic('layers', 16) + '</i><select class="inp sm dk" data-doc="kind" data-i="' + i + '">' +
+            '<option value="info"' + (r.kind !== 'doc' ? ' selected' : '') + '>اطلاعات / مشخصات</option>' +
+            '<option value="doc"' + (r.kind === 'doc' ? ' selected' : '') + '>مدرک / تصویر</option></select><span class="bb-doc-select-chevron">' + ic('chevron-down', 14) + '</span></div>' +
+        '</div>' +
+        '<label class="bb-doc-required bb-doc-required-switch ck mini' + (r.req ? ' on' : '') + '">' +
+          '<input type="checkbox" data-docreq data-i="' + i + '"' + (r.req ? ' checked' : '') + '>' +
+          '<span class="bb-doc-required-icon">' + ic('shield-check', 17) + '</span>' +
+          '<span class="bb-doc-required-copy"><b>مدرک الزامی</b><small>برای صدور باید تکمیل شود</small></span>' +
+          '<span class="bb-doc-switch"><i></i></span>' +
+        '</label>' +
       '</div>' +
-      '<div class="bb-doc-item-note"><label>توضیح تکمیلی <small>اختیاری</small></label>' +
-        '<input class="inp sm dn" data-doc="note" data-i="' + i + '" value="' + esc(r.note || '') + '" placeholder="مثلاً تصویر خوانا از پشت و روی کارت">' +
+      '<div class="bb-doc-item-note">' +
+        '<div class="bb-doc-field-heading"><label>توضیح و راهنمای تکمیلی</label><span>اختیاری</span></div>' +
+        '<div class="bb-doc-note-shell"><i>' + ic('message-square-text', 15) + '</i><input class="inp sm dn" data-doc="note" data-i="' + i + '" value="' + esc(r.note || '') + '" placeholder="مثلاً تصویر خوانا از پشت و روی کارت"></div>' +
       '</div>' +
     '</article>';
   }).join('');
