@@ -55,6 +55,21 @@ test('monthly sales goal tracker uses a fintech progress ring while preserving r
   }
 });
 
+test('financial waterfall uses live engine values and preserves finance actions and insurer breakdown',()=>{
+  const finance=bodyOf('function bbFinanceWaterfall(f){','function financeForm()');
+  for(const token of ['f.commission','f.variableCost','f.fixed','f.net','afterVariable=commission-variable','net<0','bb-finance-flow-svg','bb-finance-flow-connector','bbFinanceFlowIncome','bbFinanceFlowVariable','bbFinanceFlowFixed','bbFinanceFlowNet','currencyUnit()']) {
+    assert.ok(finance.includes(token),'financial waterfall must represent '+token);
+  }
+  const panel=bodyOf('function financePanel() {','function financeForm()');
+  for(const token of ['financeStats()','bbFinanceWaterfall(f)','data-a="finconfig"','bb-finance-metrics','f.rows.slice(0,5)','هزینه متغیر برآوردی','هزینه ثابت ماهانه','سود خالص برآوردی']) {
+    assert.ok(panel.includes(token),'finance engine panel must preserve '+token);
+  }
+  const css=bodyOf('<style id="bb-finance-waterfall-v101-css">','</style>');
+  for(const token of ['bb-finance-flow-svg','bb-finance-flow-legend','@media(max-width:767px)','@media(max-width:380px)']) {
+    assert.ok(css.includes(token),'financial waterfall responsive styling missing '+token);
+  }
+});
+
 test('existing sales, financial engine, target, insight, campaign and collection tools are preserved',()=>{
   for(const token of ['function insightPanel()','function predictivePanel()','function financeStats()','function financePanel()','function financeForm()','function targetPanel()','function analytics()','function money3(a)','function agingBox(a)','function heat()','function tplPulse()','function tplToday()','function tplBento()']) {
     assert.ok(html.includes(token),'existing capability must remain available: '+token);
@@ -130,7 +145,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v100-monthly-goal-ring'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v101-finance-waterfall'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -165,7 +180,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v100-monthly-goal-ring'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v101-finance-waterfall'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
