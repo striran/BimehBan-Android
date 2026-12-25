@@ -62,5 +62,5 @@ test('installments workspace has responsive mobile styling and an updated PWA ca
   for(const token of ['bb-installments-page','bb-inst-hero','bb-inst-kpis','bb-inst-customer-grid','bb-installments-accordion-css','bb-inst-summary-stats','bb-inst-row','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive installments style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v116-expanded-reminder-panel'),'service worker cache must be bumped for the new installments workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v117-reminder-panel-first-paint'),'service worker cache must be bumped for the new installments workspace');
 });
