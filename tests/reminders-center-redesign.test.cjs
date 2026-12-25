@@ -113,8 +113,7 @@ test('individual installment reminders use a purpose-built premium card with amo
   const branch=card.indexOf("if (r.k === 'i') {");
   const generic=card.indexOf("  return '<article class=\"ri bb-rem-item bb-rem-kind-' + r.k",branch);
   assert.ok(branch>=0&&generic>branch,'installment reminders must use a separate renderer before the generic reminder card');
-  const branch=card.indexOf("if (r.k === 'i') {");
-  const installment=card.slice(branch,card.indexOf("  return '<article class=",branch));
+  const installment=card.slice(branch,generic);
   for(const token of ['bb-rem-installment-card','bb-rem-installment-seq','fa(r.i.no)','fa(installmentTotal)','bb-rem-installment-amount','money(r.amount)','currencyUnit()','bb-rem-installment-due','fj(r.date)','bb-rem-installment-policy','installmentPolicy','installmentInsurer','bb-rem-installment-actions','actions']) {
     if(token==='bb-rem-installment-policy') continue;
     assert.ok(installment.includes(token),'installment card content missing '+token);
@@ -133,7 +132,8 @@ test('every generated card inside a customer folder receives the unified modern 
   const card=bodyOf('function remItem(', 'function insightPanel(');
   assert.ok(card.includes('function remItem(r, i, compact, folderMode)'),'the renderer must distinguish folder cards from compact dashboard cards');
   assert.ok(card.includes("var folderClass = folderMode ? ' bb-rem-folder-card' : '';"),'all folder cards must receive the shared visual class only in folder mode');
-  const installment=card.slice(card.indexOf("if (r.k === 'i') {"),card.indexOf("  return '<article class=\\"ri bb-rem-item bb-rem-kind-' + r.k",card.indexOf("if (r.k === 'i') {")));
+  const branch=card.indexOf("if (r.k === 'i') {");
+  const installment=card.slice(branch,card.indexOf("  return '<article class=",branch));
   assert.ok(installment.includes('bb-rem-installment-card' + "' + folderClass"),'each installment in the folder must keep its specialized class and shared folder shell');
   assert.ok(card.includes("bb-rem-kind-' + r.k + folderClass"),'renewal and manual cards inside folders must not fall back to the legacy shell');
   const css=bodyOf('<style id="bb-reminder-folder-card-consistency-v119-css">','</style>');
