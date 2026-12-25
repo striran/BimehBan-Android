@@ -4897,8 +4897,11 @@ html[data-theme="dark"] #app .bb-reminders-page details.bb-rem-folder .bb-rem-in
   font-size:.64rem!important;font-weight:950!important;
 }
 #app .bb-reminders-page details.bb-rem-folder .bb-rem-installment-card.done{
-  border-style:dashed!important;opacity:.92!important;
-  background:linear-gradient(145deg,rgba(var(--okF),.075),var(--sf) 75%)!important;
+  border-style:solid!important;opacity:1!important;
+  background:radial-gradient(ellipse at 95% 0%,rgba(var(--okF),.10),transparent 46%),linear-gradient(145deg,var(--sf),var(--sf2) 76%,var(--bg2))!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-installment-card.done::before{
+  background:linear-gradient(180deg,rgba(var(--okF),.96),rgba(var(--okF),.28))!important;
 }
 #app .bb-reminders-page details.bb-rem-folder .bb-rem-installment-card.done .bb-rem-installment-amount{
   border-color:rgba(var(--okF),.22)!important;background:rgba(var(--okF),.065)!important;
@@ -4950,6 +4953,132 @@ html[data-theme="light"] #app .bb-reminders-page details.bb-rem-folder .bb-rem-i
  #app .bb-reminders-page details.bb-rem-folder .bb-rem-installment-card{transition:none!important}
 }
 </style>
+
+<style id="bb-reminder-folder-card-consistency-v119-css">
+/* v119: every item inside a customer folder uses the same modern card shell.
+   Installments retain their richer amount/date/policy layout from v118. */
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card){
+  position:relative!important;display:grid!important;
+  grid-template-columns:48px minmax(0,1fr)!important;
+  grid-template-areas:"icon body" "actions actions"!important;
+  align-items:start!important;gap:10px 12px!important;
+  min-width:0!important;margin:0!important;padding:13px 14px 12px!important;
+  overflow:hidden!important;border:1px solid rgba(var(--bb-folder-accent),.25)!important;
+  border-radius:17px!important;
+  background:
+    radial-gradient(ellipse at 95% 0%,rgba(var(--bb-folder-accent),.105),transparent 44%),
+    linear-gradient(145deg,var(--sf),var(--sf2) 76%,var(--bg2))!important;
+  box-shadow:0 7px 18px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.06)!important;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card)::before{
+  content:"";position:absolute;inset:0 auto 0 0;width:4px!important;
+  border-radius:0 5px 5px 0;
+  background:linear-gradient(180deg,rgba(var(--bb-folder-accent),.95),rgba(var(--bb-folder-accent),.28))!important;
+  opacity:1!important;pointer-events:none;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card)>:first-child{
+  grid-area:icon!important;justify-self:center;align-self:start;
+  width:46px!important;height:46px!important;max-width:46px!important;min-width:0!important;
+  margin:2px 0 0!important;border-radius:14px!important;
+  box-shadow:0 5px 13px rgba(0,0,0,.11)!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card)>.bb-rem-copy{
+  grid-area:body!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;
+  gap:7px!important;width:100%!important;min-width:0!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:var(--tx)!important;text-align:start!important;white-space:normal!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-item-heading{
+  display:flex!important;align-items:flex-start!important;justify-content:space-between!important;
+  flex-wrap:wrap!important;gap:6px!important;min-width:0!important;margin:0!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-item-heading>b{
+  flex:1 1 160px;min-width:0;color:var(--tx)!important;
+  font-size:.72rem!important;font-weight:950!important;line-height:1.7!important;
+  overflow-wrap:anywhere;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-type{
+  flex:none;min-height:24px;padding:4px 8px;border-radius:8px;
+  font-size:.58rem;font-weight:900;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-item-meta{
+  display:flex!important;align-items:center!important;flex-wrap:wrap!important;
+  gap:5px 8px!important;min-width:0!important;margin:0!important;padding:8px 10px!important;
+  border:1px solid rgba(var(--bb-folder-accent),.17)!important;border-radius:11px!important;
+  background:linear-gradient(100deg,rgba(var(--bb-folder-accent),.075),rgba(var(--bb-folder-accent),.025))!important;
+  color:var(--tx2)!important;font-size:.62rem!important;font-weight:750!important;
+  line-height:1.8!important;overflow-wrap:anywhere!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-item-meta b{
+  color:var(--tx)!important;font-weight:950!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-actions{
+  grid-area:actions!important;display:flex!important;align-items:center!important;
+  justify-content:flex-start!important;flex-wrap:wrap!important;gap:7px!important;
+  width:auto!important;min-width:0!important;margin:0!important;padding:10px 0 0!important;
+  border-top:1px solid rgba(var(--bb-folder-accent),.18)!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-actions>.badge,
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-actions>.dstamp{
+  min-height:29px;padding:5px 10px;border-radius:9px;font-size:.61rem;font-weight:950;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-actions .bb-rem-action{
+  width:34px!important;height:34px!important;border-radius:10px!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-actions .bb-rem-complete{
+  min-height:35px!important;padding:6px 12px!important;border-radius:10px!important;font-size:.64rem!important;font-weight:950!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card).done{
+  opacity:1!important;border-style:solid!important;
+  background:radial-gradient(ellipse at 95% 0%,rgba(var(--okF),.09),transparent 46%),linear-gradient(145deg,var(--sf),var(--sf2) 76%,var(--bg2))!important;
+}
+#app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card).done::before{
+  background:linear-gradient(180deg,rgba(var(--okF),.96),rgba(var(--okF),.28))!important;
+}
+@media(hover:hover) and (pointer:fine){
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card):hover{
+  transform:translateY(-2px);border-color:rgba(var(--bb-folder-accent),.52)!important;
+  box-shadow:0 13px 24px rgba(0,0,0,.105),0 0 0 1px rgba(var(--bb-folder-accent),.07)!important;
+ }
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card)>.bb-rem-copy:hover{filter:brightness(1.025)}
+}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card){
+  background:radial-gradient(ellipse at 95% 0%,rgba(var(--bb-folder-accent),.08),transparent 44%),linear-gradient(145deg,#fff,#f8fbff 76%,#f0f5fb)!important;
+  border-color:rgba(var(--bb-folder-accent),.23)!important;
+  box-shadow:0 7px 17px rgba(51,65,85,.065),inset 0 1px 0 #fff!important;
+}
+html[data-theme="light"] #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-item-meta{
+  background:rgba(241,246,252,.78)!important;border-color:rgba(148,163,184,.22)!important;
+}
+@media(max-width:767px){
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card){
+  grid-template-columns:40px minmax(0,1fr)!important;gap:9px 10px!important;
+  padding:11px 11px 10px!important;border-radius:15px!important;
+ }
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card)>:first-child{
+  width:38px!important;height:38px!important;max-width:38px!important;border-radius:12px!important;
+ }
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-item-meta{font-size:.59rem!important;padding:7px 9px!important}
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-actions{gap:6px!important;padding-top:8px!important}
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-actions .bb-rem-complete{margin-inline-start:auto}
+}
+@media(max-width:380px){
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card){
+  grid-template-columns:34px minmax(0,1fr)!important;gap:8px!important;padding:9px!important;
+ }
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card)>:first-child{
+  width:32px!important;height:32px!important;max-width:32px!important;border-radius:10px!important;
+ }
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card) .bb-rem-item-heading>b{font-size:.66rem!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .bb-reminders-page details.bb-rem-folder .bb-rem-folder-card:not(.bb-rem-installment-card){transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <div id="err"></div>
@@ -7387,7 +7516,8 @@ function refreshCust() {
   if (sb) sb.parentNode.className = 'sbox' + (ui.q ? ' has' : '');
   fab();
 }
-function remItem(r, i, compact) {
+function remItem(r, i, compact, folderMode) {
+  var folderClass = folderMode ? ' bb-rem-folder-card' : '';
   var d = dl(r.done ? (r.doneAt || r.date) : r.date), t = r.t;
   var kindLabel = r.k === 'p' ? 'تمدید بیمه‌نامه' : r.k === 'i' ? 'قسط بیمه‌نامه' : 'پیگیری دستی';
   var kindIcon = r.k === 'p' ? 'shieldc' : r.k === 'i' ? 'coins' : 'ring';
@@ -7431,7 +7561,7 @@ function remItem(r, i, compact) {
     var installmentTotal = r.p && r.p.installments ? r.p.installments.length : 0;
     var installmentPolicy = r.p && r.p.number ? esc(r.p.number) : 'ثبت نشده';
     var installmentInsurer = r.p && r.p.insurer ? esc(r.p.insurer) : '';
-    return '<article class="ri bb-rem-item bb-rem-kind-i bb-rem-installment-card' + (r.done ? ' done' : '') + '" data-k="i" data-state="' + (r.done ? 'done' : d.c) + '" style="--uc:' + d.v + ';--i:' + Math.min(i || 0, 10) + '">' + ih +
+    return '<article class="ri bb-rem-item bb-rem-kind-i bb-rem-installment-card' + folderClass + (r.done ? ' done' : '') + '" data-k="i" data-state="' + (r.done ? 'done' : d.c) + '" style="--uc:' + d.v + ';--i:' + Math.min(i || 0, 10) + '">' + ih +
       copyTag +
       '<span class="bb-rem-installment-heading"><span class="bb-rem-installment-seq">قسط ' + fa(r.i.no) + ' از ' + fa(installmentTotal) + '</span><span class="bb-rem-type bb-rem-type-i">' + ic(kindIcon, 12) + 'قسط بیمه‌نامه</span></span>' +
       '<span class="bb-rem-installment-title">' + esc(r.title) + '</span>' +
@@ -7442,7 +7572,7 @@ function remItem(r, i, compact) {
         (installmentInsurer ? '<span class="bb-rem-installment-detail bb-rem-installment-insurer"><small>شرکت بیمه</small><b>' + installmentInsurer + '</b></span>' : '') +
       '</span>' + copyClose + '<div class="ris bb-rem-actions bb-rem-installment-actions">' + actions + '</div></article>';
   }
-  return '<article class="ri bb-rem-item bb-rem-kind-' + r.k + (r.done ? ' done' : '') + '" data-k="' + r.k + '" style="--uc:' + d.v + ';--i:' + Math.min(i || 0, 10) + '">' + ih +
+  return '<article class="ri bb-rem-item bb-rem-kind-' + r.k + folderClass + (r.done ? ' done' : '') + '" data-k="' + r.k + '" style="--uc:' + d.v + ';--i:' + Math.min(i || 0, 10) + '">' + ih +
     copyTag +
     '<span class="bb-rem-item-heading"><b>' + esc(r.title) + '</b><span class="bb-rem-type bb-rem-type-' + r.k + '">' + ic(kindIcon, 12) + kindLabel + '</span></span>' +
     '<span class="bb-rem-item-meta">' + meta + '</span>' + copyClose + '<div class="ris bb-rem-actions">' + actions + '</div></article>';
@@ -7625,7 +7755,7 @@ function pReminders() {
         (late ? '<span class="bb-rgroup-panel-chip" data-tone="overdue"><b>' + fa(late) + '</b> عقب‌افتاده</span>' : '') +
         (pending.length ? '<span class="bb-rgroup-panel-chip" data-tone="open"><b>' + fa(pending.length) + '</b> باز</span>' : '') +
         (items.length > pending.length ? '<span class="bb-rgroup-panel-chip" data-tone="complete"><b>' + fa(items.length - pending.length) + '</b> تکمیل‌شده</span>' : '') +
-        '</div></div>' + items.map(function (r, i) { return remItem(r, i, false); }).join('') + '</div></div></div></details>';
+        '</div></div>' + items.map(function (r, i) { return remItem(r, i, false, true); }).join('') + '</div></div></div></details>';
     }).join('');
     h += '<div id="bb-rem-search-empty" class="bb-rem-search-empty" hidden><span>' + ic('search', 22) + '</span><b>موردی پیدا نشد</b><small>نام مشتری، شماره تماس یا عبارت جست‌وجو را تغییر بده.</small></div>';
   }
