@@ -686,7 +686,7 @@ const {chromium}=require('playwright');
     assert.ok(await dashboard.locator('.bb-dash-portfolio-card .bb-dash-donut svg').isVisible(),'portfolio composition must render as a donut chart');
     assert.ok(await dashboard.locator('.bb-dash-ops-card').count()>=3,'daily operations must include renewals, installments and claims');
     assert.ok(await dashboard.locator('.bb-dash-management-grid .ai-pro').count()>=2,'existing financial/target management panels must remain visible');
-    const dashboardTraffic=dashboard.locator('.bb-resource-center .bb-traffic-body');
+    const dashboardTraffic=dashboard.locator('#bb-traffic-central-panel');
     await dashboardTraffic.waitFor({state:'visible',timeout:10000});
     assert.equal(await dashboardTraffic.locator('.bb-traffic-stat').count(),4,'traffic meter must show four advanced statistics');
     assert.equal(await dashboardTraffic.locator('.bb-traffic-range button').count(),4,'traffic meter must offer today, 7-day, 30-day and monthly ranges');
@@ -701,6 +701,23 @@ const {chromium}=require('playwright');
     assert.ok((await dashboardTraffic.innerText()).includes('مجموع دستگاه‌ها'),'traffic meter must expose the central aggregate device view');
     assert.ok((await dashboardTraffic.innerText()).includes('مقایسه مصرف دستگاه‌ها'),'traffic meter must show per-device usage comparison');
     assert.equal(await dashboardTraffic.locator('.bb-traffic-device-tab').count()>=1,true,'traffic meter must provide device selectors');
+    const githubTraffic=dashboard.locator('#bb-gh-api-traffic-panel');
+    await githubTraffic.waitFor({state:'visible',timeout:10000});
+    assert.equal(await githubTraffic.locator('.bb-traffic-stat').count(),4,'GitHub API traffic must show four advanced statistics');
+    assert.equal(await githubTraffic.locator('.bb-traffic-range button').count(),4,'GitHub API traffic must offer four reporting ranges');
+    assert.ok((await githubTraffic.innerText()).includes('مجموع دستگاه‌ها'),'GitHub API traffic must expose an aggregate device view');
+    assert.ok((await githubTraffic.innerText()).includes('مقایسه تبادل API گیت‌هاب'),'GitHub API traffic must compare each device');
+    assert.ok((await githubTraffic.innerText()).includes('دریافت پاسخ‌ها'),'GitHub API traffic must separate received response bytes');
+    for(const range of ['today','7d','30d','month']){
+      const button=githubTraffic.locator('.bb-traffic-range button[data-m="'+range+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'GitHub API range '+range+' must be selectable');
+    }
+    assert.equal(await githubTraffic.locator('.bb-traffic-device-tab').count()>=1,true,'GitHub API traffic must show device selectors');
+    assert.equal(await dashboard.locator('.bb-gh-plan-grid>div').count(),4,'GitHub panel must show four plan storage references');
+    assert.equal(await dashboard.locator('.bb-gh-storage-donut').count(),1,'GitHub panel must show repository/artifact storage composition');
+    assert.ok((await dashboard.locator('.bb-gh-resource').innerText()).includes('طرح فعلی حساب از API عمومی مخزن قابل تشخیص نیست'),'GitHub panel must not invent the current account plan');
+
     assert.equal(await dashboard.locator('.bb-dash-management-grid>.bb-mgmt-card').count(),4,'management area must render four independently styled modules');
     for(const cls of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target'])assert.equal(await dashboard.locator('.bb-dash-management-grid .'+cls).count(),1,'management module '+cls+' must be rendered');
     const commissionBarColors=await dashboard.locator('.bb-dash-bar-col>i').evaluateAll(els=>new Set(els.map(el=>el.style.getPropertyValue('--bar-top')).filter(Boolean)).size);
