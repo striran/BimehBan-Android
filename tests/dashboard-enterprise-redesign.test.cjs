@@ -124,7 +124,7 @@ test('Firebase resource metrics are measured from the shared application path an
   assert.ok(resource.includes('storageLimit = 1000000000')&&resource.includes('downloadLimit = 10000000000'),'Firebase free-tier reference thresholds must be present');
   assert.ok(resource.includes('اندازه مسیر داده مشترک برنامه'),'storage must be labelled as this app path, not total project storage');
   assert.ok(resource.includes('این دستگاه'),'traffic must clearly be labelled per device');
-  assert.ok(resource.includes('کل پایگاه‌داده یا ترافیک سایر دستگاه‌ها را شامل نمی‌شود'),'the resource note must disclose that these are not whole-project totals');
+  assert.ok(resource.includes('در نمای مجموع دستگاه‌ها، عددها فقط جمع دستگاه‌های ثبت‌شده هستند'),'the resource note must clarify that aggregate device usage is not the entire Firebase project');
   assert.ok(resource.includes('console.firebase.google.com/project/bimehban-pro/database'),'link to the authoritative Firebase console must be available');
   assert.ok(html.includes("method === 'GET' && j != null")&&html.includes('bbCloudUsageRecord(j)'),'measurement must happen only on successful existing Firebase GETs');
   assert.ok(html.includes("xs(BB_CLOUD_USAGE_KEY, { bytes: bytes, measuredAt: Date.now() })"),'usage snapshot must stay in local browser metadata, not business records');
@@ -159,7 +159,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -194,7 +194,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
@@ -261,7 +261,7 @@ test('dashboard visual finish aligns traffic stats, styles six quick actions, us
   for(const token of ['bb-quick-icon','quick-cyan','quick-blue','quick-rose','quick-violet','quick-teal','quick-amber','@media(min-width:768px)','bb-dash-chart-grid','bb-dash-insight-grid','bb-dash-management-grid','bb-dash-op-list','@media(max-width:767px)']) {
     assert.ok(css.includes(token),'dashboard desktop/mobile visual finish missing '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'),'service worker cache must be updated for the dashboard visual finish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be updated for the dashboard visual finish');
 });
 
 
@@ -288,5 +288,5 @@ test('command center hero centers total profit, enlarges commission/reward cards
     'جایزه کمپین <b class="num">',
     'bbDashProfitMiniTrend(a.months)'
   ]) assert.ok(page.includes(token),'command center financial content must be preserved: '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'),'service worker cache must be bumped for this UI-only release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'),'service worker cache must be bumped for this UI-only release');
 });
