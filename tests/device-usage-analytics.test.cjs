@@ -32,7 +32,7 @@ test('per-device usage uploads only changed daily buckets and does not recursive
 
 test('usage dashboard provides individual device tabs, aggregate comparison, range selectors and charts',()=>{
   const panel=section('function bbTrafficSection() {','function pDashMobile()');
-  for(const token of ['data-a="trafficdevice"','data-a="trafficcentralrefresh"','مجموع دستگاه‌ها','مقایسه مصرف دستگاه‌ها','bb-traffic-donut','bb-traffic-device-compare','data-a="trafficrange"','bbTrafficTotalsFromDays']) {
+  for(const token of ['data-a="trafficdevice"','data-a="trafficcentralrefresh"','مجموع دستگاه‌ها','مقایسه مصرف دستگاه‌ها','bb-traffic-donut','var donutBackground = totals.total ?','bb-traffic-device-compare','data-a="trafficrange"','bbTrafficTotalsFromDays']) {
     assert.ok(panel.includes(token),'missing device usage dashboard feature '+token);
   }
   const css=section('function bbTrafficEnsureCss() {','function bbTrafficSection() {');
