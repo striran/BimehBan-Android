@@ -160,7 +160,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v124-installment-donut'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v125-dashboard-refresh-layout'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -195,7 +195,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v124-installment-donut'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v125-dashboard-refresh-layout'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
@@ -262,7 +262,7 @@ test('dashboard visual finish aligns traffic stats, styles six quick actions, us
   for(const token of ['bb-quick-icon','quick-cyan','quick-blue','quick-rose','quick-violet','quick-teal','quick-amber','@media(min-width:768px)','bb-dash-chart-grid','bb-dash-insight-grid','bb-dash-management-grid','bb-dash-op-list','@media(max-width:767px)']) {
     assert.ok(css.includes(token),'dashboard desktop/mobile visual finish missing '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v124-installment-donut'),'service worker cache must be updated for the dashboard visual finish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v125-dashboard-refresh-layout'),'service worker cache must be updated for the dashboard visual finish');
 });
 
 
@@ -289,7 +289,7 @@ test('command center hero centers total profit, enlarges commission/reward cards
     'جایزه کمپین <b class="num">',
     'bbDashProfitMiniTrend(a.months)'
   ]) assert.ok(page.includes(token),'command center financial content must be preserved: '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v124-installment-donut'),'service worker cache must be bumped for this UI-only release');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v125-dashboard-refresh-layout'),'service worker cache must be bumped for this UI-only release');
 });
 
 
@@ -312,4 +312,28 @@ test('desktop installment status uses a real three-tone doughnut while mobile re
   for(const token of ['bb-dash-installment-desktop','bb-dash-installment-donut','conic-gradient(','bb-dash-installment-legend-row','مجموع کل اقساط','amountWords(displayAmount(total))','bb-dash-installment-mobile','db-stack','وصول‌شده','در آینده','عقب‌افتاده']) assert.ok(source.includes(token),'installment donut must represent '+token);
   const style=bodyOf('<style id="bb-dashboard-installment-donut-v124-css">','</style>');
   for(const token of ['@media(min-width:768px)','bb-dash-installment-donut','bb-dash-installment-legend','@media(max-width:767px)','bb-dash-installment-mobile{display:block!important}','prefers-reduced-motion:reduce']) assert.ok(style.includes(token),'installment donut responsive styling missing '+token);
+});
+
+
+test('dashboard refresh polish loads critical layouts before first paint, avoids stretching rows and adds distinct live mini charts',()=>{
+  const head=bodyOf('<head>','</head>');
+  assert.ok(head.includes('bb-dashboard-command-center-balance-v120-css'),'hero balance styles must be available before the dashboard script runs');
+  assert.ok(head.includes('bb-dashboard-layout-refresh-v125-css')&&head.includes('bb-dashboard-initial-shell-guard-v125-css'),'dashboard layout and nav first-paint guards must load in HEAD');
+  const body=html.slice(html.indexOf('<body>'));
+  assert.ok(!body.includes('bb-dashboard-command-center-balance-v120-css'),'late body style must not reintroduce first-paint flicker');
+  const render=bodyOf('function render() {','function apply()');
+  assert.ok(render.indexOf('navs();')<render.indexOf('bb-shell-ready')&&render.indexOf("rootEl.classList.toggle('view-mobile'")<render.indexOf('bb-shell-ready')&&render.indexOf('bbApplyDashboardLayout(root)')<render.indexOf('bb-shell-ready'),'navigation must become visible only after first render has applied the current view');
+  const hero=bodyOf('function bbDashHeroSalesTrend(months)','function bbExecutiveDashboard(mobile)');
+  for(const token of ['slice(-6)','x.prem','حق‌بیمه صادرشده','bb-dash-hero-sales-mini'])assert.ok(hero.includes(token),'hero side chart must use real six-month premium data: '+token);
+  const page=bodyOf('function bbExecutiveDashboard(mobile)','function pDashboard()');
+  assert.ok(page.includes('bbDashHeroSalesTrend(a.months)'),'the premium mini chart must render in the greeting column');
+  assert.ok(page.includes('bbDashPeople((a.top||[]).slice(0,3)'),'customer ranking card must show at most three rows');
+  assert.ok(page.includes('bbDashPeople((a.debtors||[]).slice(0,3)'),'overdue ranking card must show at most three rows');
+  const ops=bodyOf('function bbDashOperations()','function bbDashProfitMiniTrend(months)');
+  for(const token of ['renewalsAll','installmentsAll','renewalsAll.slice(0,3)','installmentsAll.slice(0,3)','claims.slice(0,3)','fa(renewalsAll.length)','fa(installmentsAll.length)'])assert.ok(ops.includes(token),'operations card should compact display rows but preserve total counts: '+token);
+  const installment=bodyOf('function money3(a)','function heat()');
+  for(const token of ['paidCount','futureCount','overdueCount','bb-dash-installment-counts','تعداد اقساط به تفکیک وضعیت','bb-dash-installment-donut','bb-dash-installment-mobile'])assert.ok(installment.includes(token),'installment chart must combine amount doughnut and count comparison: '+token);
+  const layout=bodyOf('<style id="bb-dashboard-layout-refresh-v125-css">','</style>');
+  for(const token of ['bb-dash-hero-sales-mini','@media(max-width:767px)','grid-auto-rows:auto!important','min-height:0!important','bb-dash-people-list{justify-content:flex-start!important','bb-dash-installment-counts-grid'])assert.ok(layout.includes(token),'dashboard content-sized layout rule missing '+token);
+  assert.ok(sw.includes('bimehban-pro-enterprise-v125-dashboard-refresh-layout'),'service worker cache must be bumped for dashboard first-paint/layout repairs');
 });
