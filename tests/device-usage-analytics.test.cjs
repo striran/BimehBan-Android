@@ -18,7 +18,7 @@ test('device usage reports reuse the existing stable sync device id and stay out
   assert.ok(report.includes("getDeviceId(localStorage, window.crypto)"));
   assert.ok(report.includes("'bb_sync_v3_device'"));
   assert.ok(report.includes("'bimehban/shared/v3Ready/devices/' + id + '/usage'"));
-  assert.ok(!/bbV3SyncRequest|fbSync\\(true\\)|D\\(\\)\\.policies|ST\\.data/.test(report));
+  assert.ok(!report.includes('bbV3SyncRequest')&&!report.includes('fbSync(true)')&&!report.includes('D().policies')&&!report.includes('ST.data'));
 });
 
 test('per-device usage uploads only changed daily buckets and does not recursively count its own requests',()=>{
