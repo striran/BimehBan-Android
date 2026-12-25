@@ -14,6 +14,7 @@ const {chromium}=require('playwright');
     assert.ok(ready,'local app server did not start');
     browser=await chromium.launch({headless:true});
     const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.addInitScript(()=>{window.__BB_TEST_MODE__=true;});
     // Keep the smoke test deterministic: the app still uses the real GitHub API
     // in production, while this isolated browser test supplies a stable public-repo
     // and artifact response instead of depending on rate limits or outbound access.
@@ -193,7 +194,7 @@ const {chromium}=require('playwright');
     // Exercise the real remItem renderer with several customers and reminder kinds.
     // These are in-memory fixtures injected into the DOM only; no business data is saved or changed.
     const actualFolderProbe=await page.evaluate(()=>{
-      if(typeof window.remItem!=='function')return {available:false};
+      if(typeof window.__BB_TEST_REM_ITEM__!=='function')return {available:false};
       const list=document.querySelector('#app .bb-reminders-page .bb-rem-list');
       if(!list)return {available:true,list:false};
       const originalTheme=document.documentElement.getAttribute('data-theme');
@@ -206,7 +207,7 @@ const {chromium}=require('playwright');
           const item={id:pid+'-i'+n,no:n,amount:1000000*n,due:T,paid:!!(paidLast&&n===count),paidAt:paidLast&&n===count?T:''};
           p.installments.push(item);
         }
-        return p.installments.map((item,index)=>window.remItem({
+        return p.installments.map((item,index)=>window.__BB_TEST_REM_ITEM__({
           k:'i',id:item.id,pid:p.id,c,p,t:null,i:item,title:c.name+' — قسط '+item.no,
           date:item.due,amount:item.amount,done:!!item.paid,doneAt:item.paidAt
         },index,false,true));
@@ -224,8 +225,8 @@ const {chromium}=require('playwright');
       const c1=customer('v119-c1','مشتری آزمایشی اول');
       const p1={id:'v119-p1',number:'TEST-001',insurer:'شرکت آزمایشی',installments:[]};
       const first=makeInstallments(c1,p1.id,7,true);
-      first.push(window.remItem({k:'p',id:p1.id,c:c1,p:p1,t:null,title:c1.name+' — تمدید بیمه',date:T,end:T,done:false},8,false,true));
-      first.push(window.remItem({k:'c',id:'v119-manual-1',c:c1,title:'پیگیری دستی آزمایشی',date:T,done:false},9,false,true));
+      first.push(window.__BB_TEST_REM_ITEM__({k:'p',id:p1.id,c:c1,p:p1,t:null,title:c1.name+' — تمدید بیمه',date:T,end:T,done:false},8,false,true));
+      first.push(window.__BB_TEST_REM_ITEM__({k:'c',id:'v119-manual-1',c:c1,title:'پیگیری دستی آزمایشی',date:T,done:false},9,false,true));
       const c2=customer('v119-c2','مشتری آزمایشی دوم');
       const second=makeInstallments(c2,'v119-p2',4,false);
       addFolder(c1.name,first,0);
