@@ -10457,7 +10457,7 @@ function navs() {
       if (p.id === 'campaigns' && s.cmpWon) badge = '<span class="nb win num">' + fa(s.cmpWon) + '</span>';
       var active = ui.page === p.id;
       return '<button class="ni' + (active ? ' on' : '') + '" aria-current="' + (active ? 'page' : 'false') + '" data-a="nav" data-p="' + p.id + '" title="' + esc(p.s) + '">' +
-        '<span class="ni-head"><span class="nav-mark">' + ic(p.i,22) + '</span><span class="ni-indicators">' + (badge || '') + (active ? '<i class="ni-current" title="بخش فعال"></i>' : '<span class="ni-number">' + fa(index+1) + '</span>') + '</span></span>' +
+        '<span class="ni-head">' + navMark(p,22) + '<span class="ni-indicators">' + (badge || '') + (active ? '<i class="ni-current" title="بخش فعال"></i>' : '<span class="ni-number">' + fa(index+1) + '</span>') + '</span></span>' +
         '<span class="ni-label">' + p.l + '</span><span class="ni-desc">' + esc(p.s) + '</span>' +
         '</button>';
     }).join('') + '</div>';
