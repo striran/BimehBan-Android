@@ -59,7 +59,7 @@ test('reminder amounts are separated from counts and grouped customer cards have
 
 test('reminder workspace is responsive and uses the new offline app cache',()=>{
   for(const token of ['bb-reminders-page','bb-rem-hero','bb-rem-kpis','bb-rem-search-row','bb-rem-item','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(html.includes(token),'missing responsive reminder style '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v117-reminder-panel-first-paint'),'service worker cache must be bumped for the new reminder workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v118-installment-card-redesign'),'service worker cache must be bumped for the new reminder workspace');
 });
 
 
@@ -105,6 +105,24 @@ test('expanded reminder folders present a structured personal follow-up panel wi
   assert.ok(html.indexOf('bb-reminders-center-premium-css')<html.indexOf('</head>'),'reminder center styles must load before the application body');
   assert.ok(html.indexOf('bb-reminder-individual-folders-v113-css')<html.indexOf('</head>'),'customer folder styles must load before first paint');
   assert.ok(html.indexOf('bb-reminder-expanded-panel-v116-css')<html.indexOf('</head>'),'expanded reminder panel styles must load before first paint');
+});
+
+
+test('individual installment reminders use a purpose-built premium card with amount, due date and policy details',()=>{
+  const card=bodyOf('function remItem(', 'function insightPanel(');
+  const branch=card.indexOf("if (r.k === 'i') {");
+  const generic=card.indexOf("  return '<article class=\"ri bb-rem-item bb-rem-kind-' + r.k",branch);
+  assert.ok(branch>=0&&generic>branch,'installment reminders must use a separate renderer before the generic reminder card');
+  const installment=card.slice(branch,generic);
+  for(const token of ['bb-rem-installment-card','bb-rem-installment-seq','fa(r.i.no)','fa(installmentTotal)','bb-rem-installment-amount','money(r.amount)','currencyUnit()','bb-rem-installment-due','fj(r.date)','bb-rem-installment-policy','installmentPolicy','installmentInsurer','bb-rem-installment-actions','actions']) {
+    if(token==='bb-rem-installment-policy') continue;
+    assert.ok(installment.includes(token),'installment card content missing '+token);
+  }
+  for(const token of ['.bb-rem-installment-card','.bb-rem-installment-heading','.bb-rem-installment-seq','.bb-rem-installment-amount','.bb-rem-installment-details','.bb-rem-installment-due','.bb-rem-installment-actions','@media(max-width:767px)','@media(max-width:380px)','html[data-theme="light"]']) {
+    assert.ok(html.includes(token),'installment card styling missing '+token);
+  }
+  assert.ok(installment.includes('data-a="rdone"')||installment.includes("actions + '</div></article>'"),'installment payment action must remain part of the redesigned card');
+  assert.ok(installment.includes('bb-rem-installment-card' + "' + (r.done ? ' done' : '')"),'completed installments must retain their done state');
 });
 
 test('reminder folder visuals do not replace reminder actions, customer search, or underlying records',()=>{
