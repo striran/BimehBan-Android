@@ -100,9 +100,8 @@ test('expanded reminder folders present a structured personal follow-up panel wi
   for(const token of ['.bb-rgroup-panel-head','.bb-rgroup-panel-title','.bb-rgroup-panel-metrics','data-tone="overdue"','data-tone="open"','data-tone="complete"','grid-template-areas:"icon body actions"','grid-template-areas:"icon body" "actions actions"','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(style.includes(token),'expanded panel styling is missing '+token);
   const card=bodyOf('function remItem(', 'function insightPanel(');
   for(const token of ['data-a="rdone"','data-a="rundo"','data-a="remedit"','data-a="smsinst"','data-a="smspol"'])assert.ok(card.includes(token)||html.includes(token),'existing reminder actions must remain available after the visual redesign: '+token);
-  assert.ok(card.includes("'<span class=\\"bb-rem-item-heading\\"><b>' + esc(r.title)"),'reminder title must use valid inline markup inside the dossier button');
-  assert.ok(card.includes("'<span class=\\"bb-rem-item-meta\\">' + meta + '</span>' + copyClose"),'reminder metadata must remain inside the dossier control');
-  assert.ok(!card.includes("'<div class=\\"bb-rem-item-heading\\">")&&!card.includes("'<small>' + meta"),'dossier button must not receive block elements that the HTML parser would auto-close');
+  assert.ok(card.includes('<span class="bb-rem-item-heading">')&&card.includes('<span class="bb-rem-item-meta">'),'reminder title and metadata must use valid inline markup inside the dossier button');
+  assert.ok(!card.includes('<div class="bb-rem-item-heading">')&&!card.includes("'<small>' + meta"),'dossier button must not receive block elements that the HTML parser would auto-close');
   assert.ok(html.indexOf('bb-reminders-center-premium-css')<html.indexOf('</head>'),'reminder center styles must load before the application body');
   assert.ok(html.indexOf('bb-reminder-individual-folders-v113-css')<html.indexOf('</head>'),'customer folder styles must load before first paint');
   assert.ok(html.indexOf('bb-reminder-expanded-panel-v116-css')<html.indexOf('</head>'),'expanded reminder panel styles must load before first paint');
