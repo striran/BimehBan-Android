@@ -72,7 +72,7 @@ test('reminder customer cards follow the selected dark glass task-card reference
   const page=bodyOf('function pReminders() {','function cmpCard(');
   assert.ok(page.includes('data-tone=')&&page.includes('bb-rgroup-identity')&&page.includes('bb-rgroup-meta'),'customer identity and status metadata must remain present');
   const style=bodyOf('<style id="bb-reminder-showcase-v111-css">','</style>');
-  for(const token of ['.bb-rem-list','linear-gradient(145deg,#11151d','#434852','details.bb-rem-customer-group::before','details.bb-rem-customer-group::after','border-radius:27px','grid-template-areas:"identity toggle" "meta toggle"!important','data-tone="urgent"','data-tone="active"','data-tone="complete"','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(style.includes(token),'v111 reference-led dark card treatment missing '+token);
+  for(const token of ['.bb-rem-list','linear-gradient(145deg,#11151d','rgba(67,72,82,.99)','details.bb-rem-customer-group::before','details.bb-rem-customer-group::after','border-radius:27px','grid-template-areas:"identity toggle" "meta toggle"!important','data-tone="urgent"','data-tone="active"','data-tone="complete"','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(style.includes(token),'v111 reference-led dark card treatment missing '+token);
   assert.ok(html.indexOf('bb-reminder-showcase-v111-css')>html.indexOf('bb-customer-glass-v105-css'),'v111 card surface must win after all older embedded styles');
   assert.ok(!html.includes('bb-reminder-folder-cascade-v110-css')&&!html.includes('bb-reminder-folder-cards-v109-css'),'superseded folder designs must be removed');
 });
