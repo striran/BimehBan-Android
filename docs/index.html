@@ -8982,7 +8982,7 @@ function bbDashCommissionChart() {
 }
 function bbDashOperations() {
   var T=today();
-  var renewalsAll=rems().filter(function(r){return !r.done&&r.k!=='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;});
+  var renewalsAll=rems().filter(function(r){return !r.done&&r.k!=='i';}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
   var installmentsAll=rems().filter(function(r){return !r.done&&r.k==='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;});
   var renewals=renewalsAll.slice(0,3),installments=installmentsAll.slice(0,3);
   var claims=(D().claims||[]).filter(function(c){return c.status!=='paid'&&c.status!=='rejected';}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
@@ -8993,7 +8993,7 @@ function bbDashOperations() {
     return '<button type="button" class="bb-dash-claim-row" data-a="nav" data-p="claims"><span class="bb-dash-claim-icon">' + ic('shielda',16) + '</span><span><b>' + esc(customer?customer.name:'مشتری حذف‌شده') + '</b><small>' + esc(c.kind||'خسارت') + ' · ' + fj(c.date) + '</small></span><em style="--claim-tone:var(' + status[2] + ')">' + status[1] + '</em></button>';
   }).join('');
   return '<div class="bb-dash-ops-grid">' +
-    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('bell',17) + '</span><div><b>تمدیدها و یادآوری‌ها</b><small>' + fa(renewalsAll.length) + ' مورد در فهرست نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="reminders">همه</button></div><div class="bb-dash-op-list">' + list(renewals,'موردی برای تمدید نزدیک نیست') + '</div></section>' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('bell',17) + '</span><div><b>تمدیدها و یادآوری‌ها</b><small>' + fa(renewalsAll.length) + ' مورد فعال برای پیگیری</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="reminders">همه</button></div><div class="bb-dash-op-list">' + list(renewals,'موردی برای تمدید نزدیک نیست') + '</div></section>' +
     '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('coins',17) + '</span><div><b>اقساط در پیش</b><small>' + fa(installmentsAll.length) + ' قسط نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="installments">همه</button></div><div class="bb-dash-op-list">' + list(installments,'قسط نزدیکی ثبت نشده') + '</div></section>' +
     '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('shielda',17) + '</span><div><b>پرونده‌های خسارت باز</b><small>' + fa(claims.length) + ' باز · ' + fa(missing) + ' با مدارک ناقص</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="claims">همه</button></div><div class="bb-dash-op-list">' + (claimHtml||'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>پرونده بازی وجود ندارد</b></div>') + '</div></section>' +
   '</div>';
