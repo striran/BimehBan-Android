@@ -190,6 +190,104 @@ const {chromium}=require('playwright');
     assert.ok(mobileInstallmentProbe.width<=320,'mobile installment card must fit a 320px viewport');
     assert.equal(mobileInstallmentProbe.actions,'flex','mobile installment actions must remain visible');
     await page.setViewportSize({width:390,height:844});
+    // Exercise the real remItem renderer with several customers and reminder kinds.
+    // These are in-memory fixtures injected into the DOM only; no business data is saved or changed.
+    const actualFolderProbe=await page.evaluate(()=>{
+      if(typeof window.remItem!=='function')return {available:false};
+      const list=document.querySelector('#app .bb-reminders-page .bb-rem-list');
+      if(!list)return {available:true,list:false};
+      const originalTheme=document.documentElement.getAttribute('data-theme');
+      const T=typeof window.today==='function'?window.today():'2026-12-25';
+      const platform=typeof BRANDS!=='undefined'&&BRANDS[0]?BRANDS[0].id:'';
+      function customer(id,name){return {id,name,phone:'09120000000',platform};}
+      function makeInstallments(c,pid,count,paidLast){
+        const p={id:pid,number:'TEST-'+pid,insurer:'شرکت آزمایشی',installments:[]};
+        for(let n=1;n<=count;n++){
+          const item={id:pid+'-i'+n,no:n,amount:1000000*n,due:T,paid:!!(paidLast&&n===count),paidAt:paidLast&&n===count?T:''};
+          p.installments.push(item);
+        }
+        return p.installments.map((item,index)=>window.remItem({
+          k:'i',id:item.id,pid:p.id,c,p,t:null,i:item,title:c.name+' — قسط '+item.no,
+          date:item.due,amount:item.amount,done:!!item.paid,doneAt:item.paidAt
+        },index,false,true));
+      }
+      function addFolder(name,items,index){
+        const folder=document.createElement('details');
+        folder.className='bb-rem-folder bb-rem-customer-group';
+        folder.open=true;
+        folder.dataset.v119Probe='true';
+        folder.style.setProperty('--bb-folder-accent',index?'168,85,247':'45,212,191');
+        folder.innerHTML='<summary class="bb-rem-folder-cover"><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">'+name[0]+'</span><span class="bb-rgroup-person"><b>'+name+'</b></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">'+items.length+' مورد</span></span><span class="bb-rgroup-controls"><span class="bb-rgroup-status" data-status="open">باز</span><span class="bb-rgroup-chevron"><svg viewBox="0 0 20 20"><path d="m4 7 6 6 6-6"/></svg></span></span></summary><div class="bb-rem-folder-content"><div class="bb-rem-folder-content-inner"><div class="bb-rgroup-items">'+items.join('')+'</div></div></div>';
+        list.appendChild(folder);
+        return folder;
+      }
+      const c1=customer('v119-c1','مشتری آزمایشی اول');
+      const p1={id:'v119-p1',number:'TEST-001',insurer:'شرکت آزمایشی',installments:[]};
+      const first=makeInstallments(c1,p1.id,7,true);
+      first.push(window.remItem({k:'p',id:p1.id,c:c1,p:p1,t:null,title:c1.name+' — تمدید بیمه',date:T,end:T,done:false},8,false,true));
+      first.push(window.remItem({k:'c',id:'v119-manual-1',c:c1,title:'پیگیری دستی آزمایشی',date:T,done:false},9,false,true));
+      const c2=customer('v119-c2','مشتری آزمایشی دوم');
+      const second=makeInstallments(c2,'v119-p2',4,false);
+      addFolder(c1.name,first,0);
+      addFolder(c2.name,second,1);
+      const folders=Array.from(list.querySelectorAll('details[data-v119-probe="true"]'));
+      const cards=folders.flatMap(folder=>Array.from(folder.querySelectorAll('.bb-rem-item')));
+      const installments=cards.filter(card=>card.classList.contains('bb-rem-installment-card'));
+      const last=installments.find(card=>card.querySelector('.bb-rem-installment-seq')?.textContent.includes('۷ از ۷'));
+      const result={
+        available:true,list:true,folderCount:folders.length,cardCount:cards.length,
+        installmentCount:installments.length,genericCount:cards.length-installments.length,
+        allHaveFolderClass:cards.every(card=>card.classList.contains('bb-rem-folder-card')),
+        lastFound:!!last,lastDone:!!last&&last.classList.contains('done'),
+        lastSeq:last?.querySelector('.bb-rem-installment-seq')?.textContent.trim()||'',
+        snapshots:{}
+      };
+      for(const theme of ['light','dark']){
+        document.documentElement.setAttribute('data-theme',theme);
+        result.snapshots[theme]=cards.map(card=>{
+          const style=getComputedStyle(card),actions=card.querySelector('.bb-rem-actions');
+          return {kind:card.getAttribute('data-k'),grid:style.display==='grid',
+            areas:style.gridTemplateAreas,bg:style.backgroundImage,radius:style.borderRadius,
+            width:card.getBoundingClientRect().width,scrollWidth:card.scrollWidth,
+            clientWidth:card.clientWidth,actions:!!actions&&getComputedStyle(actions).display==='flex'};
+        });
+      }
+      if(originalTheme)document.documentElement.setAttribute('data-theme',originalTheme);else document.documentElement.removeAttribute('data-theme');
+      return result;
+    });
+    assert.equal(actualFolderProbe.available,true,'the actual reminder-card renderer must be available to browser tests');
+    assert.equal(actualFolderProbe.list,true,'the actual reminders list must be present for renderer probes');
+    assert.equal(actualFolderProbe.folderCount,2,'actual renderer probe must cover two different customer folders');
+    assert.equal(actualFolderProbe.cardCount,13,'seven installments plus renewal/manual reminders and a second four-installment policy must all render');
+    assert.equal(actualFolderProbe.installmentCount,11,'all installments from both policies must use the dedicated installment card');
+    assert.equal(actualFolderProbe.genericCount,2,'renewal and manual cards inside customer folders must use the unified modern shell');
+    assert.equal(actualFolderProbe.allHaveFolderClass,true,'every generated card inside every expanded folder must have the shared modern shell class');
+    assert.equal(actualFolderProbe.lastFound,true,'the seventh/final installment must be rendered');
+    assert.equal(actualFolderProbe.lastDone,true,'the paid final installment must preserve its completed state');
+    assert.ok(actualFolderProbe.lastSeq.includes('۷ از ۷'),'the final installment sequence must remain correct');
+    for(const theme of ['light','dark']){
+      assert.equal(actualFolderProbe.snapshots[theme].length,13,'all actual generated cards must be measured in '+theme+' mode');
+      for(const card of actualFolderProbe.snapshots[theme]){
+        assert.equal(card.grid,true,'every folder card must use the unified grid in '+theme+' mode');
+        assert.equal(card.areas,'"icon body" "actions actions"','every folder card must place actions beneath content in '+theme+' mode');
+        assert.notEqual(card.bg,'none','every folder card must have its redesigned surface in '+theme+' mode');
+        assert.ok(parseFloat(card.radius)>=14,'every folder card must retain rounded corners in '+theme+' mode');
+        assert.ok(card.scrollWidth<=card.clientWidth+1,'every folder card must avoid internal overflow in '+theme+' mode');
+        assert.equal(card.actions,true,'every folder card must retain a visible action row in '+theme+' mode');
+      }
+    }
+    await page.setViewportSize({width:320,height:844});
+    const actualFolderMobile=await page.evaluate(()=>{
+      const cards=Array.from(document.querySelectorAll('#app .bb-reminders-page details[data-v119-probe="true"] .bb-rem-folder-card'));
+      return {cards:cards.length,viewport:document.documentElement.clientWidth,documentWidth:document.documentElement.scrollWidth,
+        items:cards.map(card=>({width:card.getBoundingClientRect().width,scroll:card.scrollWidth,client:card.clientWidth,
+          grid:getComputedStyle(card).display,actions:getComputedStyle(card.querySelector('.bb-rem-actions')).display}))};
+    });
+    assert.equal(actualFolderMobile.cards,13,'mobile probe must include every actual card from both folders');
+    assert.ok(actualFolderMobile.items.every(card=>card.grid==='grid'&&card.actions==='flex'&&card.scroll<=card.client+1&&card.width<=actualFolderMobile.viewport),'all actual folder cards must remain fully usable at 320px: '+JSON.stringify(actualFolderMobile));
+    assert.ok(actualFolderMobile.documentWidth<=actualFolderMobile.viewport+1,'full reminder page must not horizontally overflow after the unified card redesign');
+    await page.locator('#app details[data-v119-probe="true"]').evaluateAll(items=>items.forEach(item=>item.remove()));
+    await page.setViewportSize({width:390,height:844});
     await page.locator('#bn [data-p="settings"]').click();
     await page.waitForFunction(()=>location.hash==='#/settings');
     await page.locator('#app .bb-settings-view[data-category="home"] [data-a="bbsettingscat"][data-cat="appearance"]').click();
