@@ -10262,8 +10262,31 @@ function polList() {
 }
 function calcOut() {
   var p = parseMoney(($('#cv-p') || {}).value), d = parseMoney(($('#cv-d') || {}).value), n = clamp(num(($('#cv-n') || {}).value) || 1, 1, 60);
-  if (!p || d >= p) return 'قیمت بیمه را وارد کنید (بیشتر از پیش‌پرداخت).';
-  return 'هر قسط حدود <b class="num">' + money(Math.floor((p - d) / n)) + '</b> ' + currencyUnit() + '، در ' + fa(n) + ' قسط';
+  if (!p) return '<div class="bbt-plan-empty">مبلغ کل بیمه را وارد کنید تا برنامه اقساط محاسبه شود.</div>';
+  if (d >= p) return '<div class="bbt-plan-empty is-warn">پیش‌پرداخت باید کمتر از مبلغ کل بیمه باشد.</div>';
+  var balance = p - d, each = Math.floor(balance / n), remainder = balance - each * n;
+  var first = each + (remainder > 0 ? 1 : 0), last = each;
+  return '<div class="bbt-plan-result-grid"><div><small>مانده قابل تقسیط</small><b class="num">' + money(balance) + '</b><small>' + currencyUnit() + '</small></div><div><small>مبلغ هر قسط</small><b class="num">' + money(each) + (remainder ? ' تا ' + money(first) : '') + '</b><small>' + currencyUnit() + '</small></div><div><small>تعداد اقساط</small><b>' + fa(n) + '</b><small>قسط مساوی با تعدیل جزئی</small></div></div>' +
+    '<div class="bbt-plan-footer"><span>پیش‌پرداخت: <b class="num">' + money(d) + '</b></span><span>مجموع اقساط: <b class="num">' + money(balance) + '</b></span></div>' +
+    '<small class="bbt-plan-note">برای تسویه دقیق، اختلاف باقیمانده به قسط‌های ابتدایی اضافه شده است؛ بنابراین مجموع اقساط دقیقاً برابر مانده بیمه خواهد بود.</small>';
+}
+function updateBbtCommissionCalculator() {
+  var premiumEl = $('#bbt-comm-premium'), rateEl = $('#bbt-comm-rate'), expenseEl = $('#bbt-comm-expense'), out = $('#bbt-comm-result');
+  if (!out) return;
+  var premium = parseMoney(premiumEl && premiumEl.value), expenses = parseMoney(expenseEl && expenseEl.value);
+  var rateText = rateEl ? en(String(rateEl.value || '')).replace(/,/g, '.').replace(/[^0-9.]/g, '') : '10';
+  var rate = parseFloat(rateText);
+  if (!isFinite(rate)) rate = 0;
+  rate = clamp(rate, 0, 100);
+  var gross = Math.round(premium * rate / 100), net = Math.max(0, gross - expenses);
+  if (!premium) {
+    out.innerHTML = '<span>برآورد کارمزد خالص</span><b class="num">۰ ' + currencyUnit() + '</b><small>برای محاسبه، حق‌بیمه را وارد کنید.</small>';
+    return;
+  }
+  out.innerHTML = '<div class="bbt-commission-line"><span>کارمزد ناخالص با نرخ ' + fa(rate) + '٪</span><b class="num">' + money(gross) + ' ' + currencyUnit() + '</b></div>' +
+    '<div class="bbt-commission-line"><span>هزینه و کسورات پیش‌بینی‌شده</span><b class="num">' + money(expenses) + ' ' + currencyUnit() + '</b></div>' +
+    '<div class="bbt-commission-net"><span>کارمزد خالص تخمینی</span><b class="num">' + money(net) + ' ' + currencyUnit() + '</b><small>به حروف: ' + amountWords(displayAmount(net)) + ' ' + currencyUnit() + '</small></div>' +
+    (expenses > gross ? '<small class="bbt-commission-warning">هشدار: هزینه واردشده از کارمزد ناخالص بیشتر است.</small>' : '<small>این مبلغ برآورد محاسباتی است و به‌تنهایی به معنی سود قطعی نیست.</small>');
 }
 function csv(kind) {
   var rows = [];
@@ -10311,6 +10334,20 @@ document.addEventListener('input', function (e) {
   if (!el.hasAttribute) return;
   if (el.hasAttribute('data-tq')) { ui.tq = el.value; $('#tl-list').innerHTML = polList(); applyCurrencyLabels($('#tl-list')); }
   if (el.hasAttribute('data-calc')) { if (el.id !== 'cv-n') { var v = parseMoney(el.value); el.value = String(el.value || '').trim() ? money(v) : ''; setMoneyWords(el, v, !!String(el.value || '').trim()); } $('#cv-out').innerHTML = calcOut(); applyCurrencyLabels($('#cv-out')); }
+  if (el.hasAttribute('data-bbt-commission')) {
+    var field = el.getAttribute('data-bbt-commission');
+    if (field === 'premium' || field === 'expense') {
+      var amount = parseMoney(el.value);
+      el.value = String(el.value || '').trim() ? money(amount) : '';
+      setMoneyWords(el, amount, !!String(el.value || '').trim());
+    } else {
+      var rateInput = en(String(el.value || '')).replace(/,/g, '.').replace(/[^0-9.]/g, '');
+      var decimalParts = rateInput.split('.');
+      if (decimalParts.length > 2) rateInput = decimalParts.shift() + '.' + decimalParts.join('');
+      el.value = rateInput.slice(0, 6);
+    }
+    updateBbtCommissionCalculator();
+  }
   if (el.hasAttribute('data-goal')) { var g = parseMoney(el.value); el.value = String(el.value || '').trim() ? money(g) : ''; setMoneyWords(el, g, !!String(el.value || '').trim()); }
   if (el.hasAttribute('data-xq')) $('[data-xname]').forEach(function (c) { c.style.display = norm(c.getAttribute('data-xname')).indexOf(norm(el.value)) > -1 ? '' : 'none'; });
   if (el.hasAttribute('data-inst-search')) installmentSearchApply(el.value);
@@ -13989,16 +14026,61 @@ try {
   }
   function bbtUtilities(){
     var an=analytics(),goal=+ST.settings.goal||0,pct=goal?Math.round(an.cur.prem/goal*100):0,policySearch=bbtPolicySearchData();
-    return '<div class="bbt-utilities"><div class="bbt-utility-grid">'+
-      '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('target',17)+' هدف فروش ماهانه</b><small>هدف و پیشرفت</small></div>'+gauge(Math.min(pct,100),goal?fa(pct)+'٪ از هدف':'هدف تعیین نشده')+
-        '<label class="bbt-field"><span>هدف فروش این ماه ('+currencyUnit()+')</span><input class="inp num" id="tl-goal" data-goal inputmode="numeric" value="'+(goal?money(goal):'')+'" placeholder="مبلغ هدف"></label><p class="hint">فروش ثبت‌شده این ماه: '+money(an.cur.prem)+' '+currencyUnit()+'</p></section>'+
-      '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('calculator',17)+' ماشین‌حساب اقساط</b><small>محاسبه مبلغ هر قسط</small></div>'+
-        '<label class="bbt-field"><span>مبلغ کل بیمه ('+currencyUnit()+')</span><input class="inp num" id="cv-p" data-calc inputmode="numeric" placeholder="مبلغ کل"></label>'+
-        '<label class="bbt-field"><span>پیش‌پرداخت ('+currencyUnit()+')</span><input class="inp num" id="cv-d" data-calc inputmode="numeric" placeholder="پیش‌پرداخت"></label>'+
-        '<label class="bbt-field"><span>تعداد اقساط</span><input class="inp num" id="cv-n" data-calc inputmode="numeric" value="۶"></label><div class="bbt-calc-result" id="cv-out">'+calcOut()+'</div></section>'+
-      '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('percent',17)+' محاسبه‌گر کارمزد</b><small>برآورد بر اساس درصد</small></div>'+
-        '<label class="bbt-field"><span>حق‌بیمه ('+currencyUnit()+')</span><input class="inp num" id="bbt-comm-premium" data-calc inputmode="numeric" placeholder="مبلغ حق‌بیمه"></label>'+
-        '<label class="bbt-field"><span>درصد کارمزد</span><input class="inp num" id="bbt-comm-rate" inputmode="decimal" value="۱۰"></label><div class="bbt-calc-result bbt-commission-result" id="bbt-comm-result"><span>کارمزد تخمینی</span><b class="num">۰ '+currencyUnit()+'</b><small>به حروف: صفر '+currencyUnit()+'</small></div></section></div>'+
+    var data=D(),policies=data.policies||[],customers=data.customers||[],T=today();
+    var cash={overdueN:0,overdueV:0,d30N:0,d30V:0,d60N:0,d60V:0,d90N:0,d90V:0};
+    var renew={expired:0,d30:0,d60:0,d90:0},soonPolicies=[];
+    policies.forEach(function(p){
+      if(p.end){var left=diff(T,p.end);if(isFinite(left)){if(left<0)renew.expired++;else if(left<=30){renew.d30++;soonPolicies.push({p:p,left:left});}else if(left<=60)renew.d60++;else if(left<=90)renew.d90++;}}
+      (p.installments||[]).forEach(function(i){
+        if(i.paid||!i.due)return;var due=diff(T,i.due);if(!isFinite(due))return;var amount=+i.amount||0;
+        if(due<0){cash.overdueN++;cash.overdueV+=amount;}
+        else if(due<=30){cash.d30N++;cash.d30V+=amount;}
+        else if(due<=60){cash.d60N++;cash.d60V+=amount;}
+        else if(due<=90){cash.d90N++;cash.d90V+=amount;}
+      });
+    });
+    soonPolicies.sort(function(a,b){return a.left-b.left;});
+    var noPolicy=customers.filter(function(cu){return !polsOf(cu.id).length;});
+    var orphanCount=policies.filter(function(p){return !cust(p.customerId);}).length,duplicateNumbers=0,incompletePolicies=0,seenNumbers=Object.create(null);
+    policies.forEach(function(p){
+      var number=norm(p.number||'');
+      if(number){if(seenNumbers[number])duplicateNumbers++;else seenNumbers[number]=true;}
+      if(!p.end||!(+p.premium>0))incompletePolicies++;
+    });
+    var nextDueHtml=soonPolicies.slice(0,4).map(function(x){
+      var cu=cust(x.p.customerId);return '<div class="bbt-pro-list-row"><span><b>'+esc(cu&&cu.name||'مشتری')+'</b><small>'+(typ(x.p.typeId)?esc(typ(x.p.typeId).name):'بیمه‌نامه')+' • '+fj(x.p.end)+'</small></span><em>'+fa(x.left)+' روز</em></div>';
+    }).join('');
+    var noPolicyHtml=noPolicy.slice(0,4).map(function(cu){return '<div class="bbt-pro-list-row"><span><b>'+esc(cu.name||'بدون نام')+'</b><small>'+esc(cu.city||'شهر ثبت نشده')+'</small></span><em>بدون بیمه</em></div>';}).join('');
+    return '<div class="bbt-utilities">'+
+      '<section class="bbt-panel bbt-goal-panel"><div class="bbt-pro-head"><i class="goal">'+ic('target',19)+'</i><span><b>هدف فروش ماهانه</b><small>پیشرفت بر اساس فروش ثبت‌شده در ماه جاری</small></span><em>'+ (goal?fa(pct)+'٪':'بدون هدف')+'</em></div>'+
+        '<div class="bbt-goal-layout">'+gauge(Math.min(pct,100),goal?fa(pct)+'٪ از هدف':'هدف تعیین نشده')+'<div class="bbt-goal-details"><b class="num">'+money(an.cur.prem)+' '+currencyUnit()+'</b><small>فروش ثبت‌شده این ماه</small><label class="bbt-field"><span>هدف فروش این ماه ('+currencyUnit()+')</span><input class="inp num" id="tl-goal" data-goal inputmode="numeric" value="'+(goal?money(goal):'')+'" placeholder="مبلغ هدف"></label></div></div></section>'+
+      '<div class="bbt-utility-grid">'+
+        '<section class="bbt-panel bbt-pro-panel bbt-plan-panel"><div class="bbt-pro-head"><i class="plan">'+ic('calculator',19)+'</i><span><b>قسط‌یار هوشمند</b><small>تقسیم دقیق مانده بیمه به اقساط مساوی</small></span><em>۱ تا ۶۰ قسط</em></div>'+
+          '<div class="bbt-pro-fields"><label class="bbt-field"><span>مبلغ کل بیمه ('+currencyUnit()+')</span><input class="inp num" id="cv-p" data-calc inputmode="numeric" placeholder="مبلغ کل"></label>'+
+          '<label class="bbt-field"><span>پیش‌پرداخت ('+currencyUnit()+')</span><input class="inp num" id="cv-d" data-calc inputmode="numeric" placeholder="مبلغ پیش‌پرداخت"></label>'+
+          '<label class="bbt-field"><span>تعداد اقساط</span><input class="inp num" id="cv-n" data-calc inputmode="numeric" value="۶"></label></div><div class="bbt-calc-result bbt-plan-output" id="cv-out">'+calcOut()+'</div></section>'+
+        '<section class="bbt-panel bbt-pro-panel bbt-commission-panel"><div class="bbt-pro-head"><i class="commission">'+ic('percent',19)+'</i><span><b>شبیه‌ساز کارمزد و سود</b><small>محاسبه کارمزد پس از هزینه‌های احتمالی</small></span><em>محاسبه زنده</em></div>'+
+          '<div class="bbt-pro-fields"><label class="bbt-field"><span>حق‌بیمه ('+currencyUnit()+')</span><input class="inp num" id="bbt-comm-premium" data-bbt-commission="premium" inputmode="numeric" placeholder="مبلغ حق‌بیمه"></label>'+
+          '<label class="bbt-field"><span>درصد کارمزد</span><input class="inp num" id="bbt-comm-rate" data-bbt-commission="rate" inputmode="decimal" value="۱۰"></label>'+
+          '<label class="bbt-field"><span>هزینه و کسورات ('+currencyUnit()+')</span><input class="inp num" id="bbt-comm-expense" data-bbt-commission="expense" inputmode="numeric" placeholder="در صورت وجود"></label></div>'+
+          '<div class="bbt-calc-result bbt-commission-result" id="bbt-comm-result"><span>برآورد کارمزد خالص</span><b class="num">۰ '+currencyUnit()+'</b><small>برای محاسبه، حق‌بیمه را وارد کنید.</small></div></section></div>'+
+      '<div class="bbt-analytics-grid">'+
+        '<section class="bbt-panel bbt-pro-card cash"><div class="bbt-pro-head"><i>'+ic('wallet',18)+'</i><span><b>پیش‌بینی جریان اقساط</b><small>مطالبات ثبت‌شده بر اساس سررسید</small></span></div>'+
+          '<div class="bbt-pro-total"><small>کل اقساط باز تا ۹۰ روز آینده</small><b class="num">'+money(cash.d30V+cash.d60V+cash.d90V)+' '+currencyUnit()+'</b></div>'+
+          '<div class="bbt-pro-stat-grid"><div><small>معوق</small><b class="num">'+money(cash.overdueV)+'</b><em>'+fa(cash.overdueN)+' قسط</em></div><div><small>۳۰ روز</small><b class="num">'+money(cash.d30V)+'</b><em>'+fa(cash.d30N)+' قسط</em></div><div><small>۳۱ تا ۶۰</small><b class="num">'+money(cash.d60V)+'</b><em>'+fa(cash.d60N)+' قسط</em></div><div><small>۶۱ تا ۹۰</small><b class="num">'+money(cash.d90V)+'</b><em>'+fa(cash.d90N)+' قسط</em></div></div>'+
+          '<small class="bbt-pro-footnote">این پیش‌بینی فقط از اقساط ثبت‌شده و پرداخت‌نشده محاسبه می‌شود.</small></section>'+
+        '<section class="bbt-panel bbt-pro-card renew"><div class="bbt-pro-head"><i>'+ic('calendar',18)+'</i><span><b>تقویم فرصت تمدید</b><small>پایان اعتبار بیمه‌نامه‌ها</small></span></div>'+
+          '<div class="bbt-pro-stat-grid"><div><small>منقضی</small><b>'+fa(renew.expired)+'</b><em>نیازمند بررسی</em></div><div><small>تا ۳۰ روز</small><b>'+fa(renew.d30)+'</b><em>اولویت تماس</em></div><div><small>۳۱ تا ۶۰</small><b>'+fa(renew.d60)+'</b><em>پیگیری بعدی</em></div><div><small>۶۱ تا ۹۰</small><b>'+fa(renew.d90)+'</b><em>برنامه‌ریزی</em></div></div>'+
+          '<div class="bbt-pro-list">'+(nextDueHtml||'<div class="bbt-pro-empty">در ۳۰ روز آینده بیمه‌نامه‌ای برای تمدید ثبت نشده است.</div>')+'</div></section>'+
+        '<section class="bbt-panel bbt-pro-card sales"><div class="bbt-pro-head"><i>'+ic('users',18)+'</i><span><b>فرصت‌های پیگیری فروش</b><small>مشتریان بدون پوشش ثبت‌شده</small></span></div>'+
+          '<div class="bbt-pro-total"><small>مشتری بدون بیمه‌نامه</small><b>'+fa(noPolicy.length)+' <small>نفر</small></b></div>'+
+          '<div class="bbt-pro-inline-stats"><span>بیمه‌نامه قابل تمدید تا ۳۰ روز</span><b>'+fa(renew.d30)+'</b></div>'+
+          '<div class="bbt-pro-list">'+(noPolicyHtml||'<div class="bbt-pro-empty">همه مشتریان دارای حداقل یک بیمه‌نامه هستند.</div>')+'</div></section>'+
+        '<section class="bbt-panel bbt-pro-card health"><div class="bbt-pro-head"><i>'+ic('shield-check',18)+'</i><span><b>سلامت و کیفیت داده‌ها</b><small>گزارش فقط‌خواندنی؛ بدون اصلاح خودکار</small></span></div>'+
+          '<div class="bbt-pro-quality-row"><span><i class="ok">'+ic('checkc',14)+'</i>ارجاع مشتری نامعتبر</span><b>'+fa(orphanCount)+'</b></div>'+
+          '<div class="bbt-pro-quality-row"><span><i class="warn">'+ic('copy',14)+'</i>شماره بیمه‌نامه تکراری</span><b>'+fa(duplicateNumbers)+'</b></div>'+
+          '<div class="bbt-pro-quality-row"><span><i class="warn">'+ic('file',14)+'</i>اطلاعات ناقص (تاریخ/حق‌بیمه)</span><b>'+fa(incompletePolicies)+'</b></div>'+
+          '<small class="bbt-pro-footnote">هیچ رکوردی در این بررسی تغییر یا حذف نمی‌شود؛ موارد فقط برای بازبینی نمایش داده شده‌اند.</small></section></div>'+
       '<section class="bbt-panel"><div class="bbt-section-head"><b>'+ic('down',17)+' خروجی اطلاعات</b><small>فایل CSV سازگار با Excel</small></div><div class="bbt-export-grid">'+
         [['cust','مشتریان','users'],['pol','بیمه‌نامه‌ها','shieldc'],['inst','اقساط','coins']].map(function(x){return '<button data-a="csv" data-m="'+x[0]+'"><i>'+ic(x[2],19)+'</i><b>'+x[1]+'</b><small>دریافت فایل</small></button>';}).join('')+'</div></section>'+
       '<section class="bbt-panel bbt-policy-search-panel"><div class="bbt-policy-heading"><div><span class="bbt-policy-heading-icon">'+ic('search',18)+'</span><span class="bbt-policy-heading-copy"><b>جست‌وجوی سریع بیمه‌نامه‌ها</b><small>جست‌وجو در نام، موبایل، شماره، نوع بیمه، شرکت و پلاک</small></span></div><em>جست‌وجوی زنده</em></div>'+
@@ -14039,7 +14121,7 @@ try {
       '<div class="bbts-config-grid">'+
         '<div class="bbts-control-card"><i class="tone-blue">'+ic('grid',17)+'</i><span>گروه‌بندی بر اساس</span>'+bbfOpts('bbf-group','',groups,d.group||'company')+'</div>'+
         '<div class="bbts-control-card"><i class="tone-teal">'+ic('sum',17)+'</i><span>شاخص آماری</span>'+bbfOpts('bbf-metric','',metrics,d.metric||'premium')+'</div>'+
-        '<div class="bbts-control-card"><i class="tone-violet">'+ic('chart',17)+'</i><span>نمایش نمودار</span>'+bbfOpts('bbf-chart','',[['bar','میله‌ای افقی'],['column','ستونی'],['donut','حلقوی']],d.chart||'bar')+'</div>'+
+        '<div class="bbts-control-card"><i class="tone-violet">'+ic('chart',17)+'</i><span>نمایش نمودار</span>'+bbfOpts('bbf-chart','',[['bar','رتبه‌بندی افقی رنگی'],['column','ستونی رنگی'],['donut','حلقوی چندبخشی'],['line','روند خطی ماهانه'],['area','روند ناحیه‌ای ماهانه'],['stacked','ترکیب پرداخت / مانده اقساط'],['lollipop','رتبه‌بندی نقطه‌ای']],d.chart||'bar')+'</div>'+
       '</div></section>'+
       '<details class="bbts-filters"><summary><span class="bbts-filter-icon">'+ic('sliders',18)+'</span><span><b>فیلترهای پیشرفته</b><small>تاریخ، شرکت، شهر، نوع بیمه، وضعیت و جست‌وجو</small></span><em>'+ic('cd',17)+'</em></summary>'+
         '<div class="bbts-filter-body"><div class="bbts-filter-intro">'+ic('sliders',15)+' فیلترها اختیاری هستند؛ فقط موارد موردنیاز را تعیین کنید.</div>'+
@@ -14123,13 +14205,49 @@ try {
   function bbfRun(){
     var c=bbfConfig(),rows=bbfRows(c),g=Object.create(null);if(c.from&&c.to&&c.from>c.to){toast('تاریخ شروع باید قبل از تاریخ پایان باشد.',{type:'warn'});return;}
     rows.forEach(function(r){var k=bbfGroup(r,c.group);if(!g[k])g[k]={label:k,count:0,value:0};g[k].count++;g[k].value+=c.metric==='count'?1:(+r[c.metric]||0);});
-    var data=Object.keys(g).map(function(k){return g[k];}).sort(function(a,b){return b.value-a.value;});if(c.group==='month')data.sort(function(a,b){return a.label.localeCompare(b.label);});
+    var data=Object.keys(g).map(function(k){return g[k];}).sort(function(a,b){return b.value-a.value;});if(c.group==='month')data.sort(function(a,b){function order(x){var q=String(x.label).split(/\s+/),mi=JM.indexOf(q[0]),yr=parseInt(en(q.slice(1).join(' ')),10)||0;return yr*12+Math.max(0,mi);}return order(a)-order(b);});
     ui.toolReportDraft=c;window.__bbFlexReport={cfg:c,rows:rows,data:data};var total=data.reduce(function(s,x){return s+x.value;},0),max=Math.max.apply(null,data.map(function(x){return x.value;}).concat([1])),show=data.slice(0,12);
-    var labels={count:'تعداد موارد',policies:'تعداد بیمه‌نامه',premium:'حق‌بیمه',commission:'کارمزد',down:'پیش‌پرداخت',installment:'مبلغ اقساط',unpaid:'مانده پرداخت‌نشده',paid:'مبلغ وصول‌شده',achievement:'میزان تحقق هدف',goal:'مقدار هدف',rewardValue:'ارزش جایزه'},chart='';
+    var labels={count:'تعداد موارد',policies:'تعداد بیمه‌نامه',premium:'حق‌بیمه',commission:'کارمزد',down:'پیش‌پرداخت',installment:'مبلغ اقساط',unpaid:'مانده پرداخت‌نشده',paid:'مبلغ وصول‌شده',achievement:'میزان تحقق هدف',goal:'مقدار هدف',rewardValue:'ارزش جایزه'},
+      chartColors=['#3978D8','#20AD8C','#9874D2','#D79A3E','#D96F8A','#4A9CAD','#6C82D2','#79A34A'],chart='';
     if(!data.length)chart='<div class="bbt-empty">موردی پیدا نشد؛ فیلترها را تغییر دهید و دوباره گزارش بسازید.</div>';
-    else if(c.chart==='donut'){var pos=show.filter(function(x){return x.value>0;}),acc=0,stops=pos.map(function(x,i){var z=acc;acc+=x.value/Math.max(total,1)*100;return 'var(--bb-chart-'+(i%8)+') '+z+'% '+acc+'%';}).join(',');chart=pos.length?'<div class="bbf-donut-wrap"><div class="bbf-donut" style="background:conic-gradient('+stops+')"><div><b>'+fa(rows.length)+'</b><small>رکورد</small></div></div><div class="bbf-legend">'+pos.map(function(x,i){return '<div><i style="background:var(--bb-chart-'+(i%8)+')"></i><span>'+esc(x.label)+'</span><b>'+bbfMetricFormat(x.value,c)+'</b></div>';}).join('')+'</div></div>':'<div class="bbt-empty">برای این شاخص نمودار حلقوی قابل ترسیم نیست.</div>';}
-    else if(c.chart==='column')chart='<div class="bbf-columns">'+show.map(function(x){return '<div class="bbf-col"><b>'+bbfMetricFormat(x.value,c)+'</b><i><span style="height:'+Math.max(3,Math.round(x.value/max*100))+'%"></span></i><small>'+esc(x.label)+'</small></div>';}).join('')+'</div>';
-    else chart='<div class="bbf-bars">'+show.map(function(x,i){return '<div class="bbf-bar"><div><b>'+esc(x.label)+'</b><strong>'+bbfMetricFormat(x.value,c)+'</strong></div><i><span style="width:'+Math.max(1,Math.round(x.value/max*100))+'%;background:var(--bb-chart-'+(i%8)+')"></span></i><small>'+fa(x.count)+' رکورد</small></div>';}).join('')+'</div>';
+    else if(c.chart==='donut'){
+      var donutBase=data.filter(function(x){return x.value>0;}),donutRows=donutBase.slice(0,7),donutOther=donutBase.slice(7).reduce(function(s,x){return s+x.value;},0);
+      if(donutOther>0)donutRows.push({label:'سایر گروه‌ها',value:donutOther,count:donutBase.slice(7).reduce(function(s,x){return s+x.count;},0)});
+      var donutTotal=donutRows.reduce(function(s,x){return s+x.value;},0),donutAt=0;
+      var stops=donutRows.map(function(x,i){var from=donutAt;donutAt+=donutTotal?x.value/donutTotal*100:0;return chartColors[i%chartColors.length]+' '+from.toFixed(2)+'% '+donutAt.toFixed(2)+'%';}).join(',');
+      chart=donutRows.length?'<div class="bbf-donut-wrap"><div class="bbf-donut" style="background:conic-gradient('+stops+')"><div><b>'+bbfMetricFormat(donutTotal,c)+'</b><small>مجموع شاخص</small></div></div><div class="bbf-legend">'+donutRows.map(function(x,i){var share=donutTotal?Math.round(x.value/donutTotal*100):0;return '<div><i style="background:'+chartColors[i%chartColors.length]+'"></i><span>'+esc(x.label)+'</span><b>'+fa(share)+'٪</b><small>'+bbfMetricFormat(x.value,c)+'</small></div>';}).join('')+'</div></div>':'<div class="bbt-empty">برای این شاخص مقدار مثبت و قابل نمایش وجود ندارد.</div>';
+    }
+    else if(c.chart==='column')chart='<div class="bbf-columns">'+show.map(function(x,i){return '<div class="bbf-col"><b>'+bbfMetricFormat(x.value,c)+'</b><i><span style="height:'+Math.max(3,Math.round(x.value/max*100))+'%;--bbf-col-color:'+chartColors[i%chartColors.length]+'"></span></i><small>'+esc(x.label)+'</small></div>';}).join('')+'</div>';
+    else if(c.chart==='line'||c.chart==='area'){
+      if(c.group!=='month')chart='<div class="bbt-empty">برای نمودار روند، ابتدا «گروه‌بندی بر اساس ماه» را انتخاب کنید؛ سپس گزارش را بسازید.</div>';
+      else{
+        var trend=data.slice(-12),trendMax=Math.max.apply(null,trend.map(function(x){return x.value;}).concat([1])),W=760,H=270,L=36,R=24,Tp=22,B=54;
+        var pts=trend.map(function(x,i){return {x:L+i*((W-L-R)/Math.max(1,trend.length-1)),y:H-B-(x.value/trendMax)*(H-B-Tp),row:x};});
+        var linePath=pts.map(function(p,i){return (i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' ');
+        var areaPath=linePath+' L '+pts[pts.length-1].x.toFixed(1)+' '+(H-B)+' L '+pts[0].x.toFixed(1)+' '+(H-B)+' Z';
+        var trendGrid=[0,1,2,3].map(function(k){var y=Tp+k*((H-B-Tp)/3);return '<line x1="'+L+'" y1="'+y.toFixed(1)+'" x2="'+(W-R)+'" y2="'+y.toFixed(1)+'" stroke="currentColor" opacity=".12" stroke-dasharray="4 6"/>';}).join('');
+        var trendDots=pts.map(function(p,i){return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.3" fill="'+chartColors[0]+'" stroke="var(--sf)" stroke-width="2"><title>'+esc(p.row.label)+' | '+bbfMetricFormat(p.row.value,c)+'</title></circle>';}).join('');
+        var trendLabels=pts.map(function(p){return '<text x="'+p.x.toFixed(1)+'" y="'+(H-20)+'" text-anchor="middle">'+esc(p.row.label)+'</text>';}).join('');
+        chart='<div class="bbf-trend-wrap"><svg class="bbf-trend-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="روند ماهانه '+esc(labels[c.metric])+'">'+
+          '<defs><linearGradient id="bbf-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+chartColors[0]+'" stop-opacity=".28"/><stop offset="1" stop-color="'+chartColors[0]+'" stop-opacity=".015"/></linearGradient></defs>'+
+          trendGrid+(c.chart==='area'?'<path d="'+areaPath+'" fill="url(#bbf-area-gradient)"/>':'')+
+          '<path d="'+linePath+'" fill="none" stroke="'+chartColors[0]+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+trendDots+
+          '<g fill="currentColor" opacity=".72" font-size="12">'+trendLabels+'</g></svg><div class="bbf-trend-foot"><span>کمترین: <b>'+bbfMetricFormat(Math.min.apply(null,trend.map(function(x){return x.value;})),c)+'</b></span><span>بیشترین: <b>'+bbfMetricFormat(trendMax,c)+'</b></span></div></div>';
+      }
+    }
+    else if(c.chart==='stacked'){
+      if(c.dataset!=='installments')chart='<div class="bbt-empty">نمودار ترکیبی برای داده‌های «اقساط» طراحی شده است؛ موضوع گزارش را روی اقساط قرار دهید.</div>';
+      else if(['count','policies','installment'].indexOf(c.metric)<0)chart='<div class="bbt-empty">برای مقایسه پرداخت‌شده و در انتظار، شاخص «تعداد موارد» یا «مبلغ اقساط» را انتخاب کنید.</div>';
+      else{
+        var stackMap=Object.create(null);
+        rows.forEach(function(r){var label=bbfGroup(r,c.group);if(!stackMap[label])stackMap[label]={label:label,paid:0,open:0,count:0};var v=c.metric==='count'||c.metric==='policies'?1:(+r.installment||0);if(r.status==='paid')stackMap[label].paid+=v;else stackMap[label].open+=v;stackMap[label].count++;});
+        var stackRows=Object.keys(stackMap).map(function(k){return stackMap[k];}).sort(function(a,b){return (b.paid+b.open)-(a.paid+a.open);}).slice(0,10),stackMax=Math.max.apply(null,stackRows.map(function(x){return x.paid+x.open;}).concat([1]));
+        chart='<div class="bbf-stack-wrap"><div class="bbf-stack-legend"><span><i style="background:#20AD8C"></i>پرداخت‌شده</span><span><i style="background:#D79A3E"></i>در انتظار / معوق</span></div>'+stackRows.map(function(x){var all=x.paid+x.open;return '<div class="bbf-stack-row"><div><b>'+esc(x.label)+'</b><strong>'+bbfMetricFormat(all,c)+'</strong></div><i><span class="paid" style="width:'+(x.paid/stackMax*100)+'%"></span><span class="open" style="width:'+(x.open/stackMax*100)+'%"></span></i><small>'+fa(x.count)+' قسط</small></div>';}).join('')+'</div>';
+      }
+    }
+    else if(c.chart==='lollipop')chart='<div class="bbf-lollipops">'+show.map(function(x,i){return '<div class="bbf-lollipop"><div><b>'+esc(x.label)+'</b><strong>'+bbfMetricFormat(x.value,c)+'</strong></div><i><span style="width:'+Math.max(1,Math.round(x.value/max*100))+'%;--bbf-lollipop-color:'+chartColors[i%chartColors.length]+'"><em></em></span></i><small>'+fa(x.count)+' رکورد</small></div>';}).join('')+'</div>';
+    else if(c.chart==='column')chart='<div class="bbf-columns">'+show.map(function(x,i){return '<div class="bbf-col"><b>'+bbfMetricFormat(x.value,c)+'</b><i><span style="height:'+Math.max(3,Math.round(x.value/max*100))+'%;--bbf-col-color:'+chartColors[i%chartColors.length]+'"></span></i><small>'+esc(x.label)+'</small></div>';}).join('')+'</div>';
+    else chart='<div class="bbf-bars">'+show.map(function(x,i){return '<div class="bbf-bar"><div><b>'+esc(x.label)+'</b><strong>'+bbfMetricFormat(x.value,c)+'</strong></div><i><span style="width:'+Math.max(1,Math.round(x.value/max*100))+'%;background:'+chartColors[i%chartColors.length]+'"></span></i><small>'+fa(x.count)+' رکورد</small></div>';}).join('')+'</div>';
     var grouped='<div class="bbf-table-wrap"><table class="bbf-table"><thead><tr><th>گروه</th><th>تعداد</th><th>'+labels[c.metric]+'</th></tr></thead><tbody>'+data.slice(0,30).map(function(x){return '<tr><td>'+esc(x.label)+'</td><td class="num">'+fa(x.count)+'</td><td class="num">'+bbfMetricFormat(x.value,c)+'</td></tr>';}).join('')+'</tbody></table></div>';
     var out=document.getElementById('bbf-output');if(out)out.innerHTML='<div class="bbf-report-sheet"><div class="bbf-report-print-head"><small>بیمه‌بان پرو • گزارش مدیریتی</small><h3>'+esc(c.title)+'</h3><span>تاریخ تهیه: '+fj(today())+'</span></div><div class="bbf-summary"><div><small>رکوردهای منطبق</small><b>'+fa(rows.length)+'</b></div><div><small>'+labels[c.metric]+' کل</small><b>'+bbfMetricFormat(total,c)+'</b></div><div><small>گروه‌های گزارش</small><b>'+fa(data.length)+'</b></div></div><div class="bbf-chart-head"><b>'+esc(c.title)+'</b><small>'+labels[c.metric]+' به تفکیک '+({city:'شهر',company:'شرکت',type:'نوع بیمه',status:'وضعیت',month:'ماه',name:'مشتری',kind:'نوع برنامه'}[c.group]||'گروه')+'</small></div>'+chart+grouped+bbfDetail(rows,c.dataset)+(data.length>12?'<small class="hint">نمودار ۱۲ گروه اول را نمایش می‌دهد؛ جدول گروه‌بندی ۳۰ گروه اول و CSV تمام داده‌ها را شامل می‌شود.</small>':'')+'</div>';
   }
@@ -14200,7 +14318,7 @@ try {
   document.head.appendChild(bbtOverviewPremiumCss);
   
   var bbtReportStudioCss=document.createElement('style');
-  bbtReportStudioCss.id='bbt-report-builder-studio-v132';
+  bbtReportStudioCss.id='bbt-report-builder-studio-v133';
   bbtReportStudioCss.textContent=
     '#app .bbt-report-studio{gap:13px}'+
     '#app .bbts-hero{position:relative;display:flex;align-items:center;gap:13px;overflow:hidden;padding:17px 19px;border:1px solid rgba(var(--g1),.23);border-radius:19px;background:radial-gradient(ellipse at 2% 5%,rgba(67,141,224,.18),transparent 42%),radial-gradient(ellipse at 95% 100%,rgba(32,173,140,.13),transparent 42%),linear-gradient(115deg,var(--sf2),var(--sf));box-shadow:0 8px 22px rgba(0,0,0,.045)}'+
@@ -14219,7 +14337,25 @@ try {
     '@media(max-width:650px){#app .bbts-hero{padding:12px;border-radius:16px;gap:9px}#app .bbts-hero-icon{width:39px;height:39px;border-radius:12px}#app .bbts-hero-icon svg{width:21px;height:21px}#app .bbts-hero-copy>span{font-size:.48rem}#app .bbts-hero-copy>b{font-size:.8rem}#app .bbts-hero-copy>small{font-size:.56rem;line-height:1.65}#app .bbts-hero-mark{font-size:0;padding:7px}#app .bbts-hero-mark svg{width:15px;height:15px}#app .bbts-section{padding:11px;border-radius:15px}#app .bbts-dataset-grid{gap:7px}#app .bbts-dataset-card{min-height:62px;padding:8px;gap:7px;border-radius:12px}#app .bbts-dataset-card>i{width:33px;height:33px;border-radius:10px}#app .bbts-dataset-card>i svg{width:18px;height:18px}#app .bbts-dataset-card>span>b{font-size:.62rem}#app .bbts-dataset-card>span>small{font-size:.51rem}#app .bbts-dataset-card>em{width:17px;height:17px}#app .bbts-selected-note{font-size:.55rem;flex-wrap:wrap}#app .bbts-selected-note>small{width:100%;margin-right:20px}#app .bbts-config-grid{grid-template-columns:1fr;gap:7px}#app .bbts-control-card{grid-template-columns:29px minmax(75px,.48fr) minmax(0,1fr);grid-template-rows:auto;gap:7px;padding:8px}#app .bbts-control-card>i{grid-row:auto}#app .bbts-control-card .bbf-field>.inp{height:34px}#app .bbts-filter-fields{grid-template-columns:1fr 1fr;gap:8px}#app .bbts-filters>summary{padding:10px}#app .bbts-filter-body{padding:0 10px 11px}#app .bbts-saved{grid-template-columns:1fr;padding:10px;gap:8px}#app .bbts-saved-actions{grid-column:auto;justify-content:flex-start}#app .bbts-saved>.inp{width:100%}#app .bbts-preview-section{padding:10px}#app .bbts-preview-head{align-items:flex-start;flex-direction:column;gap:3px}#app .bbts-preview-head>small{font-size:.53rem}#app .bbts-primary-actions .btn{flex-basis:100%}#app .bbts-export-actions .btn{flex:1 1 calc(50% - 5px)}}'+
     '@media(max-width:380px){#app .bbts-dataset-card{gap:5px;padding:7px}#app .bbts-dataset-card>i{width:29px;height:29px}#app .bbts-dataset-card>span>small{font-size:.47rem}#app .bbts-filter-fields{grid-template-columns:1fr}#app .bbts-hero-mark{display:none}#app .bbts-step-head>div>small{font-size:.55rem}}';
   document.head.appendChild(bbtReportStudioCss);
-  
+
+  var bbtChartsUtilitiesCss=document.createElement('style');
+  bbtChartsUtilitiesCss.id='bbt-charts-utilities-v133';
+  bbtChartsUtilitiesCss.textContent=
+    '#app .bbf-field{gap:7px}#app .bbf-field>span{font-size:.64rem;font-weight:900;color:var(--tx2)}#app .bbf-field .inp{height:43px;min-height:43px;border:1px solid var(--ln2);border-radius:11px;background:var(--sf2);box-shadow:inset 0 1px 2px rgba(0,0,0,.025);font-weight:750}#app .bbf-field .inp:focus{border-color:rgb(var(--g1));box-shadow:0 0 0 3px rgba(var(--g1),.11)}'+
+    '#app .bbts-control-card{border:1px solid var(--ln2);background:linear-gradient(145deg,var(--sf),var(--sf2))}#app .bbts-control-card>.inp{width:100%;min-width:0}'+
+    '#app .bbf-donut-wrap{display:grid;grid-template-columns:minmax(180px,235px) minmax(0,1fr);align-items:center;gap:22px;max-width:780px;margin:12px auto 18px;padding:17px;border:1px solid var(--ln);border-radius:17px;background:linear-gradient(145deg,var(--sf2),var(--sf))}#app .bbf-donut{width:clamp(170px,25vw,220px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 8px 26px rgba(0,0,0,.09)}#app .bbf-donut:before{content:\"\";position:absolute;inset:17%;border-radius:50%;background:var(--sf);box-shadow:inset 0 0 0 1px var(--ln)}#app .bbf-donut>div{z-index:1;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:70%;text-align:center}#app .bbf-donut>div>b{font-size:clamp(.8rem,1.3vw,1.05rem);font-weight:950;overflow-wrap:anywhere;line-height:1.55}#app .bbf-donut>div>small{font-size:.62rem;color:var(--tx3)}#app .bbf-legend{display:grid;gap:8px;min-width:0}#app .bbf-legend>div{display:grid;grid-template-columns:12px minmax(55px,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;background:var(--sf2);font-size:.64rem}#app .bbf-legend>div>i{width:10px;height:10px;border-radius:4px}#app .bbf-legend>div>span{overflow-wrap:anywhere;color:var(--tx2)}#app .bbf-legend>div>b{font-weight:950;white-space:nowrap}#app .bbf-legend>div>small{grid-column:2/-1;color:var(--tx3);font-size:.58rem}'+
+    '#app .bbf-columns{display:flex;align-items:flex-end;gap:clamp(7px,1.2vw,15px);height:255px;overflow-x:auto;padding:14px 6px 8px;border-bottom:1px solid var(--ln);scrollbar-width:thin}#app .bbf-col{display:flex;flex:1 0 52px;min-width:52px;height:100%;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px}#app .bbf-col>b{font-size:.58rem;text-align:center;max-width:100%;line-height:1.4;overflow-wrap:anywhere}#app .bbf-col>i{display:flex;align-items:flex-end;justify-content:center;width:min(66%,44px);height:72%;min-height:8px;overflow:hidden;border-radius:10px 10px 4px 4px;background:var(--sf3)}#app .bbf-col>i>span{display:block;width:100%;min-height:3px;border-radius:9px 9px 3px 3px;background:linear-gradient(180deg,color-mix(in srgb,var(--bbf-col-color) 72%,white),var(--bbf-col-color));box-shadow:0 3px 12px color-mix(in srgb,var(--bbf-col-color) 25%,transparent)}#app .bbf-col>small{width:100%;font-size:.57rem;line-height:1.5;text-align:center;overflow-wrap:anywhere;color:var(--tx2)}'+
+    '#app .bbf-trend-wrap{padding:10px 12px 12px;border:1px solid var(--ln);border-radius:15px;background:linear-gradient(180deg,var(--sf2),var(--sf))}#app .bbf-trend-svg{display:block;width:100%;height:auto;max-height:300px;overflow:visible}#app .bbf-trend-svg text{font-family:inherit;font-size:12px}#app .bbf-trend-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--ln);font-size:.63rem;color:var(--tx3)}#app .bbf-trend-foot b{color:var(--tx);font-weight:900}'+
+    '#app .bbf-stack-wrap{display:grid;gap:13px;padding:13px;border:1px solid var(--ln);border-radius:14px;background:var(--sf2)}#app .bbf-stack-legend{display:flex;gap:15px;flex-wrap:wrap;font-size:.62rem;color:var(--tx2)}#app .bbf-stack-legend>span{display:flex;align-items:center;gap:6px}#app .bbf-stack-legend i{width:10px;height:10px;border-radius:3px}#app .bbf-stack-row{display:grid;gap:5px}#app .bbf-stack-row>div,#app .bbf-lollipop>div{display:flex;justify-content:space-between;gap:10px;font-size:.66rem}#app .bbf-stack-row>div>b,#app .bbf-lollipop>div>b{overflow-wrap:anywhere}#app .bbf-stack-row>div>strong,#app .bbf-lollipop>div>strong{white-space:nowrap}#app .bbf-stack-row>i{display:flex;height:13px;overflow:hidden;border-radius:20px;background:var(--sf3)}#app .bbf-stack-row>i>span{display:block;height:100%}#app .bbf-stack-row>i>.paid{background:#20AD8C}#app .bbf-stack-row>i>.open{background:#D79A3E}#app .bbf-stack-row>small{color:var(--tx3);font-size:.57rem}'+
+    '#app .bbf-lollipops{display:grid;gap:12px}#app .bbf-lollipop{display:grid;gap:4px}#app .bbf-lollipop>i{display:block;height:7px;border-radius:20px;background:var(--sf3)}#app .bbf-lollipop>i>span{position:relative;display:block;height:100%;border-radius:20px;background:var(--bbf-lollipop-color)}#app .bbf-lollipop>i>span>em{position:absolute;left:0;top:50%;width:15px;height:15px;border:3px solid var(--sf);border-radius:50%;background:var(--bbf-lollipop-color);transform:translate(-50%,-50%);box-shadow:0 1px 6px rgba(0,0,0,.14)}#app .bbf-lollipop>small{font-size:.57rem;color:var(--tx3)}'+
+    '#app .bbt-goal-panel{background:radial-gradient(ellipse at 2% 5%,rgba(67,141,224,.11),transparent 40%),linear-gradient(135deg,var(--sf),var(--sf2))}#app .bbt-pro-head{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:12px}#app .bbt-pro-head>i{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:13px;background:rgba(var(--g1),.12);color:rgb(var(--pt));font-style:normal}#app .bbt-pro-head>i.goal{background:rgba(67,141,224,.12);color:#438DE0}#app .bbt-pro-head>i.plan{background:rgba(32,173,140,.13);color:#20AD8C}#app .bbt-pro-head>i.commission{background:rgba(217,154,62,.14);color:#D79A3E}#app .bbt-pro-head>span{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}#app .bbt-pro-head>span>b{font-size:.78rem;font-weight:950}#app .bbt-pro-head>span>small{font-size:.59rem;line-height:1.6;color:var(--tx3)}#app .bbt-pro-head>em{padding:5px 8px;border-radius:999px;background:rgba(var(--g1),.09);font-size:.55rem;font-style:normal;font-weight:900;color:rgb(var(--pt));white-space:nowrap}#app .bbt-goal-layout{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);align-items:center;gap:17px}#app .bbt-goal-details{display:flex;flex-direction:column;gap:3px;min-width:0}#app .bbt-goal-details>b{font-size:1.16rem;font-weight:950;color:rgb(var(--pt));overflow-wrap:anywhere}#app .bbt-goal-details>small{font-size:.6rem;color:var(--tx3)}'+
+    '#app .bbt-pro-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}#app .bbt-pro-fields>.bbt-field:last-child:nth-child(odd){grid-column:1/-1}#app .bbt-pro-panel{position:relative;overflow:hidden}#app .bbt-pro-panel:after{content:\"\";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,rgb(var(--g1)),transparent);opacity:.75}#app .bbt-calc-result.bbt-plan-output{margin-top:11px;background:linear-gradient(140deg,rgba(32,173,140,.09),rgba(var(--g1),.055));border-color:rgba(32,173,140,.18)}#app .bbt-plan-result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#app .bbt-plan-result-grid>div{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}#app .bbt-plan-result-grid small{font-size:.55rem;color:var(--tx3)}#app .bbt-plan-result-grid b{font-size:.75rem;line-height:1.6;overflow-wrap:anywhere}#app .bbt-plan-result-grid small:last-child{font-size:.52rem}#app .bbt-plan-footer{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:.6rem;color:var(--tx2)}#app .bbt-plan-footer b{color:var(--tx);font-weight:950}#app .bbt-plan-note,#app .bbt-commission-result>small{display:block;margin-top:6px;font-size:.57rem;line-height:1.8;color:var(--tx3)}#app .bbt-plan-empty{font-size:.64rem;color:var(--tx3)}#app .bbt-plan-empty.is-warn{color:#D79A3E}'+
+    '#app .bbt-commission-result{display:flex;flex-direction:column;gap:5px}#app .bbt-commission-line{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.59rem;color:var(--tx2)}#app .bbt-commission-line>b{font-size:.67rem;color:var(--tx);white-space:nowrap}#app .bbt-commission-net{display:flex;flex-direction:column;gap:3px;margin-top:4px;padding-top:9px;border-top:1px solid var(--ln)}#app .bbt-commission-net>span{font-size:.61rem;font-weight:900;color:var(--tx2)}#app .bbt-commission-net>b{font-size:1.05rem;color:#20AD8C;font-weight:950}#app .bbt-commission-warning{color:#D79A3E!important;font-weight:900}'+
+    '#app .bbt-analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#app .bbt-pro-card{position:relative;overflow:hidden;background:linear-gradient(145deg,var(--sf),var(--sf2))}#app .bbt-pro-card:before{content:\"\";position:absolute;inset:0 0 auto;height:3px;background:var(--pro-tone,#438DE0)}#app .bbt-pro-card.cash{--pro-tone:#438DE0}#app .bbt-pro-card.renew{--pro-tone:#9874D2}#app .bbt-pro-card.sales{--pro-tone:#20AD8C}#app .bbt-pro-card.health{--pro-tone:#D79A3E}#app .bbt-pro-card>.bbt-pro-head>i{background:color-mix(in srgb,var(--pro-tone) 13%,transparent);color:var(--pro-tone)}#app .bbt-pro-total{display:flex;flex-direction:column;gap:4px;margin:4px 0 12px;padding:10px 11px;border:1px solid var(--ln);border-radius:12px;background:var(--sf)}#app .bbt-pro-total>small{font-size:.59rem;color:var(--tx3)}#app .bbt-pro-total>b{font-size:1.03rem;font-weight:950;color:var(--pro-tone);overflow-wrap:anywhere}#app .bbt-pro-total>b>small{font-size:.62rem}#app .bbt-pro-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#app .bbt-pro-stat-grid>div{display:flex;flex-direction:column;gap:3px;min-width:0;padding:9px;border-radius:11px;background:var(--sf2);border:1px solid var(--ln)}#app .bbt-pro-stat-grid>div>small{font-size:.56rem;color:var(--tx3)}#app .bbt-pro-stat-grid>div>b{font-size:.72rem;font-weight:950;overflow-wrap:anywhere}#app .bbt-pro-stat-grid>div>em{font-size:.52rem;font-style:normal;color:var(--tx3)}#app .bbt-pro-list{display:grid;gap:5px;margin-top:10px}#app .bbt-pro-list-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:9px;background:var(--sf2)}#app .bbt-pro-list-row>span{display:flex;flex-direction:column;gap:2px;min-width:0}#app .bbt-pro-list-row>span>b{font-size:.61rem;overflow-wrap:anywhere}#app .bbt-pro-list-row>span>small{font-size:.53rem;color:var(--tx3)}#app .bbt-pro-list-row>em{font-size:.56rem;font-style:normal;font-weight:900;color:var(--pro-tone);white-space:nowrap}#app .bbt-pro-empty{padding:10px;text-align:center;border:1px dashed var(--ln2);border-radius:10px;color:var(--tx3);font-size:.59rem;line-height:1.8}#app .bbt-pro-inline-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--ln);font-size:.58rem;color:var(--tx3)}#app .bbt-pro-inline-stats>b{font-size:.75rem;color:var(--pro-tone)}#app .bbt-pro-quality-row{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:.61rem}#app .bbt-pro-quality-row:last-of-type{border-bottom:0}#app .bbt-pro-quality-row>span{display:flex;align-items:center;gap:7px;color:var(--tx2)}#app .bbt-pro-quality-row>span>i{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;font-style:normal;background:rgba(32,173,140,.1);color:#20AD8C}#app .bbt-pro-quality-row>span>i.warn{background:rgba(215,154,62,.12);color:#D79A3E}#app .bbt-pro-quality-row>b{font-size:.76rem;font-weight:950}#app .bbt-pro-footnote{display:block;margin-top:10px;font-size:.54rem;line-height:1.8;color:var(--tx3)}'+
+    '@media(max-width:900px){#app .bbt-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}'+
+    '@media(max-width:650px){#app .bbf-donut-wrap{grid-template-columns:1fr;justify-items:center;gap:13px;padding:13px}#app .bbf-legend{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#app .bbf-columns{height:220px}#app .bbt-goal-layout{grid-template-columns:110px minmax(0,1fr);gap:10px}#app .bbt-utility-grid{grid-template-columns:1fr}#app .bbt-analytics-grid{grid-template-columns:1fr}#app .bbt-plan-result-grid{gap:5px}#app .bbt-plan-result-grid>div{padding:6px}#app .bbt-pro-fields{grid-template-columns:1fr 1fr}#app .bbt-pro-fields>.bbt-field:last-child:nth-child(odd){grid-column:1/-1}}';
+  document.head.appendChild(bbtChartsUtilitiesCss);
+
   var bbtPolishCss=document.createElement('style');
   bbtPolishCss.id='bbt-docs-tools-mobile-polish';
   bbtPolishCss.textContent=
