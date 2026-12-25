@@ -913,7 +913,8 @@ const {chromium}=require('playwright');
       const boxes=Array.from(split.children);
       const rect=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right};};
       const profitStyle=getComputedStyle(profit),profitInnerWidth=profit.getBoundingClientRect().width-
-        parseFloat(profitStyle.paddingLeft)-parseFloat(profitStyle.paddingRight);
+        parseFloat(profitStyle.paddingLeft)-parseFloat(profitStyle.paddingRight)-
+        parseFloat(profitStyle.borderLeftWidth)-parseFloat(profitStyle.borderRightWidth);
       return {
         hero:rect(hero),profit:rect(profit),profitInnerWidth,amountAlign:getComputedStyle(amount).textAlign,
         amountColor:getComputedStyle(amount).color,
@@ -934,7 +935,8 @@ const {chromium}=require('playwright');
     const compactHeroLayout=await dashboard.locator('.bb-dash-hero').evaluate(hero=>{
       const profit=hero.querySelector('.bb-dash-hero-profit'),split=profit.querySelector('.bb-dash-hero-split');
       const style=getComputedStyle(profit),innerWidth=profit.getBoundingClientRect().width-
-        parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+        parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-
+        parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth);
       return {overflow:hero.scrollWidth>hero.clientWidth,pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,
         columns:getComputedStyle(split).gridTemplateColumns.split(' ').length,miniWidth:profit.querySelector('.bb-dash-profit-mini').getBoundingClientRect().width,
         profitWidth:profit.getBoundingClientRect().width,profitInnerWidth:innerWidth};
