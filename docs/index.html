@@ -8330,7 +8330,7 @@ function bbGithubTrafficSection() {
     ? '<div class="bb-traffic-device-hero"><span class="tile" style="--tc:#94a3b8">' + ic(selectedDevice.type === 'desktop' ? 'monitor' : 'smartphone',21) + '</span>' +
         '<div><b>' + esc(selectedDevice.name) + '</b><small>شناسه اختصاصی: <span class="num">' + selectedDevice.shortId + '</span> · داده GitHub API این دستگاه</small></div>' +
         '<span class="bb-traffic-status ' + (totals.total ? '' : 'wait') + '">' + (totals.total ? 'ثبت‌شده' : 'در انتظار') + '</span></div>'
-    : '<div class="bb-traffic-device-hero"><span class="tile" style="--tc:#94a3b8">' + ic('github',21) + '</span>' +
+    : '<div class="bb-traffic-device-hero"><span class="tile" style="--tc:#94a3b8">' + ic('globe',21) + '</span>' +
         '<div><b>مجموع تبادل API گیت‌هاب</b><small>تجمیع اندازه درخواست و پاسخ‌های برنامه از همه دستگاه‌های ثبت‌شده</small></div>' +
         '<span class="bb-traffic-status">' + (devices.length >= 3 ? 'سه دستگاه' : 'در حال تکمیل') + '</span></div>';
   var compareHtml = '';
@@ -8413,7 +8413,7 @@ function bbResourcePanel() {
         '<div class="bb-resource-gh-count" id="bb-gh-artifact-count">' + (githubReady?fa(gh.artifactCount)+' فایل فعال از '+fa(gh.totalArtifacts)+' فایل':'آمار فایل‌های ذخیره‌شده هنوز دریافت نشده') + '</div>' +
         '<div class="bb-gh-plan-card"><div class="bb-traffic-section-head"><b>سقف مرجع فضای Artifact و Packages</b><small>بر اساس نوع طرح GitHub</small></div><div class="bb-gh-plan-grid">' +
           planRows.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('') +
-        '</div><p>طرح فعلی حساب از API عمومی مخزن قابل تشخیص نیست. این فضای مشترک با GitHub Packages است؛ بنابراین مانده واقعی حساب بدون داده صورتحساب و مصرف Packages قابل محاسبه نیست. Cache مربوط به Actions نیز سهمیه جداگانه دارد.</p></div>' +
+        '</div><p>طرح فعلی حساب از API عمومی مخزن قابل تشخیص نیست. این فضای مشترک با GitHub Packages است؛ بنابراین مانده واقعی حساب بدون داده صورتحساب و مصرف Packages قابل محاسبه نیست. Cache مربوط به Actions نیز سهمیه جداگانه دارد. اجرای Runner استاندارد در مخزن عمومی برای GitHub Actions رایگان است؛ Artifactها همچنان سقف ذخیره‌سازی مستقل دارند.</p></div>' +
         '<div class="bb-gh-api-shell"><div class="bb-resource-traffic-title"><b>مصرف API گیت‌هاب در سه دستگاه</b><small>ارسال درخواست‌ها و دریافت پاسخ‌های API برنامه</small></div>' + bbGithubTrafficSection() + '</div>' +
         '<div class="bb-resource-gh-quota"><span>' + ic('info',14) + '</span><p>GitHub تعداد clone و بازدید ۱۴ روز گذشته را گزارش می‌کند، نه حجم دانلود به بایت یا دستگاه دریافت‌کننده. برای دیدن آمار رسمی مخزن از بخش Traffic استفاده کنید.</p></div>' +
         '<div class="bb-resource-foot"><small id="bb-gh-state">' + (githubReady?'آخرین دریافت مخزن و Artifactها':'برای دریافت آمار، تازه‌سازی را بزنید') + '</small><span class="bb-gh-foot-links"><a href="https://github.com/striran/BimehBan-Android/graphs/traffic" target="_blank" rel="noopener">بازدید و Clone ' + ic('globe',12) + '</a><a href="https://github.com/settings/billing" target="_blank" rel="noopener">صورتحساب ' + ic('globe',12) + '</a></span></div>' +
