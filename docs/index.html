@@ -8162,19 +8162,28 @@ function bbCloudUsageData() {
   return xl(BB_CLOUD_USAGE_KEY, null) || null;
 }
 function bbGithubJson(url) {
+  // Count only this app's GitHub API request/response payload estimate per device.
+  bbGithubTrafficAdd('up', bbTrafficBytes(url));
   return fetch(url, {
     method: 'GET',
     headers: { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
     cache: 'no-store'
   }).then(function (r) {
-    if (!r.ok) {
-      var error = new Error('GitHub API پاسخ ' + r.status + ' برگرداند.');
-      error.status = r.status;
-      throw error;
-    }
-    return r.json();
+    return r.text().then(function (raw) {
+      bbGithubTrafficAdd('down', bbTrafficBytes(raw));
+      var data = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch (e) {}
+      if (!r.ok) {
+        var error = new Error('GitHub API پاسخ ' + r.status + ' برگرداند.');
+        error.status = r.status;
+        throw error;
+      }
+      return data;
+    });
   });
 }
+
+
 function bbPlatformMetricsLoad(force) {
   var old = xl(BB_PLATFORM_METRICS_KEY, null), now = Date.now();
   if (!navigator.onLine) { bbResourcePatch(); return Promise.resolve(old); }
@@ -8195,14 +8204,22 @@ function bbPlatformMetricsLoad(force) {
       var all = (firstPage.artifacts || []).slice();
       rest.forEach(function (page) { all = all.concat(page.artifacts || []); });
       var active = all.filter(function (x) { return !x.expired; });
+      var expired = all.filter(function (x) { return x.expired; });
+      var repoBytes = Math.max(0, +repoData.size || 0) * 1024;
+      var artifactBytes = active.reduce(function (sum, x) { return sum + Math.max(0, +x.size_in_bytes || 0); }, 0);
       return {
         repoSizeKB: Math.max(0, +repoData.size || 0),
-        repoBytes: Math.max(0, +repoData.size || 0) * 1024,
-        artifactBytes: active.reduce(function (sum, x) { return sum + Math.max(0, +x.size_in_bytes || 0); }, 0),
+        repoBytes: repoBytes,
+        artifactBytes: artifactBytes,
+        visibleBytes: repoBytes + artifactBytes,
         artifactCount: active.length,
+        expiredArtifactCount: expired.length,
         totalArtifacts: +firstPage.total_count || all.length,
         scannedArtifacts: all.length,
         partial: all.length < (+firstPage.total_count || 0),
+        repoStars: Math.max(0, +repoData.stargazers_count || 0),
+        repoForks: Math.max(0, +repoData.forks_count || 0),
+        repoWatchers: Math.max(0, +repoData.subscribers_count || 0),
         repoUpdatedAt: repoData.updated_at || '',
         fetchedAt: Date.now(),
         attemptedAt: Date.now(),
@@ -8211,8 +8228,10 @@ function bbPlatformMetricsLoad(force) {
     });
   }).catch(function (e) {
     var failed = old ? Object.assign({}, old) : {
-      repoSizeKB: 0, repoBytes: 0, artifactBytes: 0, artifactCount: 0,
-      totalArtifacts: 0, scannedArtifacts: 0, partial: false, repoUpdatedAt: ''
+      repoSizeKB: 0, repoBytes: 0, artifactBytes: 0, visibleBytes: 0,
+      artifactCount: 0, expiredArtifactCount: 0, totalArtifacts: 0,
+      scannedArtifacts: 0, partial: false, repoStars: 0, repoForks: 0,
+      repoWatchers: 0, repoUpdatedAt: ''
     };
     failed.attemptedAt = Date.now();
     failed.error = e && e.message ? e.message : 'دریافت آمار GitHub ناموفق بود.';
@@ -8221,6 +8240,7 @@ function bbPlatformMetricsLoad(force) {
   }).then(function (result) {
     if (result && !result.error) xs(BB_PLATFORM_METRICS_KEY, result);
     BB_PLATFORM_METRICS_BUSY = null;
+    if (result && !result.error && typeof bbTrafficCentralUpload === 'function') bbTrafficCentralUpload(false);
     bbResourcePatch();
     return result;
   }, function (e) {
@@ -8230,6 +8250,8 @@ function bbPlatformMetricsLoad(force) {
   BB_PLATFORM_METRICS_BUSY = work;
   return work;
 }
+
+
 function bbResourcePatch(loading) {
   var cloud = bbCloudUsageData(), gh = xl(BB_PLATFORM_METRICS_KEY, null), traffic = bbTrafficTotals('month');
   var storageLimit = 1000000000, downloadLimit = 10000000000;
@@ -8244,9 +8266,17 @@ function bbResourcePatch(loading) {
   el = $('#bb-fb-download-percent'); if (el) el.textContent = fa(downloadPct) + '٪ از آستانه رایگان ماهانه ۱۰ گیگابایت';
   el = $('#bb-fb-download-bar'); if (el) el.style.width = downloadPct + '%';
   el = $('#bb-fb-cloud-date'); if (el) el.textContent = cloud && cloud.measuredAt ? 'آخرین اندازه‌گیری: ' + fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})) : 'با همگام‌سازی بعدی اندازه‌گیری می‌شود';
-  el = $('#bb-gh-repo-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(gh.repoBytes) : 'در انتظار دریافت';
-  el = $('#bb-gh-artifact-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(gh.artifactBytes) : 'در انتظار دریافت';
-  el = $('#bb-gh-artifact-count'); if (el) el.textContent = gh && gh.fetchedAt ? fa(gh.artifactCount) + ' فایل فعال از ' + fa(gh.totalArtifacts) + ' فایل' : 'در انتظار دریافت';
+  var repoBytes = gh && gh.fetchedAt ? Math.max(0, +gh.repoBytes || 0) : 0;
+  var artifactBytes = gh && gh.fetchedAt ? Math.max(0, +gh.artifactBytes || 0) : 0;
+  var visibleBytes = repoBytes + artifactBytes;
+  var repoPct = visibleBytes ? Math.round(repoBytes / visibleBytes * 100) : 0;
+  el = $('#bb-gh-observed-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(visibleBytes) : 'در انتظار دریافت';
+  el = $('#bb-gh-repo-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(repoBytes) : 'در انتظار دریافت';
+  el = $('#bb-gh-artifact-size'); if (el) el.textContent = gh && gh.fetchedAt ? bbTrafficFormat(artifactBytes) : 'در انتظار دریافت';
+  el = $('#bb-gh-artifact-count'); if (el) el.textContent = gh && gh.fetchedAt ? fa(gh.artifactCount) + ' فایل فعال از ' + fa(gh.totalArtifacts) + ' فایل' + (gh.expiredArtifactCount ? ' · ' + fa(gh.expiredArtifactCount) + ' منقضی' : '') : 'در انتظار دریافت';
+  el = $('#bb-gh-compose-donut');
+  if (el) el.style.background = visibleBytes ? 'conic-gradient(#64748b 0 ' + repoPct + '%,#2dd4bf ' + repoPct + '% 100%)' : 'var(--bd)';
+  var donutLabel = $('#bb-gh-compose-donut b'); if (donutLabel) donutLabel.textContent = gh && gh.fetchedAt ? fa(repoPct) + '٪' : '—';
   el = $('#bb-gh-state');
   if (el) {
     if (loading || BB_PLATFORM_METRICS_BUSY) el.textContent = 'در حال دریافت آمار از GitHub…';
@@ -8254,7 +8284,102 @@ function bbResourcePatch(loading) {
     else if (gh && gh.fetchedAt) el.textContent = 'به‌روزرسانی: ' + fa(new Date(gh.fetchedAt).toLocaleDateString('fa-IR')) + (gh.partial ? ' · فهرست فایل‌ها ناقص است' : ' · همه فایل‌های فعال بررسی شدند');
     else el.textContent = 'برای دریافت اندازه مخزن و فایل‌های ذخیره‌شده، آمار را تازه‌سازی کنید.';
   }
+  el = $('#bb-gh-api-traffic-panel');
+  if (el && typeof bbGithubTrafficSection === 'function') el.outerHTML = bbGithubTrafficSection();
 }
+
+
+function bbGithubTrafficSection() {
+  bbTrafficEnsureCss();
+  var range = ['today','7d','30d','month'].indexOf(ui.githubTrafficRange) >= 0 ? ui.githubTrafficRange : 'month';
+  var cache = xl(BB_TRAFFIC_CENTRAL_CACHE_KEY, null) || {}, devices = bbTrafficCentralDeviceRows();
+  var selected = String(ui.githubTrafficDevice || 'all');
+  if (selected !== 'all' && !devices.some(function (x) { return x.id === selected; })) selected = 'all';
+  var selectedRows = selected === 'all' ? devices : devices.filter(function (x) { return x.id === selected; });
+  var aggregateDays = {};
+  selectedRows.forEach(function (device) {
+    Object.keys(device.githubDays || {}).forEach(function (day) {
+      var item = device.githubDays[day] || {}, target = aggregateDays[day] || { up: 0, down: 0 };
+      target.up += Math.max(0, +item.up || 0);
+      target.down += Math.max(0, +item.down || 0);
+      aggregateDays[day] = target;
+    });
+  });
+  var totals = bbTrafficTotalsFromDays(aggregateDays, range);
+  var upPct = totals.total ? Math.round(totals.up / totals.total * 100) : 0;
+  var downPct = totals.total ? 100 - upPct : 0;
+  var labels = { today:'امروز', '7d':'۷ روز اخیر', '30d':'۳۰ روز اخیر', month:'ماه جاری' };
+  var history = range === 'today' ? totals.days.slice(-1) : totals.days.slice(-14);
+  var maxDay = Math.max(1, history.reduce(function (m, x) { return Math.max(m, x.total); }, 0));
+  var historyRows = history.map(function (x) {
+    var downWidth = Math.round(x.down / maxDay * 100), upWidth = Math.round(x.up / maxDay * 100);
+    return '<div class="bb-traffic-day-row"><span class="bb-traffic-day-label num">' + fj(x.key).slice(-5) + '</span>' +
+      '<div class="bb-traffic-day-track" role="img" aria-label="دریافت ' + bbTrafficFormat(x.down) + '، ارسال ' + bbTrafficFormat(x.up) + '">' +
+      '<i class="down" style="width:' + downWidth + '%"></i><i class="up" style="width:' + upWidth + '%"></i></div>' +
+      '<b class="bb-traffic-day-total num">' + bbTrafficFormat(x.total) + '</b></div>';
+  }).join('');
+  var peakText = totals.peak ? fj(totals.peak.key) + ' · ' + bbTrafficFormat(totals.peak.total) : 'هنوز داده‌ای ثبت نشده';
+  var tabHtml = '<button type="button" class="bb-traffic-device-tab ' + (selected === 'all' ? 'on' : '') + '" data-a="githubtrafficdevice" data-m="all"><b>' +
+    ic('layers',13) + ' مجموع دستگاه‌ها</b><small>' + fa(devices.length) + ' دستگاه شناسایی‌شده</small></button>';
+  devices.forEach(function (device) {
+    tabHtml += '<button type="button" class="bb-traffic-device-tab ' + (selected === device.id ? 'on' : '') + '" data-a="githubtrafficdevice" data-m="' + device.id + '">' +
+      '<b>' + ic(device.type === 'desktop' ? 'monitor' : 'smartphone',13) + ' ' + esc(device.name) + '</b><small>' + device.shortId + '</small></button>';
+  });
+  var selectedDevice = selected === 'all' ? null : selectedRows[0];
+  var hero = selectedDevice
+    ? '<div class="bb-traffic-device-hero"><span class="tile" style="--tc:#94a3b8">' + ic(selectedDevice.type === 'desktop' ? 'monitor' : 'smartphone',21) + '</span>' +
+        '<div><b>' + esc(selectedDevice.name) + '</b><small>شناسه اختصاصی: <span class="num">' + selectedDevice.shortId + '</span> · داده GitHub API این دستگاه</small></div>' +
+        '<span class="bb-traffic-status ' + (totals.total ? '' : 'wait') + '">' + (totals.total ? 'ثبت‌شده' : 'در انتظار') + '</span></div>'
+    : '<div class="bb-traffic-device-hero"><span class="tile" style="--tc:#94a3b8">' + ic('globe',21) + '</span>' +
+        '<div><b>مجموع تبادل API گیت‌هاب</b><small>تجمیع اندازه درخواست و پاسخ‌های برنامه از همه دستگاه‌های ثبت‌شده</small></div>' +
+        '<span class="bb-traffic-status">' + (devices.length >= 3 ? 'سه دستگاه' : 'در حال تکمیل') + '</span></div>';
+  var compareHtml = '';
+  if (selected === 'all') {
+    var compare = devices.map(function (device) {
+      return { device: device, stat: bbTrafficTotalsFromDays(device.githubDays, range) };
+    });
+    var maxDevice = Math.max(1, compare.reduce(function (m, item) { return Math.max(m, item.stat.total); }, 0));
+    compareHtml = '<div class="bb-traffic-device-compare"><div class="bb-traffic-section-head"><b>مقایسه تبادل API گیت‌هاب</b><small>' + labels[range] + '</small></div>' +
+      (compare.length ? compare.map(function (item) {
+        var down = Math.round(item.stat.down / maxDevice * 100), up = Math.round(item.stat.up / maxDevice * 100);
+        return '<div class="bb-traffic-compare-row"><div class="bb-traffic-compare-name"><b>' + esc(item.device.name) + '</b><small>' + item.device.shortId + '</small></div>' +
+          '<div class="bb-traffic-compare-track" role="img" aria-label="دریافت ' + bbTrafficFormat(item.stat.down) + '، ارسال ' + bbTrafficFormat(item.stat.up) + '">' +
+          '<i class="down" style="width:' + down + '%"></i><i class="up" style="width:' + up + '%"></i></div>' +
+          '<b class="bb-traffic-compare-total num">' + bbTrafficFormat(item.stat.total) + '</b></div>';
+      }).join('') : '<div class="bb-traffic-empty">گزارشی از دستگاه‌ها دریافت نشده است.</div>') +
+      '<div class="bb-traffic-share-legend"><span><i class="bb-traffic-dot" style="background:#60a5fa"></i>دریافت</span><span><i class="bb-traffic-dot" style="background:#2dd4bf"></i>ارسال</span></div></div>';
+  }
+  var donutBackground = totals.total ? 'conic-gradient(#60a5fa 0 ' + downPct + '%,#2dd4bf ' + downPct + '% 100%)' : 'var(--bd)';
+  var donut = '<div class="bb-traffic-donut-layout"><div class="bb-traffic-donut" style="background:' + donutBackground + '">' +
+    '<div class="bb-traffic-donut-center"><b>' + fa(downPct) + '٪ / ' + fa(upPct) + '٪</b><small>دریافت / ارسال</small></div></div>' +
+    '<div class="bb-traffic-share-legend"><span><i class="bb-traffic-dot" style="background:#60a5fa"></i>دریافت ' + bbTrafficFormat(totals.down) + '</span>' +
+    '<span><i class="bb-traffic-dot" style="background:#2dd4bf"></i>ارسال ' + bbTrafficFormat(totals.up) + '</span><small>سهم هر کدام از کل تبادل داده API</small></div></div>';
+  var shareBar = '<div class="bb-traffic-share-track" role="img" aria-label="سهم دریافت ' + fa(downPct) + ' درصد، ارسال ' + fa(upPct) + ' درصد"><i class="down" style="width:' + downPct + '%"></i><i class="up" style="width:' + upPct + '%"></i></div>';
+  var centralState = cache.error ? 'گزارش مرکزی: ' + esc(cache.error) :
+    cache.fetchedAt ? 'آخرین دریافت گزارش دستگاه‌ها: ' + fa(new Date(cache.fetchedAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})) :
+    'برای مقایسه سه دستگاه، اتصال امن Firebase باید برقرار باشد.';
+  return '<div class="bb-traffic-body bb-gh-api-traffic" id="bb-gh-api-traffic-panel">' +
+    '<div class="bb-traffic-device-head"><div><b>تبادل داده API گیت‌هاب توسط دستگاه‌ها</b><small>میزان تقریبی درخواست و پاسخ API خود برنامه؛ جدا از دانلود فایل‌های مخزن</small></div></div>' +
+    '<div class="bb-traffic-device-tabs">' + tabHtml + '</div>' + hero +
+    '<div class="bb-traffic-range">' +
+      [['today','امروز'],['7d','۷ روز'],['30d','۳۰ روز'],['month','ماه جاری']].map(function (x) { return '<button type="button" class="' + (range === x[0] ? 'on' : '') + '" data-a="githubtrafficrange" data-m="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+    '</div>' +
+    '<div class="bb-traffic-stats">' +
+      '<div class="bb-traffic-stat total"><small><i class="bb-traffic-dot" style="background:#94a3b8"></i>کل تبادل API</small><b class="num">' + bbTrafficFormat(totals.total) + '</b></div>' +
+      '<div class="bb-traffic-stat download"><small><i class="bb-traffic-dot" style="background:#60a5fa"></i>دریافت پاسخ‌ها</small><b class="num">' + bbTrafficFormat(totals.down) + '</b></div>' +
+      '<div class="bb-traffic-stat upload"><small><i class="bb-traffic-dot" style="background:#2dd4bf"></i>ارسال درخواست‌ها</small><b class="num">' + bbTrafficFormat(totals.up) + '</b></div>' +
+      '<div class="bb-traffic-stat average"><small><i class="bb-traffic-dot" style="background:#f59e0b"></i>میانگین روز فعال</small><b class="num">' + bbTrafficFormat(totals.average) + '</b></div>' +
+    '</div>' + compareHtml +
+    '<div class="bb-traffic-breakdown"><div class="bb-traffic-section-head"><b>ترکیب دریافت و ارسال API</b><small>' + labels[range] + '</small></div>' + donut + shareBar +
+      '<div class="bb-traffic-section-head"><small>روز پرترافیک: ' + peakText + '</small><small>' + fa(totals.activeDays) + ' روز دارای ثبت</small></div></div>' +
+    '<div class="bb-traffic-history"><div class="bb-traffic-section-head"><b>روند روزانه تبادل API</b><small>' + (range === 'today' ? 'امروز' : 'نمایش ۱۴ روز پایانی دوره') + '</small></div>' +
+      (history.some(function (x) { return x.total > 0; }) ? '<div class="bb-traffic-history-list">' + historyRows + '</div>' : '<div class="bb-traffic-empty">در این بازه هنوز درخواست GitHub API از برنامه ثبت نشده است.</div>') +
+    '</div>' +
+    '<p class="bb-traffic-sync-note">' + centralState + '</p>' +
+    '<p class="bb-traffic-note">این آمار فقط حجم تقریبی نشانی درخواست و بدنه پاسخ‌های API گیت‌هاب است که خود بیمه‌بان پرو از هر دستگاه دریافت یا ارسال می‌کند. سربار HTTP، TLS، دانلود فایل APK یا مخزن، بازدید صفحات GitHub و مصرف سایر برنامه‌ها را شامل نمی‌شود. این عدد سهمیه یا پهنای‌باند حساب GitHub نیست. گزارش هر دستگاه در شاخه مستقل گزارش مصرف ذخیره می‌شود و به داده‌های مشتریان، بیمه‌نامه‌ها یا صف همگام‌سازی اضافه نمی‌شود.</p>' +
+  '</div>';
+}
+
 function bbResourcePanel() {
   var cloud = bbCloudUsageData(), gh = xl(BB_PLATFORM_METRICS_KEY, null);
   var traffic = bbTrafficTotals('month'), storageLimit=1000000000, downloadLimit=10000000000;
@@ -8262,7 +8387,14 @@ function bbResourcePanel() {
   var storagePct = Math.min(100,Math.round(size/storageLimit*100));
   var downloadPct = Math.min(100,Math.round(traffic.down/downloadLimit*100));
   var githubReady = !!(gh && gh.fetchedAt);
-  return '<section class="bb-resource-center bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('cpu',18) + '</span><div><b>سلامت و مصرف منابع برنامه</b><small>برآورد داده همگام‌سازی و فضای مخزن نرم‌افزار</small></div><button class="btn btn-s btn-xs" data-a="bbmetrics-refresh">' + ic('rot',13) + ' تازه‌سازی GitHub</button></div>' +
+  var repoBytes = githubReady ? Math.max(0,+gh.repoBytes||0) : 0;
+  var artifactBytes = githubReady ? Math.max(0,+gh.artifactBytes||0) : 0;
+  var visibleBytes = repoBytes + artifactBytes;
+  var repoPct = visibleBytes ? Math.round(repoBytes/visibleBytes*100) : 0;
+  var artifactPct = visibleBytes ? 100-repoPct : 0;
+  var donut = visibleBytes ? 'conic-gradient(#64748b 0 ' + repoPct + '%,#2dd4bf ' + repoPct + '% 100%)' : 'var(--bd)';
+  var planRows = [['Free','۵۰۰ مگابایت'],['Pro','۱ گیگابایت'],['Team','۲ گیگابایت'],['Enterprise','۵۰ گیگابایت']];
+  return '<section class="bb-resource-center bb-dash-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('cpu',18) + '</span><div><b>سلامت و مصرف منابع برنامه</b><small>برآورد داده همگام‌سازی و منابع مخزن نرم‌افزار</small></div><button class="btn btn-s btn-xs" data-a="bbmetrics-refresh">' + ic('rot',13) + ' تازه‌سازی GitHub</button></div>' +
     '<div class="bb-resource-columns">' +
       '<article class="bb-resource-card firebase"><div class="bb-resource-card-head"><span class="bb-resource-logo fb">F</span><div><b>Firebase Realtime Database</b><small>پروژه bimehban-pro</small></div><span class="bb-resource-live">همگام‌سازی</span></div>' +
         '<div class="bb-resource-metric-grid"><div><small>اندازه مسیر داده مشترک برنامه</small><b class="num" id="bb-fb-path-size">' + (cloud?bbTrafficFormat(size):'پس از نخستین همگام‌سازی') + '</b></div><div><small>مانده تا آستانه رایگان</small><b class="num" id="bb-fb-storage-remaining">' + (cloud?bbTrafficFormat(Math.max(0,storageLimit-size)):'—') + '</b></div></div>' +
@@ -8272,16 +8404,26 @@ function bbResourcePanel() {
         '<div class="bb-resource-traffic"><div class="bb-resource-traffic-title"><b>گزارش مصرف اینترنت دستگاه‌ها</b><small>مقایسه سه دستگاه و مجموع مصرف آن‌ها</small></div>' + bbTrafficSection() + '</div>' +
         '<div class="bb-resource-foot"><small id="bb-fb-cloud-date">' + (cloud&&cloud.measuredAt?'آخرین اندازه‌گیری: '+fa(new Date(cloud.measuredAt).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})):'با همگام‌سازی بعدی اندازه‌گیری می‌شود') + '</small><a href="https://console.firebase.google.com/project/bimehban-pro/database" target="_blank" rel="noopener">گزارش رسمی Firebase ' + ic('globe',12) + '</a></div>' +
       '</article>' +
-      '<article class="bb-resource-card github"><div class="bb-resource-card-head"><span class="bb-resource-logo gh">GH</span><div><b>GitHub Repository</b><small>striran / BimehBan-Android</small></div><span class="bb-resource-public">مخزن عمومی</span></div>' +
-        '<div class="bb-resource-metric-grid"><div><small>اندازه مخزن کد</small><b class="num" id="bb-gh-repo-size">' + (githubReady?bbTrafficFormat(gh.repoBytes):'در انتظار دریافت') + '</b></div><div><small>حجم Artifacts فعال</small><b class="num" id="bb-gh-artifact-size">' + (githubReady?bbTrafficFormat(gh.artifactBytes):'در انتظار دریافت') + '</b></div></div>' +
+      '<article class="bb-resource-card github bb-gh-resource"><div class="bb-resource-card-head"><span class="bb-resource-logo gh">GH</span><div><b>GitHub Repository</b><small>striran / BimehBan-Android · مخزن عمومی</small></div><span class="bb-resource-public">عمومی</span></div>' +
+        '<div class="bb-gh-overview">' +
+          '<div class="bb-gh-overview-main"><small>مجموع فضای قابل‌اندازه‌گیری همین مخزن</small><b class="num" id="bb-gh-observed-size">' + (githubReady?bbTrafficFormat(visibleBytes):'در انتظار دریافت') + '</b><span>کد مخزن + Artifacts فعال؛ نه سهمیه کل حساب</span><div class="bb-gh-overview-legend"><span><i style="background:#64748b"></i>کد مخزن</span><span><i style="background:#2dd4bf"></i>Artifacts فعال</span></div></div>' +
+          '<div class="bb-gh-storage-donut" id="bb-gh-compose-donut" style="background:' + donut + '"><div><b>' + (githubReady?fa(repoPct)+'٪':'—') + '</b><small>سهم کد مخزن</small></div></div>' +
+        '</div>' +
+        '<div class="bb-resource-metric-grid"><div><small>اندازه مخزن کد</small><b class="num" id="bb-gh-repo-size">' + (githubReady?bbTrafficFormat(repoBytes):'در انتظار دریافت') + '</b></div><div><small>فضای Artifacts فعال</small><b class="num" id="bb-gh-artifact-size">' + (githubReady?bbTrafficFormat(artifactBytes):'در انتظار دریافت') + '</b></div></div>' +
         '<div class="bb-resource-gh-count" id="bb-gh-artifact-count">' + (githubReady?fa(gh.artifactCount)+' فایل فعال از '+fa(gh.totalArtifacts)+' فایل':'آمار فایل‌های ذخیره‌شده هنوز دریافت نشده') + '</div>' +
-        '<div class="bb-resource-gh-quota"><span>' + ic('info',14) + '</span><p>سهمیه باقی‌مانده حساب GitHub از API عمومی مخزن قابل‌مشاهده نیست؛ این پنل اندازه مخزن و Artifacts همین مخزن را نشان می‌دهد، نه کل سهمیه حساب.</p></div>' +
-        '<div class="bb-resource-foot"><small id="bb-gh-state">' + (githubReady?'آخرین دریافت اطلاعات مخزن و فایل‌ها':'برای دریافت آمار، تازه‌سازی را بزنید') + '</small><a href="https://github.com/settings/billing" target="_blank" rel="noopener">بررسی سهمیه حساب GitHub ' + ic('globe',12) + '</a></div>' +
+        '<div class="bb-gh-plan-card"><div class="bb-traffic-section-head"><b>سقف مرجع فضای Artifact و Packages</b><small>بر اساس نوع طرح GitHub</small></div><div class="bb-gh-plan-grid">' +
+          planRows.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('') +
+        '</div><p>طرح فعلی حساب از API عمومی مخزن قابل تشخیص نیست. این فضای مشترک با GitHub Packages است؛ بنابراین مانده واقعی حساب بدون داده صورتحساب و مصرف Packages قابل محاسبه نیست. Cache مربوط به Actions نیز سهمیه جداگانه دارد. اجرای Runner استاندارد در مخزن عمومی برای GitHub Actions رایگان است؛ Artifactها همچنان سقف ذخیره‌سازی مستقل دارند.</p></div>' +
+        '<div class="bb-gh-api-shell"><div class="bb-resource-traffic-title"><b>مصرف API گیت‌هاب در سه دستگاه</b><small>ارسال درخواست‌ها و دریافت پاسخ‌های API برنامه</small></div>' + bbGithubTrafficSection() + '</div>' +
+        '<div class="bb-resource-gh-quota"><span>' + ic('info',14) + '</span><p>GitHub تعداد clone و بازدید ۱۴ روز گذشته را گزارش می‌کند، نه حجم دانلود به بایت یا دستگاه دریافت‌کننده. برای دیدن آمار رسمی مخزن از بخش Traffic استفاده کنید.</p></div>' +
+        '<div class="bb-resource-foot"><small id="bb-gh-state">' + (githubReady?'آخرین دریافت مخزن و Artifactها':'برای دریافت آمار، تازه‌سازی را بزنید') + '</small><span class="bb-gh-foot-links"><a href="https://github.com/striran/BimehBan-Android/graphs/traffic" target="_blank" rel="noopener">بازدید و Clone ' + ic('globe',12) + '</a><a href="https://github.com/settings/billing" target="_blank" rel="noopener">صورتحساب ' + ic('globe',12) + '</a></span></div>' +
       '</article>' +
     '</div>' +
-    '<p class="bb-resource-disclaimer">توضیح دقت آمار: اندازه Firebase مربوط به پاسخ مسیر همگام‌سازی همین برنامه است و کل پایگاه‌داده یا ترافیک سایر دستگاه‌ها را شامل نمی‌شود. دانلود Firebase در اینجا فقط روی همین دستگاه و از زمان فعال‌شدن شمارنده ثبت می‌شود. برای آمار رسمی کل پروژه از کنسول Firebase استفاده کنید. اعداد GitHub از API عمومی مخزن گرفته می‌شوند؛ فضای مخزن با سهمیه حساب یا فضای Cache یکسان نیست.</p>' +
+    '<p class="bb-resource-disclaimer">دقت گزارش GitHub: اندازه کد و Artifactها، فضای قابل مشاهده همین مخزن است و مانده حساب GitHub نیست. مصرف API هر دستگاه فقط درخواست‌های API خود بیمه‌بان پرو را برآورد می‌کند؛ دانلود مستقیم فایل، clone مخزن، بازدید صفحات یا ترافیک سایر برنامه‌ها را ثبت نمی‌کند. طبق طرح حساب، سقف ذخیره‌سازی Artifact و Packages متفاوت است و GitHub Actions Cache جداگانه محاسبه می‌شود.</p>' +
   '</section>';
 }
+
+
 function bbDashTrendChart(a, mobile) {
   var metric = ui.dashMetric || 'prem';
   var range = ui.dashRange || (mobile ? '6' : '12');
@@ -8533,6 +8675,7 @@ function bbTrafficFormat(bytes) {
 
 /* ---- Central per-device usage reporting; isolated from business/sync records ---- */
 var BB_TRAFFIC_CENTRAL_CACHE_KEY = 'bb_traffic_central_v1';
+var BB_GITHUB_TRAFFIC_KEY = 'bb_github_traffic_v1';
 var BB_TRAFFIC_CENTRAL_SYNC_KEY = 'bb_traffic_central_uploaded_v1';
 var BB_TRAFFIC_CENTRAL_UPLOAD_BUSY = null;
 var BB_TRAFFIC_CENTRAL_FETCH_BUSY = null;
@@ -8581,6 +8724,19 @@ function bbTrafficCentralRequest(path, method, body) {
     });
   });
 }
+function bbGithubTrafficAdd(kind, bytes) {
+  try {
+    var record = xl(BB_GITHUB_TRAFFIC_KEY, { days: {} });
+    if (!record || typeof record !== 'object') record = { days: {} };
+    if (!record.days || typeof record.days !== 'object') record.days = {};
+    var key = today(), day = record.days[key] || { up: 0, down: 0 };
+    day[kind] = Math.max(0, +day[kind] || 0) + Math.max(0, +bytes || 0);
+    record.days[key] = day;
+    var keys = Object.keys(record.days).sort();
+    while (keys.length > 400) delete record.days[keys.shift()];
+    xs(BB_GITHUB_TRAFFIC_KEY, record);
+  } catch (e) {}
+}
 function bbTrafficCentralUpload(force) {
   if (BB_TRAFFIC_CENTRAL_UPLOAD_BUSY) return BB_TRAFFIC_CENTRAL_UPLOAD_BUSY;
   if (!navigator.onLine || !fbAuthSaved() || localStorage.getItem('bb_sync_v3_active') !== 'true')
@@ -8588,10 +8744,13 @@ function bbTrafficCentralUpload(force) {
   var id = bbTrafficDeviceId();
   if (!id) return Promise.resolve({ status: 'no-device-id' });
   var local = xl(BB_TRAFFIC_KEY, { days: {} }) || { days: {} };
-  var synced = xl(BB_TRAFFIC_CENTRAL_SYNC_KEY, { days: {}, lastSentAt: 0 }) || { days: {}, lastSentAt: 0 };
+  var githubLocal = xl(BB_GITHUB_TRAFFIC_KEY, { days: {} }) || { days: {} };
+  var synced = xl(BB_TRAFFIC_CENTRAL_SYNC_KEY, { days: {}, githubDays: {}, lastSentAt: 0 }) || { days: {}, githubDays: {}, lastSentAt: 0 };
   var localDays = local.days || {}, sentDays = synced.days || {};
-  var current = today(), pendingDays = {}, now = Date.now();
-  for (var offset = 30; offset >= 0; offset--) {
+  var localGithubDays = githubLocal.days || {}, sentGithubDays = synced.githubDays || {};
+  var current = today(), pendingDays = {}, pendingGithubDays = {}, githubSnapshot = {}, now = Date.now();
+  var keepFrom = addD(current, -35);
+  for (var offset = 35; offset >= 0; offset--) {
     var dayKey = addD(current, -offset), value = localDays[dayKey] || {};
     var next = {
       up: Math.max(0, +value.up || 0),
@@ -8600,9 +8759,19 @@ function bbTrafficCentralUpload(force) {
     var previous = sentDays[dayKey] || {};
     if (next.up !== Math.max(0, +previous.up || 0) || next.down !== Math.max(0, +previous.down || 0))
       pendingDays[dayKey] = next;
+
+    var githubValue = localGithubDays[dayKey] || {};
+    var githubNext = {
+      up: Math.max(0, +githubValue.up || 0),
+      down: Math.max(0, +githubValue.down || 0)
+    };
+    githubSnapshot[dayKey] = githubNext;
+    var githubPrevious = sentGithubDays[dayKey] || {};
+    if (githubNext.up !== Math.max(0, +githubPrevious.up || 0) || githubNext.down !== Math.max(0, +githubPrevious.down || 0))
+      pendingGithubDays[dayKey] = githubNext;
   }
   var heartbeat = !synced.lastSentAt || now - (+synced.lastSentAt || 0) >= 15 * 60 * 1000;
-  if (!force && !Object.keys(pendingDays).length && !heartbeat)
+  if (!force && !Object.keys(pendingDays).length && !Object.keys(pendingGithubDays).length && !heartbeat)
     return Promise.resolve({ status: 'current' });
   var payload = {
     schema: 1,
@@ -8612,14 +8781,18 @@ function bbTrafficCentralUpload(force) {
     lastSeenAt: now
   };
   if (Object.keys(pendingDays).length) payload.days = pendingDays;
+  // Keep GitHub API telemetry separate from Firebase transfer counters. Send a
+  // compact 36-day snapshot when changed so the nested Firebase map stays intact.
+  if (Object.keys(pendingGithubDays).length) payload.githubDays = githubSnapshot;
   var path = 'bimehban/shared/v3Ready/devices/' + id + '/usage';
   var work = bbTrafficCentralRequest(path, 'PATCH', payload).then(function () {
-    var updated = { days: Object.assign({}, sentDays), lastSentAt: now };
+    var updated = { days: Object.assign({}, sentDays), githubDays: Object.assign({}, sentGithubDays), lastSentAt: now };
     Object.keys(pendingDays).forEach(function (day) { updated.days[day] = pendingDays[day]; });
-    var keepFrom = addD(current, -35);
+    if (Object.keys(pendingGithubDays).length) updated.githubDays = githubSnapshot;
     Object.keys(updated.days).forEach(function (day) { if (day < keepFrom) delete updated.days[day]; });
+    Object.keys(updated.githubDays).forEach(function (day) { if (day < keepFrom) delete updated.githubDays[day]; });
     xs(BB_TRAFFIC_CENTRAL_SYNC_KEY, updated);
-    return { status: 'uploaded', deviceId: id, days: Object.keys(pendingDays).length };
+    return { status: 'uploaded', deviceId: id, days: Object.keys(pendingDays).length, githubDays: Object.keys(pendingGithubDays).length };
   }).catch(function (error) {
     return { status: 'error', error: error && error.message ? error.message : 'ثبت گزارش مصرف ناموفق بود.' };
   });
@@ -8630,6 +8803,8 @@ function bbTrafficCentralUpload(force) {
   });
   return BB_TRAFFIC_CENTRAL_UPLOAD_BUSY;
 }
+
+
 function bbTrafficCentralFetch(force) {
   var cached = xl(BB_TRAFFIC_CENTRAL_CACHE_KEY, null), now = Date.now();
   if (!navigator.onLine || !fbAuthSaved() || localStorage.getItem('bb_sync_v3_active') !== 'true')
@@ -8721,6 +8896,7 @@ function bbTrafficTotalsFromDays(days, range) {
 function bbTrafficCentralDeviceRows() {
   var cached = xl(BB_TRAFFIC_CENTRAL_CACHE_KEY, null) || {}, source = cached.devices || {};
   var id = bbTrafficDeviceId(), local = xl(BB_TRAFFIC_KEY, { days: {} }) || { days: {} };
+  var githubLocal = xl(BB_GITHUB_TRAFFIC_KEY, { days: {} }) || { days: {} };
   var ids = Object.keys(source).filter(function (key) {
     var item = source[key];
     return /^[a-f0-9]{32}$/.test(key) && item && (item.ready === true || item.usage);
@@ -8732,10 +8908,14 @@ function bbTrafficCentralDeviceRows() {
     return (aa == null ? 99 : aa) - (bb == null ? 99 : bb) || a.localeCompare(b);
   });
   return ids.map(function (deviceId) {
-    var remote = source[deviceId] || {}, usage = remote.usage || {}, days = {};
+    var remote = source[deviceId] || {}, usage = remote.usage || {}, days = {}, githubDays = {};
     Object.keys(usage.days || {}).forEach(function (key) {
       var item = usage.days[key] || {};
       days[key] = { up: Math.max(0, +item.up || 0), down: Math.max(0, +item.down || 0) };
+    });
+    Object.keys(usage.githubDays || {}).forEach(function (key) {
+      var item = usage.githubDays[key] || {};
+      githubDays[key] = { up: Math.max(0, +item.up || 0), down: Math.max(0, +item.down || 0) };
     });
     if (deviceId === id) {
       Object.keys(local.days || {}).forEach(function (key) {
@@ -8745,16 +8925,25 @@ function bbTrafficCentralDeviceRows() {
           down: Math.max(Math.max(0, +item.down || 0), previous.down || 0)
         };
       });
+      Object.keys(githubLocal.days || {}).forEach(function (key) {
+        var item = githubLocal.days[key] || {}, previous = githubDays[key] || {};
+        githubDays[key] = {
+          up: Math.max(Math.max(0, +item.up || 0), previous.up || 0),
+          down: Math.max(Math.max(0, +item.down || 0), previous.down || 0)
+        };
+      });
     }
     return {
       id: deviceId, shortId: deviceId.slice(-6).toUpperCase(),
       name: usage.displayName || bbTrafficDeviceLabel(deviceId),
       type: usage.deviceType || '',
-      days: days, lastSeenAt: Math.max(0, +usage.lastSeenAt || 0),
+      days: days, githubDays: githubDays,
+      lastSeenAt: Math.max(0, +usage.lastSeenAt || 0),
       current: deviceId === id, ready: remote.ready === true
     };
   });
 }
+
 
 function bbTrafficEnsureCss() {
   if (document.getElementById('bb-traffic-meter-style')) return;
@@ -8846,6 +9035,35 @@ function bbTrafficEnsureCss() {
     '@media(max-width:620px){.bb-traffic-device-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-traffic-compare-row{grid-template-columns:minmax(75px,100px) minmax(0,1fr) minmax(68px,82px);gap:6px}.bb-traffic-donut-layout{grid-template-columns:92px minmax(0,1fr);gap:9px}.bb-traffic-donut{width:88px;height:88px}.bb-traffic-donut:before{inset:10px}}' +
     '@media(max-width:380px){.bb-traffic-device-tab{min-height:54px;padding:8px 7px}.bb-traffic-device-tab b{font-size:.63rem}.bb-traffic-compare-row{grid-template-columns:72px minmax(0,1fr) 68px;gap:5px}.bb-traffic-compare-total{font-size:.56rem}.bb-traffic-donut-layout{grid-template-columns:1fr}.bb-traffic-donut{margin-inline:auto}}' +
     '@media(prefers-reduced-motion:reduce){.bb-traffic-device-tab,.bb-traffic-refresh{transition:none!important}}';
+  style.textContent +=
+    '.bb-gh-resource{background:radial-gradient(circle at 95% 0%,rgba(45,212,191,.12),transparent 38%),linear-gradient(145deg,rgba(100,116,139,.1),var(--sf2) 62%)!important;border-color:rgba(100,116,139,.3)!important}' +
+    '.bb-gh-overview{display:grid;grid-template-columns:minmax(0,1fr) 106px;align-items:center;gap:12px;padding:14px;border:1px solid rgba(100,116,139,.26);border-radius:15px;background:linear-gradient(125deg,rgba(100,116,139,.12),rgba(45,212,191,.07),var(--sf2))}' +
+    '.bb-gh-overview-main{display:grid;gap:5px;min-width:0}' +
+    '.bb-gh-overview-main>small{font-size:.62rem;color:var(--tx2);font-weight:850}' +
+    '.bb-gh-overview-main>b{font-size:1.15rem;font-weight:1000;letter-spacing:-.03em;line-height:1.25;overflow-wrap:anywhere}' +
+    '.bb-gh-overview-main>span{font-size:.57rem;color:var(--tx3);line-height:1.7}' +
+    '.bb-gh-overview-legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}' +
+    '.bb-gh-overview-legend span{display:inline-flex;align-items:center;gap:5px;font-size:.57rem;color:var(--tx2)}' +
+    '.bb-gh-overview-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}' +
+    '.bb-gh-storage-donut{display:grid;place-items:center;width:100px;height:100px;border-radius:50%;position:relative;box-shadow:0 8px 22px rgba(15,23,42,.14)}' +
+    '.bb-gh-storage-donut:before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--sf2);border:1px solid var(--ln)}' +
+    '.bb-gh-storage-donut>div{position:relative;z-index:1;display:grid;text-align:center;gap:2px}' +
+    '.bb-gh-storage-donut b{font-size:.75rem;font-weight:1000}' +
+    '.bb-gh-storage-donut small{font-size:.53rem;color:var(--tx3)}' +
+    '.bb-gh-plan-card{display:grid;gap:9px;padding:12px;border:1px solid var(--ln);border-radius:14px;background:linear-gradient(145deg,rgba(100,116,139,.08),var(--sf2))}' +
+    '.bb-gh-plan-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}' +
+    '.bb-gh-plan-grid>div{display:grid;gap:4px;min-width:0;padding:8px 6px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);text-align:center}' +
+    '.bb-gh-plan-grid small{font-size:.57rem;color:var(--tx3);font-weight:850}' +
+    '.bb-gh-plan-grid b{font-size:.65rem;font-weight:950;color:var(--tx);overflow-wrap:anywhere}' +
+    '.bb-gh-plan-card p{margin:0;font-size:.59rem;line-height:1.85;color:var(--tx3)}' +
+    '.bb-gh-api-shell{display:grid;gap:10px;padding:12px;border:1px solid rgba(100,116,139,.25);border-radius:15px;background:linear-gradient(145deg,rgba(100,116,139,.065),var(--sf2))}' +
+    '.bb-gh-api-shell>.bb-resource-traffic-title{display:grid;gap:3px}' +
+    '.bb-gh-api-shell>.bb-resource-traffic-title b{font-size:.72rem;font-weight:950}' +
+    '.bb-gh-api-shell>.bb-resource-traffic-title small{font-size:.59rem;color:var(--tx3);line-height:1.7}' +
+    '.bb-gh-api-traffic{gap:10px}' +
+    '.bb-gh-foot-links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
+    '@media(max-width:767px){.bb-gh-overview{grid-template-columns:minmax(0,1fr) 96px}.bb-gh-storage-donut{width:90px;height:90px}.bb-gh-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+    '@media(max-width:380px){.bb-gh-overview{grid-template-columns:minmax(0,1fr) 82px;padding:11px}.bb-gh-storage-donut{width:78px;height:78px}.bb-gh-storage-donut:before{inset:9px}.bb-gh-overview-main>b{font-size:1rem}}';
   document.head.appendChild(style);
 }
 
@@ -10157,9 +10375,11 @@ function onClick(e) {
     case 'trafficrange': ui.trafficRange = ['today','7d','30d','month'].indexOf(el.getAttribute('data-m')) >= 0 ? el.getAttribute('data-m') : 'month'; render(); break;
     case 'trafficdevice': ui.trafficDevice = el.getAttribute('data-m') || 'all'; render(); break;
     case 'trafficcentralrefresh': bbTrafficCentralRefresh(true).then(function (result) { toast(result && (result.error || result.uploadError) ? (result.error || result.uploadError) : 'گزارش مصرف دستگاه‌ها به‌روزرسانی شد ✓', {type:result && (result.error || result.uploadError)?'warn':'ok'}); }); break;
+    case 'githubtrafficdevice': ui.githubTrafficDevice = el.getAttribute('data-m') || 'all'; render(); break;
+    case 'githubtrafficrange': ui.githubTrafficRange = ['today','7d','30d','month'].indexOf(el.getAttribute('data-m')) >= 0 ? el.getAttribute('data-m') : 'month'; render(); break;
     case 'dashmetric': ui.dashMetric = el.getAttribute('data-m') || 'prem'; render(); break;
     case 'dashrange': ui.dashRange = el.getAttribute('data-m') === '6' ? '6' : '12'; render(); break;
-    case 'bbmetrics-refresh': bbPlatformMetricsLoad(true).then(function (m) { toast(m && !m.error ? 'آمار GitHub به‌روزرسانی شد ✓' : (m && m.error ? m.error : 'دریافت آمار ممکن نشد'), {type:m && !m.error?'ok':'warn'}); }); break;
+    case 'bbmetrics-refresh': bbPlatformMetricsLoad(true).then(function (m) { return bbTrafficCentralUpload(false).then(function () { return bbTrafficCentralFetch(true); }).then(function () { bbResourcePatch(); toast(m && !m.error ? 'آمار GitHub و گزارش دستگاه‌ها به‌روزرسانی شد ✓' : (m && m.error ? m.error : 'دریافت آمار ممکن نشد'), {type:m && !m.error?'ok':'warn'}); }); }); break;
     case 'vins': {
       var tin = el.getAttribute('data-t'), ta = $('#' + tin);
       if (ta) {

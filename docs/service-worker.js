@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v121-device-usage-analytics';
+const CACHE_NAME = 'bimehban-pro-enterprise-v122-github-resource-analytics';
 const APP_SHELL = [
   './',
   './index.html',

@@ -23,7 +23,7 @@ test('device usage reports reuse the existing stable sync device id and stay out
 
 test('per-device usage uploads only changed daily buckets and does not recursively count its own requests',()=>{
   const report=section('/* ---- Central per-device usage reporting','function bbTrafficEnsureCss()');
-  for(const token of ['pendingDays','offset = 30','method: method || \'GET\'','lastSentAt','15 * 60 * 1000','PATCH']) {
+  for(const token of ['pendingDays','offset = 35','method: method || \'GET\'','lastSentAt','15 * 60 * 1000','PATCH']) {
     assert.ok(report.includes(token),'missing incremental usage behavior '+token);
   }
   assert.ok(report.includes('deliberately excluded'),'the usage reporter must not inflate its own traffic counters');
@@ -52,6 +52,6 @@ test('central usage reporting is independent from the existing incremental sync 
 });
 
 test('the PWA cache is versioned for the new usage analytics panel',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'));
   assert.ok(!sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'));
 });
