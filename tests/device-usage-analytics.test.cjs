@@ -52,6 +52,6 @@ test('central usage reporting is independent from the existing incremental sync 
 });
 
 test('the PWA cache is versioned for the new usage analytics panel',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v134-chart-goal-hotfix'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v135-documents-fields-premium'));
   assert.ok(!sw.includes('bimehban-pro-enterprise-v120-command-center-hero-balance'));
 });
