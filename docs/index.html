@@ -1856,122 +1856,6 @@ html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #
 @media(prefers-reduced-motion:reduce){#app .bb-dash-aging-ring-progress,#app .bb-dash-forecast-mobile-bar>i{transition:none!important;animation:none!important}}
 </style>
 
-<style id="bb-reminder-folder-cards-v109-css">
-/* v109: glass folder-shaped customer groups in the reminders list. */
-#app .bb-reminders-page .bb-rem-customer-group{
-  --bb-folder-rgb:56,189,248;
-  position:relative;isolation:isolate;overflow:visible;
-  margin:12px 0 16px;padding:0;
-  border:1px solid rgba(var(--bb-folder-rgb),.34)!important;
-  border-radius:18px 18px 22px 22px;
-  background:radial-gradient(ellipse at 92% 5%,rgba(var(--bb-folder-rgb),.13),transparent 48%),linear-gradient(145deg,rgba(255,255,255,.76),rgba(239,248,255,.58));
-  box-shadow:0 14px 30px rgba(15,35,60,.09),inset 0 1px 0 rgba(255,255,255,.74);
-  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease;
-}
-#app .bb-reminders-page .bb-rem-customer-group[data-tone="urgent"]{--bb-folder-rgb:251,113,133}
-#app .bb-reminders-page .bb-rem-customer-group[data-tone="active"]{--bb-folder-rgb:56,189,248}
-#app .bb-reminders-page .bb-rem-customer-group[data-tone="complete"]{--bb-folder-rgb:52,211,153}
-#app .bb-reminders-page .bb-rem-customer-group::before{
-  content:"پرونده";position:absolute;z-index:1;pointer-events:none;inset-inline-start:20px;top:-11px;
-  display:flex;align-items:center;justify-content:center;width:88px;height:20px;
-  border:1px solid rgba(var(--bb-folder-rgb),.38);border-bottom:0;
-  border-radius:11px 11px 0 0;
-  background:linear-gradient(110deg,rgba(var(--bb-folder-rgb),.25),rgba(var(--bb-folder-rgb),.12));
-  color:rgb(var(--bb-folder-rgb));font-size:.58rem;font-weight:1000;letter-spacing:.03em;
-  box-shadow:0 -3px 12px rgba(var(--bb-folder-rgb),.08);
-}
-#app .bb-reminders-page .bb-rem-customer-group>summary{
-  position:relative;display:flex;flex-wrap:wrap;align-items:center;
-  min-height:84px;padding:15px 16px;gap:9px 12px;
-  border:0!important;border-radius:17px 17px 14px 14px;
-  background:linear-gradient(112deg,rgba(var(--bb-folder-rgb),.12),rgba(255,255,255,.16) 58%,rgba(var(--bb-folder-rgb),.055));
-  color:var(--tx);cursor:pointer;list-style:none;
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
-}
-#app .bb-reminders-page .bb-rem-customer-group>summary::-webkit-details-marker{display:none}
-#app .bb-reminders-page .bb-rem-customer-group>summary:focus-visible{outline:2px solid rgba(var(--bb-folder-rgb),.78);outline-offset:3px}
-#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-avatar{
-  flex:0 0 46px;width:46px;height:46px;border-radius:15px;
-  border:1px solid rgba(var(--bb-folder-rgb),.38);
-  background:linear-gradient(145deg,rgba(var(--bb-folder-rgb),.27),rgba(var(--bb-folder-rgb),.09));
-  color:rgb(var(--bb-folder-rgb));box-shadow:0 7px 17px rgba(var(--bb-folder-rgb),.13),inset 0 1px 0 rgba(255,255,255,.32);
-}
-#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person>b{color:var(--tx);font-size:.91rem;letter-spacing:-.01em}
-#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-count{
-  border-color:rgba(var(--bb-folder-rgb),.24);
-  background:rgba(var(--bb-folder-rgb),.10);color:var(--tx);font-weight:950;
-}
-#app .bb-reminders-page .bb-rem-customer-group .bb-rem-group-late{
-  border-color:rgba(251,113,133,.25);background:rgba(251,113,133,.12);
-}
-#app .bb-reminders-page .bb-rem-customer-group .bb-rem-group-next{
-  display:inline-flex;align-items:center;gap:5px;padding:4px 8px;
-  border:1px solid rgba(var(--bb-folder-rgb),.17);border-radius:999px;
-  background:rgba(var(--bb-folder-rgb),.075);color:var(--tx2);
-}
-#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-chevron{
-  display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;
-  border:1px solid rgba(var(--bb-folder-rgb),.25);border-radius:9px;
-  background:rgba(var(--bb-folder-rgb),.11);color:rgb(var(--bb-folder-rgb));
-  transition:transform .22s ease,background .22s ease;
-}
-#app .bb-reminders-page .bb-rem-customer-group[open] .bb-rgroup-chevron{transform:rotate(180deg);background:rgba(var(--bb-folder-rgb),.19)}
-#app .bb-reminders-page .bb-rem-customer-group>.bb-rgroup-items{
-  display:grid;gap:9px;margin:0 7px 7px;padding:12px 10px 10px;
-  border-top:1px solid rgba(var(--bb-folder-rgb),.2);
-  border-radius:0 0 15px 15px;background:rgba(255,255,255,.14);
-}
-#app .bb-reminders-page .bb-rem-customer-group>.bb-rgroup-items .bb-rem-item{border-color:rgba(var(--bb-folder-rgb),.17)}
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group{
-  border-color:rgba(var(--bb-folder-rgb),.38)!important;
-  background:radial-gradient(ellipse at 92% 5%,rgba(var(--bb-folder-rgb),.17),transparent 50%),linear-gradient(145deg,rgba(20,37,59,.97),rgba(9,22,39,.98))!important;
-  box-shadow:0 16px 34px rgba(0,0,0,.29),inset 0 1px 0 rgba(255,255,255,.08)!important;
-}
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group>summary{
-  border:0!important;background:linear-gradient(112deg,rgba(var(--bb-folder-rgb),.18),rgba(29,48,70,.67) 60%,rgba(var(--bb-folder-rgb),.075))!important;
-  color:#f1f7ff!important;
-}
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person>b{color:#f3f7ff!important}
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rphone,
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-count,
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rem-group-next{color:#d3e2f3!important}
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-count,
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rem-group-next{background:rgba(var(--bb-folder-rgb),.13)!important;border-color:rgba(var(--bb-folder-rgb),.24)!important}
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-avatar{
-  border-color:rgba(var(--bb-folder-rgb),.48)!important;background:linear-gradient(145deg,rgba(var(--bb-folder-rgb),.30),rgba(var(--bb-folder-rgb),.12))!important;color:rgb(var(--bb-folder-rgb))!important;
-}
-html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group>.bb-rgroup-items{
-  border-top-color:rgba(var(--bb-folder-rgb),.25);background:rgba(4,13,25,.22);
-}
-@media(hover:hover) and (pointer:fine){
-  #app .bb-reminders-page .bb-rem-customer-group:hover{transform:translateY(-3px);border-color:rgba(var(--bb-folder-rgb),.58)!important;box-shadow:0 20px 38px rgba(0,0,0,.17),0 0 0 1px rgba(var(--bb-folder-rgb),.08)}
-  #app .bb-reminders-page .bb-rem-customer-group>summary:hover{filter:brightness(1.055)}
-}
-#app .bb-reminders-page .bb-rem-customer-group>summary:active{filter:brightness(1.035)}
-#app .bb-reminders-page .bb-rem-customer-group[open]>.bb-rgroup-items{animation:bbV94SoftReveal .24s cubic-bezier(.22,.9,.26,1) both}
-@media(max-width:767px){
-  #app .bb-reminders-page .bb-rem-customer-group{margin:11px 0 14px;border-radius:16px 16px 19px 19px}
-  #app .bb-reminders-page .bb-rem-customer-group::before{inset-inline-start:14px;width:78px;height:18px;top:-10px}
-  #app .bb-reminders-page .bb-rem-customer-group>summary{min-height:74px;padding:12px 11px;gap:7px 9px;border-radius:15px 15px 12px 12px}
-  #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-avatar{flex-basis:40px;width:40px;height:40px;border-radius:13px}
-  #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person{flex:1 1 125px}
-  #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person>b{font-size:.82rem}
-  #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-items{margin:0 5px 5px;padding:9px 7px 8px;gap:8px}
-}
-@media(max-width:380px){
-  #app .bb-reminders-page .bb-rem-customer-group>summary{padding:10px 8px;gap:6px}
-  #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-count{font-size:.59rem;padding:4px 6px}
-  #app .bb-reminders-page .bb-rem-customer-group .bb-rem-group-next{font-size:.59rem}
-}
-@media(prefers-reduced-motion:reduce){
-  #app .bb-reminders-page .bb-rem-customer-group,#app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-chevron{transition:none!important}
-  #app .bb-reminders-page .bb-rem-customer-group[open]>.bb-rgroup-items{animation:none!important}
-}
-html.ui-motion-off #app .bb-reminders-page .bb-rem-customer-group,
-html.ui-motion-off #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-chevron{transition:none!important}
-html.ui-motion-off #app .bb-reminders-page .bb-rem-customer-group[open]>.bb-rgroup-items{animation:none!important}
-</style>
-
 </head>
 <body>
 <div id="err"></div>
@@ -4610,10 +4494,10 @@ function pReminders() {
         return [r.title, r.number, r.p && r.p.number || '', r.p && r.p.insurer || '', r.t && r.t.name || '', r.i && r.i.no || ''].join(' ');
       })).join(' ');
       return '<details class="card bb-rgroup bb-rem-customer-group" ' + (ST.settings.reminderOpen ? 'open' : '') + ' data-tone="' + (late ? 'urgent' : (pending.length ? 'active' : 'complete')) + '" data-customer="' + esc(key) + '" data-search="' + esc(searchText) + '">' +
-        '<summary><span class="bb-rgroup-avatar" aria-hidden="true">' + esc(Array.from(g.name || '؟')[0] || '؟') + '</span><span class="bb-rgroup-person"><b>' + esc(g.name) + '</b>' + phone + '</span>' +
-        '<span class="bb-rgroup-count">' + fa(items.length) + ' مورد' + (pending.length ? ' • ' + fa(pending.length) + ' باز' : ' • تکمیل‌شده') + '</span>' +
+        '<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar" aria-hidden="true">' + esc(Array.from(g.name || '؟')[0] || '؟') + '</span><span class="bb-rgroup-person"><b>' + esc(g.name) + '</b>' + phone + '</span></span>' +
+        '<span class="bb-rgroup-meta"><span class="bb-rgroup-count">' + fa(items.length) + ' مورد' + (pending.length ? ' • ' + fa(pending.length) + ' باز' : ' • تکمیل‌شده') + '</span>' +
         (late ? '<span class="bb-rem-group-late">' + fa(late) + ' عقب‌افتاده</span>' : '') +
-        '<span class="bb-rem-group-next">' + (next ? 'بعدی: ' + fj(next.date) : 'همه تکمیل') + '</span><span class="bb-rgroup-chevron">⌄</span></summary>' +
+        '<span class="bb-rem-group-next">' + (next ? 'بعدی: ' + fj(next.date) : 'همه تکمیل') + '</span></span><span class="bb-rgroup-chevron" aria-hidden="true">⌄</span></summary>' +
         '<div class="bb-rgroup-items">' + items.map(function (r, i) { return remItem(r, i, false); }).join('') + '</div></details>';
     }).join('');
     h += '<div id="bb-rem-search-empty" class="bb-rem-search-empty" hidden><span>' + ic('search', 22) + '</span><b>موردی پیدا نشد</b><small>نام مشتری، شماره تماس یا عبارت جست‌وجو را تغییر بده.</small></div>';
@@ -13436,5 +13320,195 @@ html[data-theme="light"] #dwr .bb-customer-drawer .dinfo .dir{
   #fp .bb-policy-field-icon{transition:none!important}
 }
 </style>
+
+<style id="bb-reminder-folder-cascade-v110-css">
+/* v110: final reminder folder surface; intentionally placed after all legacy styles. */
+#app .bb-reminders-page details.bb-rem-customer-group{
+  --bb-folder-rgb:48,152,204;
+  position:relative!important;isolation:isolate!important;overflow:visible!important;
+  display:block!important;min-width:0!important;
+  margin:23px 0 19px!important;padding:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  transform:none;
+}
+#app .bb-reminders-page details.bb-rem-customer-group[data-tone="urgent"]{--bb-folder-rgb:232,88,119}
+#app .bb-reminders-page details.bb-rem-customer-group[data-tone="active"]{--bb-folder-rgb:42,157,205}
+#app .bb-reminders-page details.bb-rem-customer-group[data-tone="complete"]{--bb-folder-rgb:38,166,130}
+#app .bb-reminders-page details.bb-rem-customer-group::after{
+  content:"";position:absolute;z-index:0;pointer-events:none;
+  inset:15px 0 0;border:1px solid rgba(var(--bb-folder-rgb),.34);
+  border-radius:7px 19px 23px 23px;
+  background:radial-gradient(ellipse at 92% 8%,rgba(var(--bb-folder-rgb),.16),transparent 47%),
+    linear-gradient(140deg,rgba(255,255,255,.97),rgba(var(--bb-folder-rgb),.075) 62%,rgba(255,255,255,.90));
+  box-shadow:0 15px 34px rgba(21,46,74,.11),inset 0 1px 0 rgba(255,255,255,.88);
+}
+#app .bb-reminders-page details.bb-rem-customer-group::before{
+  content:"پرونده";position:absolute;z-index:3;pointer-events:none;
+  top:0;inset-inline-start:23px;
+  width:126px;height:31px;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(var(--bb-folder-rgb),.43);border-bottom:0;
+  border-radius:12px 12px 0 0;
+  background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(var(--bb-folder-rgb),.15));
+  color:rgb(var(--bb-folder-rgb));font-size:.64rem;font-weight:1000;
+  letter-spacing:.02em;box-shadow:0 -4px 14px rgba(var(--bb-folder-rgb),.09);
+}
+#app .bb-reminders-page details.bb-rem-customer-group>summary{
+  position:relative!important;z-index:1!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 34px!important;
+  grid-template-areas:"identity meta toggle"!important;
+  align-items:center!important;gap:12px!important;
+  min-height:112px!important;padding:31px 17px 15px!important;
+  margin:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;color:var(--tx)!important;
+  list-style:none;cursor:pointer;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#app .bb-reminders-page details.bb-rem-customer-group>summary::-webkit-details-marker{display:none!important}
+#app .bb-reminders-page details.bb-rem-customer-group>summary:focus-visible{
+  outline:2px solid rgba(var(--bb-folder-rgb),.82)!important;outline-offset:3px;border-radius:12px;
+}
+#app .bb-reminders-page .bb-rgroup-identity{
+  grid-area:identity;display:flex;align-items:center;gap:12px;min-width:0;
+}
+#app .bb-reminders-page .bb-rgroup-avatar{
+  flex:0 0 53px!important;width:53px!important;height:53px!important;
+  display:grid;place-items:center;border:1px solid rgba(var(--bb-folder-rgb),.42)!important;
+  border-radius:17px!important;
+  background:linear-gradient(145deg,rgba(var(--bb-folder-rgb),.25),rgba(var(--bb-folder-rgb),.08))!important;
+  color:rgb(var(--bb-folder-rgb))!important;font-size:1.16rem!important;font-weight:1000;
+  box-shadow:0 8px 18px rgba(var(--bb-folder-rgb),.16),inset 0 1px 0 rgba(255,255,255,.54)!important;
+}
+#app .bb-reminders-page .bb-rgroup-person{
+  display:flex;flex-direction:column;gap:5px;flex:1 1 auto;min-width:0;
+}
+#app .bb-reminders-page .bb-rgroup-person>b{
+  color:var(--tx)!important;font-size:.94rem!important;font-weight:1000!important;
+  line-height:1.6;overflow-wrap:anywhere;letter-spacing:-.02em;
+}
+#app .bb-reminders-page .bb-rphone{
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  width:max-content;padding:4px 9px;border:1px solid rgba(var(--bb-folder-rgb),.2);
+  border-radius:9px;background:rgba(var(--bb-folder-rgb),.075);
+  color:color-mix(in srgb,rgb(var(--bb-folder-rgb)) 78%,var(--tx))!important;
+  font-size:.65rem!important;font-weight:900;white-space:nowrap;
+}
+#app .bb-reminders-page .bb-rgroup-meta{
+  grid-area:meta;display:flex;align-items:center;justify-content:flex-start;
+  flex-wrap:wrap;gap:7px;min-width:0;
+}
+#app .bb-reminders-page .bb-rgroup-count,
+#app .bb-reminders-page .bb-rem-group-late,
+#app .bb-reminders-page .bb-rem-group-next{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:31px;padding:5px 10px;border:1px solid rgba(var(--bb-folder-rgb),.22);
+  border-radius:999px;background:rgba(var(--bb-folder-rgb),.085);
+  color:var(--tx)!important;font-size:.64rem!important;font-weight:950;
+  white-space:normal;line-height:1.45;text-align:center;
+}
+#app .bb-reminders-page .bb-rem-group-late{
+  border-color:rgba(232,88,119,.28);background:rgba(232,88,119,.11);
+  color:#b83257!important;
+}
+#app .bb-reminders-page .bb-rem-group-next{
+  color:color-mix(in srgb,rgb(var(--bb-folder-rgb)) 74%,var(--tx))!important;
+}
+#app .bb-reminders-page .bb-rgroup-chevron{
+  grid-area:toggle;justify-self:end;align-self:center;
+  display:grid!important;place-items:center;flex:0 0 31px;width:31px!important;height:31px!important;
+  border:1px solid rgba(var(--bb-folder-rgb),.3);border-radius:11px;
+  background:rgba(var(--bb-folder-rgb),.1);color:rgb(var(--bb-folder-rgb));
+  font-size:1.1rem!important;font-weight:1000;
+  transition:transform .2s ease,background .2s ease;
+}
+#app .bb-reminders-page details.bb-rem-customer-group[open]>.bb-rgroup-chevron{transform:rotate(180deg)}
+#app .bb-reminders-page details.bb-rem-customer-group[open]>summary .bb-rgroup-chevron{
+  transform:rotate(180deg);background:rgba(var(--bb-folder-rgb),.2);
+}
+#app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items{
+  position:relative!important;z-index:1!important;
+  display:flex!important;flex-direction:column!important;gap:9px!important;
+  margin:0 11px 11px!important;padding:11px 10px 10px!important;
+  border:0!important;border-top:1px solid rgba(var(--bb-folder-rgb),.2)!important;
+  border-radius:0 0 17px 17px!important;background:rgba(255,255,255,.24)!important;
+}
+#app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items .bb-rem-item{
+  border-color:rgba(var(--bb-folder-rgb),.2);
+}
+html[data-theme="dark"] #app .bb-reminders-page details.bb-rem-customer-group::after{
+  border-color:rgba(var(--bb-folder-rgb),.4);
+  background:radial-gradient(ellipse at 92% 8%,rgba(var(--bb-folder-rgb),.18),transparent 48%),
+    linear-gradient(140deg,rgba(25,43,65,.98),rgba(12,27,45,.98));
+  box-shadow:0 17px 36px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08);
+}
+html[data-theme="dark"] #app .bb-reminders-page details.bb-rem-customer-group::before{
+  border-color:rgba(var(--bb-folder-rgb),.45);background:linear-gradient(145deg,rgba(25,43,65,.99),rgba(var(--bb-folder-rgb),.24));
+  color:color-mix(in srgb,rgb(var(--bb-folder-rgb)) 76%,white);
+}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rgroup-person>b{color:#f3f7ff!important}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rphone{color:#d8eaf8!important;background:rgba(var(--bb-folder-rgb),.14)}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rgroup-count,
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-group-next{
+  color:#e7f2fc!important;border-color:rgba(var(--bb-folder-rgb),.3);background:rgba(var(--bb-folder-rgb),.15);
+}
+html[data-theme="dark"] #app .bb-reminders-page .bb-rem-group-late{
+  color:#ffc0ce!important;border-color:rgba(251,113,133,.3);background:rgba(251,113,133,.14);
+}
+html[data-theme="dark"] #app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items{
+  border-top-color:rgba(var(--bb-folder-rgb),.28)!important;background:rgba(2,10,20,.25)!important;
+}
+@media(hover:hover) and (pointer:fine){
+  #app .bb-reminders-page details.bb-rem-customer-group:hover::after{
+    border-color:rgba(var(--bb-folder-rgb),.55);
+    box-shadow:0 20px 42px rgba(15,35,60,.17),0 0 0 1px rgba(var(--bb-folder-rgb),.08),inset 0 1px 0 rgba(255,255,255,.88);
+  }
+  #app .bb-reminders-page details.bb-rem-customer-group>summary:hover{filter:brightness(1.025)}
+}
+#app .bb-reminders-page details.bb-rem-customer-group>summary:active{filter:brightness(1.015)}
+@media(max-width:767px){
+  #app .bb-reminders-page details.bb-rem-customer-group{margin:21px 0 17px!important}
+  #app .bb-reminders-page details.bb-rem-customer-group::after{inset:14px 0 0;border-radius:7px 17px 20px 20px}
+  #app .bb-reminders-page details.bb-rem-customer-group::before{
+    inset-inline-start:16px;width:108px;height:28px;top:0;
+  }
+  #app .bb-reminders-page details.bb-rem-customer-group>summary{
+    grid-template-columns:minmax(0,1fr) 34px!important;
+    grid-template-areas:"identity toggle" "meta toggle"!important;
+    gap:9px 8px!important;min-height:0!important;padding:30px 12px 12px!important;
+  }
+  #app .bb-reminders-page .bb-rgroup-identity{gap:9px}
+  #app .bb-reminders-page .bb-rgroup-avatar{
+    flex-basis:45px!important;width:45px!important;height:45px!important;border-radius:14px!important;
+  }
+  #app .bb-reminders-page .bb-rgroup-person>b{font-size:.83rem!important}
+  #app .bb-reminders-page .bb-rphone{font-size:.61rem!important}
+  #app .bb-reminders-page .bb-rgroup-meta{gap:6px}
+  #app .bb-reminders-page .bb-rgroup-count,
+  #app .bb-reminders-page .bb-rem-group-late,
+  #app .bb-reminders-page .bb-rem-group-next{
+    min-height:28px;padding:4px 8px;font-size:.59rem!important;
+  }
+  #app .bb-reminders-page details.bb-rem-customer-group>.bb-rgroup-items{
+    margin:0 6px 6px!important;padding:8px 7px!important;gap:8px!important;
+  }
+}
+@media(max-width:380px){
+  #app .bb-reminders-page details.bb-rem-customer-group>summary{padding:28px 9px 10px!important;gap:7px 6px!important}
+  #app .bb-reminders-page .bb-rgroup-avatar{flex-basis:40px!important;width:40px!important;height:40px!important}
+  #app .bb-reminders-page .bb-rgroup-meta{gap:5px}
+  #app .bb-reminders-page .bb-rgroup-count,
+  #app .bb-reminders-page .bb-rem-group-late,
+  #app .bb-reminders-page .bb-rem-group-next{font-size:.56rem!important;padding:4px 7px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-reminders-page details.bb-rem-customer-group *,
+  #app .bb-reminders-page details.bb-rem-customer-group::before,
+  #app .bb-reminders-page details.bb-rem-customer-group::after{transition:none!important;animation:none!important}
+}
+html.ui-motion-off #app .bb-reminders-page details.bb-rem-customer-group *,
+html.ui-motion-off #app .bb-reminders-page details.bb-rem-customer-group::before,
+html.ui-motion-off #app .bb-reminders-page details.bb-rem-customer-group::after{transition:none!important;animation:none!important}
+</style>
+
 </body>
 </html>

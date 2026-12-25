@@ -59,7 +59,7 @@ test('reminder amounts are separated from counts and grouped customer cards have
 
 test('reminder workspace is responsive and uses the new offline app cache',()=>{
   for(const token of ['bb-reminders-page','bb-rem-hero','bb-rem-kpis','bb-rem-search-row','bb-rem-item','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(html.includes(token),'missing responsive reminder style '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v109-reminder-folder-glass-cards'),'service worker cache must be bumped for the new reminder workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v110-reminder-folder-cascade-fix'),'service worker cache must be bumped for the new reminder workspace');
 });
 
 
@@ -68,9 +68,12 @@ test('final reminder surface explicitly styles all customer summary text in dark
   for(const token of ['html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rgroup-person>b','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group .bb-rphone','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item .bb-rem-copy','bb-rem-group-late','bb-rem-group-next']) assert.ok(style.includes(token),'dark reminder presentation missing '+token);
 });
 
-test('reminder customer groups use colorful glass folder cards without changing grouping behavior',()=>{
+test('reminder customer cards use a true folder layout and final CSS wins over legacy reminder layers',()=>{
   const page=bodyOf('function pReminders() {','function cmpCard(');
   assert.ok(page.includes('data-tone=')&&page.includes("(late ? 'urgent' : (pending.length ? 'active' : 'complete'))"),'each customer folder must receive a visual-only status tone');
-  const style=bodyOf('<style id="bb-reminder-folder-cards-v109-css">','</style>');
-  for(const token of ['.bb-rem-customer-group::before','content:"پرونده"','backdrop-filter:blur(16px)','[data-tone="urgent"]','[data-tone="active"]','[data-tone="complete"]','[open]>.bb-rgroup-items','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(style.includes(token),'glass folder card treatment missing '+token);
+  assert.ok(page.includes('bb-rgroup-identity')&&page.includes('bb-rgroup-meta'),'folder summary must have intentional identity and metadata regions');
+  const style=bodyOf('<style id="bb-reminder-folder-cascade-v110-css">','</style>');
+  for(const token of ['details.bb-rem-customer-group::before','details.bb-rem-customer-group::after','content:"پرونده"','grid-template-areas:"identity meta toggle"!important','data-tone="urgent"','data-tone="active"','data-tone="complete"','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(style.includes(token),'v110 final folder treatment missing '+token);
+  assert.ok(html.indexOf('bb-reminder-folder-cascade-v110-css')>html.indexOf('bb-customer-glass-v105-css'),'reminder folder override must be placed after all older embedded styles');
+  assert.ok(!html.includes('bb-reminder-folder-cards-v109-css'),'superseded v109 head style must be removed to avoid duplicate rules');
 });
