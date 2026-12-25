@@ -770,7 +770,7 @@ const {chromium}=require('playwright');
     }
     assert.ok((await page.locator('#bb-gh-repo-size').innerText()).length>0,'GitHub repository size must be displayed');
     assert.ok((await page.locator('#bb-fb-download-size').innerText()).length>0,'per-device Firebase download counter must be displayed');
-    assert.ok(resourceText.includes('آمار کل پروژه Firebase محسوب نمی‌شود'),'Firebase resource caveat must clarify that device totals are not the whole project usage');
+    assert.ok(resourceText.includes('تعداد clone و بازدید ۱۴ روز گذشته را گزارش می‌کند'),'GitHub resource caveat must clarify that official traffic is a count, not device-specific bytes');
     await page.locator('[data-a="bbmetrics-refresh"]').click();
     if(artifactMetricsAvailable){
       await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی:'),{timeout:15000});
