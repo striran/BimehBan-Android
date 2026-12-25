@@ -5563,6 +5563,7 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
     width:var(--side);
     padding:15px 14px 13px;
     overflow:hidden;
+    background:linear-gradient(155deg,color-mix(in srgb,var(--bg2) 88%,transparent),color-mix(in srgb,var(--bg) 82%,transparent));
     isolation:isolate;
     -webkit-backdrop-filter:blur(26px) saturate(1.35);
     backdrop-filter:blur(26px) saturate(1.35);
@@ -5571,7 +5572,7 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
   }
   html:not(.view-mobile) #sidebar:before{
     content:"";
-    position:absolute;inset:0;z-index:0;pointer-events:none;
+    position:absolute;inset:0;height:auto;z-index:0;pointer-events:none;
     background:
       radial-gradient(ellipse at 100% 0%,rgba(var(--g1),.19),transparent 38%),
       radial-gradient(ellipse at 0% 88%,rgba(var(--g2),.13),transparent 34%),
