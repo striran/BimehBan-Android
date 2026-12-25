@@ -787,6 +787,31 @@ const {chromium}=require('playwright');
     assert.equal(desktopInsightCharts.agingLegacyVisible,true,'desktop must retain its original aging chart details');
     assert.equal(desktopInsightCharts.forecastMobileHidden,true,'mobile forecast bars must be restricted to the mobile layout');
     assert.equal(desktopInsightCharts.forecastLegacyVisible,true,'desktop must retain its original six-month forecast rows');
+
+    const desktopFirstPaint=await page.evaluate(()=>{
+      const ready=document.documentElement.classList.contains('bb-shell-ready'),nav=document.querySelector('#snav'),dock=document.querySelector('#bn');
+      return {ready,navVisible:!!nav&&getComputedStyle(nav).visibility==='visible',dockVisible:!!dock&&getComputedStyle(dock).visibility==='visible'};
+    });
+    assert.equal(desktopFirstPaint.ready,true,'app shell must mark itself ready after initial render');
+    assert.equal(desktopFirstPaint.navVisible,true,'desktop main navigation must be visible after first render');
+    assert.equal(desktopFirstPaint.dockVisible,true,'mobile dock must be visible after first render');
+    const desktopHeroRefresh=await dashboard.locator('.bb-dash-hero').evaluate(hero=>{
+      const main=hero.querySelector('.bb-dash-hero-main'),greeting=main.querySelector('h2'),date=main.querySelector('.bb-dash-date'),chart=main.querySelector('.bb-dash-hero-sales-mini');
+      const rect=x=>x&&x.getBoundingClientRect();
+      return {chartVisible:!!chart&&getComputedStyle(chart).display!=='none',chartLabel:chart?chart.innerText:'',
+        greetingBottom:rect(greeting)?.bottom||0,dateBottom:rect(date)?.bottom||0,chartTop:rect(chart)?.top||0,
+        contentOverflow:Array.from(hero.children).filter(x=>!x.classList.contains('bb-dash-hero-glow')).some(x=>{const r=x.getBoundingClientRect(),h=hero.getBoundingClientRect();return r.left<h.left-1||r.right>h.right+1;})};
+    });
+    assert.equal(desktopHeroRefresh.chartVisible,true,'desktop command center must use the blank greeting-side space for the six-month premium trend');
+    assert.ok(desktopHeroRefresh.chartLabel.includes('حق‌بیمه صادرشده'),'the added hero chart must be labelled as premium rather than commission');
+    assert.ok(desktopHeroRefresh.chartTop>desktopHeroRefresh.greetingBottom&&desktopHeroRefresh.chartTop>=desktopHeroRefresh.dateBottom-1,'the hero mini chart must sit below the greeting and date without overlap');
+    assert.equal(desktopHeroRefresh.contentOverflow,false,'hero side chart must remain inside the command center');
+    assert.equal(await dashboard.locator('.bb-dash-installment-counts').count(),1,'installment card must include a count chart beneath its amount doughnut');
+    const operationRows=await dashboard.locator('.bb-dash-ops-card').evaluateAll(cards=>cards.map(card=>card.querySelectorAll('.bb-rem-item').length+card.querySelectorAll('.bb-dash-claim-row').length));
+    assert.ok(operationRows.every(n=>n<=3),'daily operations dashboard cards must show at most three compact rows');
+    const peopleRows=await dashboard.locator('.bb-dash-people-list').evaluateAll(lists=>lists.map(list=>list.querySelectorAll('.bb-dash-person-row').length));
+    assert.ok(peopleRows.every(n=>n<=3),'top customer and debtor cards must show at most three rows');
+
     const desktopInstallmentLayout=await dashboard.locator('.bb-dash-ops-card').nth(1).evaluate(card=>{
       const list=card.querySelector('.bb-dash-op-list');let row=list&&list.querySelector('.bb-rem-item'),created=false;
       if(!row&&list){row=document.createElement('article');row.className='ri bb-rem-item';row.innerHTML='<div class="brand"></div><div class="rim"><b>قسط آزمایشی</b><small>متن توضیح سررسید و مبلغ برای آزمون چیدمان</small></div><div class="ris"><button class="bb-rem-complete">پرداخت شد</button></div>';list.appendChild(row);created=true;}
@@ -815,6 +840,9 @@ const {chromium}=require('playwright');
         resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length,
         operationsColumns:getComputedStyle(el.querySelector('.bb-dash-ops-grid')).gridTemplateColumns.split(' ').length,
         insightColumns:getComputedStyle(el.querySelector('.bb-dash-insight-grid')).gridTemplateColumns.split(' ').length,
+        operationsGridAutoRows:getComputedStyle(el.querySelector('.bb-dash-ops-grid')).gridAutoRows,
+        insightGridAutoRows:getComputedStyle(el.querySelector('.bb-dash-insight-grid')).gridAutoRows,
+        peopleListFlex:getComputedStyle(el.querySelector('.bb-dash-people-list')).flex,
         operationsWidthsEqual:spread(widths('.bb-dash-ops-card'))<1.5,
         insightWidthsEqual:spread(widths('.bb-dash-insight-card'))<1.5,
         debtWordsPresent:!!words&&words.textContent.trim().length>0,
@@ -826,6 +854,9 @@ const {chromium}=require('playwright');
     assert.equal(desktopDashboard.resourceColumns,2,'desktop dashboard must show Firebase and GitHub side by side');
     assert.equal(desktopDashboard.operationsColumns,3,'desktop operations must show three balanced columns');
     assert.equal(desktopDashboard.insightColumns,3,'desktop financial insights must show three columns');
+    assert.notEqual(desktopDashboard.operationsGridAutoRows,'1fr','daily operations rows must be content-sized');
+    assert.notEqual(desktopDashboard.insightGridAutoRows,'1fr','financial insight rows must be content-sized');
+    assert.ok(desktopDashboard.peopleListFlex.startsWith('0 0'),'top/debtor lists must not stretch to fill empty card space');
     assert.equal(desktopDashboard.operationsWidthsEqual,true,'desktop operations cards must have equal widths');
     assert.equal(desktopDashboard.insightWidthsEqual,true,'desktop financial insight cards must have equal widths');
     assert.equal(desktopDashboard.debtWordsPresent,true,'overdue KPI must show the amount in words');
@@ -840,6 +871,8 @@ const {chromium}=require('playwright');
     assert.equal(phaseTwoCompact.forecast,false,'forecast chart must fit at 320px');
     assert.equal(phaseTwoCompact.people,false,'customer cards must fit at 320px');
     assert.equal(phaseTwoCompact.management,false,'management panels must fit at 320px');
+    const compactPremiumChart=await dashboard.locator('.bb-dash-hero-sales-mini').evaluate(el=>getComputedStyle(el).display);
+    assert.equal(compactPremiumChart,'none','desktop premium trend must not collide with the compact mobile greeting');
     const mobileInstallmentLayout=await dashboard.locator('.bb-dash-ops-card').nth(1).evaluate(card=>{
       const list=card.querySelector('.bb-dash-op-list');let row=list&&list.querySelector('.bb-rem-item'),created=false;
       if(!row&&list){row=document.createElement('article');row.className='ri bb-rem-item';row.innerHTML='<div class="brand"></div><div class="rim"><b>قسط آزمایشی</b><small>متن توضیح سررسید و مبلغ برای آزمون چیدمان</small></div><div class="ris"><button class="bb-rem-complete">پرداخت شد</button></div>';list.appendChild(row);created=true;}
