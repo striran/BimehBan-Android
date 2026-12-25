@@ -5088,7 +5088,7 @@ html[data-theme="light"] #app .bb-reminders-page details.bb-rem-folder .bb-rem-f
   #app .bb-dash-aging-desktop:before{content:'سهم هر گروه از مجموع مطالبات';display:block;margin:0 0 12px;color:var(--tx3);font-size:.59rem;font-weight:850;text-align:center}
   #app .bb-dash-aging-bubbles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;gap:7px;min-width:0;padding:5px 0 2px}
   #app .bb-dash-aging-bubble-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0;width:100%;text-align:center}
-  #app .bb-dash-aging-orb{position:relative;isolation:isolate;display:grid;place-items:center;width:var(--aging-size);height:var(--aging-size);max-width:100%;border-radius:50%;background:conic-gradient(var(--aging-color) 0deg var(--aging-ring),rgba(148,163,184,.16) var(--aging-ring) 360deg);box-shadow:0 0 0 5px color-mix(in srgb,var(--aging-color) 8%,transparent),0 10px 24px color-mix(in srgb,var(--aging-color) 18%,transparent);animation:bbAgingBubbleFloat 4.2s ease-in-out infinite;animation-delay:calc(var(--aging-size)*-13ms)}
+  #app .bb-dash-aging-orb{position:relative;isolation:isolate;display:grid;place-items:center;width:var(--aging-size);height:var(--aging-size);max-width:100%;border-radius:50%;background:conic-gradient(var(--aging-color) 0deg var(--aging-ring),rgba(148,163,184,.16) var(--aging-ring) 360deg);box-shadow:0 0 0 5px color-mix(in srgb,var(--aging-color) 8%,transparent),0 10px 24px color-mix(in srgb,var(--aging-color) 18%,transparent);animation:bbAgingBubbleFloat 4.2s ease-in-out infinite;animation-delay:var(--aging-delay,0ms)}
   #app .bb-dash-aging-orb:after{content:'';position:absolute;z-index:-1;inset:7px;border:1px solid color-mix(in srgb,var(--aging-color) 30%,var(--ln));border-radius:50%;background:radial-gradient(circle at 30% 22%,color-mix(in srgb,var(--aging-color) 19%,var(--sf)),var(--sf2) 68%);box-shadow:inset 0 2px 10px rgba(255,255,255,.08)}
   #app .bb-dash-aging-orb>b{position:relative;z-index:1;color:var(--tx);font-size:clamp(.85rem,1.2vw,1.12rem);font-weight:1000;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px color-mix(in srgb,var(--aging-color) 18%,transparent)}
   #app .bb-dash-aging-bubble-item>strong{max-width:100%;color:var(--tx2);font-size:.61rem;font-weight:950;line-height:1.55;overflow-wrap:anywhere}
@@ -9429,7 +9429,7 @@ function bbDashAgingChart(a) {
   }).join('');
   var desktopBubbles=rows.map(function(x,i){
     var pct=total?Math.round(x.v/total*100):0,relative=Math.sqrt(x.v/maxValue),size=88+Math.round(relative*36),ring=(pct*3.6).toFixed(1)+'deg';
-    return '<div class="bb-dash-aging-bubble-item '+x.tone+'" style="--aging-color:'+x.c+';--aging-size:'+size+'px;--aging-ring:'+ring+'" title="'+x.l+' · '+money(x.v)+' '+currencyUnit()+'">'+
+    return '<div class="bb-dash-aging-bubble-item '+x.tone+'" style="--aging-color:'+x.c+';--aging-size:'+size+'px;--aging-ring:'+ring+';--aging-delay:'+(i*95)+'ms" title="'+x.l+' · '+money(x.v)+' '+currencyUnit()+'">'+
       '<div class="bb-dash-aging-orb" role="img" aria-label="'+x.l+'، '+fa(pct)+' درصد، '+money(x.v)+' '+currencyUnit()+'"><b class="num">'+fa(pct)+'٪</b></div>'+
       '<strong>'+x.l+'</strong><span class="bb-dash-aging-bubble-amount num">'+money(x.v)+'</span><small>'+currencyUnit()+'</small></div>';
   }).join('');
