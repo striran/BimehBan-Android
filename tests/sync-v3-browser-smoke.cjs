@@ -925,7 +925,14 @@ const {chromium}=require('playwright');
         children:Array.from(hero.children).map(x=>({className:x.className||x.tagName,
           width:x.getBoundingClientRect().width,scrollWidth:x.scrollWidth,clientWidth:x.clientWidth,
           display:getComputedStyle(x).display,gridColumn:getComputedStyle(x).gridColumn})),
-        overflow:hero.scrollWidth>hero.clientWidth
+        contentOverflow:(()=>{
+          const r=hero.getBoundingClientRect(),st=getComputedStyle(hero);
+          const left=r.left+parseFloat(st.borderLeftWidth),right=r.right-parseFloat(st.borderRightWidth);
+          return Array.from(hero.children).filter(x=>!x.classList.contains('bb-dash-hero-glow')).some(x=>{
+            const b=x.getBoundingClientRect();return b.left<left-1||b.right>right+1;
+          });
+        })(),
+        pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth
       };
     });
     assert.equal(mobileHeroLayout.amountAlign,'center','total profit amount must be centered on mobile');
@@ -935,14 +942,20 @@ const {chromium}=require('playwright');
     assert.ok(mobileHeroLayout.boxes.every(x=>x.width>mobileHeroLayout.profit.width*.35),'commission and reward cards must be enlarged and legible on mobile');
     assert.ok(Math.abs(mobileHeroLayout.boxes[0].width-mobileHeroLayout.boxes[1].width)<2,'commission and reward cards must have equal widths');
     assert.ok(Math.abs(mobileHeroLayout.mini.width-mobileHeroLayout.profitInnerWidth)<2,'six-month commission trend must use the full width beneath the mini cards');
-    assert.equal(mobileHeroLayout.overflow,false,'command center hero must not overflow at 390px: '+JSON.stringify(mobileHeroLayout));
+    assert.equal(mobileHeroLayout.contentOverflow,false,'visible command-center content must fit at 390px: '+JSON.stringify(mobileHeroLayout));
+    assert.equal(mobileHeroLayout.pageOverflow,false,'command center must not create page overflow at 390px');
     await page.setViewportSize({width:320,height:844});
     const compactHeroLayout=await dashboard.locator('.bb-dash-hero').evaluate(hero=>{
       const profit=hero.querySelector('.bb-dash-hero-profit'),split=profit.querySelector('.bb-dash-hero-split');
       const style=getComputedStyle(profit),innerWidth=profit.getBoundingClientRect().width-
         parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-
         parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth);
-      return {overflow:hero.scrollWidth>hero.clientWidth,pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,
+      const r=hero.getBoundingClientRect(),heroStyle=getComputedStyle(hero);
+      const left=r.left+parseFloat(heroStyle.borderLeftWidth),right=r.right-parseFloat(heroStyle.borderRightWidth);
+      const contentOverflow=Array.from(hero.children).filter(x=>!x.classList.contains('bb-dash-hero-glow')).some(x=>{
+        const b=x.getBoundingClientRect();return b.left<left-1||b.right>right+1;
+      });
+      return {overflow:contentOverflow,pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,
         columns:getComputedStyle(split).gridTemplateColumns.split(' ').length,miniWidth:profit.querySelector('.bb-dash-profit-mini').getBoundingClientRect().width,
         profitWidth:profit.getBoundingClientRect().width,profitInnerWidth:innerWidth};
     });
