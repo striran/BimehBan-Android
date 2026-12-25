@@ -5161,6 +5161,170 @@ html[data-theme="light"] #app .bb-reminders-page details.bb-rem-folder .bb-rem-f
 @media(prefers-reduced-motion:reduce){#app .bb-dash-installment-donut{animation:none!important;transition:none!important}}
 </style>
 
+<style id="bb-dashboard-command-center-balance-v120-css">
+/* Command-center financial hero balance v120.
+   Presentation only: no data, campaign, policy, Firebase, or sync logic changes. */
+#app .bb-dash-hero-profit{
+  align-items:stretch!important;
+  text-align:center;
+}
+#app .bb-dash-hero-profit>small:first-child,
+#app .bb-dash-hero-profit>.bb-dash-hero-words,
+#app .bb-dash-hero-profit>b.num,
+#app .bb-dash-hero-profit>span{
+  width:100%;
+  text-align:center!important;
+}
+#app .bb-dash-hero-profit>b.num{
+  color:#fbbf24!important;
+  text-shadow:0 3px 18px rgba(245,158,11,.25)!important;
+  font-size:clamp(1.65rem,2.55vw,2.35rem);
+  line-height:1.4;
+}
+#app .bb-dash-hero-profit>.bb-dash-hero-words{
+  color:#fde68a!important;
+  margin-inline:auto;
+}
+#app .bb-dash-hero-split{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  width:100%;
+  gap:9px;
+  margin-top:13px;
+}
+#app .bb-dash-hero-split>span{
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:82px;
+  flex:none;
+  padding:11px 9px;
+  gap:6px;
+  border-radius:14px;
+  text-align:center;
+  font-size:.73rem;
+  font-weight:850;
+  line-height:1.55;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(15,23,42,.28));
+}
+#app .bb-dash-hero-split>span:first-child{
+  border-color:rgba(251,191,36,.32);
+  background:linear-gradient(145deg,rgba(251,191,36,.16),rgba(180,83,9,.13));
+  color:#fde68a;
+}
+#app .bb-dash-hero-split>span:last-child{
+  border-color:rgba(196,181,253,.3);
+  background:linear-gradient(145deg,rgba(167,139,250,.17),rgba(91,33,182,.13));
+  color:#ddd6fe;
+}
+#app .bb-dash-hero-split b{
+  display:block;
+  max-width:100%;
+  font-size:clamp(.68rem,1vw,.82rem);
+  font-weight:950;
+  color:#fff;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+#app .bb-dash-hero-split>span:first-child b{color:#fef3c7}
+#app .bb-dash-hero-split>span:last-child b{color:#f5f3ff}
+#app .bb-dash-profit-mini{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:84px;
+  margin-top:10px;
+  padding:9px 11px 7px;
+  border-radius:14px;
+}
+#app .bb-dash-profit-mini>svg{height:42px}
+#app .bb-dash-profit-mini-months span{font-size:.5rem}
+
+@media(min-width:1024px){
+  #app .bb-dash-hero{
+    grid-template-columns:minmax(0,1.22fr) minmax(310px,.9fr);
+    gap:22px;
+    min-height:260px;
+    padding:29px 31px;
+  }
+  #app .bb-dash-hero-profit{
+    min-height:220px;
+    padding:17px 20px;
+  }
+}
+@media(max-width:767px){
+  #app .bb-dash-hero-profit{padding:14px 14px}
+  #app .bb-dash-hero-split{gap:8px;margin-top:12px}
+  #app .bb-dash-hero-split>span{min-height:78px;padding:10px 7px}
+  #app .bb-dash-profit-mini{min-height:80px;margin-top:9px;padding:8px 9px 6px}
+  #app .bb-dash-profit-mini>svg{height:38px}
+}
+@media(max-width:380px){
+  #app .bb-dash-hero-profit{padding:12px 10px}
+  #app .bb-dash-hero-split{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #app .bb-dash-hero-split>span{min-width:0;min-height:72px;flex-basis:auto;padding:9px 5px}
+  #app .bb-dash-hero-split b{font-size:.66rem}
+  #app .bb-dash-profit-mini{min-height:77px;padding:7px 6px 5px}
+  #app .bb-dash-profit-mini-months span{font-size:.44rem}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-dash-hero,#app .bb-dash-hero-profit,#app .bb-dash-hero-split>span{transition:none!important;animation:none!important}
+}
+</style>
+<style id="bb-dashboard-layout-refresh-v125-css">
+#app .bb-dash-hero-main{min-width:0;align-self:stretch}
+#app .bb-dash-hero-sales-mini{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;box-sizing:border-box;margin-top:12px;padding:9px 11px 7px;border:1px solid rgba(110,231,183,.22);border-radius:14px;background:linear-gradient(115deg,rgba(16,185,129,.13),rgba(14,165,233,.09) 60%,rgba(139,92,246,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+#app .bb-dash-hero-sales-mini>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#app .bb-dash-hero-sales-mini>div:first-child>small{font-size:.64rem;font-weight:850;color:#d1fae5}
+#app .bb-dash-hero-sales-mini>div:first-child>b{flex:none;color:#a7f3d0;font-size:.73rem;font-weight:950}
+#app .bb-dash-hero-sales-mini>svg{display:block;width:100%;height:55px;overflow:visible}
+#app .bb-dash-hero-sales-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;min-width:0}
+#app .bb-dash-hero-sales-months>span{min-width:0;color:rgba(226,232,240,.72);font-size:.52rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:768px){#app .bb-dash-hero-main{height:100%}#app .bb-dash-hero-sales-mini{margin-top:auto;min-height:105px}}
+@media(max-width:767px){#app .bb-dash-hero-sales-mini{display:none!important}}
+@media(min-width:768px){
+  #app .bb-dash-ops-grid{align-items:stretch!important;grid-auto-rows:auto!important;gap:12px}
+  #app .bb-dash-ops-card{height:auto!important;min-height:0!important;align-self:stretch!important;display:flex;flex-direction:column}
+  #app .bb-dash-ops-card .bb-dash-op-list{flex:0 0 auto!important;justify-content:flex-start!important;gap:6px!important}
+  #app .bb-dash-ops-card .bb-dash-card-head{min-height:0}
+  #app .bb-dash-insight-grid{align-items:stretch!important;grid-auto-rows:auto!important;gap:13px}
+  #app .bb-dash-insight-grid>.bb-dash-insight-card{height:auto!important;min-height:0!important;align-self:stretch!important}
+  #app .bb-dash-insight-grid .bb-dash-aging-chart,#app .bb-dash-insight-grid .bb-dash-forecast,#app .bb-dash-insight-grid .bb-dash-people-list,#app .bb-dash-insight-grid .bb-dash-opportunity-rings{flex:0 0 auto!important;min-height:0!important}
+  #app .bb-dash-insight-grid .bb-dash-people-list{justify-content:flex-start!important;gap:6px}
+  #app .bb-dash-insight-card .bb-dash-chart-note{margin-top:8px!important;padding-top:8px}
+}
+@media(max-width:767px){
+  #app .bb-dash-ops-grid{grid-auto-rows:auto!important;align-items:stretch}
+  #app .bb-dash-ops-card{height:auto!important;min-height:0!important}
+  #app .bb-dash-ops-card .bb-dash-op-list{flex:0 0 auto!important;justify-content:flex-start!important}
+  #app .bb-dash-insight-grid{grid-auto-rows:auto!important}
+  #app .bb-dash-insight-grid>.bb-dash-insight-card{height:auto!important;min-height:0!important}
+  #app .bb-dash-insight-grid .bb-dash-people-list{flex:0 0 auto!important;justify-content:flex-start!important}
+}
+#app .bb-dash-installment-counts{grid-column:1/-1;min-width:0;margin-top:2px;padding:10px 9px;border:1px solid rgba(16,185,129,.19);border-radius:13px;background:linear-gradient(125deg,rgba(16,185,129,.075),rgba(14,165,233,.045),var(--sf2))}
+#app .bb-dash-installment-counts-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:8px}
+#app .bb-dash-installment-counts-head>b{font-size:.61rem;font-weight:950;color:var(--tx2)}
+#app .bb-dash-installment-counts-head>small{font-size:.52rem;color:var(--tx3)}
+#app .bb-dash-installment-counts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
+#app .bb-dash-installment-count-item{display:flex;flex-direction:column;gap:5px;min-width:0}
+#app .bb-dash-installment-count-item>span{display:flex;align-items:center;gap:5px;min-width:0}
+#app .bb-dash-installment-count-item>span>i{width:7px;height:7px;flex:none;border-radius:50%}
+#app .bb-dash-installment-count-item>span>b{font-size:.53rem;font-weight:850;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .bb-dash-installment-count-item>strong{font-size:.72rem;font-weight:950;color:var(--tx)}
+#app .bb-dash-installment-count-item>div{height:6px;overflow:hidden;border-radius:99px;background:var(--ln)}
+#app .bb-dash-installment-count-item>div>i{display:block;height:100%;min-width:2px;border-radius:inherit}
+@media(max-width:380px){#app .bb-dash-installment-counts{padding:8px 7px}#app .bb-dash-installment-counts-grid{gap:4px}#app .bb-dash-installment-count-item>span>b{font-size:.48rem}#app .bb-dash-installment-count-item>strong{font-size:.66rem}}
+</style>
+<style id="bb-dashboard-initial-shell-guard-v125-css">
+html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!important}
+</style>
+
 </head>
 <body>
 <div id="err"></div>
@@ -8589,23 +8753,23 @@ function bbDashCommissionChart() {
 }
 function bbDashOperations() {
   var T=today();
-  var renewals=rems().filter(function(r){return !r.done&&r.k!=='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;}).slice(0,5);
-  var installments=rems().filter(function(r){return !r.done&&r.k==='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;}).slice(0,5);
+  var renewalsAll=rems().filter(function(r){return !r.done&&r.k!=='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;});
+  var installmentsAll=rems().filter(function(r){return !r.done&&r.k==='i'&&diff(T,r.date)<=30;}).sort(function(a,b){return a.date<b.date?-1:1;});
+  var renewals=renewalsAll.slice(0,3),installments=installmentsAll.slice(0,3);
   var claims=(D().claims||[]).filter(function(c){return c.status!=='paid'&&c.status!=='rejected';}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
   var missing=claims.filter(function(c){return XCHK.filter(function(k){return c.chk&&c.chk[k];}).length<XCHK.length;}).length;
-  function list(items,empty){
-    return items.length?items.map(function(r,i){return remItem(r,i,true);}).join(''):'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>' + empty + '</b></div>';
-  }
-  var claimHtml=claims.slice(0,4).map(function(c){
+  function list(items,empty){return items.length?items.map(function(r,i){return remItem(r,i,true);}).join(''):'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>' + empty + '</b></div>';}
+  var claimHtml=claims.slice(0,3).map(function(c){
     var customer=cust(c.cid),status=xst(c.status);
     return '<button type="button" class="bb-dash-claim-row" data-a="nav" data-p="claims"><span class="bb-dash-claim-icon">' + ic('shielda',16) + '</span><span><b>' + esc(customer?customer.name:'مشتری حذف‌شده') + '</b><small>' + esc(c.kind||'خسارت') + ' · ' + fj(c.date) + '</small></span><em style="--claim-tone:var(' + status[2] + ')">' + status[1] + '</em></button>';
   }).join('');
   return '<div class="bb-dash-ops-grid">' +
-    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('bell',17) + '</span><div><b>تمدیدها و یادآوری‌ها</b><small>' + fa(renewals.length) + ' مورد در فهرست نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="reminders">همه</button></div><div class="bb-dash-op-list">' + list(renewals,'موردی برای تمدید نزدیک نیست') + '</div></section>' +
-    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('coins',17) + '</span><div><b>اقساط در پیش</b><small>' + fa(installments.length) + ' قسط نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="installments">همه</button></div><div class="bb-dash-op-list">' + list(installments,'قسط نزدیکی ثبت نشده') + '</div></section>' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('bell',17) + '</span><div><b>تمدیدها و یادآوری‌ها</b><small>' + fa(renewalsAll.length) + ' مورد در فهرست نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="reminders">همه</button></div><div class="bb-dash-op-list">' + list(renewals,'موردی برای تمدید نزدیک نیست') + '</div></section>' +
+    '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('coins',17) + '</span><div><b>اقساط در پیش</b><small>' + fa(installmentsAll.length) + ' قسط نزدیک</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="installments">همه</button></div><div class="bb-dash-op-list">' + list(installments,'قسط نزدیکی ثبت نشده') + '</div></section>' +
     '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('shielda',17) + '</span><div><b>پرونده‌های خسارت باز</b><small>' + fa(claims.length) + ' باز · ' + fa(missing) + ' با مدارک ناقص</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="claims">همه</button></div><div class="bb-dash-op-list">' + (claimHtml||'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>پرونده بازی وجود ندارد</b></div>') + '</div></section>' +
   '</div>';
 }
+
 function bbDashProfitMiniTrend(months){
   var rows=(months||[]).slice(-6);
   if(!rows.length)return '<div class="bb-dash-profit-mini-empty">روند کارمزد برای نمایش موجود نیست.</div>';
@@ -8620,6 +8784,20 @@ function bbDashProfitMiniTrend(months){
     '<div class="bb-dash-profit-mini-months">'+rows.map(function(x){return '<span>'+esc(x.l)+'</span>';}).join('')+'</div></div>';
 }
 
+function bbDashHeroSalesTrend(months){
+  var rows=(months||[]).slice(-6);
+  if(!rows.length)return '';
+  var values=rows.map(function(x){return Math.max(0,+x.prem||0);}),max=Math.max(1,Math.max.apply(null,values));
+  var left=5,right=295,top=8,bottom=47;
+  var points=values.map(function(v,i){var x=left+(rows.length>1?i/(rows.length-1):.5)*(right-left),y=bottom-(v/max)*(bottom-top);return {x:x,y:y,v:v};});
+  var line=points.map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ');
+  var area='M '+left+' '+bottom+' L '+points.map(function(p){return p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' L ')+' L '+right+' '+bottom+' Z';
+  var last=points[points.length-1];
+  return '<div class="bb-dash-hero-sales-mini"><div><small>حق‌بیمه صادرشده · ۶ ماه اخیر</small><b class="num">'+shortM(last.v)+'</b></div>'+
+    '<svg viewBox="0 0 300 56" preserveAspectRatio="none" role="img" aria-label="روند حق‌بیمه صادرشده در شش ماه اخیر"><defs><linearGradient id="bbHeroSalesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399" stop-opacity=".36"/><stop offset="100%" stop-color="#22d3ee" stop-opacity=".015"/></linearGradient><linearGradient id="bbHeroSalesLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#67e8f9"/></linearGradient></defs><path d="'+area+'" fill="url(#bbHeroSalesFill)"/><polyline points="'+line+'" fill="none" stroke="url(#bbHeroSalesLine)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="'+last.x.toFixed(1)+'" cy="'+last.y.toFixed(1)+'" r="3.5" fill="#67e8f9" stroke="#102b46" stroke-width="1.5"/></svg>'+
+    '<div class="bb-dash-hero-sales-months">'+rows.map(function(x){return '<span>'+esc(x.l)+'</span>';}).join('')+'</div></div>';
+}
+
 function bbExecutiveDashboard(mobile) {
   var s=stats(),a=analytics(),name=ST.settings.agent?esc(ST.settings.agent):'همکار عزیز',d=new Date();
   var pending=topCampaigns(3),brands=bbDashBrandRows(),profitTotal=brands.reduce(function(x,r){return x+r.v+r.pz;},0);
@@ -8627,7 +8805,7 @@ function bbExecutiveDashboard(mobile) {
   var h='<div class="bb-executive-dashboard">' +
     '<section class="bb-dash-hero" data-st><div class="bb-dash-hero-glow"></div><div class="bb-dash-hero-main">' +
       '<span class="bb-dash-eyebrow">' + ic('grid',14) + ' مرکز فرماندهی نمایندگی</span><h2>' + greet() + '، ' + name + ' 👋</h2>' +
-      '<p>نمای یکپارچه فروش، درآمد، وصول و فعالیت‌های نمایندگی</p><div class="bb-dash-date">' + ic('cal',14) + ' ' + WD[d.getDay()] + '، ' + fj(today(),true) + '</div></div>' +
+      '<p>نمای یکپارچه فروش، درآمد، وصول و فعالیت‌های نمایندگی</p><div class="bb-dash-date">' + ic('cal',14) + ' ' + WD[d.getDay()] + '، ' + fj(today(),true) + '</div>' + bbDashHeroSalesTrend(a.months) + '</div>' +
       '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><small class="bb-dash-hero-words">به حروف: ' + amountWords(displayAmount(s.totalProfit)) + ' ' + currencyUnit() + '</small><span>' + currencyUnit() + ' · کارمزد + جوایز محقق‌شده</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div>' + bbDashProfitMiniTrend(a.months) + '</div>' +
       '<div class="bb-dash-hero-actions"><button class="btn btn-p" data-a="newcust">' + ic('uplus',15) + ' مشتری جدید</button><button class="btn btn-v" data-a="addpol">' + ic('file',15) + ' بیمه‌نامه جدید</button><button class="btn btn-g" data-a="dashlayout">' + ic('grip-vertical',15) + ' چیدمان</button><button class="btn btn-g" data-a="bdownload">' + ic('down',15) + ' پشتیبان</button></div></section>';
   if(s.need){
@@ -8669,8 +8847,8 @@ function bbExecutiveDashboard(mobile) {
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-aging"><div class="bb-dash-card-head"><span class="bb-dash-section-icon amber">' + ic('clock',17) + '</span><div><b>سن مطالبات معوق</b><small>توزیع مبلغ بدهی بر اساس تأخیر</small></div></div>' + bbDashAgingChart(a) + '</article>' +
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-forecast"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('calendar',17) + '</span><div><b>برنامه وصول شش‌ماهه</b><small>اقساط سررسیدنشده بر پایه تاریخ ثبت‌شده</small></div></div>' + bbDashCollectionForecast(a) + '<p class="bb-dash-chart-note">مبنای نمایش، سررسید اقساط ثبت‌شده است؛ فروش جدید یا دریافتی تخمینی به آن افزوده نشده است.</p></article>' +
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-crosssell"><div class="bb-dash-card-head"><span class="bb-dash-section-icon violet">' + ic('users',17) + '</span><div><b>فرصت فروش مکمل</b><small>ترکیب مشتریان بر اساس تعداد بیمه‌نامه</small></div></div><div class="bb-dash-opportunity-rings">' + ring(s.n?Math.round(a.single/s.n*100):0,'مشتریان تک‌بیمه‌ای','#a78bfa') + ring(s.n?Math.round(a.none/s.n*100):0,'بدون بیمه‌نامه','#fb923c') + '</div><p class="bb-dash-chart-note">' + fa(a.single) + ' مشتری با یک بیمه‌نامه، گروه اصلی پیشنهاد پوشش مکمل هستند؛ ' + fa(a.none) + ' مشتری نیز هنوز بیمه‌نامه‌ای ثبت نکرده‌اند.</p></article>' +
-      '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-top"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('award',17) + '</span><div><b>مشتریان برتر</b><small>رتبه‌بندی بر پایه مجموع حق بیمه صادرشده</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="customers">همه مشتریان</button></div>' + bbDashPeople(a.top,'v',function(r){return fa(r.n)+' بیمه‌نامه';},'top') + '</article>' +
-      '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-debtors"><div class="bb-dash-card-head"><span class="bb-dash-section-icon red">' + ic('alert',17) + '</span><div><b>بیشترین بدهی اقساط</b><small>مشتریان دارای مانده سررسیدگذشته</small></div></div>' + bbDashPeople(a.debtors,'debt',function(r){return esc(r.c.phone||'بدون شماره تماس');},'debt') + '</article>' +
+      '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-top"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('award',17) + '</span><div><b>مشتریان برتر</b><small>رتبه‌بندی بر پایه مجموع حق بیمه صادرشده</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="customers">همه مشتریان</button></div>' + bbDashPeople((a.top||[]).slice(0,3),'v',function(r){return fa(r.n)+' بیمه‌نامه';},'top') + '</article>' +
+      '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-debtors"><div class="bb-dash-card-head"><span class="bb-dash-section-icon red">' + ic('alert',17) + '</span><div><b>بیشترین بدهی اقساط</b><small>مشتریان دارای مانده سررسیدگذشته</small></div></div>' + bbDashPeople((a.debtors||[]).slice(0,3),'debt',function(r){return esc(r.c.phone||'بدون شماره تماس');},'debt') + '</article>' +
     '</div></section>';
   h+='<section class="bb-dash-section" data-dash-section="management"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و کنترل منابع</h3><small>سود خالص برآوردی، هدف فروش و منابع فنی برنامه</small></div></div>' +
     '<div class="bb-dash-management-grid">' + bbDashManagementInsight() + bbDashManagementPredictive() + financePanel() + targetPanel() + '</div>' +
@@ -9424,19 +9602,31 @@ function kpis(a) {
     k('c3', 'بیمه صادرشده این ماه', fa(a.cur.n), 'روند ۱۲ ماه', m('n')) + k('c4', 'وصول پیش رو این ماه', shortM(a.next[0].v), 'پیش‌بینی ۶ ماه', a.next.map(function (x) { return x.v; })) + '</div>';
 }
 function money3(a) {
-  var paid=0,future=0;
-  D().policies.forEach(function(p){if(p.payType==='inst')p.installments.forEach(function(x){if(x.paid)paid+=+x.amount||0;else if(x.due>=today())future+=+x.amount||0;});});
+  var paid=0,future=0,paidCount=0,futureCount=0,overdueCount=0,T=today();
+  D().policies.forEach(function(p){
+    if(p.payType!=='inst')return;
+    p.installments.forEach(function(x){
+      if(x.paid){paid+=+x.amount||0;paidCount++;}
+      else if(x.due&&x.due>=T){future+=+x.amount||0;futureCount++;}
+      else if(x.due&&x.due<T){overdueCount++;}
+    });
+  });
   var l=[['وصول‌شده',paid,'#10b981'],['در آینده',future,'#0ea5e9'],['عقب‌افتاده',+a.over||0,'#ef4444']],total=l.reduce(function(n,x){return n+x[1];},0),den=total||1,offset=0,stops=[];
   l.forEach(function(x){var next=total?Math.min(100,offset+x[1]/den*100):0;stops.push(x[2]+' '+offset.toFixed(2)+'% '+next.toFixed(2)+'%');offset=next;});
   var donutBg=total?'conic-gradient('+stops.join(',')+')':'conic-gradient(var(--ln) 0% 100%)';
   var paidPct=total?Math.round(paid/total*100):0;
+  var countRows=[{l:'وصول‌شده',n:paidCount,c:'#10b981'},{l:'در آینده',n:futureCount,c:'#0ea5e9'},{l:'معوق',n:overdueCount,c:'#ef4444'}];
+  var maxCount=Math.max(1,Math.max.apply(null,countRows.map(function(x){return x.n;})));
+  var countChart='<div class="bb-dash-installment-counts"><div class="bb-dash-installment-counts-head"><b>تعداد اقساط به تفکیک وضعیت</b><small>'+fa(paidCount+futureCount+overdueCount)+' قسط دارای تاریخ</small></div><div class="bb-dash-installment-counts-grid">'+
+    countRows.map(function(x){return '<div class="bb-dash-installment-count-item"><span><i style="background:'+x.c+'"></i><b>'+x.l+'</b></span><strong class="num">'+fa(x.n)+'</strong><div><i style="width:'+(x.n/maxCount*100).toFixed(1)+'%;background:'+x.c+'"></i></div></div>';}).join('')+
+    '</div></div>';
   var desktop='<div class="bb-dash-installment-desktop">'+
     '<div class="bb-dash-installment-donut" style="background:'+donutBg+'" role="img" aria-label="نمودار حلقه‌ای وضعیت اقساط: '+fa(paidPct)+' درصد وصول‌شده">'+
       '<div><b class="num">'+fa(paidPct)+'٪</b><small>وصول‌شده</small></div></div>'+
     '<div class="bb-dash-installment-legend">'+
       l.map(function(x){var pct=total?Math.round(x[1]/total*100):0;return '<div class="bb-dash-installment-legend-row"><span class="bb-dash-installment-legend-name"><i style="background:'+x[2]+'"></i><b>'+x[0]+'</b></span><span class="bb-dash-installment-legend-value"><b class="num">'+money(x[1])+'</b><small>'+fa(pct)+'٪</small></span></div>';}).join('')+
       '<div class="bb-dash-installment-total"><small>مجموع کل اقساط</small><b class="num">'+money(total)+'</b><small>به حروف: '+amountWords(displayAmount(total))+' '+currencyUnit()+'</small></div>'+
-    '</div></div>';
+    '</div>'+countChart+'</div>';
   var mobile='<div class="bb-dash-installment-mobile"><div class="db-stack">'+l.map(function(x){return '<i style="width:'+(x[1]/den*100)+'%;background:'+x[2]+'"></i>';}).join('')+'</div>'+
     chips(l.map(function(x){return ['<s class="db-dot" style="background:'+x[2]+'"></s>'+x[0],money(x[1]),'تومان'];}))+'</div>';
   return box('وضعیت کل اقساط',desktop+mobile);
@@ -9851,6 +10041,7 @@ function render() {
   refreshMoneyWords(root);
   bbApplyDashboardLayout(root);
   bbBindOrderEditors(root);
+  rootEl.classList.add('bb-shell-ready');
   fab();
   if (ui.drawer) drawDrawer();
   if (an && !RM && !comp && ui.page === 'dashboard') {
@@ -14718,121 +14909,6 @@ window.xrender=xrender;window.render=render;
 
 
 
-<style id="bb-dashboard-command-center-balance-v120-css">
-/* Command-center financial hero balance v120.
-   Presentation only: no data, campaign, policy, Firebase, or sync logic changes. */
-#app .bb-dash-hero-profit{
-  align-items:stretch!important;
-  text-align:center;
-}
-#app .bb-dash-hero-profit>small:first-child,
-#app .bb-dash-hero-profit>.bb-dash-hero-words,
-#app .bb-dash-hero-profit>b.num,
-#app .bb-dash-hero-profit>span{
-  width:100%;
-  text-align:center!important;
-}
-#app .bb-dash-hero-profit>b.num{
-  color:#fbbf24!important;
-  text-shadow:0 3px 18px rgba(245,158,11,.25)!important;
-  font-size:clamp(1.65rem,2.55vw,2.35rem);
-  line-height:1.4;
-}
-#app .bb-dash-hero-profit>.bb-dash-hero-words{
-  color:#fde68a!important;
-  margin-inline:auto;
-}
-#app .bb-dash-hero-split{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  align-items:stretch;
-  width:100%;
-  gap:9px;
-  margin-top:13px;
-}
-#app .bb-dash-hero-split>span{
-  box-sizing:border-box;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  min-width:0;
-  min-height:82px;
-  flex:none;
-  padding:11px 9px;
-  gap:6px;
-  border-radius:14px;
-  text-align:center;
-  font-size:.73rem;
-  font-weight:850;
-  line-height:1.55;
-  white-space:normal;
-  overflow-wrap:anywhere;
-  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(15,23,42,.28));
-}
-#app .bb-dash-hero-split>span:first-child{
-  border-color:rgba(251,191,36,.32);
-  background:linear-gradient(145deg,rgba(251,191,36,.16),rgba(180,83,9,.13));
-  color:#fde68a;
-}
-#app .bb-dash-hero-split>span:last-child{
-  border-color:rgba(196,181,253,.3);
-  background:linear-gradient(145deg,rgba(167,139,250,.17),rgba(91,33,182,.13));
-  color:#ddd6fe;
-}
-#app .bb-dash-hero-split b{
-  display:block;
-  max-width:100%;
-  font-size:clamp(.68rem,1vw,.82rem);
-  font-weight:950;
-  color:#fff;
-  line-height:1.5;
-  overflow-wrap:anywhere;
-}
-#app .bb-dash-hero-split>span:first-child b{color:#fef3c7}
-#app .bb-dash-hero-split>span:last-child b{color:#f5f3ff}
-#app .bb-dash-profit-mini{
-  box-sizing:border-box;
-  width:100%;
-  min-width:0;
-  min-height:84px;
-  margin-top:10px;
-  padding:9px 11px 7px;
-  border-radius:14px;
-}
-#app .bb-dash-profit-mini>svg{height:42px}
-#app .bb-dash-profit-mini-months span{font-size:.5rem}
 
-@media(min-width:1024px){
-  #app .bb-dash-hero{
-    grid-template-columns:minmax(0,1.22fr) minmax(310px,.9fr);
-    gap:22px;
-    min-height:260px;
-    padding:29px 31px;
-  }
-  #app .bb-dash-hero-profit{
-    min-height:220px;
-    padding:17px 20px;
-  }
-}
-@media(max-width:767px){
-  #app .bb-dash-hero-profit{padding:14px 14px}
-  #app .bb-dash-hero-split{gap:8px;margin-top:12px}
-  #app .bb-dash-hero-split>span{min-height:78px;padding:10px 7px}
-  #app .bb-dash-profit-mini{min-height:80px;margin-top:9px;padding:8px 9px 6px}
-  #app .bb-dash-profit-mini>svg{height:38px}
-}
-@media(max-width:380px){
-  #app .bb-dash-hero-profit{padding:12px 10px}
-  #app .bb-dash-hero-split{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  #app .bb-dash-hero-split>span{min-width:0;min-height:72px;flex-basis:auto;padding:9px 5px}
-  #app .bb-dash-hero-split b{font-size:.66rem}
-  #app .bb-dash-profit-mini{min-height:77px;padding:7px 6px 5px}
-  #app .bb-dash-profit-mini-months span{font-size:.44rem}
-}
-@media(prefers-reduced-motion:reduce){
-  #app .bb-dash-hero,#app .bb-dash-hero-profit,#app .bb-dash-hero-split>span{transition:none!important;animation:none!important}
-}
-</style>
 </body>
 </html>
