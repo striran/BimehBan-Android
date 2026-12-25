@@ -5127,6 +5127,40 @@ html[data-theme="light"] #app .bb-reminders-page details.bb-rem-folder .bb-rem-f
 }
 </style>
 
+<style id="bb-dashboard-installment-donut-v124-css">
+/* Desktop-only installment status doughnut; original mobile summary remains intact. */
+#app .bb-dash-installment-desktop{display:none}
+#app .bb-dash-installment-mobile{display:block}
+@media(min-width:768px){
+  #app .bb-dash-installment-desktop{display:grid;grid-template-columns:minmax(132px,.82fr) minmax(0,1.18fr);align-items:center;gap:13px;min-width:0;width:100%;padding:7px 2px 3px}
+  #app .bb-dash-installment-donut{position:relative;isolation:isolate;display:grid;place-items:center;width:clamp(132px,11vw,162px);max-width:100%;aspect-ratio:1;margin:auto;border-radius:50%;box-shadow:0 0 0 5px rgba(16,185,129,.075),0 13px 28px rgba(15,23,42,.12);filter:drop-shadow(0 4px 10px rgba(16,185,129,.12));animation:bbInstallmentDonutIn .75s cubic-bezier(.2,.8,.2,1) both}
+  #app .bb-dash-installment-donut:before{content:'';position:absolute;z-index:-1;inset:13%;border:1px solid var(--ln);border-radius:50%;background:radial-gradient(circle at 30% 22%,var(--sf),var(--sf2) 78%);box-shadow:inset 0 3px 12px rgba(15,23,42,.08),0 2px 8px rgba(15,23,42,.06)}
+  #app .bb-dash-installment-donut>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;text-align:center}
+  #app .bb-dash-installment-donut>div>b{color:var(--tx);font-size:clamp(1.05rem,1.5vw,1.42rem);font-weight:1000;line-height:1.15;font-variant-numeric:tabular-nums}
+  #app .bb-dash-installment-donut>div>small{color:var(--tx2);font-size:.61rem;font-weight:950}
+  #app .bb-dash-installment-legend{display:flex;flex-direction:column;gap:8px;min-width:0}
+  #app .bb-dash-installment-legend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:8px 9px;border:1px solid var(--ln);border-radius:11px;background:linear-gradient(120deg,rgba(16,185,129,.055),var(--sf2))}
+  #app .bb-dash-installment-legend-name{display:flex;align-items:center;gap:7px;min-width:0;color:var(--tx2);font-size:.63rem;font-weight:900}
+  #app .bb-dash-installment-legend-name>i{width:9px;height:9px;flex:none;border-radius:50%;box-shadow:0 0 9px currentColor}
+  #app .bb-dash-installment-legend-value{display:flex;align-items:center;gap:7px;min-width:0}
+  #app .bb-dash-installment-legend-value>b{max-width:100%;color:var(--tx);font-size:.66rem;font-weight:950;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+  #app .bb-dash-installment-legend-value>small{flex:none;color:var(--tx3);font-size:.55rem;font-weight:850}
+  #app .bb-dash-installment-total{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 9px;border:1px solid rgba(16,185,129,.19);border-radius:11px;background:linear-gradient(125deg,rgba(16,185,129,.10),rgba(14,165,233,.055),var(--sf2))}
+  #app .bb-dash-installment-total>small{color:var(--tx3);font-size:.55rem;line-height:1.65;overflow-wrap:anywhere}
+  #app .bb-dash-installment-total>b{color:var(--tx);font-size:.88rem;font-weight:1000;direction:ltr;unicode-bidi:isolate}
+  #app .bb-dash-installment-mobile{display:none!important}
+}
+@media(max-width:767px){
+  #app .bb-dash-installment-desktop{display:none!important}
+  #app .bb-dash-installment-mobile{display:block!important}
+}
+@keyframes bbInstallmentDonutIn{from{opacity:.35;transform:scale(.88) rotate(-18deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media(hover:hover) and (pointer:fine){
+  #app .bb-dash-installment-donut:hover{transform:scale(1.025);filter:drop-shadow(0 7px 13px rgba(16,185,129,.22))}
+}
+@media(prefers-reduced-motion:reduce){#app .bb-dash-installment-donut{animation:none!important;transition:none!important}}
+</style>
+
 </head>
 <body>
 <div id="err"></div>
@@ -9390,11 +9424,22 @@ function kpis(a) {
     k('c3', 'بیمه صادرشده این ماه', fa(a.cur.n), 'روند ۱۲ ماه', m('n')) + k('c4', 'وصول پیش رو این ماه', shortM(a.next[0].v), 'پیش‌بینی ۶ ماه', a.next.map(function (x) { return x.v; })) + '</div>';
 }
 function money3(a) {
-  var paid = 0, future = 0;
-  D().policies.forEach(function (p) { if (p.payType === 'inst') p.installments.forEach(function (x) { if (x.paid) paid += +x.amount || 0; else if (x.due >= today()) future += +x.amount || 0; }); });
-  var l = [['وصول‌شده', paid, '#10b981'], ['در آینده', future, '#0ea5e9'], ['عقب‌افتاده', a.over, '#ef4444']], t = paid + future + a.over || 1;
-  return box('وضعیت کل اقساط', '<div class="db-stack">' + l.map(function (x) { return '<i style="width:' + (x[1] / t * 100) + '%;background:' + x[2] + '"></i>'; }).join('') + '</div>' +
-    chips(l.map(function (x) { return ['<s class="db-dot" style="background:' + x[2] + '"></s>' + x[0], money(x[1]), 'تومان']; })));
+  var paid=0,future=0;
+  D().policies.forEach(function(p){if(p.payType==='inst')p.installments.forEach(function(x){if(x.paid)paid+=+x.amount||0;else if(x.due>=today())future+=+x.amount||0;});});
+  var l=[['وصول‌شده',paid,'#10b981'],['در آینده',future,'#0ea5e9'],['عقب‌افتاده',+a.over||0,'#ef4444']],total=l.reduce(function(n,x){return n+x[1];},0),den=total||1,offset=0,stops=[];
+  l.forEach(function(x){var next=total?Math.min(100,offset+x[1]/den*100):0;stops.push(x[2]+' '+offset.toFixed(2)+'% '+next.toFixed(2)+'%');offset=next;});
+  var donutBg=total?'conic-gradient('+stops.join(',')+')':'conic-gradient(var(--ln) 0% 100%)';
+  var paidPct=total?Math.round(paid/total*100):0;
+  var desktop='<div class="bb-dash-installment-desktop">'+
+    '<div class="bb-dash-installment-donut" style="background:'+donutBg+'" role="img" aria-label="نمودار حلقه‌ای وضعیت اقساط: '+fa(paidPct)+' درصد وصول‌شده">'+
+      '<div><b class="num">'+fa(paidPct)+'٪</b><small>وصول‌شده</small></div></div>'+
+    '<div class="bb-dash-installment-legend">'+
+      l.map(function(x){var pct=total?Math.round(x[1]/total*100):0;return '<div class="bb-dash-installment-legend-row"><span class="bb-dash-installment-legend-name"><i style="background:'+x[2]+'"></i><b>'+x[0]+'</b></span><span class="bb-dash-installment-legend-value"><b class="num">'+money(x[1])+'</b><small>'+fa(pct)+'٪</small></span></div>';}).join('')+
+      '<div class="bb-dash-installment-total"><small>مجموع کل اقساط</small><b class="num">'+money(total)+'</b><small>به حروف: '+amountWords(displayAmount(total))+' '+currencyUnit()+'</small></div>'+
+    '</div></div>';
+  var mobile='<div class="bb-dash-installment-mobile"><div class="db-stack">'+l.map(function(x){return '<i style="width:'+(x[1]/den*100)+'%;background:'+x[2]+'"></i>';}).join('')+'</div>'+
+    chips(l.map(function(x){return ['<s class="db-dot" style="background:'+x[2]+'"></s>'+x[0],money(x[1]),'تومان'];}))+'</div>';
+  return box('وضعیت کل اقساط',desktop+mobile);
 }
 function heat() {
   var cnt = {}, T = today(), h = '';

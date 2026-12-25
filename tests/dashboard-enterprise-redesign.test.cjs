@@ -160,7 +160,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v123-premium-aging-forecast-charts'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v124-installment-donut'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -304,4 +304,12 @@ test('desktop receivable aging uses premium proportional bubbles and six-month f
   for(const token of ['@media(max-width:767px)','bb-dash-aging-mobile-chart{display:grid','bb-dash-forecast-mobile-chart{display:grid','bb-dash-forecast-mobile-column']) assert.ok(mobile.includes(token),'existing mobile charts must remain intact: '+token);
   const first=bodyOf('function money3(a)','function heat()');
   assert.ok(first.includes('db-stack')&&first.includes('وصول‌شده')&&first.includes('در آینده')&&first.includes('عقب‌افتاده'),'installment summary ring/stack must remain unchanged');
+});
+
+
+test('desktop installment status uses a real three-tone doughnut while mobile retains its original segmented summary',()=>{
+  const source=bodyOf('function money3(a)','function heat()');
+  for(const token of ['bb-dash-installment-desktop','bb-dash-installment-donut','conic-gradient(','bb-dash-installment-legend-row','مجموع کل اقساط','amountWords(displayAmount(total))','bb-dash-installment-mobile','db-stack','وصول‌شده','در آینده','عقب‌افتاده']) assert.ok(source.includes(token),'installment donut must represent '+token);
+  const style=bodyOf('<style id="bb-dashboard-installment-donut-v124-css">','</style>');
+  for(const token of ['@media(min-width:768px)','bb-dash-installment-donut','bb-dash-installment-legend','@media(max-width:767px)','bb-dash-installment-mobile{display:block!important}','prefers-reduced-motion:reduce']) assert.ok(style.includes(token),'installment donut responsive styling missing '+token);
 });
