@@ -24,7 +24,7 @@ test('report CSV exports detail rows with spreadsheet formula guard and safe cur
   assert.ok(html.includes('test(v))v='),'CSV formula cells must be neutralized before export');
   assert.ok(html.includes('displayAmount(v||0)'),'money cells must use the active currency display');
   assert.ok(html.includes("a.download='bimehban-'+r.cfg.dataset+'-report-'"),'detail report download name must identify dataset');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v121-device-usage-analytics'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v122-github-resource-analytics'));
 });
 
 test('mobile document kind selector is centered and the commission calculator formats and spells out money',()=>{
