@@ -7577,6 +7577,12 @@ function remItem(r, i, compact, folderMode) {
     '<span class="bb-rem-item-heading"><b>' + esc(r.title) + '</b><span class="bb-rem-type bb-rem-type-' + r.k + '">' + ic(kindIcon, 12) + kindLabel + '</span></span>' +
     '<span class="bb-rem-item-meta">' + meta + '</span>' + copyClose + '<div class="ris bb-rem-actions">' + actions + '</div></article>';
 }
+
+/* Private regression hook: exposed only when the isolated browser test explicitly opts in. */
+if (typeof window !== 'undefined' && window.__BB_TEST_MODE__ === true) {
+  window.__BB_TEST_REM_ITEM__ = remItem;
+}
+
 function insightPanel() {
   var a = analytics(), ms = a.months || [], cur = ms[ms.length - 1], prev = ms[ms.length - 2];
   var txt = '', tone = 'info', icon = 'trend';
