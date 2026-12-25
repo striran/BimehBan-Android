@@ -59,7 +59,7 @@ test('reminder amounts are separated from counts and grouped customer cards have
 
 test('reminder workspace is responsive and uses the new offline app cache',()=>{
   for(const token of ['bb-reminders-page','bb-rem-hero','bb-rem-kpis','bb-rem-search-row','bb-rem-item','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce'])assert.ok(html.includes(token),'missing responsive reminder style '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v114-single-reminder-chevron'),'service worker cache must be bumped for the new reminder workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v115-person-colors-status-chips'),'service worker cache must be bumped for the new reminder workspace');
 });
 
 
@@ -76,9 +76,23 @@ test('each reminder customer renders as an independent responsive folder with a 
   assert.ok(page.includes('<span class="bb-rgroup-chevron" aria-hidden="true"><svg'),'folder toggle must contain exactly the authored inline SVG icon');
   assert.ok(style.includes('.bb-rgroup-chevron::after{content:none!important;display:none!important}'),'legacy pseudo-element arrow must be suppressed to prevent duplicate chevrons');
   assert.ok(page.includes('ST.settings.reminderOpen'),'existing local expand preference must remain intact');
-  for(const token of ['details.bb-rem-folder::before','details.bb-rem-folder::after','--bb-folder-accent','grid-template-rows:0fr','grid-template-rows:1fr','data-tone="urgent"','data-tone="active"','data-tone="complete"','html[data-theme="light"]','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce','html.ui-motion-off'])assert.ok(style.includes(token),'individual folder styling missing '+token);
+  for(const token of ['details.bb-rem-folder::before','details.bb-rem-folder::after','--bb-folder-accent','grid-template-rows:0fr','grid-template-rows:1fr','data-status="overdue"','data-status="open"','data-status="complete"','.bb-rgroup-controls','.bb-rgroup-status','grid-template-areas:"identity controls" "meta controls"','html[data-theme="light"]','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce','html.ui-motion-off'])assert.ok(style.includes(token),'individual folder styling missing '+token);
   assert.ok(!html.includes('bb-reminder-showcase-v111-css')&&!html.includes('bb-reminder-light-theme-v112-css'),'superseded reminder showcase styles must be removed');
 });
+test('each reminder customer keeps a deterministic personal color and gets a separate status chip beside the arrow',()=>{
+  const page=bodyOf('function pReminders() {','function cmpCard(');
+  assert.ok(page.includes("var personKey = String(key || g.name || '');"),'person color must derive from the stable customer key');
+  assert.ok(page.includes('Math.abs(personHash) % 360'),'customer color must be stable across sorting, filtering and re-rendering');
+  assert.ok(page.includes("style=\"--bb-folder-accent:' + personAccent + ';\""),'the per-customer accent must be applied to that folder only');
+  assert.ok(page.includes("data-person-color=\"' + personHue + '\""),'the computed personal hue must be exposed for regression checks');
+  assert.ok(page.includes("var groupStatus = late ? 'overdue' : (pending.length ? 'open' : 'complete');"),'status must prefer overdue, then open, then complete');
+  assert.ok(page.includes("var groupStatusLabel = late ? 'عقب‌افتاده' : (pending.length ? 'باز' : 'تکمیل‌شده');"),'all three status labels must be localized');
+  assert.ok(page.includes("class=\"bb-rgroup-controls\"><span class=\"bb-rgroup-status\" data-status=\"' + groupStatus + '\">"),'the status chip must share the control group beside the chevron');
+  assert.ok(page.includes('class="bb-rgroup-chevron" aria-hidden="true"><svg'),'the existing single SVG chevron must remain');
+  const style=bodyOf('<style id="bb-reminder-individual-folders-v113-css">','</style>');
+  for(const token of ['data-status="overdue"','data-status="open"','data-status="complete"','color:#fda4af','color:#93c5fd','color:#86efac'])assert.ok(style.includes(token),'status chip styling missing '+token);
+});
+
 test('reminder folder visuals do not replace reminder actions, customer search, or underlying records',()=>{
   const page=bodyOf('function pReminders() {','function cmpCard(');
   for(const token of ['remItem(r, i, false)','data-search=','data-customer=','bb-rem-search-empty','data-tone='])assert.ok(page.includes(token),'reminder grouping behavior missing '+token);
