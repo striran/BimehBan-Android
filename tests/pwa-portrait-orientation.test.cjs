@@ -15,12 +15,14 @@ test('installed BimehBan PWA requests portrait-only orientation', () => {
 
 test('portrait orientation manifest is included in the refreshed app shell cache', () => {
   assert.match(serviceWorker, /bimehban-pro-enterprise-v136-mobile-portrait/);
-  assert.match(serviceWorker, /['"]\.\/manifest\.webmanifest['"]/);
+  assert.match(serviceWorker, /['"]\\.\\/manifest\\.webmanifest['"]/);
 });
 
 test('native Android wrapper locks MainActivity to portrait', () => {
   const androidManifest = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
-  const activity = androidManifest.match(/<activity\\b[\\s\\S]*?<\\/activity>/);
-  assert.ok(activity, 'MainActivity declaration must exist');
-  assert.match(activity[0], /android:screenOrientation="portrait"/);
+  const start = androidManifest.indexOf('<activity');
+  const end = androidManifest.indexOf('</activity>', start);
+  assert.ok(start >= 0 && end >= 0, 'MainActivity declaration must exist');
+  const activity = androidManifest.slice(start, end);
+  assert.match(activity, /android:screenOrientation="portrait"/);
 });
