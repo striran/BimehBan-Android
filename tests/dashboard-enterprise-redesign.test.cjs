@@ -159,7 +159,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v102-management-assistant-trends'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v103-dashboard-visual-finish'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -194,7 +194,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v102-management-assistant-trends'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v103-dashboard-visual-finish'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
@@ -240,4 +240,26 @@ test('final visual pass repairs dark reminder surfaces and gives modal/group exp
   for(const token of ['html[data-theme="dark"] #app .bb-reminders-page .bb-rem-customer-group>summary','html[data-theme="dark"] #app .bb-reminders-page .bb-rem-item','bb-rgroup-avatar','bb-rgroup-count','bbV94ModalIn','bbV94SoftReveal','html.ui-motion-off','#dwr .drw','@media(prefers-reduced-motion:reduce){#dwr .drw','prefers-reduced-motion:reduce']) {
     assert.ok(style.includes(token),'final reminders/motion rule missing '+token);
   }
+});
+
+
+test('dashboard visual finish aligns traffic stats, styles six quick actions, uses genuine commission trend and fills desktop cards',()=>{
+  const mini=bodyOf('function bbDashProfitMiniTrend(months){','function bbExecutiveDashboard(mobile) {');
+  for(const token of ['slice(-6)','x.comm','bb-dash-profit-mini','bbProfitMiniLine','روند کارمزد · ۶ ماه اخیر','x.l']) {
+    assert.ok(mini.includes(token),'hero mini trend must use actual monthly commission data: '+token);
+  }
+  const page=bodyOf('function bbExecutiveDashboard(mobile)','function pDashboard()');
+  assert.ok(page.includes('bbDashProfitMiniTrend(a.months)'),'hero profit card must render its six-month trend from analytics');
+  for(const token of ['bb-quick-card quick-cyan','bb-quick-card quick-blue','bb-quick-card quick-rose','bb-quick-card quick-violet','bb-quick-card quick-teal','bb-quick-card quick-amber','data-a="newcust"','data-a="addpol"','data-x="claim"','data-a="kadd"','data-p="docs"','data-a="bdownload"']) {
+    assert.ok(page.includes(token),'quick action cards must retain their operation and tone: '+token);
+  }
+  const traffic=bodyOf('function bbTrafficEnsureCss() {','function bbTrafficSection()');
+  for(const token of ['.bb-traffic-stats{align-items:stretch}','min-height:86px','height:100%','grid-template-rows:auto auto']) {
+    assert.ok(traffic.includes(token),'traffic summary cards must share one consistent geometry: '+token);
+  }
+  const css=bodyOf('<style id="bb-dashboard-visual-finish-v103-css">','</style>');
+  for(const token of ['bb-quick-icon','quick-cyan','quick-blue','quick-rose','quick-violet','quick-teal','quick-amber','@media(min-width:768px)','bb-dash-chart-grid','bb-dash-insight-grid','bb-dash-management-grid','bb-dash-op-list','@media(max-width:767px)']) {
+    assert.ok(css.includes(token),'dashboard desktop/mobile visual finish missing '+token);
+  }
+  assert.ok(sw.includes('bimehban-pro-enterprise-v103-dashboard-visual-finish'),'service worker cache must be updated for the dashboard visual finish');
 });
