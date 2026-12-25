@@ -113,7 +113,8 @@ test('individual installment reminders use a purpose-built premium card with amo
   const branch=card.indexOf("if (r.k === 'i') {");
   const generic=card.indexOf("  return '<article class=\"ri bb-rem-item bb-rem-kind-' + r.k",branch);
   assert.ok(branch>=0&&generic>branch,'installment reminders must use a separate renderer before the generic reminder card');
-  const installment=card.slice(branch,generic);
+  const branch=card.indexOf("if (r.k === 'i') {");
+  const installment=card.slice(branch,card.indexOf("  return '<article class=",branch));
   for(const token of ['bb-rem-installment-card','bb-rem-installment-seq','fa(r.i.no)','fa(installmentTotal)','bb-rem-installment-amount','money(r.amount)','currencyUnit()','bb-rem-installment-due','fj(r.date)','bb-rem-installment-policy','installmentPolicy','installmentInsurer','bb-rem-installment-actions','actions']) {
     if(token==='bb-rem-installment-policy') continue;
     assert.ok(installment.includes(token),'installment card content missing '+token);
@@ -143,7 +144,7 @@ test('every generated card inside a customer folder receives the unified modern 
 
 test('reminder folder visuals do not replace reminder actions, customer search, or underlying records',()=>{
   const page=bodyOf('function pReminders() {','function cmpCard(');
-  for(const token of ['remItem(r, i, false)','data-search=','data-customer=','bb-rem-search-empty','data-tone='])assert.ok(page.includes(token),'reminder grouping behavior missing '+token);
+  for(const token of ['remItem(r, i, false, true)','data-search=','data-customer=','bb-rem-search-empty','data-tone='])assert.ok(page.includes(token),'reminder grouping behavior missing '+token);
   const card=bodyOf('function remItem(', 'function cmpCard(');
   for(const token of ['data-a="rdone"','data-a="rundo"','data-a="remedit"'])assert.ok(card.includes(token),'existing reminder action missing '+token);
   assert.ok(html.includes("case 'remedit': remForm(id); break;"),'manual reminder editing must remain wired');
