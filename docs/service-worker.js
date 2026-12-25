@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v108-policy-card-and-field-icons';
+const CACHE_NAME = 'bimehban-pro-enterprise-v109-reminder-folder-glass-cards';
 const APP_SHELL = [
   './',
   './index.html',
