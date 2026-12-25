@@ -13090,6 +13090,69 @@ html[data-theme="light"] #dwr .bb-customer-drawer .dinfo .dir{
   #dwr .bb-customer-dossier-actions .btn,#dwr .bb-policy-actions .bb-policy-action,
   .ml.bb-customer-modal .bb-customer-form .field .inp{transition:none!important}
 }
+
+/* v106: make the dossier's five top actions feel like one refined, color-responsive control family. */
+#dwr .bb-customer-dossier-actions{
+  gap:9px!important;align-items:stretch;
+}
+#dwr .bb-customer-dossier-actions .btn{
+  overflow:hidden!important;isolation:isolate;
+  border-radius:13px!important;
+  padding-top:13px!important;
+  background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(var(--g1),.035),var(--sf2))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 4px 12px rgba(0,0,0,.055)!important;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s,border-color .2s,box-shadow .2s,color .2s!important;
+}
+#dwr .bb-customer-dossier-actions .btn:before{
+  content:""!important;position:absolute!important;z-index:2!important;
+  top:0!important;left:0!important;right:0!important;bottom:auto!important;
+  width:auto!important;height:3px!important;margin:0!important;
+  border-radius:13px 13px 0 0!important;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--action-accent) 48%,transparent),var(--action-accent) 48%,color-mix(in srgb,var(--action-accent) 55%,white))!important;
+  opacity:.95!important;transition:height .2s,opacity .2s!important;
+}
+#dwr .bb-customer-dossier-actions .btn:after{
+  content:""!important;position:absolute!important;z-index:-1!important;inset:3px 0 0!important;
+  border-radius:0 0 12px 12px!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--action-accent) 15%,transparent),color-mix(in srgb,var(--action-accent) 7%,transparent) 58%,transparent)!important;
+  opacity:0!important;transition:opacity .2s!important;pointer-events:none!important;
+}
+#dwr .bb-customer-dossier-actions .btn:nth-child(1){--action-accent:#a78bfa}
+#dwr .bb-customer-dossier-actions .btn:nth-child(2){--action-accent:#38bdf8}
+#dwr .bb-customer-dossier-actions .btn:nth-child(3){--action-accent:#2dd4bf}
+#dwr .bb-customer-dossier-actions .btn:nth-child(4){--action-accent:#fbbf24}
+#dwr .bb-customer-dossier-actions .btn:nth-child(5){--action-accent:#fb7185}
+#dwr .bb-customer-dossier-actions .btn:hover,
+#dwr .bb-customer-dossier-actions .btn:focus-visible{
+  color:var(--tx)!important;
+  border-color:color-mix(in srgb,var(--action-accent) 52%,rgba(255,255,255,.22))!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--action-accent) 16%,rgba(255,255,255,.09)),color-mix(in srgb,var(--action-accent) 9%,var(--sf2)))!important;
+  box-shadow:0 7px 18px color-mix(in srgb,var(--action-accent) 17%,transparent),inset 0 1px 0 rgba(255,255,255,.14)!important;
+  transform:translateY(-2px);
+  outline:none;
+}
+#dwr .bb-customer-dossier-actions .btn:hover:before,
+#dwr .bb-customer-dossier-actions .btn:focus-visible:before{height:4px!important;opacity:1!important}
+#dwr .bb-customer-dossier-actions .btn:hover:after,
+#dwr .bb-customer-dossier-actions .btn:focus-visible:after{opacity:1!important}
+#dwr .bb-customer-dossier-actions .btn:hover svg,
+#dwr .bb-customer-dossier-actions .btn:focus-visible svg{color:var(--action-accent)!important;filter:drop-shadow(0 1px 4px color-mix(in srgb,var(--action-accent) 30%,transparent))}
+#dwr .bb-customer-dossier-actions .bb-customer-dossier-danger,
+#dwr .bb-customer-dossier-actions .btn.btn-d{--action-accent:#fb7185}
+#dwr .bb-customer-dossier-actions .bb-customer-dossier-danger:hover,
+#dwr .bb-customer-dossier-actions .btn.btn-d:hover{background:linear-gradient(145deg,rgba(251,113,133,.19),rgba(251,113,133,.085))!important}
+@media(hover:none){
+  #dwr .bb-customer-dossier-actions .btn:active{
+    background:linear-gradient(145deg,color-mix(in srgb,var(--action-accent) 17%,rgba(255,255,255,.09)),color-mix(in srgb,var(--action-accent) 9%,var(--sf2)))!important;
+    border-color:color-mix(in srgb,var(--action-accent) 48%,rgba(255,255,255,.2))!important;
+    transform:scale(.975);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #dwr .bb-customer-dossier-actions .btn,
+  #dwr .bb-customer-dossier-actions .btn:before,
+  #dwr .bb-customer-dossier-actions .btn:after{transition:none!important}
+}
 </style>
 </body>
 </html>
