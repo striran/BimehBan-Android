@@ -8561,8 +8561,8 @@ function bbTrafficCentralRequest(path, method, body) {
   var cfg = fbConfig();
   if (!cfg || !cfg.databaseURL) return Promise.reject(new Error('تنظیمات Firebase در دسترس نیست.'));
   return fbGetToken(false).then(function (token) {
-    var url = String(cfg.databaseURL).replace(/\\/+$/, '') + '/' +
-      String(path || '').replace(/^\\/+/, '') + '.json?auth=' + encodeURIComponent(token);
+    var url = String(cfg.databaseURL).replace(/\/+$/, '') + '/' +
+      String(path || '').replace(/^\/+/, '') + '.json?auth=' + encodeURIComponent(token);
     var payload = body === undefined ? undefined : JSON.stringify(body);
     return fetch(url, {
       method: method || 'GET',
