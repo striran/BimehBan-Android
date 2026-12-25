@@ -206,7 +206,7 @@ test('phase two uses modern aging and collection charts, readable customer money
   const people=bodyOf('function bbDashPeople(', 'function ring(');
   for(const token of ['bb-dash-person-avatar','bb-dash-person-rank','bb-dash-person-amount','amountWords(displayAmount(amount))','data-a="open"']) assert.ok(people.includes(token),'customer ranking cards must keep amounts distinct and include initial avatars: '+token);
   const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
-  for(const token of ['bbDashAgingChart(a)','bbDashCollectionForecast(a)','bbDashPeople(a.top','bbDashPeople(a.debtors','bbDashManagementInsight()','bbDashManagementPredictive()']) assert.ok(page.includes(token),'dashboard must use the phase two visual components: '+token);
+  for(const token of ['bbDashAgingChart(a)','bbDashCollectionForecast(a)','bbDashPeople((a.top||[]).slice(0,3)','bbDashPeople((a.debtors||[]).slice(0,3)','bbDashManagementInsight()','bbDashManagementPredictive()']) assert.ok(page.includes(token),'dashboard must use the phase two visual components: '+token);
   const management=bodyOf('function bbDashManagementInsight()', '/* ---------- date picker ---------- */');
   for(const token of ['bbDashMiniTrend(ms)','bb-mgmt-insight-kpis','bb-mgmt-recommendations','bb-mgmt-evidence-grid','پیشنهادهای مبتنی بر داده']) assert.ok(management.includes(token),'management dashboard must present sourced trends and recommendations: '+token);
   const style=bodyOf('<style id="bb-dashboard-analytics-phase2-css">','</style>');
