@@ -26,7 +26,7 @@ test('GitHub API request and response sizes are counted locally per existing dev
 
 test('GitHub usage is stored separately from Firebase transfer counters and merged centrally',()=>{
   const upload=section('function bbGithubTrafficAdd(kind, bytes)','function bbTrafficCentralFetch(force)');
-  assert.ok(upload.includes('var pendingGithubDays = {}'));
+  assert.ok(upload.includes('pendingGithubDays = {}'));
   assert.ok(upload.includes('payload.githubDays = githubSnapshot'));
   assert.ok(upload.includes("var path = 'bimehban/shared/v3Ready/devices/' + id + '/usage'"));
   assert.ok(upload.includes('githubDays: Object.assign({}, sentGithubDays)'));
