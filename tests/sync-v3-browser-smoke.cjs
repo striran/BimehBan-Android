@@ -176,14 +176,14 @@ const {chromium}=require('playwright');
     }
     await page.setViewportSize({width:320,height:844});
     const mobileInstallmentProbe=await page.evaluate(()=>{
-      const folder=document.querySelector('#app .bb-reminders-page .bb-rem-folder');
       const list=document.querySelector('#app .bb-reminders-page .bb-rem-list');
+      const wrapper=document.createElement('details');wrapper.className='bb-rem-folder';wrapper.open=true;wrapper.setAttribute('style','--bb-folder-accent:45,212,191');
       const card=document.createElement('article');
       card.className='ri bb-rem-item bb-rem-kind-i bb-rem-installment-card';
       card.innerHTML='<span class="brand">ب</span><button class="rim bb-rem-copy"><span class="bb-rem-installment-heading"><span class="bb-rem-installment-seq">قسط ۷ از ۷</span><span class="bb-rem-type">قسط بیمه‌نامه</span></span><span class="bb-rem-installment-title">قسط بیمه‌نامه آزمایشی</span><span class="bb-rem-installment-amount"><small>مبلغ این قسط</small><strong>۱۲٬۵۰۰٬۰۰۰</strong><em>تومان</em></span><span class="bb-rem-installment-details"><span class="bb-rem-installment-detail"><small>سررسید</small><b>۱۴۰۵/۰۹/۲۶</b></span><span class="bb-rem-installment-detail"><small>شماره بیمه‌نامه</small><b>۱۲۳۴۵۶</b></span></span></button><div class="ris bb-rem-actions bb-rem-installment-actions"><span class="badge b-bd">عقب‌افتاده</span><button class="btn btn-s btn-xs">پرداخت شد</button></div>';
-      list.appendChild(card);
+      wrapper.appendChild(card);list.appendChild(wrapper);
       const result={width:card.getBoundingClientRect().width,scrollWidth:card.scrollWidth,clientWidth:card.clientWidth,areas:getComputedStyle(card).gridTemplateAreas,amountWidth:card.querySelector('.bb-rem-installment-amount').getBoundingClientRect().width,actions:getComputedStyle(card.querySelector('.bb-rem-installment-actions')).display};
-      card.remove();return result;
+      wrapper.remove();return result;
     });
     assert.equal(mobileInstallmentProbe.areas,'"icon body" "actions actions"','mobile installment must stack its action bar below details');
     assert.ok(mobileInstallmentProbe.scrollWidth<=mobileInstallmentProbe.clientWidth+1,'mobile installment card must not overflow horizontally');
