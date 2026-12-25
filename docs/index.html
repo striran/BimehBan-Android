@@ -8684,6 +8684,7 @@ function bbTrafficCentralRefresh(force) {
 function bbTrafficCentralStart() {
   if (BB_TRAFFIC_CENTRAL_STARTED) return;
   BB_TRAFFIC_CENTRAL_STARTED = true;
+  bbTrafficCentralUpload(false);
   window.setInterval(function () {
     if (!document.hidden && navigator.onLine) bbTrafficCentralUpload(false);
   }, 5 * 60 * 1000);
@@ -8931,7 +8932,7 @@ function bbTrafficSection() {
       (history.some(function (x) { return x.total > 0; }) ? '<div class="bb-traffic-history-list">' + historyRows + '</div>' : '<div class="bb-traffic-empty">در این بازه هنوز ترافیکی از درخواست‌های برنامه ثبت نشده است.</div>') +
     '</div>' +
     '<p class="bb-traffic-sync-note">' + centralState + '</p>' +
-    '<p class="bb-traffic-note">این آمار از حجم نشانی، بدنه درخواست‌ها و پاسخ‌های Firebase خود بیمه‌بان پرو برای هر شناسه دستگاه محاسبه می‌شود. گزارش‌ها به‌صورت تجمیعی و کم‌حجم ارسال می‌شوند؛ داده‌های مشتریان و بیمه‌نامه‌ها و صف همگام‌سازی تغییر نمی‌کنند. سربار شبکه و مصرف سایر برنامه‌ها یا اینترنت سیم‌کارت و Wi‑Fi خارج از این اندازه‌گیری است. در نمای مجموع دستگاه‌ها، عددها فقط جمع دستگاه‌های ثبت‌شده هستند و آمار کل پروژه Firebase محسوب نمی‌شوند.</p>' +
+    '<p class="bb-traffic-note">این آمار از حجم نشانی، بدنه درخواست‌ها و پاسخ‌های Firebase خود بیمه‌بان پرو برای هر شناسه دستگاه محاسبه می‌شود. گزارش‌ها به‌صورت تجمیعی و کم‌حجم ارسال می‌شوند؛ درخواست‌های خود پنل گزارش‌گیری برای جلوگیری از حلقه اندازه‌گیری شمرده نمی‌شوند و داده‌های مشتریان، بیمه‌نامه‌ها و صف همگام‌سازی تغییر نمی‌کنند. سربار شبکه و مصرف سایر برنامه‌ها یا اینترنت سیم‌کارت و Wi‑Fi خارج از این اندازه‌گیری است. در نمای مجموع دستگاه‌ها، عددها فقط جمع دستگاه‌های ثبت‌شده هستند و آمار کل پروژه Firebase محسوب نمی‌شوند.</p>' +
   '</div>';
 }
 
