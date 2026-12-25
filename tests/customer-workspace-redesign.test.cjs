@@ -46,3 +46,14 @@ test('mobile customer form footer keeps all complete labels and responsive layou
 test('customer workspace cache is bumped for the new app shell',()=>{
   assert.ok(sw.includes('bimehban-pro-enterprise-v105-customer-glass-workspace'));
 });
+
+test('customer workspace uses a premium glass language for cards, actions, dossier metrics, policy money and fields',()=>{
+  const start=html.indexOf('<style id="bb-customer-glass-v105-css">');
+  const end=html.indexOf('</style>',start);
+  assert.ok(start>=0&&end>start,'customer glass visual layer must be present after the workspace render styles');
+  const css=html.slice(start,end);
+  for(const token of ['backdrop-filter:blur(16px)','bb-customer-card:before','bb-customer-card-actions .bb-customer-action','bb-customer-dossier-actions .btn','bb-customer-drawer .dstat>.dsc:before','bb-policy-money:before','bb-customer-form .field .inp:focus','@media(max-width:767px)','prefers-reduced-motion:reduce']){
+    assert.ok(css.includes(token),'glass workspace must include '+token);
+  }
+  assert.ok(css.includes('linear-gradient(90deg,#fbbf24,#fb923c)'),'commission tiles must have a distinct amber accent');
+});
