@@ -72,8 +72,52 @@ const {chromium}=require('playwright');
     assert.notEqual(darkDocsPreview,'rgb(255, 255, 255)','document preview must respect dark mode while print output remains white');
     await page.locator('#bn [data-p="reminders"]').click();
     await page.waitForFunction(()=>location.hash==='#/reminders');
-    const darkReminderSurface=await page.locator('#app .bb-rem-customer-group').first().evaluate(el=>getComputedStyle(el).backgroundColor).catch(()=>null);
-    if(darkReminderSurface)assert.notEqual(darkReminderSurface,'rgb(255, 255, 255)','reminder customer cards must respect dark mode');
+    await page.locator('#app .bb-reminders-page').waitFor({state:'visible',timeout:10000});
+    // Probe the real reminder folder selectors with deterministic sample markup.
+    // This verifies the final CSS cascade in both themes and on narrow mobile widths,
+    // even when the smoke-test browser has no persisted customer reminders.
+    const folderThemeProbe=await page.evaluate(()=>{
+      const host=document.querySelector('#app .bb-reminders-page');
+      const originalTheme=document.documentElement.getAttribute('data-theme');
+      const result={};
+      for(const theme of ['light','dark']){
+        document.documentElement.setAttribute('data-theme',theme);
+        const folder=document.createElement('details');
+        folder.className='card bb-rgroup bb-rem-customer-group';
+        folder.setAttribute('data-tone','active');
+        folder.innerHTML='<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary><div class="bb-rgroup-items"></div>';
+        host.appendChild(folder);
+        const summary=folder.querySelector('summary');
+        const summaryStyle=getComputedStyle(summary);
+        const tab=getComputedStyle(folder,'::before');
+        const body=getComputedStyle(folder,'::after');
+        result[theme]={display:summaryStyle.display,areas:summaryStyle.gridTemplateAreas,tabContent:tab.content,bodyBackground:body.backgroundImage,folderWidth:folder.getBoundingClientRect().width,hostWidth:host.getBoundingClientRect().width};
+        folder.remove();
+      }
+      if(originalTheme)document.documentElement.setAttribute('data-theme',originalTheme);
+      else document.documentElement.removeAttribute('data-theme');
+      return result;
+    });
+    for(const theme of ['light','dark']){
+      assert.equal(folderThemeProbe[theme].display,'grid','reminder folder summary must use the final grid layout in '+theme+' mode');
+      assert.ok(folderThemeProbe[theme].areas.includes('identity')&&folderThemeProbe[theme].areas.includes('meta'),'reminder identity and metadata regions must remain arranged in '+theme+' mode');
+      assert.ok(folderThemeProbe[theme].tabContent.includes('پرونده'),'the folder tab must render in '+theme+' mode');
+      assert.notEqual(folderThemeProbe[theme].bodyBackground,'none','the folder body must render its layered glass background in '+theme+' mode');
+      assert.ok(folderThemeProbe[theme].folderWidth<=folderThemeProbe[theme].hostWidth+1,'reminder folder must fit its content width in '+theme+' mode');
+    }
+    await page.setViewportSize({width:320,height:844});
+    const mobileFolderProbe=await page.evaluate(()=>{
+      const host=document.querySelector('#app .bb-reminders-page');
+      const folder=document.createElement('details');
+      folder.className='card bb-rgroup bb-rem-customer-group';folder.setAttribute('data-tone','urgent');
+      folder.innerHTML='<summary><span class="bb-rgroup-identity"><span class="bb-rgroup-avatar">م</span><span class="bb-rgroup-person"><b>مشتری آزمایشی با نام بلندتر</b><small class="bb-rphone">۰۹۱۲۱۲۳۴۵۶۷</small></span></span><span class="bb-rgroup-meta"><span class="bb-rgroup-count">۲ مورد باز</span><span class="bb-rem-group-late">۱ عقب‌افتاده</span><span class="bb-rem-group-next">بعدی: ۱۴۰۵/۰۹/۲۶</span></span><span class="bb-rgroup-chevron">⌄</span></summary>';
+      host.appendChild(folder);
+      const summary=folder.querySelector('summary'),style=getComputedStyle(summary);
+      const result={areas:style.gridTemplateAreas,width:folder.getBoundingClientRect().width,hostWidth:host.getBoundingClientRect().width,scrollWidth:summary.scrollWidth,clientWidth:summary.clientWidth};
+      folder.remove();return result;
+    });
+    assert.ok(mobileFolderProbe.areas.includes('identity')&&mobileFolderProbe.areas.includes('meta'),'mobile folder must stack identity and metadata into separate rows');
+    assert.ok(mobileFolderProbe.width<=mobileFolderProbe.hostWidth+1,'folder card must fit a 320px phone without horizontal overflow');
     await page.locator('#bn [data-p="settings"]').click();
     await page.waitForFunction(()=>location.hash==='#/settings');
     await page.locator('#app .bb-settings-view[data-category="home"] [data-a="bbsettingscat"][data-cat="appearance"]').click();
