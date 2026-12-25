@@ -1564,6 +1564,61 @@ html.ui-motion-off #mdr .ml .mp,html.ui-motion-off #mdr .ml .mb,html.ui-motion-o
 html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #app .bb-executive-dashboard .bb-dash-card,html.ui-motion-off #app .bb-executive-dashboard .bb-dash-finance-card,html.ui-motion-off #app .bb-reminders-page .bb-rem-customer-group,html.ui-motion-off #app .bb-reminders-page .bb-rem-item,html.ui-motion-off #app .bb-rem-kpi,html.ui-motion-off #app .bb-inst-kpi,html.ui-motion-off #app .bb-claims-kpi{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){#dwr .drw{transition:none!important}}
 </style>
+<style id="bb-goal-ring-v100-css">
+#app .bb-dash-management-grid>.bb-mgmt-target{--mgmt-accent:#8b5cf6;background:radial-gradient(circle at 8% 92%,rgba(34,211,238,.10),transparent 42%),linear-gradient(145deg,rgba(139,92,246,.11),var(--sf) 64%);border-color:color-mix(in srgb,#8b5cf6 24%,var(--ln))}
+#app .bb-mgmt-target .crm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+#app .bb-mgmt-target .bb-goal-heading{display:grid;gap:2px;min-width:0}
+#app .bb-mgmt-target .bb-goal-heading h3{margin:0}
+#app .bb-mgmt-target .bb-goal-heading>small{font-size:.58rem;line-height:1.75;color:var(--tx3)}
+#app .bb-mgmt-target .crm-head>.btn{flex:none}
+#app .bb-goal-ring-layout{display:grid;grid-template-columns:132px minmax(0,1fr);align-items:center;gap:14px;min-width:0}
+#app .bb-goal-ring-visual{position:relative;display:grid;place-items:center;width:132px;max-width:100%;aspect-ratio:1;justify-self:center;isolation:isolate}
+#app .bb-goal-ring-visual:before{content:'';position:absolute;inset:13%;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.18),rgba(34,211,238,.07) 48%,transparent 73%);filter:blur(8px)}
+#app .bb-goal-ring-visual>svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 7px 13px rgba(99,102,241,.13))}
+#app .bb-goal-ring-track{fill:none;stroke:rgba(130,153,181,.20);stroke-width:11}
+#app .bb-goal-ring-progress{fill:none;stroke:url(#bbGoalRingGradient);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+#app .bb-goal-ring-core{fill:var(--sf2);stroke:rgba(139,92,246,.16);stroke-width:1}
+#app .bb-goal-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;pointer-events:none}
+#app .bb-goal-ring-center>b{font-size:1.34rem;line-height:1.25;font-weight:1000;letter-spacing:-.04em;color:var(--tx)}
+#app .bb-goal-ring-center>small{font-size:.58rem;color:var(--tx3);font-weight:850}
+#app .bb-goal-details{display:grid;gap:9px;min-width:0}
+#app .bb-goal-sales{display:grid;gap:3px;min-width:0;padding:10px 11px;border:1px solid rgba(34,211,238,.18);border-radius:13px;background:linear-gradient(120deg,rgba(34,211,238,.09),rgba(139,92,246,.08),var(--sf2))}
+#app .bb-goal-sales>small{font-size:.59rem;color:var(--tx3)}
+#app .bb-goal-sales>b{font-size:1rem;line-height:1.55;font-weight:1000;color:var(--tx);overflow-wrap:anywhere}
+#app .bb-goal-sales>b>span{font-size:.57rem;color:var(--tx3);font-weight:850}
+#app .bb-goal-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+#app .bb-goal-metric{display:grid;align-content:center;gap:4px;min-width:0;padding:8px 9px;border:1px solid var(--ln);border-radius:11px;background:linear-gradient(145deg,var(--sf2),rgba(139,92,246,.035))}
+#app .bb-goal-metric>small{font-size:.56rem;line-height:1.7;color:var(--tx3)}
+#app .bb-goal-metric>b{font-size:.68rem;line-height:1.55;font-weight:950;color:var(--tx);overflow-wrap:anywhere}
+#app .bb-goal-status{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 9px;border:1px solid var(--ln);border-radius:10px;background:rgba(148,163,184,.06)}
+#app .bb-goal-status>i{width:8px;height:8px;flex:none;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 4px rgba(148,163,184,.10)}
+#app .bb-goal-status>b{font-size:.61rem;line-height:1.6;font-weight:900;color:var(--tx2)}
+#app .bb-goal-status.progress>i{background:#22d3ee;box-shadow:0 0 0 4px rgba(34,211,238,.13)}
+#app .bb-goal-status.complete>i{background:#10b981;box-shadow:0 0 0 4px rgba(16,185,129,.13)}
+#app .bb-goal-footnote{font-size:.56rem!important;line-height:1.8!important;color:var(--tx3)!important}
+@media(max-width:767px){
+ #app .bb-goal-ring-layout{grid-template-columns:118px minmax(0,1fr);gap:10px}
+ #app .bb-goal-ring-visual{width:118px}
+ #app .bb-goal-ring-center>b{font-size:1.2rem}
+ #app .bb-goal-sales{padding:9px}
+ #app .bb-goal-sales>b{font-size:.87rem}
+ #app .bb-goal-metric{padding:7px}
+ #app .bb-goal-metric>b{font-size:.63rem}
+}
+@media(max-width:380px){
+ #app .bb-goal-ring-layout{grid-template-columns:100px minmax(0,1fr);gap:8px}
+ #app .bb-goal-ring-visual{width:100px}
+ #app .bb-goal-ring-center>b{font-size:1.05rem}
+ #app .bb-goal-details{gap:7px}
+ #app .bb-goal-metrics{gap:5px}
+ #app .bb-goal-metric{padding:6px}
+ #app .bb-goal-metric>small{font-size:.52rem}
+ #app .bb-goal-metric>b{font-size:.59rem}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .bb-goal-ring-progress{transition:none!important}
+}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -2714,7 +2769,37 @@ function financePanel() {
     (f.rows.length?'<div class="crm-list" style="margin-top:10px">'+f.rows.slice(0,5).map(function(x){return '<div class="crm-item"><b>'+esc(x.name)+'</b><small>کارمزد: '+money(x.commission)+' • سهم سود خالص برآوردی: '+money(x.net)+'</small></div>';}).join('')+'</div>':'<p class="hint">برای این ماه داده‌ای از بیمه‌نامه‌های صادرشده ثبت نشده است.</p>')+'</section>';
 }
 function financeForm(){var f=ST.settings.finance||{};modal(mhead('calculator','تنظیم موتور مالی','مقادیر را بر اساس هزینه‌های واقعی نمایندگی وارد کنید')+'<form id="ffin"><div class="mbd"><div class="fg">'+fld('ffixed','هزینه ثابت ماهانه ('+currencyUnit()+')','<input class="inp num" name="fixed" inputmode="numeric" value="'+money(f.fixedMonthly||0)+'">')+fld('fvar','درصد هزینه متغیر از کارمزد','<input class="inp num" name="variable" type="number" min="0" max="100" step="0.5" value="'+(+f.variablePct||0)+'">')+'</div><p class="hint">سود خالص برآوردی = کارمزد ماه − هزینه متغیر − هزینه ثابت ماهانه.</p></div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button><button class="btn btn-p">ذخیره تنظیمات</button></div></form>',{size:'sm'});}
-function targetPanel(){var goal=+ST.settings.goal||0,a=analytics(),pct=goal?Math.round(a.cur.prem/goal*100):0;return '<section class="ai-pro bb-mgmt-card bb-mgmt-target"><div class="crm-head"><h3>ردیاب هدف فروش ماهانه</h3><button class="btn btn-s btn-xs" data-a="nav" data-p="tools">تنظیم هدف</button></div><div class="fin-grid"><div class="fin-item"><small>فروش ثبت‌شده ماه</small><b class="num">'+money(a.cur.prem)+'</b></div><div class="fin-item"><small>هدف ماهانه</small><b class="num">'+(goal?money(goal):'تعیین نشده')+'</b></div></div><div class="db-stack" style="margin-top:12px"><i style="width:'+Math.min(100,pct)+'%;background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2)))"></i></div><p class="hint">'+(goal?fa(pct)+'٪ از هدف محقق شده'+(pct>=100?'؛ هدف تکمیل شده است.':''):'برای فعال‌شدن ردیاب، هدف فروش را در بخش ابزار تعیین کنید.')+'</p></section>';}
+function targetPanel(){
+  var goal=Math.max(0,+ST.settings.goal||0),a=analytics(),sold=Math.max(0,+a.cur.prem||0);
+  var pct=goal?Math.round(sold/goal*100):0,fillPct=Math.max(0,Math.min(100,pct));
+  var circumference=402.12,dashOffset=(circumference*(1-fillPct/100)).toFixed(2);
+  var complete=!!goal&&sold>=goal,remaining=goal?Math.max(0,goal-sold):0,excess=goal?Math.max(0,sold-goal):0;
+  var statusClass=!goal?'idle':complete?'complete':'progress';
+  var statusText=!goal?'هدف ماهانه هنوز تنظیم نشده':complete?'هدف فروش این ماه محقق شده':'در مسیر تحقق هدف';
+  var amountLabel=!goal?'هدف را در بخش ابزار تعیین کنید':complete?'مازاد بر هدف':'مانده تا هدف';
+  var amountValue=!goal?'—':money(complete?excess:remaining)+' '+currencyUnit();
+  return '<section class="ai-pro bb-mgmt-card bb-mgmt-target">' +
+    '<div class="crm-head"><div class="bb-goal-heading"><h3>ردیاب هدف فروش ماهانه</h3><small>پیشرفت بر پایه حق‌بیمه بیمه‌نامه‌های ثبت‌شده در ماه جاری</small></div><button class="btn btn-s btn-xs" data-a="nav" data-p="tools">تنظیم هدف</button></div>' +
+    '<div class="bb-goal-ring-layout">' +
+      '<div class="bb-goal-ring-visual" role="img" aria-label="درصد تحقق هدف فروش ماهانه: '+(goal?fa(pct)+' درصد':'هدف تعیین نشده')+'">' +
+        '<svg viewBox="0 0 160 160" aria-hidden="true" focusable="false"><defs><linearGradient id="bbGoalRingGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="52%" stop-color="#6366f1"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient></defs>' +
+          '<circle class="bb-goal-ring-track" cx="80" cy="80" r="64"/>' +
+          '<circle class="bb-goal-ring-progress" cx="80" cy="80" r="64" transform="rotate(-90 80 80)" stroke-dasharray="'+circumference+'" stroke-dashoffset="'+dashOffset+'"/>' +
+          '<circle class="bb-goal-ring-core" cx="80" cy="80" r="49"/>' +
+        '</svg><div class="bb-goal-ring-center"><b class="num">'+(goal?fa(pct)+'٪':'—')+'</b><small>'+(goal?'از هدف':'هدف تنظیم نشده')+'</small></div>' +
+      '</div>' +
+      '<div class="bb-goal-details">' +
+        '<div class="bb-goal-sales"><small>فروش ثبت‌شده این ماه</small><b class="num">'+money(sold)+' <span>'+currencyUnit()+'</span></b></div>' +
+        '<div class="bb-goal-metrics">' +
+          '<div class="bb-goal-metric"><small>هدف ماهانه</small><b class="num">'+(goal?money(goal)+' '+currencyUnit():'تعیین نشده')+'</b></div>' +
+          '<div class="bb-goal-metric"><small>'+amountLabel+'</small><b class="num">'+amountValue+'</b></div>' +
+        '</div>' +
+        '<div class="bb-goal-status '+statusClass+'"><i></i><b>'+statusText+'</b></div>' +
+        '<p class="bb-goal-footnote">'+(goal?(complete?'از هدف تعیین‌شده عبور کرده‌اید؛ تبریک!':'برای رسیدن به هدف، فروش ثبت‌شده را در همین ماه افزایش دهید.'):'با تعیین مبلغ هدف در بخش ابزار، حلقه پیشرفت فعال می‌شود.')+'</p>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
 function predictivePanel(){var a=analytics(),s=stats(),recent=a.months.slice(-3),vals=recent.map(function(x){return x.prem;}),has=vals.filter(function(x){return x>0;}).length;var msg=[];
   if(D().policies.length<3||has<2)msg.push('داده کافی برای تحلیل روند فروش وجود ندارد؛ با ثبت بیمه‌نامه‌های بیشتر، تحلیل دقیق‌تر می‌شود.');
   else {var avg=vals.reduce(function(x,y){return x+y;},0)/3,delta=vals[2]-vals[1];msg.push('میانگین حق‌بیمه ثبت‌شده در سه ماه اخیر: '+money(Math.round(avg))+' '+currencyUnit()+'.');msg.push(delta>0?'فروش ثبت‌شده ماه جاری نسبت به ماه قبل بیشتر است.':delta<0?'فروش ثبت‌شده ماه جاری نسبت به ماه قبل کمتر است.':'فروش ثبت‌شده ماه جاری تقریباً برابر ماه قبل است.');}

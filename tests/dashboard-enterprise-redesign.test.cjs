@@ -43,6 +43,18 @@ test('executive dashboard becomes the primary classic view on desktop and mobile
   assert.equal((page.match(/bb-dash-kpi /g)||[]).length,6,'dashboard must provide six top-level management indicators');
 });
 
+test('monthly sales goal tracker uses a fintech progress ring while preserving real goal and sales data',()=>{
+  const target=bodyOf('function targetPanel(){','function predictivePanel(){');
+  for(const token of ['ST.settings.goal','a=analytics()','a.cur.prem','bb-goal-ring-layout','bb-goal-ring-visual','bb-goal-ring-progress','bb-goal-sales','bb-goal-metrics','bb-goal-status','linearGradient','data-a="nav" data-p="tools"']) {
+    assert.ok(target.includes(token),'monthly goal ring must retain and display '+token);
+  }
+  assert.ok(target.includes('Math.min(100,pct)')||target.includes('Math.min(100,Math.max(0,pct))'),'ring fill must cap at 100 percent without capping the displayed achievement');
+  const css=bodyOf('<style id="bb-goal-ring-v100-css">','</style>');
+  for(const token of ['bb-goal-ring-track','bb-goal-ring-progress','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
+    assert.ok(css.includes(token),'monthly goal ring responsive styling missing '+token);
+  }
+});
+
 test('existing sales, financial engine, target, insight, campaign and collection tools are preserved',()=>{
   for(const token of ['function insightPanel()','function predictivePanel()','function financeStats()','function financePanel()','function financeForm()','function targetPanel()','function analytics()','function money3(a)','function agingBox(a)','function heat()','function tplPulse()','function tplToday()','function tplBento()']) {
     assert.ok(html.includes(token),'existing capability must remain available: '+token);
@@ -118,7 +130,7 @@ test('dashboard layout and resource controls are responsive and the PWA cache is
   for(const token of ['bb-dashboard-enterprise-premium-css','@media(max-width:1200px)','@media(max-width:767px)','@media(max-width:380px)','bb-dash-chart-grid','bb-dash-ops-grid','bb-resource-columns','bb-dash-quick-grid']) {
     assert.ok(html.includes(token),'missing responsive dashboard style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v99-claims-kpi-equal-size'),'service worker cache must be bumped for the executive dashboard');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v100-monthly-goal-ring'),'service worker cache must be bumped for the executive dashboard');
 });
 
 
@@ -153,7 +165,7 @@ test('final dashboard polish keeps overdue words visible and makes finance insig
   for(const token of ['.bb-dash-kpi-words','grid-template-columns:repeat(3,minmax(0,1fr))','@media(min-width:1201px)','@media(max-width:767px)','align-items:stretch','overflow-wrap:anywhere']) {
     assert.ok(styles.includes(token),'premium dashboard styling must include '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v99-claims-kpi-equal-size'),'service worker cache must identify the final dashboard polish');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v100-monthly-goal-ring'),'service worker cache must identify the final dashboard polish');
 });
 
 test('phase two uses modern aging and collection charts, readable customer money and data-grounded management panels',()=>{
