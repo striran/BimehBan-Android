@@ -1736,6 +1736,81 @@ html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #
  #app .bb-mgmt-trend-svg .line{filter:none}
 }
 </style>
+<style id="bb-dashboard-visual-finish-v103-css">
+/* Dashboard visual finish v103: consistent traffic KPIs, premium quick actions and desktop space use. */
+#app .bb-dash-hero-profit{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+#app .bb-dash-profit-mini{width:100%;min-width:0;margin-top:8px;padding:8px 10px 6px;border:1px solid rgba(165,180,252,.2);border-radius:13px;background:linear-gradient(110deg,rgba(34,211,238,.1),rgba(139,92,246,.12))}
+#app .bb-dash-profit-mini-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#app .bb-dash-profit-mini-head small{font-size:.57rem;font-weight:850;color:rgba(226,232,240,.78)}
+#app .bb-dash-profit-mini-head b{font-size:.68rem;color:#a5f3fc;white-space:nowrap}
+#app .bb-dash-profit-mini>svg{display:block;width:100%;height:43px;overflow:visible;margin-top:3px}
+#app .bb-dash-profit-mini-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+#app .bb-dash-profit-mini-months span{min-width:0;text-align:center;color:rgba(226,232,240,.66);font-size:.49rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .bb-dash-profit-mini-empty{width:100%;margin-top:8px;padding:10px;border:1px dashed rgba(165,180,252,.24);border-radius:12px;color:rgba(226,232,240,.68);font-size:.58rem;text-align:center}
+#app .bb-dash-quick-access{padding:17px;border-color:rgba(99,102,241,.18);background:radial-gradient(ellipse at 5% 0,rgba(34,211,238,.075),transparent 42%),linear-gradient(145deg,rgba(99,102,241,.045),var(--sf) 65%)}
+#app .bb-dash-quick-grid{padding:10px;border:1px solid rgba(129,140,248,.18);border-radius:19px;background:linear-gradient(125deg,rgba(15,23,42,.035),rgba(99,102,241,.035))}
+#app .bb-dash-quick-grid button.bb-quick-card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:102px;padding:15px 8px 11px;border:1px solid rgba(var(--quick-rgb),.2);border-radius:15px;background:linear-gradient(155deg,rgba(var(--quick-rgb),.12),var(--sf2) 76%);color:var(--tx);box-shadow:0 6px 15px rgba(15,23,42,.035);transition:transform .2s,border-color .2s,box-shadow .2s}
+#app .bb-dash-quick-grid button.bb-quick-card:before{content:'';position:absolute;z-index:1;inset:0 0 auto;height:4px;background:linear-gradient(90deg,rgba(var(--quick-rgb),.55),var(--quick-color),rgba(var(--quick-rgb),.45))}
+#app .bb-dash-quick-grid button.bb-quick-card:after{content:'';position:absolute;z-index:-1;right:50%;top:-38px;width:95px;height:95px;border-radius:50%;background:rgba(var(--quick-rgb),.12);filter:blur(19px);pointer-events:none}
+#app .bb-dash-quick-grid button.bb-quick-card:hover{transform:translateY(-3px);border-color:rgba(var(--quick-rgb),.48);box-shadow:0 12px 25px rgba(var(--quick-rgb),.11)}
+#app .bb-dash-quick-grid .bb-quick-icon{display:grid;place-items:center;width:39px;height:39px;border:1px solid rgba(var(--quick-rgb),.22);border-radius:13px;background:rgba(var(--quick-rgb),.13);color:var(--quick-color);flex:none}
+#app .bb-dash-quick-grid .bb-quick-icon svg{width:19px;height:19px}
+#app .bb-dash-quick-grid button.bb-quick-card>b{font-size:.68rem;font-weight:950;line-height:1.55;text-align:center}
+#app .bb-dash-quick-grid button.bb-quick-card>small{font-size:.54rem;color:var(--tx3);line-height:1.5;text-align:center}
+#app .bb-dash-quick-grid .quick-cyan{--quick-rgb:34,211,238;--quick-color:#22d3ee}
+#app .bb-dash-quick-grid .quick-blue{--quick-rgb:59,130,246;--quick-color:#60a5fa}
+#app .bb-dash-quick-grid .quick-rose{--quick-rgb:244,63,94;--quick-color:#fb7185}
+#app .bb-dash-quick-grid .quick-violet{--quick-rgb:139,92,246;--quick-color:#a78bfa}
+#app .bb-dash-quick-grid .quick-teal{--quick-rgb:20,184,166;--quick-color:#2dd4bf}
+#app .bb-dash-quick-grid .quick-amber{--quick-rgb:245,158,11;--quick-color:#fbbf24}
+@media(min-width:768px){
+  #app .bb-dash-kpis{align-items:stretch}
+  #app .bb-dash-kpi{height:100%;justify-content:space-between}
+  #app .bb-dash-finance-overview{align-items:stretch}
+  #app .bb-dash-finance-card{height:100%;justify-content:space-between;gap:9px}
+  #app .bb-dash-chart-grid,#app .bb-dash-insight-grid,#app .bb-dash-ops-grid,#app .bb-dash-management-grid{align-items:stretch}
+  #app .bb-dash-chart-grid>.bb-dash-card{display:flex;flex-direction:column;height:100%}
+  #app .bb-dash-chart-grid>.bb-dash-card>.bb-dash-trend,
+  #app .bb-dash-chart-grid>.bb-dash-card>.bb-dash-portfolio,
+  #app .bb-dash-chart-grid>.bb-dash-card>.bb-dash-commission,
+  #app .bb-dash-chart-grid>.bb-dash-card>.profit-chart-layout{flex:1;justify-content:space-between;min-height:0}
+  #app .bb-dash-chart-grid .bb-dash-portfolio-body{flex:1;align-content:space-around}
+  #app .bb-dash-insight-grid>.bb-dash-card{height:100%}
+  #app .bb-dash-insight-grid .bb-dash-aging-chart,
+  #app .bb-dash-insight-grid .bb-dash-forecast,
+  #app .bb-dash-insight-grid .bb-dash-people-list,
+  #app .bb-dash-insight-grid .bb-dash-opportunity-rings{flex:1;min-height:0}
+  #app .bb-dash-insight-grid .bb-dash-forecast,
+  #app .bb-dash-insight-grid .bb-dash-people-list{justify-content:space-around}
+  #app .bb-dash-ops-card{height:100%}
+  #app .bb-dash-ops-card .bb-dash-op-list{flex:1;justify-content:space-evenly}
+  #app .bb-dash-management-grid>.bb-mgmt-card{height:100%;display:flex;flex-direction:column}
+  #app .bb-dash-management-grid>.bb-mgmt-insight .bb-mgmt-insight-body{flex:1;justify-content:space-between}
+  #app .bb-dash-management-grid>.bb-mgmt-predictive .bb-mgmt-recommendations{align-content:space-around}
+  #app .bb-dash-management-grid>.bb-mgmt-finance .bb-finance-flow{flex:1;justify-content:space-around}
+  #app .bb-dash-management-grid>.bb-mgmt-target .bb-goal-ring-layout{flex:1}
+}
+@media(max-width:767px){
+  #app .bb-dash-profit-mini{padding:7px 8px 5px;margin-top:6px}
+  #app .bb-dash-profit-mini>svg{height:36px}
+  #app .bb-dash-profit-mini-months span{font-size:.46rem}
+  #app .bb-dash-quick-access{padding:11px}
+  #app .bb-dash-quick-grid{padding:7px;gap:6px}
+  #app .bb-dash-quick-grid button.bb-quick-card{min-height:67px;padding:9px 4px 7px;gap:5px;border-radius:12px}
+  #app .bb-dash-quick-grid .bb-quick-icon{width:29px;height:29px;border-radius:9px}
+  #app .bb-dash-quick-grid .bb-quick-icon svg{width:15px;height:15px}
+  #app .bb-dash-quick-grid button.bb-quick-card>b{font-size:.56rem}
+  #app .bb-dash-quick-grid button.bb-quick-card>small{display:none}
+}
+@media(max-width:380px){
+  #app .bb-dash-quick-grid button.bb-quick-card{min-height:58px;padding:8px 3px 6px}
+  #app .bb-dash-quick-grid .bb-quick-icon{width:26px;height:26px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-dash-quick-grid button.bb-quick-card{transition:none!important}
+  #app .bb-dash-quick-grid button.bb-quick-card:hover{transform:none}
+}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -4965,6 +5040,20 @@ function bbDashOperations() {
     '<section class="bb-dash-card bb-dash-ops-card"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('shielda',17) + '</span><div><b>پرونده‌های خسارت باز</b><small>' + fa(claims.length) + ' باز · ' + fa(missing) + ' با مدارک ناقص</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="claims">همه</button></div><div class="bb-dash-op-list">' + (claimHtml||'<div class="bb-dash-empty compact"><span>' + ic('checkc',20) + '</span><b>پرونده بازی وجود ندارد</b></div>') + '</div></section>' +
   '</div>';
 }
+function bbDashProfitMiniTrend(months){
+  var rows=(months||[]).slice(-6);
+  if(!rows.length)return '<div class="bb-dash-profit-mini-empty">روند کارمزد برای نمایش موجود نیست.</div>';
+  var values=rows.map(function(x){return Math.max(0,+x.comm||0);}),max=Math.max(1,Math.max.apply(null,values));
+  var left=5,right=195,top=6,bottom=37;
+  var points=values.map(function(v,i){var x=left+(rows.length>1?i/(rows.length-1):.5)*(right-left);var y=bottom-(v/max)*(bottom-top);return {x:x,y:y,v:v};});
+  var line=points.map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ');
+  var area='M '+left+' '+bottom+' L '+points.map(function(p){return p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' L ')+' L '+right+' '+bottom+' Z';
+  var last=points[points.length-1];
+  return '<div class="bb-dash-profit-mini"><div class="bb-dash-profit-mini-head"><small>روند کارمزد · ۶ ماه اخیر</small><b class="num">'+shortM(last.v)+'</b></div>' +
+    '<svg viewBox="0 0 200 44" preserveAspectRatio="none" role="img" aria-label="روند واقعی کارمزد ثبت‌شده در شش ماه اخیر"><defs><linearGradient id="bbProfitMiniFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22d3ee" stop-opacity=".34"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity=".015"/></linearGradient><linearGradient id="bbProfitMiniLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient></defs><path d="'+area+'" fill="url(#bbProfitMiniFill)"/><polyline points="'+line+'" fill="none" stroke="url(#bbProfitMiniLine)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="'+last.x.toFixed(1)+'" cy="'+last.y.toFixed(1)+'" r="3.3" fill="#67e8f9" stroke="#1e1b4b" stroke-width="1.5"/></svg>' +
+    '<div class="bb-dash-profit-mini-months">'+rows.map(function(x){return '<span>'+esc(x.l)+'</span>';}).join('')+'</div></div>';
+}
+
 function bbExecutiveDashboard(mobile) {
   var s=stats(),a=analytics(),name=ST.settings.agent?esc(ST.settings.agent):'همکار عزیز',d=new Date();
   var pending=topCampaigns(3),brands=bbDashBrandRows(),profitTotal=brands.reduce(function(x,r){return x+r.v+r.pz;},0);
@@ -4973,7 +5062,7 @@ function bbExecutiveDashboard(mobile) {
     '<section class="bb-dash-hero" data-st><div class="bb-dash-hero-glow"></div><div class="bb-dash-hero-main">' +
       '<span class="bb-dash-eyebrow">' + ic('grid',14) + ' مرکز فرماندهی نمایندگی</span><h2>' + greet() + '، ' + name + ' 👋</h2>' +
       '<p>نمای یکپارچه فروش، درآمد، وصول و فعالیت‌های نمایندگی</p><div class="bb-dash-date">' + ic('cal',14) + ' ' + WD[d.getDay()] + '، ' + fj(today(),true) + '</div></div>' +
-      '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><small class="bb-dash-hero-words">به حروف: ' + amountWords(displayAmount(s.totalProfit)) + ' ' + currencyUnit() + '</small><span>' + currencyUnit() + ' · کارمزد + جوایز محقق‌شده</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div></div>' +
+      '<div class="bb-dash-hero-profit"><small>سود کل ثبت‌شده</small><b class="num">' + money(s.totalProfit) + '</b><small class="bb-dash-hero-words">به حروف: ' + amountWords(displayAmount(s.totalProfit)) + ' ' + currencyUnit() + '</small><span>' + currencyUnit() + ' · کارمزد + جوایز محقق‌شده</span><div class="bb-dash-hero-split"><span>کارمزد <b class="num">' + money(s.comm) + '</b></span><span>جایزه کمپین <b class="num">' + money(s.prizeWon) + '</b></span></div>' + bbDashProfitMiniTrend(a.months) + '</div>' +
       '<div class="bb-dash-hero-actions"><button class="btn btn-p" data-a="newcust">' + ic('uplus',15) + ' مشتری جدید</button><button class="btn btn-v" data-a="addpol">' + ic('file',15) + ' بیمه‌نامه جدید</button><button class="btn btn-g" data-a="dashlayout">' + ic('grip-vertical',15) + ' چیدمان</button><button class="btn btn-g" data-a="bdownload">' + ic('down',15) + ' پشتیبان</button></div></section>';
   if(s.need){
     h+='<button class="bb-dash-alert" data-a="gorem" data-f="needs"><span class="bb-dash-alert-icon">' + ic('ring',19) + '</span><span><b>' + fa(s.need) + ' مورد نیازمند اقدام</b><small>' + fa(s.over) + ' عقب‌افتاده · ' + fa(s.td) + ' امروز · ' + fa(s.instM) + ' قسط این ماه</small></span><strong>مشاهده پیگیری‌ها ' + ic('cl',15) + '</strong></button>';
@@ -5022,7 +5111,12 @@ function bbExecutiveDashboard(mobile) {
     bbResourcePanel() +
   '</section>';
   h+='<section class="bb-dash-card bb-dash-quick-access" data-dash-section="quick"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('zap',17) + '</span><div><b>دسترسی سریع</b><small>عملیات پرکاربرد نمایندگی</small></div></div><div class="bb-dash-quick-grid">' +
-    '<button data-a="newcust">' + ic('uplus',18) + ' مشتری جدید</button><button data-a="addpol">' + ic('file',18) + ' بیمه‌نامه جدید</button><button data-x="claim">' + ic('shielda',18) + ' ثبت خسارت</button><button data-a="kadd">' + ic('gift',18) + ' کمپین جدید</button><button data-a="nav" data-p="docs">' + ic('clip',18) + ' مدارک لازم / PDF</button><button data-a="bdownload">' + ic('down',18) + ' پشتیبان‌گیری</button></div></section>' +
+    '<button class="bb-quick-card quick-cyan" data-a="newcust"><span class="bb-quick-icon">' + ic('uplus',19) + '</span><b>مشتری جدید</b><small>ایجاد پرونده مشتری</small></button>' +
+    '<button class="bb-quick-card quick-blue" data-a="addpol"><span class="bb-quick-icon">' + ic('file',19) + '</span><b>بیمه‌نامه جدید</b><small>ثبت بیمه‌نامه</small></button>' +
+    '<button class="bb-quick-card quick-rose" data-x="claim"><span class="bb-quick-icon">' + ic('shielda',19) + '</span><b>ثبت خسارت</b><small>تشکیل پرونده خسارت</small></button>' +
+    '<button class="bb-quick-card quick-violet" data-a="kadd"><span class="bb-quick-icon">' + ic('gift',19) + '</span><b>کمپین جدید</b><small>تعریف جشنواره فروش</small></button>' +
+    '<button class="bb-quick-card quick-teal" data-a="nav" data-p="docs"><span class="bb-quick-icon">' + ic('clip',19) + '</span><b>مدارک لازم / PDF</b><small>دسترسی به اسناد</small></button>' +
+    '<button class="bb-quick-card quick-amber" data-a="bdownload"><span class="bb-quick-icon">' + ic('down',19) + '</span><b>پشتیبان‌گیری</b><small>ذخیره نسخه پشتیبان</small></button></div></section>' +
   '</div>';
   return h;
 }
@@ -5113,6 +5207,8 @@ function bbTrafficEnsureCss() {
     '.bb-traffic-range button.on{background:var(--sf);color:var(--tx);box-shadow:0 3px 9px rgba(0,0,0,.09)}' +
     '.bb-traffic-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0}' +
     '.bb-traffic-stat{display:grid;align-content:start;gap:6px;min-width:0;padding:12px;border:1px solid var(--ln);border-radius:14px;background:var(--sf2)}' +
+    '.bb-traffic-stats{align-items:stretch}' +
+    '.bb-traffic-stat{box-sizing:border-box;min-height:86px;height:100%;align-content:space-between;grid-template-rows:auto auto}' +
     '.bb-traffic-stat.upload{background:linear-gradient(145deg,rgba(20,184,166,.13),var(--sf2) 76%);border-color:rgba(20,184,166,.24)}' +
     '.bb-traffic-stat.download{background:linear-gradient(145deg,rgba(59,130,246,.13),var(--sf2) 76%);border-color:rgba(59,130,246,.24)}' +
     '.bb-traffic-stat.total{background:linear-gradient(145deg,rgba(139,92,246,.12),var(--sf2) 76%);border-color:rgba(139,92,246,.23)}' +
