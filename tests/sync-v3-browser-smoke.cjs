@@ -524,6 +524,15 @@ const {chromium}=require('playwright');
       await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی نشد'),{timeout:15000});
     }
     await page.setViewportSize({width:1366,height:900});
+    const desktopInsightCharts=await dashboard.evaluate(el=>{
+      const display=s=>getComputedStyle(el.querySelector(s)).display;
+      return {agingMobileHidden:display('.bb-dash-aging-mobile-chart')==='none',agingLegacyVisible:display('.bb-dash-aging-list')!=='none',
+        forecastMobileHidden:display('.bb-dash-forecast-mobile-chart')==='none',forecastLegacyVisible:display('.bb-dash-forecast-grid')!=='none'};
+    });
+    assert.equal(desktopInsightCharts.agingMobileHidden,true,'radial aging rings must be restricted to the mobile layout');
+    assert.equal(desktopInsightCharts.agingLegacyVisible,true,'desktop must retain its original aging chart details');
+    assert.equal(desktopInsightCharts.forecastMobileHidden,true,'mobile forecast bars must be restricted to the mobile layout');
+    assert.equal(desktopInsightCharts.forecastLegacyVisible,true,'desktop must retain its original six-month forecast rows');
     const desktopInstallmentLayout=await dashboard.locator('.bb-dash-ops-card').nth(1).evaluate(card=>{
       const list=card.querySelector('.bb-dash-op-list');let row=list&&list.querySelector('.bb-rem-item'),created=false;
       if(!row&&list){row=document.createElement('article');row.className='ri bb-rem-item';row.innerHTML='<div class="brand"></div><div class="rim"><b>قسط آزمایشی</b><small>متن توضیح سررسید و مبلغ برای آزمون چیدمان</small></div><div class="ris"><button class="bb-rem-complete">پرداخت شد</button></div>';list.appendChild(row);created=true;}
@@ -614,12 +623,32 @@ const {chromium}=require('playwright');
       const get=s=>el.querySelector(s),overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
       const amountNodes=Array.from(el.querySelectorAll('.bb-dash-person-amount>.num'));
       const wordNodes=Array.from(el.querySelectorAll('.bb-dash-person-words,.bb-dash-aging-words,.bb-dash-forecast-words,.bb-mgmt-insight-words'));
-      return {aging:!!get('.bb-dash-aging-chart'),agingOverflow:overflow(get('.bb-dash-aging-chart')),forecast:!!get('.bb-dash-forecast'),forecastOverflow:overflow(get('.bb-dash-forecast')),people:!!get('.bb-dash-people-list'),peopleOverflow:Array.from(el.querySelectorAll('.bb-dash-people-list')).some(overflow),amountOverflow:amountNodes.some(overflow),wordsOverflow:wordNodes.some(overflow),management:!!get('.bb-mgmt-insight-v2')&&!!get('.bb-mgmt-predictive-v2'),managementOverflow:Array.from(el.querySelectorAll('.bb-mgmt-insight-v2,.bb-mgmt-predictive-v2')).some(overflow)};
+      const agingMobile=get('.bb-dash-aging-mobile-chart'),forecastMobile=get('.bb-dash-forecast-mobile-chart');
+      return {aging:!!get('.bb-dash-aging-chart'),agingOverflow:overflow(get('.bb-dash-aging-chart')),
+        agingMobileVisible:!!agingMobile&&getComputedStyle(agingMobile).display!=='none',
+        agingRingCount:agingMobile?agingMobile.querySelectorAll('.bb-dash-aging-mobile-item').length:0,
+        agingLegacyHidden:getComputedStyle(get('.bb-dash-aging-list')).display==='none',
+        forecast:!!get('.bb-dash-forecast'),forecastOverflow:overflow(get('.bb-dash-forecast')),
+        forecastMobileVisible:!!forecastMobile&&getComputedStyle(forecastMobile).display!=='none',
+        forecastBarCount:forecastMobile?forecastMobile.querySelectorAll('.bb-dash-forecast-mobile-column').length:0,
+        forecastLegacyHidden:getComputedStyle(get('.bb-dash-forecast-grid')).display==='none',
+        mobileChartsOverflow:overflow(agingMobile)||overflow(forecastMobile),
+        people:!!get('.bb-dash-people-list'),peopleOverflow:Array.from(el.querySelectorAll('.bb-dash-people-list')).some(overflow),
+        amountOverflow:amountNodes.some(overflow),wordsOverflow:wordNodes.some(overflow),
+        management:!!get('.bb-mgmt-insight-v2')&&!!get('.bb-mgmt-predictive-v2'),
+        managementOverflow:Array.from(el.querySelectorAll('.bb-mgmt-insight-v2,.bb-mgmt-predictive-v2')).some(overflow)};
     });
     assert.equal(phaseTwoMobile.aging,true,'modern receivable aging chart must render');
     assert.equal(phaseTwoMobile.agingOverflow,false,'aging chart must fit on a phone');
+    assert.equal(phaseTwoMobile.agingMobileVisible,true,'radial aging share rings must be visible on a phone');
+    assert.equal(phaseTwoMobile.agingRingCount,3,'mobile aging chart must show three overdue age bands');
+    assert.equal(phaseTwoMobile.agingLegacyHidden,true,'mobile view must replace the old aging list rather than duplicate it');
     assert.equal(phaseTwoMobile.forecast,true,'six-month collection forecast must render');
     assert.equal(phaseTwoMobile.forecastOverflow,false,'collection forecast must fit on a phone');
+    assert.equal(phaseTwoMobile.forecastMobileVisible,true,'six-month graphical bars must be visible on a phone');
+    assert.equal(phaseTwoMobile.forecastBarCount,6,'mobile forecast must show six monthly bars');
+    assert.equal(phaseTwoMobile.forecastLegacyHidden,true,'mobile view must replace the old forecast rows');
+    assert.equal(phaseTwoMobile.mobileChartsOverflow,false,'both mobile-only charts must fit inside their cards');
     assert.equal(phaseTwoMobile.people,true,'dashboard customer ranking groups must render');
     assert.equal(phaseTwoMobile.peopleOverflow,false,'customer ranking cards must fit on a phone');
     assert.equal(phaseTwoMobile.amountOverflow,false,'customer monetary numbers must stay on one line');

@@ -1811,6 +1811,50 @@ html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #
   #app .bb-dash-quick-grid button.bb-quick-card:hover{transform:none}
 }
 </style>
+<style id="bb-mobile-insight-graphs-v104-css">
+/* Mobile-only radial receivable aging and six-month collection columns. Desktop chart layouts remain untouched. */
+#app .bb-dash-aging-mobile-chart,#app .bb-dash-forecast-mobile-chart{display:none}
+@media(max-width:767px){
+  #app .bb-dash-aging-mobile-chart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0;margin:3px 0 2px;padding:9px;border:1px solid rgba(139,92,246,.2);border-radius:16px;background:radial-gradient(ellipse at 50% 0,rgba(139,92,246,.12),transparent 68%),linear-gradient(145deg,rgba(99,102,241,.055),var(--sf2) 76%)}
+  #app .bb-dash-aging-mobile-item{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:8px 3px 7px;border:1px solid var(--ln);border-radius:13px;background:linear-gradient(160deg,var(--sf),var(--sf2));box-shadow:0 6px 15px rgba(15,23,42,.045)}
+  #app .bb-dash-aging-mobile-ring{position:relative;display:grid;place-items:center;width:clamp(58px,19vw,76px);aspect-ratio:1;flex:none}
+  #app .bb-dash-aging-mobile-ring>svg{display:block;width:100%;height:100%;overflow:visible}
+  #app .bb-dash-aging-ring-track{fill:none;stroke:var(--ln);stroke-width:7}
+  #app .bb-dash-aging-ring-progress{fill:none;stroke-width:7;stroke-linecap:round;filter:drop-shadow(0 2px 4px rgba(15,23,42,.15));transition:stroke-dashoffset .65s cubic-bezier(.2,.8,.2,1)}
+  #app .bb-dash-aging-mobile-ring>b{position:absolute;font-size:.74rem;font-weight:1000;color:var(--tx);font-variant-numeric:tabular-nums}
+  #app .bb-dash-aging-mobile-item>strong{font-size:.57rem;font-weight:950;line-height:1.55;text-align:center;color:var(--tx2)}
+  #app .bb-dash-aging-mobile-amount{max-width:100%;font-size:.62rem;font-weight:950;line-height:1.45;text-align:center;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;color:var(--tx)}
+  #app .bb-dash-aging-mobile-item>small{font-size:.49rem;color:var(--tx3)}
+  #app .bb-dash-aging-stack,#app .bb-dash-aging-list{display:none!important}
+  #app .bb-dash-forecast-mobile-chart{display:grid;gap:8px;min-width:0;margin-top:1px;padding:11px 9px 9px;border:1px solid rgba(14,165,233,.2);border-radius:16px;background:radial-gradient(ellipse at 50% 0,rgba(56,189,248,.13),transparent 68%),linear-gradient(145deg,rgba(14,165,233,.055),var(--sf2) 76%)}
+  #app .bb-dash-forecast-mobile-head{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
+  #app .bb-dash-forecast-mobile-head>b{font-size:.66rem;font-weight:950;color:var(--tx)}
+  #app .bb-dash-forecast-mobile-head>small{font-size:.49rem;color:var(--tx3);text-align:left}
+  #app .bb-dash-forecast-mobile-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:4px;min-width:0;padding:6px 0 0}
+  #app .bb-dash-forecast-mobile-column{display:grid;grid-template-rows:23px 105px auto 15px;align-items:end;justify-items:center;gap:4px;min-width:0;padding:5px 2px 4px;border:1px solid rgba(14,165,233,.13);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(14,165,233,.045))}
+  #app .bb-dash-forecast-mobile-value{display:block;max-width:100%;font-size:.46rem;font-weight:900;line-height:1.25;color:var(--v4);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl}
+  #app .bb-dash-forecast-mobile-bar{position:relative;display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;overflow:hidden;border-radius:8px;background:linear-gradient(180deg,rgba(148,163,184,.09),rgba(148,163,184,.025))}
+  #app .bb-dash-forecast-mobile-bar:after{content:'';position:absolute;inset:0 0 auto;height:1px;background:rgba(255,255,255,.22)}
+  #app .bb-dash-forecast-mobile-bar>i{position:absolute;inset:auto 4px 0;display:block;min-height:3px;border-radius:7px 7px 4px 4px;background:linear-gradient(180deg,#67e8f9 0%,#38bdf8 40%,#6366f1 100%);box-shadow:0 0 15px rgba(56,189,248,.2),inset 0 1px 0 rgba(255,255,255,.36);transition:height .55s cubic-bezier(.2,.8,.2,1);animation:bbForecastRise .55s both;animation-delay:calc(var(--forecast-index)*45ms)}
+  #app .bb-dash-forecast-mobile-bar>i.no-value{background:linear-gradient(180deg,#94a3b8,#64748b);opacity:.28;box-shadow:none}
+  #app .bb-dash-forecast-mobile-column>strong{max-width:100%;font-size:.49rem;font-weight:950;color:var(--tx2);text-align:center;line-height:1.5;overflow-wrap:anywhere}
+  #app .bb-dash-forecast-mobile-column>small{font-size:.45rem;color:var(--tx3);line-height:1}
+  #app .bb-dash-forecast-grid{display:none!important}
+}
+@media(max-width:380px){
+  #app .bb-dash-aging-mobile-chart{gap:5px;padding:7px 5px}
+  #app .bb-dash-aging-mobile-item{padding:7px 2px 6px}
+  #app .bb-dash-aging-mobile-item>strong{font-size:.53rem}
+  #app .bb-dash-aging-mobile-amount{font-size:.57rem}
+  #app .bb-dash-forecast-mobile-chart{padding:9px 6px 7px}
+  #app .bb-dash-forecast-mobile-bars{gap:3px}
+  #app .bb-dash-forecast-mobile-column{grid-template-rows:21px 94px auto 14px;padding:4px 1px}
+  #app .bb-dash-forecast-mobile-value{font-size:.42rem}
+  #app .bb-dash-forecast-mobile-column>strong{font-size:.45rem}
+}
+@keyframes bbForecastRise{from{transform:scaleY(.5);transform-origin:bottom;opacity:.65}to{transform:scaleY(1);transform-origin:bottom;opacity:1}}
+@media(prefers-reduced-motion:reduce){#app .bb-dash-aging-ring-progress,#app .bb-dash-forecast-mobile-bar>i{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -5496,13 +5540,22 @@ function expTiles(a) { return chips(a.exp.map(function (e, i) { return [['تا �
 function agingBox(a) { return box('سن بدهی اقساط', bars([{ l: '۱ تا ۳۰ روز', v: a.age[0] }, { l: '۳۱ تا ۶۰ روز', v: a.age[1] }, { l: 'بیش از ۶۰ روز', v: a.age[2] }], true), 'w4'); }
 function bbDashAgingChart(a) {
   var rows=[{l:'۱ تا ۳۰ روز',v:+a.age[0]||0,c:'#fbbf24',tone:'amber'},{l:'۳۱ تا ۶۰ روز',v:+a.age[1]||0,c:'#fb923c',tone:'orange'},{l:'بیش از ۶۰ روز',v:+a.age[2]||0,c:'#f43f5e',tone:'rose'}];
-  var total=rows.reduce(function(n,x){return n+x.v;},0),max=Math.max(1,total);
+  var total=rows.reduce(function(n,x){return n+x.v;},0),max=Math.max(1,total),radius=30,circumference=2*Math.PI*radius;
   var stack=rows.map(function(x){return x.v?'<i style="width:'+(x.v/max*100).toFixed(2)+'%;background:'+x.c+'" title="'+x.l+' · '+money(x.v)+'"></i>':'';}).join('');
-  return '<div class="bb-dash-aging-chart"><div class="bb-dash-aging-summary"><div><small>مجموع مطالبات معوق</small><b class="num">'+money(total)+'</b><small class="bb-dash-aging-words">به حروف: '+amountWords(displayAmount(total))+' '+currencyUnit()+'</small></div><span class="bb-dash-aging-status '+(total?'has-debt':'clear')+'">'+(total?'نیازمند پیگیری':'بدون معوقه')+'</span></div><div class="bb-dash-aging-stack" role="img" aria-label="توزیع مطالبات معوق">'+(stack||'<i style="width:100%;background:var(--ln)"></i>')+'</div><div class="bb-dash-aging-list">'+rows.map(function(x){var pct=total?Math.round(x.v/total*100):0;return '<div class="bb-dash-aging-row '+x.tone+'"><div class="bb-dash-aging-row-head"><span><i style="background:'+x.c+'"></i>'+x.l+'</span><b class="num">'+money(x.v)+'</b></div><div class="bb-dash-aging-row-meta"><small>به حروف: '+amountWords(displayAmount(x.v))+' '+currencyUnit()+'</small><small>'+fa(pct)+'٪ از کل</small></div><div class="bb-dash-aging-track"><i style="width:'+pct+'%;background:linear-gradient(90deg,'+x.c+',color-mix(in srgb,'+x.c+' 55%,white))"></i></div></div>';}).join('')+'</div>'+(total?'':'<p class="bb-dash-aging-empty">در حال حاضر قسط معوقی در سوابق ثبت‌شده وجود ندارد.</p>')+'</div>';
+  var mobileRings=rows.map(function(x){
+    var pct=total?Math.round(x.v/total*100):0,offset=(circumference*(1-pct/100)).toFixed(2);
+    return '<article class="bb-dash-aging-mobile-item '+x.tone+'" title="'+x.l+' · '+money(x.v)+' '+currencyUnit()+'">'+
+      '<div class="bb-dash-aging-mobile-ring"><svg viewBox="0 0 84 84" role="img" aria-label="'+x.l+'، '+fa(pct)+' درصد، '+money(x.v)+' '+currencyUnit()+'"><circle class="bb-dash-aging-ring-track" cx="42" cy="42" r="'+radius+'"/><circle class="bb-dash-aging-ring-progress" cx="42" cy="42" r="'+radius+'" transform="rotate(-90 42 42)" stroke="'+x.c+'" stroke-dasharray="'+circumference.toFixed(2)+'" stroke-dashoffset="'+offset+'"/></svg><b class="num">'+fa(pct)+'٪</b></div>'+
+      '<strong>'+x.l+'</strong><span class="bb-dash-aging-mobile-amount num">'+money(x.v)+'</span><small>'+currencyUnit()+'</small></article>';
+  }).join('');
+  return '<div class="bb-dash-aging-chart"><div class="bb-dash-aging-summary"><div><small>مجموع مطالبات معوق</small><b class="num">'+money(total)+'</b><small class="bb-dash-aging-words">به حروف: '+amountWords(displayAmount(total))+' '+currencyUnit()+'</small></div><span class="bb-dash-aging-status '+(total?'has-debt':'clear')+'">'+(total?'نیازمند پیگیری':'بدون معوقه')+'</span></div>'+
+    '<div class="bb-dash-aging-mobile-chart" aria-label="سهم هر بازه از کل مطالبات معوق">'+mobileRings+'</div>'+
+    '<div class="bb-dash-aging-stack" role="img" aria-label="توزیع مطالبات معوق">'+(stack||'<i style="width:100%;background:var(--ln)"></i>')+'</div><div class="bb-dash-aging-list">'+rows.map(function(x){var pct=total?Math.round(x.v/total*100):0;return '<div class="bb-dash-aging-row '+x.tone+'"><div class="bb-dash-aging-row-head"><span><i style="background:'+x.c+'"></i>'+x.l+'</span><b class="num">'+money(x.v)+'</b></div><div class="bb-dash-aging-row-meta"><small>به حروف: '+amountWords(displayAmount(x.v))+' '+currencyUnit()+'</small><small>'+fa(pct)+'٪ از کل</small></div><div class="bb-dash-aging-track"><i style="width:'+pct+'%;background:linear-gradient(90deg,'+x.c+',color-mix(in srgb,'+x.c+' 55%,white))"></i></div></div>';}).join('')+'</div>'+(total?'':'<p class="bb-dash-aging-empty">در حال حاضر قسط معوقی در سوابق ثبت‌شده وجود ندارد.</p>')+'</div>';
 }
 function bbDashCollectionForecast(a) {
   var rows=a.next||[],total=sumOf(rows,'v'),max=Math.max(1,Math.max.apply(null,[1].concat(rows.map(function(x){return +x.v||0;}))));
-  return '<div class="bb-dash-forecast"><div class="bb-dash-forecast-summary"><div><small>مجموع اقساط سررسید شش‌ماهه</small><b class="num">'+money(total)+'</b><small>به حروف: '+amountWords(displayAmount(total))+' '+currencyUnit()+'</small></div><span>۶ ماه آینده</span></div><div class="bb-dash-forecast-grid">'+rows.map(function(x,i){var amount=+x.v||0,pct=Math.round(amount/max*100);return '<article class="bb-dash-forecast-row"><div class="bb-dash-forecast-head"><span>'+esc(x.l)+'</span><b class="num">'+money(amount)+'</b></div><div class="bb-dash-forecast-track"><i style="width:'+pct+'%;--forecast-i:'+i+'"></i></div><small class="bb-dash-forecast-words">'+(amount?'به حروف: '+amountWords(displayAmount(amount))+' '+currencyUnit():'در این ماه قسط سررسیدشده‌ای ثبت نشده است')+'</small></article>';}).join('')+'</div></div>';
+  var mobileBars='<div class="bb-dash-forecast-mobile-chart"><div class="bb-dash-forecast-mobile-head"><b>مقایسه مبلغ ماهانه</b><small>ارتفاع ستون‌ها متناسب با بیشترین ماه</small></div><div class="bb-dash-forecast-mobile-bars">'+rows.map(function(x,i){var amount=+x.v||0,pct=Math.round(amount/max*100),height=amount?Math.max(12,pct):3;return '<article class="bb-dash-forecast-mobile-column" title="'+esc(x.l)+' · '+money(amount)+' '+currencyUnit()+'"><b class="bb-dash-forecast-mobile-value num">'+shortM(amount)+'</b><div class="bb-dash-forecast-mobile-bar"><i class="'+(amount?'has-value':'no-value')+'" style="height:'+height+'%;--forecast-index:'+i+'"></i></div><strong>'+esc(x.l)+'</strong><small>'+fa(pct)+'٪</small></article>';}).join('')+'</div></div>';
+  return '<div class="bb-dash-forecast"><div class="bb-dash-forecast-summary"><div><small>مجموع اقساط سررسید شش‌ماهه</small><b class="num">'+money(total)+'</b><small>به حروف: '+amountWords(displayAmount(total))+' '+currencyUnit()+'</small></div><span>۶ ماه آینده</span></div>'+mobileBars+'<div class="bb-dash-forecast-grid">'+rows.map(function(x,i){var amount=+x.v||0,pct=Math.round(amount/max*100);return '<article class="bb-dash-forecast-row"><div class="bb-dash-forecast-head"><span>'+esc(x.l)+'</span><b class="num">'+money(amount)+'</b></div><div class="bb-dash-forecast-track"><i style="width:'+pct+'%;--forecast-i:'+i+'"></i></div><small class="bb-dash-forecast-words">'+(amount?'به حروف: '+amountWords(displayAmount(amount))+' '+currencyUnit():'در این ماه قسط سررسیدشده‌ای ثبت نشده است')+'</small></article>';}).join('')+'</div></div>';
 }
 function agenda(filter, empty) {
   var l = rems().filter(function (r) { return !r.done && filter(diff(today(), r.date)); }).sort(function (x, y) { return x.date < y.date ? -1 : 1; });
