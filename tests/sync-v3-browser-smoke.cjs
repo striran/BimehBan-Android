@@ -905,6 +905,84 @@ const {chromium}=require('playwright');
     assert.equal(financialWords.commission,true,'monthly commission must be shown in words');
     assert.equal(financialWords.trend,true,'the selected performance metric must be shown in words');
     assert.equal(financialWords.overflow,false,'financial words must stay inside the mobile dashboard');
+    const mobileHeroLayout=await dashboard.locator('.bb-dash-hero').evaluate(hero=>{
+      const profit=hero.querySelector('.bb-dash-hero-profit');
+      const amount=profit.querySelector('b.num');
+      const split=profit.querySelector('.bb-dash-hero-split');
+      const mini=profit.querySelector('.bb-dash-profit-mini');
+      const boxes=Array.from(split.children);
+      const rect=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right};};
+      const profitStyle=getComputedStyle(profit),profitInnerWidth=profit.getBoundingClientRect().width-
+        parseFloat(profitStyle.paddingLeft)-parseFloat(profitStyle.paddingRight)-
+        parseFloat(profitStyle.borderLeftWidth)-parseFloat(profitStyle.borderRightWidth);
+      return {
+        hero:rect(hero),profit:rect(profit),profitInnerWidth,amountAlign:getComputedStyle(amount).textAlign,
+        amountColor:getComputedStyle(amount).color,
+        splitColumns:getComputedStyle(split).gridTemplateColumns.split(' ').length,
+        boxes:boxes.map(rect),mini:rect(mini),
+        heroClientWidth:hero.clientWidth,heroScrollWidth:hero.scrollWidth,
+        profitClientWidth:profit.clientWidth,profitScrollWidth:profit.scrollWidth,
+        children:Array.from(hero.children).map(x=>({className:x.className||x.tagName,
+          width:x.getBoundingClientRect().width,scrollWidth:x.scrollWidth,clientWidth:x.clientWidth,
+          display:getComputedStyle(x).display,gridColumn:getComputedStyle(x).gridColumn})),
+        contentOverflow:(()=>{
+          const r=hero.getBoundingClientRect(),st=getComputedStyle(hero);
+          const left=r.left+parseFloat(st.borderLeftWidth),right=r.right-parseFloat(st.borderRightWidth);
+          return Array.from(hero.children).filter(x=>!x.classList.contains('bb-dash-hero-glow')).some(x=>{
+            const b=x.getBoundingClientRect();return b.left<left-1||b.right>right+1;
+          });
+        })(),
+        pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth
+      };
+    });
+    assert.equal(mobileHeroLayout.amountAlign,'center','total profit amount must be centered on mobile');
+    assert.equal(mobileHeroLayout.amountColor,'rgb(251, 191, 36)','total profit amount must use the warm amber accent on mobile');
+    assert.equal(mobileHeroLayout.splitColumns,2,'commission and campaign reward cards must remain side-by-side on mobile');
+    assert.equal(mobileHeroLayout.boxes.length,2,'both mini financial cards must be present');
+    assert.ok(mobileHeroLayout.boxes.every(x=>x.width>mobileHeroLayout.profit.width*.35),'commission and reward cards must be enlarged and legible on mobile');
+    assert.ok(Math.abs(mobileHeroLayout.boxes[0].width-mobileHeroLayout.boxes[1].width)<2,'commission and reward cards must have equal widths');
+    assert.ok(Math.abs(mobileHeroLayout.mini.width-mobileHeroLayout.profitInnerWidth)<2,'six-month commission trend must use the full width beneath the mini cards');
+    assert.equal(mobileHeroLayout.contentOverflow,false,'visible command-center content must fit at 390px: '+JSON.stringify(mobileHeroLayout));
+    assert.equal(mobileHeroLayout.pageOverflow,false,'command center must not create page overflow at 390px');
+    await page.setViewportSize({width:320,height:844});
+    const compactHeroLayout=await dashboard.locator('.bb-dash-hero').evaluate(hero=>{
+      const profit=hero.querySelector('.bb-dash-hero-profit'),split=profit.querySelector('.bb-dash-hero-split');
+      const style=getComputedStyle(profit),innerWidth=profit.getBoundingClientRect().width-
+        parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-
+        parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth);
+      const r=hero.getBoundingClientRect(),heroStyle=getComputedStyle(hero);
+      const left=r.left+parseFloat(heroStyle.borderLeftWidth),right=r.right-parseFloat(heroStyle.borderRightWidth);
+      const contentOverflow=Array.from(hero.children).filter(x=>!x.classList.contains('bb-dash-hero-glow')).some(x=>{
+        const b=x.getBoundingClientRect();return b.left<left-1||b.right>right+1;
+      });
+      return {overflow:contentOverflow,pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,
+        columns:getComputedStyle(split).gridTemplateColumns.split(' ').length,miniWidth:profit.querySelector('.bb-dash-profit-mini').getBoundingClientRect().width,
+        profitWidth:profit.getBoundingClientRect().width,profitInnerWidth:innerWidth};
+    });
+    assert.equal(compactHeroLayout.columns,2,'mini financial cards must remain in two columns at 320px');
+    assert.equal(compactHeroLayout.overflow,false,'command center must not overflow inside its 320px container');
+    assert.equal(compactHeroLayout.pageOverflow,false,'command center must not create page-level horizontal scrolling at 320px');
+    assert.ok(Math.abs(compactHeroLayout.miniWidth-compactHeroLayout.profitInnerWidth)<2,'six-month trend must stay aligned with the financial cards at 320px');
+    await page.setViewportSize({width:1366,height:900});
+    const desktopHeroLayout=await dashboard.locator('.bb-dash-hero').evaluate(hero=>{
+      const profit=hero.querySelector('.bb-dash-hero-profit'),amount=profit.querySelector('b.num');
+      const r=hero.getBoundingClientRect(),st=getComputedStyle(hero);
+      const left=r.left+parseFloat(st.borderLeftWidth),right=r.right-parseFloat(st.borderRightWidth);
+      const contentOverflow=Array.from(hero.children).filter(x=>!x.classList.contains('bb-dash-hero-glow')).some(x=>{
+        const b=x.getBoundingClientRect();return b.left<left-1||b.right>right+1;
+      });
+      return {heroMinHeight:parseFloat(getComputedStyle(hero).minHeight),heroHeight:hero.getBoundingClientRect().height,
+        profitMinHeight:parseFloat(getComputedStyle(profit).minHeight),amountAlign:getComputedStyle(amount).textAlign,
+        amountColor:getComputedStyle(amount).color,overflow:contentOverflow,
+        pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+    });
+    assert.ok(desktopHeroLayout.heroMinHeight>=260,'desktop command center hero must be slightly taller to use available space');
+    assert.ok(desktopHeroLayout.profitMinHeight>=220,'desktop profit panel must grow with the command center hero');
+    assert.equal(desktopHeroLayout.amountAlign,'center','total profit must remain centered on desktop');
+    assert.equal(desktopHeroLayout.amountColor,'rgb(251, 191, 36)','warm profit accent must remain on desktop');
+    assert.equal(desktopHeroLayout.overflow,false,'visible desktop hero content must fit the card');
+    assert.equal(desktopHeroLayout.pageOverflow,false,'larger desktop hero must not create page-level horizontal scrolling');
+    await page.setViewportSize({width:390,height:844});
     // Verify the redesigned insurance types page on mobile and desktop before testing Settings.
     await page.goto('http://127.0.0.1:4173/#/types',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-insurance-view').waitFor({state:'visible',timeout:10000});

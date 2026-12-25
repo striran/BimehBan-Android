@@ -14052,5 +14052,121 @@ window.xrender=xrender;window.render=render;
 
 
 
+<style id="bb-dashboard-command-center-balance-v120-css">
+/* Command-center financial hero balance v120.
+   Presentation only: no data, campaign, policy, Firebase, or sync logic changes. */
+#app .bb-dash-hero-profit{
+  align-items:stretch!important;
+  text-align:center;
+}
+#app .bb-dash-hero-profit>small:first-child,
+#app .bb-dash-hero-profit>.bb-dash-hero-words,
+#app .bb-dash-hero-profit>b.num,
+#app .bb-dash-hero-profit>span{
+  width:100%;
+  text-align:center!important;
+}
+#app .bb-dash-hero-profit>b.num{
+  color:#fbbf24!important;
+  text-shadow:0 3px 18px rgba(245,158,11,.25)!important;
+  font-size:clamp(1.65rem,2.55vw,2.35rem);
+  line-height:1.4;
+}
+#app .bb-dash-hero-profit>.bb-dash-hero-words{
+  color:#fde68a!important;
+  margin-inline:auto;
+}
+#app .bb-dash-hero-split{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  width:100%;
+  gap:9px;
+  margin-top:13px;
+}
+#app .bb-dash-hero-split>span{
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:82px;
+  flex:none;
+  padding:11px 9px;
+  gap:6px;
+  border-radius:14px;
+  text-align:center;
+  font-size:.73rem;
+  font-weight:850;
+  line-height:1.55;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(15,23,42,.28));
+}
+#app .bb-dash-hero-split>span:first-child{
+  border-color:rgba(251,191,36,.32);
+  background:linear-gradient(145deg,rgba(251,191,36,.16),rgba(180,83,9,.13));
+  color:#fde68a;
+}
+#app .bb-dash-hero-split>span:last-child{
+  border-color:rgba(196,181,253,.3);
+  background:linear-gradient(145deg,rgba(167,139,250,.17),rgba(91,33,182,.13));
+  color:#ddd6fe;
+}
+#app .bb-dash-hero-split b{
+  display:block;
+  max-width:100%;
+  font-size:clamp(.68rem,1vw,.82rem);
+  font-weight:950;
+  color:#fff;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+#app .bb-dash-hero-split>span:first-child b{color:#fef3c7}
+#app .bb-dash-hero-split>span:last-child b{color:#f5f3ff}
+#app .bb-dash-profit-mini{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:84px;
+  margin-top:10px;
+  padding:9px 11px 7px;
+  border-radius:14px;
+}
+#app .bb-dash-profit-mini>svg{height:42px}
+#app .bb-dash-profit-mini-months span{font-size:.5rem}
+
+@media(min-width:1024px){
+  #app .bb-dash-hero{
+    grid-template-columns:minmax(0,1.22fr) minmax(310px,.9fr);
+    gap:22px;
+    min-height:260px;
+    padding:29px 31px;
+  }
+  #app .bb-dash-hero-profit{
+    min-height:220px;
+    padding:17px 20px;
+  }
+}
+@media(max-width:767px){
+  #app .bb-dash-hero-profit{padding:14px 14px}
+  #app .bb-dash-hero-split{gap:8px;margin-top:12px}
+  #app .bb-dash-hero-split>span{min-height:78px;padding:10px 7px}
+  #app .bb-dash-profit-mini{min-height:80px;margin-top:9px;padding:8px 9px 6px}
+  #app .bb-dash-profit-mini>svg{height:38px}
+}
+@media(max-width:380px){
+  #app .bb-dash-hero-profit{padding:12px 10px}
+  #app .bb-dash-hero-split{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #app .bb-dash-hero-split>span{min-width:0;min-height:72px;flex-basis:auto;padding:9px 5px}
+  #app .bb-dash-hero-split b{font-size:.66rem}
+  #app .bb-dash-profit-mini{min-height:77px;padding:7px 6px 5px}
+  #app .bb-dash-profit-mini-months span{font-size:.44rem}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-dash-hero,#app .bb-dash-hero-profit,#app .bb-dash-hero-split>span{transition:none!important;animation:none!important}
+}
+</style>
 </body>
 </html>

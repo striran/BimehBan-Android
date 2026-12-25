@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v119-folder-card-consistency';
+const CACHE_NAME = 'bimehban-pro-enterprise-v120-command-center-hero-balance';
 const APP_SHELL = [
   './',
   './index.html',
