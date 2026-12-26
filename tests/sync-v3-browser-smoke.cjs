@@ -533,8 +533,8 @@ const {chromium}=require('playwright');
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'mobile dossier must not waste vertical space on the legacy summary cards');
     assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'mobile dossier must keep all six sections reachable from the icon rail');
     const initialMobileNav=await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>({collapsed:el.classList.contains('nav-collapsed'),expanded:el.querySelector('[data-a="bbcust-nav-collapse"]').getAttribute('aria-expanded')}));
-    assert.equal(initialMobileNav.collapsed,true,'mobile dossier must start with the compact icon rail');
-    assert.equal(initialMobileNav.expanded,'false','mobile nav accessibility state must match its collapsed appearance');
+    assert.equal(initialMobileNav.collapsed,false,'mobile dossier must use the full-width section bar, not a collapsed desktop rail');
+    assert.equal(initialMobileNav.expanded,'true','mobile section navigation accessibility state must start expanded');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"] .xatt').count(),1,'mobile photo attachments must be inside Documents');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').evaluate(el=>el.click());
@@ -544,7 +544,7 @@ const {chromium}=require('playwright');
     assert.ok(mobilePolicyOverflow.scroll<=mobilePolicyOverflow.client+1,'mobile policy card must not overflow horizontally: '+JSON.stringify(mobilePolicyOverflow));
     await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>el.click());
     await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
-    for(const width of [320,360,390,767,768,1024,1366]){
+    for(const width of [320,360,390,525,767,768,1024,1366]){
       await page.setViewportSize({width,height:844});
       await page.waitForTimeout(80);
       await policyCustomerCard.click();
@@ -553,16 +553,26 @@ const {chromium}=require('playwright');
       await page.waitForTimeout(450);
       const geometry=await customerDrawer.evaluate(el=>{
         const r=el.getBoundingClientRect(),db=el.querySelector('.db'),main=el.querySelector('.bb-customer-dossier-main');
+        const layout=el.querySelector('.bb-customer-dossier-layout'),side=layout.querySelector('.bb-customer-dossier-side'),tabs=layout.querySelector('.bb-customer-drawer-tabs');
+        const layoutRect=layout.getBoundingClientRect(),mainRect=main.getBoundingClientRect();
         return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight,
           dbScroll:db.scrollWidth,dbClient:db.clientWidth,mainScroll:main.scrollWidth,mainClient:main.clientWidth,
-          navCollapsed:el.querySelector('.bb-customer-dossier-layout').classList.contains('nav-collapsed')};
+          layoutWidth:layoutRect.width,mainWidth:mainRect.width,sideWidth:side.getBoundingClientRect().width,
+          navDisplay:getComputedStyle(tabs).display,navColumns:getComputedStyle(tabs).gridTemplateColumns.split(' ').length,
+          navLabelsVisible:Array.from(tabs.querySelectorAll('button>span')).every(span=>getComputedStyle(span).display!=='none'&&span.getBoundingClientRect().width>0),
+          navCollapsed:layout.classList.contains('nav-collapsed')};
       });
       assert.ok(geometry.width>0&&geometry.width<=width+1,'dossier width must fit '+width+'px viewport: '+JSON.stringify(geometry));
       assert.ok(geometry.dbScroll<=geometry.dbClient+2,'dossier body must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
       assert.ok(geometry.mainScroll<=geometry.mainClient+2,'dossier tab content must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
       if(width<=767){
         assert.ok(geometry.left<=1&&geometry.top<=1&&geometry.bottom>=geometry.viewportHeight-2,'phone dossier must remain full-screen at '+width+'px: '+JSON.stringify(geometry));
-        assert.equal(geometry.navCollapsed,true,'phone dossier must begin with the compact icon rail at '+width+'px');
+        assert.equal(geometry.navCollapsed,false,'phone dossier must use the full-width section bar at '+width+'px: '+JSON.stringify(geometry));
+        assert.ok(geometry.layoutWidth>=geometry.dbClient-20,'phone dossier section layout must fill the available content width after body padding at '+width+'px: '+JSON.stringify(geometry));
+        assert.ok(geometry.mainWidth>=geometry.dbClient-22,'phone dossier detail pane must use the full width below navigation at '+width+'px: '+JSON.stringify(geometry));
+        assert.equal(geometry.navDisplay,'grid','phone dossier navigation must render as a responsive tab grid at '+width+'px: '+JSON.stringify(geometry));
+        assert.equal(geometry.navColumns,3,'phone dossier navigation must use three columns at '+width+'px: '+JSON.stringify(geometry));
+        assert.equal(geometry.navLabelsVisible,true,'phone dossier navigation labels must remain visible at '+width+'px: '+JSON.stringify(geometry));
       }else{
         assert.ok(geometry.left>=0&&geometry.left+geometry.width<=width+1&&geometry.top>=0&&geometry.bottom<=geometry.viewportHeight+1,'tablet/desktop dossier must open inside viewport at '+width+'px: '+JSON.stringify(geometry));
         assert.equal(geometry.navCollapsed,false,'tablet/desktop dossier must begin with its labelled side navigation at '+width+'px');

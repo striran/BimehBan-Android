@@ -75,14 +75,16 @@ test('Documents badge counts both customer archive files and legacy photo attach
   assert.ok(renderer.includes('documentsPane.appendChild(crm[1])'),'customer archive files must remain inside Documents');
 });
 
-test('mobile navigation accessibility state matches the default collapsed icon rail',()=>{
+test('mobile navigation accessibility state matches the expanded full-width section bar',()=>{
   const renderer=customerEnhancer();
-  assert.ok(renderer.includes("collapseControl.setAttribute('aria-expanded','false')"),
-    'mobile default collapsed state must be announced to assistive technology');
-  assert.ok(renderer.includes("collapseControl.title='باز کردن منو'"),
-    'mobile collapsed rail must offer an expand label');
+  assert.ok(renderer.includes("collapseControl.setAttribute('aria-expanded','true')"),
+    'mobile full-width section bar must be announced as expanded to assistive technology');
+  assert.ok(renderer.includes("collapseControl.title='فهرست بخش‌های پرونده'"),
+    'mobile navigation must retain a descriptive section-list label');
+  assert.ok(!renderer.includes("dossierLayout.classList.add('nav-collapsed')"),
+    'mobile navigation must not force the desktop icon-only collapsed rail');
   assert.ok(html.includes("navCollapse.setAttribute('aria-expanded',collapsed?'false':'true')"),
-    'collapse control must keep aria-expanded synchronized when toggled');
+    'desktop collapse control must keep aria-expanded synchronized when toggled');
 });
 
 test('dossier refresh is incremental and does not rebuild the hidden customer list while open',()=>{
@@ -101,7 +103,7 @@ test('dossier refresh is incremental and does not rebuild the hidden customer li
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r6"),
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r7"),
     'PWA must fetch the completed dossier HTML instead of stale r3');
   assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
     'the existing sync engine app-shell assets must remain unchanged');
@@ -157,4 +159,19 @@ test('visual repair r5 keeps the customer search in a dedicated row and restores
     'border:1px solid rgba(var(--g1),.33)!important',
     '.bb-policy-money.commission'
   ])assert.ok(css.includes(token),'r5 visual repair must include '+token);
+});
+
+
+test('customer dossier r7 mobile layout fills the phone width and moves section navigation above content',()=>{
+  const marker=html.indexOf('Customer dossier mobile full-width layout r7: tabs become a two-row section bar; content owns the full viewport width.');
+  const end=html.indexOf("var master=document.createElement('style')",marker);
+  assert.ok(marker>=0&&end>marker,'r7 mobile-first dossier layout must be injected after every legacy drawer rule');
+  const css=html.slice(marker,end);
+  for(const token of [
+    '#dwr.open .bb-customer-drawer','inset:0!important','width:100%!important',
+    'flex-direction:column!important','grid-template-columns:repeat(3,minmax(0,1fr))!important',
+    '.bb-customer-dossier-main','grid-template-columns:repeat(2,minmax(0,1fr))!important'
+  ])assert.ok(css.includes(token),'r7 phone dossier must include '+token);
+  assert.ok(html.includes("collapseControl.setAttribute('aria-expanded','true')"),'mobile section navigation must start expanded as a full-width tab bar, not an icon-only side rail');
+  assert.ok(!html.includes("dossierLayout.classList.add('nav-collapsed');var collapseControl=navTitle.querySelector"),'mobile dossier must not force the desktop icon-only side rail');
 });
