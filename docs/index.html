@@ -13564,7 +13564,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       e.preventDefault();e.stopImmediatePropagation();
       var wrap=toggle.closest('.bb-customer-actions-menu'),opening=wrap&&!wrap.classList.contains('is-open');
       bbCloseCustomerMenus(wrap);
-      if(wrap){wrap.classList.toggle('is-open',!!opening);toggle.setAttribute('aria-expanded',opening?'true':'false');}
+      if(wrap){wrap.classList.toggle('is-open',!!opening);toggle.setAttribute('aria-expanded',opening?'true':'false');var popover=wrap.querySelector('.bb-customer-menu-popover');if(popover){popover.style.visibility=opening?'visible':'hidden';popover.style.opacity=opening?'1':'0';popover.style.transform=opening?'none':'translateY(-5px) scale(.98)';}}
       return;
     }
     var call=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-menu-call"]'):null;
