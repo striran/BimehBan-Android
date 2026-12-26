@@ -101,7 +101,7 @@ test('dossier refresh is incremental and does not rebuild the hidden customer li
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r5"),
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r6"),
     'PWA must fetch the completed dossier HTML instead of stale r3');
   assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
     'the existing sync engine app-shell assets must remain unchanged');
