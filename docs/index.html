@@ -13577,6 +13577,15 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       '<button type="button" data-a="bbcust-pane" data-pane="finance">'+ic('wallet',16)+'<span>مالی و اقساط</span><b>'+fa(openInstallments.length)+'</b></button>'+
       '<button type="button" data-a="bbcust-pane" data-pane="history">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>'+
       '<button type="button" hidden data-a="bbcust-pane" data-pane="activity" aria-hidden="true"></button>';
+    // Bind tab switching to the navigation itself so it is independent of other document-level click handlers.
+    nav.addEventListener('click',function(event){
+      var tab=event.target&&event.target.closest?event.target.closest('button[data-a="bbcust-pane"]'):null;
+      if(!tab||tab.hidden)return;
+      event.preventDefault();event.stopPropagation();
+      var name=tab.getAttribute('data-pane');
+      nav.querySelectorAll('button[data-a="bbcust-pane"]').forEach(function(button){button.classList.toggle('active',button===tab);});
+      db.querySelectorAll('[data-bb-pane]').forEach(function(pane){pane.classList.toggle('is-active',pane.getAttribute('data-bb-pane')===name);});
+    });
     var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
     var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
