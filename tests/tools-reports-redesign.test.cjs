@@ -71,11 +71,11 @@ test('donut and monthly sales goal geometry remain circular and do not overflow 
 
 
 test('tools overview renders four live summary KPI cards with the premium markup class',()=>{
-  const marker=html.indexOf("return '<div class=\"bbt-overview bbt-overview-premium\"'");
-  const start=html.indexOf("'<div class=\"bbtp-kpis\">'",marker);
-  const end=html.indexOf("'<div class=\"bbt-chart-grid\"",start);
+  const marker=html.indexOf('function bbtOverview(){');
+  const start=html.indexOf('bbtp-kpis',marker);
+  const end=html.indexOf('bbtp-main-grid',start);
   assert.ok(marker>=0&&start>marker&&end>start,'tools KPI markup must be present in the overview renderer');
   const overview=html.slice(start,end);
-  assert.equal((overview.match(/class=\\\"bbtp-kpi /g)||[]).length,4,'tools overview must render four premium KPI cards');
+  assert.equal(overview.split('class="bbtp-kpi ').length-1,4,'tools overview must render four premium KPI cards');
   assert.ok(html.includes("bbtOverviewPremiumCss.id='bbt-overview-premium-analytics-v131'"),'premium KPI styling must target the live overview class family');
 });
