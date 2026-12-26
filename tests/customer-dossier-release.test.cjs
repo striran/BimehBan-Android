@@ -101,7 +101,7 @@ test('dossier refresh is incremental and does not rebuild the hidden customer li
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r4"),
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r5"),
     'PWA must fetch the completed dossier HTML instead of stale r3');
   assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
     'the existing sync engine app-shell assets must remain unchanged');
@@ -138,4 +138,23 @@ test('customer dossier navigation and policy details use bordered premium cards'
     '.bb-policy-payment','.bb-policy-installment-summary>span'
   ])assert.ok(css.includes(token),'premium dossier styling must include '+token);
   assert.ok(css.includes('.bb-customer-drawer-tabs button.active'),'active dossier navigation must stay visually distinct');
+});
+
+
+test('visual repair r5 keeps the customer search in a dedicated row and restores card boundaries',()=>{
+  const marker=html.indexOf('Customer visual repair r5: search grid, card navigation and policy surfaces.');
+  const end=html.indexOf('var master=document.createElement(\'style\')',marker);
+  assert.ok(marker>=0&&end>marker,'the final-order visual repair stylesheet must be appended after legacy dossier styles');
+  const css=html.slice(marker,end);
+  for(const token of [
+    '.bb-customer-control-card .bb-customer-toolbar > .bb-customer-search',
+    'grid-column:1/-1!important;grid-row:1!important',
+    '.bb-customer-select-filter',
+    '.bb-customer-dossier-layout > .bb-customer-dossier-side',
+    '.bb-customer-drawer-tabs button > svg',
+    '.bb-policy-card:before',
+    '.bb-policy-detail',
+    'border:1px solid rgba(var(--g1),.33)!important',
+    '.bb-policy-money.commission'
+  ])assert.ok(css.includes(token),'r5 visual repair must include '+token);
 });
