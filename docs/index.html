@@ -14325,6 +14325,22 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     #dwr .bb-customer-drawer .bb-customer-pane .dst{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:0 0 10px!important;padding:9px 11px!important;border:1px solid var(--ln)!important;border-radius:11px!important;background:var(--sf)!important}
     #dwr .bb-customer-drawer .bb-customer-pane .dpols{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
     #dwr .bb-customer-drawer .bb-customer-pane .dpols .pc{min-width:0!important;border-radius:14px!important}
+    #dwr .bb-customer-drawer .bb-policy-money{
+      position:relative!important;isolation:isolate!important;overflow:hidden!important;
+      background:linear-gradient(135deg,rgba(var(--g1),.11),var(--sf2))!important;
+      border-color:rgba(var(--g1),.20)!important;
+    }
+    #dwr .bb-customer-drawer .bb-policy-money.commission{
+      background:linear-gradient(135deg,rgba(var(--wnF),.10),var(--sf2))!important;
+      border-color:rgba(var(--wnF),.22)!important;
+    }
+    #dwr .bb-customer-drawer .bb-policy-money:before{
+      content:"";position:absolute;inset:0 0 auto;height:4px;
+      background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2)));
+    }
+    #dwr .bb-customer-drawer .bb-policy-money.commission:before{
+      background:linear-gradient(90deg,#fbbf24,#fb923c);
+    }
     #dwr .bb-customer-drawer .bb-customer-contact-actions{display:flex!important;align-items:center!important;gap:8px!important;margin:0 0 11px!important}
     #dwr .bb-customer-drawer .bb-customer-contact-actions .btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:39px!important;padding:8px 13px!important;border-radius:10px!important;font-size:.65rem!important;font-weight:900!important}
     #dwr .bb-customer-drawer .bb-customer-pane .crm-panel{margin:0 0 10px!important;padding:12px!important;border:1px solid var(--ln)!important;border-radius:14px!important;background:var(--sf)!important}
