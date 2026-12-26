@@ -13317,7 +13317,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     ps.forEach(function(p){prem+=+p.premium||0;comm+=+p.commission||0;left+=instSum(p).left;});
     return '<article class="ccard bb-customer-card'+(s?' sel':'')+'" style="--btr:'+tintRgb(c.platform)+';--i:'+Math.min(i||0,10)+'" data-a="open" data-id="'+c.id+'" data-st>'+
       '<div class="bb-customer-card-head">'+bbCustomerAvatar(c)+
-        '<div class="bb-customer-card-identity"><b>'+esc(c.name)+'</b><small class="num">'+fa(c.phone)+'</small><small class="bb-customer-city">'+ic('map-pin',11)+esc(c.city||'شهر ثبت نشده')+'</small></div>'+
+        '<div class="bb-customer-card-identity"><b>'+esc(c.name)+'</b><small class="num">'+fa(c.phone)+'</small><small class="bb-customer-city">'+ic('pin',11)+esc(c.city||'شهر ثبت نشده')+'</small></div>'+
         '<div class="bb-customer-card-brand">'+brandLogo(c.platform,30)+'</div>'+
         (ui.bulk?'<label class="ck bb-customer-select" data-a="bsel" data-id="'+c.id+'"><input type="checkbox"'+(s?' checked':'')+'></label>':'')+
       '</div>'+
@@ -13342,7 +13342,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       (ui.bulk?'<label class="ck" data-a="bsel" data-id="'+c.id+'"><input type="checkbox"'+(s?' checked':'')+'></label>':'')+
       (drag?'<span class="grip" data-grip>'+ic('grip',16)+'</span><span class="mv"><button data-a="mup" data-id="'+c.id+'">'+ic('cu',12)+'</button><button data-a="mdn" data-id="'+c.id+'">'+ic('cd',12)+'</button></span>':'')+
       bbCustomerAvatar(c)+
-      '<div class="bb-customer-row-identity"><b>'+esc(c.name)+'</b><small class="num">'+fa(c.phone)+'</small><small class="bb-customer-city">'+ic('map-pin',11)+esc(c.city||'شهر ثبت نشده')+'</small></div>'+
+      '<div class="bb-customer-row-identity"><b>'+esc(c.name)+'</b><small class="num">'+fa(c.phone)+'</small><small class="bb-customer-city">'+ic('pin',11)+esc(c.city||'شهر ثبت نشده')+'</small></div>'+
       '<div class="bb-customer-row-summary"><div class="bb-customer-row-badges"><span class="bchip"><i></i>'+esc(b.name)+'</span><span class="badge b-mu">'+fa(n)+' بیمه‌نامه</span>'+expChip(c)+'</div>'+
         bbCustomerInsurerLine(ps,true)+
         '<div class="bb-customer-row-finance"><span><small>کل بیمه</small><b class="num">'+money(prem)+'</b></span><span><small>کارمزد</small><b class="num">'+money(comm)+'</b></span><span><small>مانده اقساط</small><b class="num">'+money(left)+'</b></span></div></div>'+
