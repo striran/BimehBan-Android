@@ -528,6 +528,19 @@ const {chromium}=require('playwright');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
     await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
     await page.waitForTimeout(450);
+    const revisionProbe=await page.evaluate(()=>{
+      const customer=ST&&ST.data&&(ST.data.customers||[]).find(item=>item.id===ui.drawer);
+      const layout=document.querySelector('#dwr .bb-customer-dossier-layout');
+      if(!customer||!layout||typeof window.bbSyncRefreshCustomerUi!=='function')return false;
+      window.__bbDossierLayoutBeforeRevision=layout;
+      customer._u=(Number(customer._u)||0)+1;
+      window.bbSyncRefreshCustomerUi();
+      return true;
+    });
+    assert.equal(revisionProbe,true,'browser fixture must expose the selected customer and dossier refresh bridge');
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(()=>window.__bbDossierLayoutBeforeRevision===document.querySelector('#dwr .bb-customer-dossier-layout')),true,
+      'an internal _u sync revision change alone must not replace the open dossier DOM or cause visible flicker');
     const mobileDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};});
     assert.ok(mobileDossier.width>=mobileDossier.viewportWidth-1&&mobileDossier.left<=1&&mobileDossier.top<=1&&mobileDossier.bottom>=mobileDossier.viewportHeight-2,'mobile dossier must use the full phone viewport: '+JSON.stringify(mobileDossier));
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'mobile dossier must not waste vertical space on the legacy summary cards');
