@@ -13573,7 +13573,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     bbCloseCustomerMenus();
     var minimize=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-minimize"]'):null;
     if(minimize){e.preventDefault();e.stopImmediatePropagation();var drawer=$('#dwr');if(drawer){drawer.classList.add('bb-drawer-minimized');bbCustomerFloat.classList.add('show');}return;}
-  },true);
+  });
   var bbOpenDrawerOriginal=openDrawer,bbCloseDrawerOriginal=closeDrawer;
   openDrawer=function(id){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbOpenDrawerOriginal(id);};
   closeDrawer=function(){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();};
