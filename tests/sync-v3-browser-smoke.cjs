@@ -497,24 +497,36 @@ const {chromium}=require('playwright');
     assert.ok(await mobilePolicyCards.count()>0,'mobile policies tab must show redesigned policy cards');
     const mobilePolicyOverflow=await mobilePolicyCards.first().evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(mobilePolicyOverflow.scroll<=mobilePolicyOverflow.client+1,'mobile policy card must not overflow horizontally: '+JSON.stringify(mobilePolicyOverflow));
+    await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>el.click());
+    await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
     for(const width of [320,360,390,767,768,1024,1366]){
       await page.setViewportSize({width,height:844});
       await page.waitForTimeout(80);
+      await policyCustomerCard.click();
+      await customerDrawer.waitFor({state:'visible',timeout:10000});
+      await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
+      await page.waitForTimeout(450);
       const geometry=await customerDrawer.evaluate(el=>{
         const r=el.getBoundingClientRect(),db=el.querySelector('.db'),main=el.querySelector('.bb-customer-dossier-main');
         return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight,
-          dbScroll:db.scrollWidth,dbClient:db.clientWidth,mainScroll:main.scrollWidth,mainClient:main.clientWidth};
+          dbScroll:db.scrollWidth,dbClient:db.clientWidth,mainScroll:main.scrollWidth,mainClient:main.clientWidth,
+          navCollapsed:el.querySelector('.bb-customer-dossier-layout').classList.contains('nav-collapsed')};
       });
       assert.ok(geometry.width>0&&geometry.width<=width+1,'dossier width must fit '+width+'px viewport: '+JSON.stringify(geometry));
       assert.ok(geometry.dbScroll<=geometry.dbClient+2,'dossier body must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
       assert.ok(geometry.mainScroll<=geometry.mainClient+2,'dossier tab content must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
-      if(width<=767)assert.ok(geometry.left<=1&&geometry.top<=1&&geometry.bottom>=geometry.viewportHeight-2,'phone dossier must remain full-screen at '+width+'px: '+JSON.stringify(geometry));
-      else assert.ok(geometry.left>=0&&geometry.left+geometry.width<=width+1&&geometry.top>=0&&geometry.bottom<=geometry.viewportHeight+1,'tablet/desktop dossier must remain inside viewport at '+width+'px: '+JSON.stringify(geometry));
+      if(width<=767){
+        assert.ok(geometry.left<=1&&geometry.top<=1&&geometry.bottom>=geometry.viewportHeight-2,'phone dossier must remain full-screen at '+width+'px: '+JSON.stringify(geometry));
+        assert.equal(geometry.navCollapsed,true,'phone dossier must begin with the compact icon rail at '+width+'px');
+      }else{
+        assert.ok(geometry.left>=0&&geometry.left+geometry.width<=width+1&&geometry.top>=0&&geometry.bottom<=geometry.viewportHeight+1,'tablet/desktop dossier must open inside viewport at '+width+'px: '+JSON.stringify(geometry));
+        assert.equal(geometry.navCollapsed,false,'tablet/desktop dossier must begin with its labelled side navigation at '+width+'px');
+      }
       assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'all six sections must remain available at '+width+'px');
       assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
+      await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>el.click());
+      await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
     }
-    await page.setViewportSize({width:390,height:844});
-    await customerDrawer.locator('[data-a="dclose"]').click();
     await page.setViewportSize({width:1366,height:900});
     const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
     assert.equal(customerDesktop.overflow,false,'customer workspace must not overflow on desktop');
