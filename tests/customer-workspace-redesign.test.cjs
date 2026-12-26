@@ -124,7 +124,7 @@ test('customer cards use a compact six-action popover instead of six visible act
   for(const action of ['smscust','docsc','addpol','editcust','delcust'])assert.ok(html.includes('data-a="'+action+'"'),'customer menu must preserve '+action);
   assert.ok(html.includes('#app .bb-customer-card-actions{display:none!important}'),'six action buttons must be hidden from the premium card surface');
 });
-test('customer dossier uses a right-side section rail and keeps the three main panes',()=>{
+test('customer dossier uses a right-side section rail and keeps six independent customer workspaces',()=>{
   for(const token of ['bb-customer-dossier-layout','bb-customer-dossier-side','bb-customer-dossier-main','bb-customer-drawer-tabs','data-pane="profile"','data-pane="policies"','data-pane="communications"','data-pane="documents"','data-pane="finance"','data-pane="activity"'])assert.ok(html.includes(token),'missing dossier workspace region '+token);
   for(const token of ['bbcust-pane','bbcust-minimize','bb-customer-dossier-minimize','bb-drawer-minimized','bb-customer-dossier-float','pointermove','removeAttribute(\'data-a\')'])assert.ok(html.includes(token),'missing dossier window behavior '+token);
   assert.ok(html.includes('minimizeButton')&&html.includes('bbFloatSuppressClick'),'minimized dossier launcher must be draggable and should not open accidentally after dragging');
