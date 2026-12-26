@@ -13500,21 +13500,18 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var balanceNote=notes.filter(function(n){var b=n.querySelector('b');return b&&b.textContent.indexOf('اقساط وصول‌نشده')>=0;})[0];
     var profileNotes=notes.filter(function(n){return n!==balanceNote;});
     var crm=nodes.filter(function(n){return n.classList.contains('crm-panel');});
+    var imageAttachments=nodes.filter(function(n){return n.classList.contains('xatt');})[0];
 
-    if(dact){
-      dact.classList.add('bb-customer-dossier-actions');
-      Array.prototype.forEach.call(dact.querySelectorAll('[data-a="docsc"],[data-a="editcust"],[data-a="delcust"]'),function(button){button.remove();});
-      var addPolicyQuick=document.createElement('button');addPolicyQuick.type='button';addPolicyQuick.className='btn btn-v btn-sm';addPolicyQuick.setAttribute('data-a','addpol');addPolicyQuick.setAttribute('data-cid',customer.id);addPolicyQuick.innerHTML=ic('shield-plus',15)+' افزودن بیمه‌نامه';dact.appendChild(addPolicyQuick);
-    }
+    if(dact)dact.remove();
     if(dstat)dstat.classList.add('bb-customer-dossier-stats');
     if(balanceNote)balanceNote.classList.add('bb-customer-installment-alert');
 
     var summary=document.createElement('section');summary.className='bb-customer-dossier-summary';
     var summaryHead=document.createElement('div');summaryHead.className='bb-customer-dossier-summary-head';
-    summaryHead.innerHTML='<div><b>خلاصه پرونده</b><small>نمای کلی وضعیت بیمه‌نامه‌ها و عملکرد مالی مشتری</small></div><span>به‌روزرسانی‌شده</span>';
+    summaryHead.innerHTML='<div><b>خلاصه پرونده</b><small>نمای سریع وضعیت مشتری و بیمه‌نامه‌ها</small></div>';
     summary.appendChild(summaryHead);
     if(dstat)summary.appendChild(dstat);
-    if(balanceNote)summary.appendChild(balanceNote);
+    if(balanceNote)financePane.appendChild(balanceNote);
 
     var profile=document.createElement('section');profile.className='bb-customer-pane is-active';profile.setAttribute('data-bb-pane','profile');
     var policyPane=document.createElement('section');policyPane.className='bb-customer-pane';policyPane.setAttribute('data-bb-pane','policies');
@@ -13528,12 +13525,16 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     if(policyTitle)policyPane.appendChild(policyTitle);if(policies)policyPane.appendChild(policies);
     var communicationHeading=document.createElement('div');communicationHeading.className='bb-customer-pane-heading';
     communicationHeading.innerHTML='<span class="bb-customer-pane-heading-icon">'+ic('message-circle',18)+'</span><span><b>ارتباطات مشتری</b><small>تماس‌ها، پیام‌ها، یادداشت‌ها و پیگیری‌های ثبت‌شده</small></span>';
-    communicationPane.appendChild(communicationHeading);if(crm[0])communicationPane.appendChild(crm[0]);
+    communicationPane.appendChild(communicationHeading);
+    var contactActions=document.createElement('div');contactActions.className='bb-customer-contact-actions';
+    contactActions.innerHTML='<a class="btn btn-s btn-sm" href="tel:'+esc(customer.phone||'')+'">'+ic('phone',14)+' تماس با مشتری</a><button type="button" class="btn btn-p btn-sm" data-a="smscust" data-id="'+esc(customer.id)+'">'+ic('msg',14)+' ارسال پیامک</button>';
+    communicationPane.appendChild(contactActions);if(crm[0])communicationPane.appendChild(crm[0]);
     var documentsHeading=document.createElement('div');documentsHeading.className='bb-customer-pane-heading';
     documentsHeading.innerHTML='<span class="bb-customer-pane-heading-icon">'+ic('folder-open',18)+'</span><span><b>مدارک و فایل‌های مشتری</b><small>مدیریت فایل‌های ذخیره‌شده در پرونده</small></span>';
     documentsPane.appendChild(documentsHeading);
     var requiredDocs=document.createElement('div');requiredDocs.className='bb-customer-document-shortcut';
     requiredDocs.innerHTML='<span><b>مدارک موردنیاز بیمه‌نامه</b><small>چک‌لیست مدارک لازم برای صدور یا تمدید</small></span><button type="button" class="btn btn-s btn-sm" data-a="docsc" data-cid="'+esc(customer.id)+'">'+ic('clipboard-list',14)+' مشاهده چک‌لیست</button>';
+    if(imageAttachments)documentsPane.appendChild(imageAttachments);
     documentsPane.appendChild(requiredDocs);if(crm[1])documentsPane.appendChild(crm[1]);
     var customerPolicies=polsOf(customer.id),totalPremium=0,totalCommission=0,totalInstallments=0,paidInstallments=0,openInstallments=[];
     customerPolicies.forEach(function(policy){totalPremium+=+policy.premium||0;totalCommission+=+policy.commission||0;(policy.installments||[]).forEach(function(inst){totalInstallments+=+inst.amount||0;if(inst.paid)paidInstallments+=+inst.amount||0;else openInstallments.push({policy:policy,inst:inst});});});
@@ -13560,7 +13561,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     historyList.innerHTML=historyItems.length?historyItems.slice(0,30).map(function(item){var dateText=String(item.date||'');try{dateText=/^\d{4}-\d{2}-\d{2}/.test(dateText)?fj(dateText):dateText;}catch(_){}return '<article class="bb-customer-history-item"><span class="bb-customer-history-icon">'+ic(item.kind||'clock',15)+'</span><span class="bb-customer-history-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.detail)+'</small></span><time>'+esc(dateText||'—')+'</time></article>';}).join(''):'<div class="bb-customer-empty-state">'+ic('clock',19)+'<span>هنوز سابقه‌ای برای این پرونده ثبت نشده است.</span></div>';
     historyPane.appendChild(historyList);
     var nav=document.createElement('nav');nav.className='bb-customer-drawer-tabs';nav.setAttribute('aria-label','بخش‌های پرونده مشتری');
-    var fileCount=(D().files||[]).filter(function(file){return file.customerId===customer.id;}).length,activityCount=(customer.interactions||[]).length,historyCount=historyItems.length;
+    var fileCount=(D().files||[]).filter(function(file){return file.customerId===customer.id;}).length+(typeof xfiles==='function'?xfiles(customer.id,'').length:0),activityCount=(customer.interactions||[]).length,historyCount=historyItems.length;
     nav.innerHTML='<button type="button" class="active" data-a="bbcust-pane" data-pane="profile">'+ic('user',16)+'<span>مشخصات</span></button>'+
       '<button type="button" data-a="bbcust-pane" data-pane="policies">'+ic('shield',16)+'<span>بیمه‌نامه‌ها</span><b>'+fa(customerPolicies.length)+'</b></button>'+
       '<button type="button" data-a="bbcust-pane" data-pane="communications">'+ic('message-circle',16)+'<span>ارتباطات</span><b>'+fa(activityCount)+'</b></button>'+
@@ -13572,7 +13573,6 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
     navWrap.appendChild(navTitle);navWrap.appendChild(nav);
 
-    if(dact)db.appendChild(dact);
     db.appendChild(summary);
     var dossierLayout=document.createElement('div');dossierLayout.className='bb-customer-dossier-layout';
     var dossierSide=document.createElement('aside');dossierSide.className='bb-customer-dossier-side';
@@ -13617,35 +13617,75 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var minimize=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-minimize"]'):null;
     if(minimize){e.preventDefault();e.stopImmediatePropagation();var drawer=$('#dwr');if(drawer){drawer.classList.add('bb-drawer-minimized');bbCustomerFloat.classList.add('show');}return;}
   });
-  var bbOpenDrawerOriginal=openDrawer,bbCloseDrawerOriginal=closeDrawer,bbCustomerDrawerSyncSignature='';
+  var bbOpenDrawerOriginal=openDrawer,bbCloseDrawerOriginal=closeDrawer,bbCustomerDrawerSyncSignature='',bbCustomerListSyncSignature='';
+  function bbCustomerListSignature(){
+    var data=D(),customers=data.customers||[],policies=data.policies||[],reminders=data.rem||[];
+    var customerBits=customers.map(function(c){
+      var fields=(c.fields||[]).map(function(f){return [f.label,f.value].join(':');}).join(',');
+      var interactions=(c.interactions||[]).map(function(x){return [x.kind,x.subject,x.date,x.channel,x.body].join(':');}).join(',');
+      return [c.id,c.name,c.phone,c.city,c.platform,c.national,c.address,c.plate,c.note,c.followDate,c.createdAt,fields,interactions].join('|');
+    });
+    var policyBits=policies.map(function(p){
+      var fields=(p.fields||[]).map(function(f){return [f.label,f.value].join(':');}).join(',');
+      var installments=(p.installments||[]).map(function(i){return [i.id,i.no,i.due,i.amount,i.paid,i.paidAt].join(':');}).join(',');
+      return [p.id,p.customerId,p.typeId,p.number,p.insurer,p.start,p.end,p.premium,p.commission,p.payType,p.done,p.doneAt,fields,installments].join('|');
+    });
+    var reminderBits=reminders.map(function(r){return [r.id,r.customerId,r.title,r.date,r.done,r.doneAt].join('|');});
+    return customerBits.join('||')+'##'+policyBits.join('||')+'##'+reminderBits.join('||')+'##'+(data.order||[]).join(',');
+  }
   function bbCustomerDrawerSignature(){
     var selected=cust(ui.drawer);if(!selected)return '';
-    var relatedPolicies=polsOf(selected.id),relatedFiles=(D().files||[]).filter(function(file){return file.customerId===selected.id;}).map(function(file){return {id:file.id,name:file.name,size:file.size,date:file.date};});
-    var relatedReminders=(D().rem||[]).filter(function(reminder){return reminder.customerId===selected.id;});
-    return JSON.stringify({customer:selected,policies:relatedPolicies,files:relatedFiles,reminders:relatedReminders});
+    var relatedPolicies=polsOf(selected.id).map(function(p){
+      return [p.id,p.typeId,p.number,p.insurer,p.start,p.end,p.premium,p.commission,p.payType,p.done,p.doneAt,
+        (p.fields||[]).map(function(f){return [f.label,f.value];}),
+        (p.installments||[]).map(function(i){return [i.id,i.no,i.due,i.amount,i.paid,i.paidAt];})];
+    });
+    var relatedFiles=(D().files||[]).filter(function(file){return file.customerId===selected.id;}).map(function(file){return [file.id,file.name,file.size,file.date];});
+    var relatedImages=typeof xfiles==='function'?xfiles(selected.id,'').map(function(file){return [file.id,file.cat,file.t];}):[];
+    var relatedReminders=(D().rem||[]).filter(function(reminder){return reminder.customerId===selected.id;}).map(function(reminder){return [reminder.id,reminder.title,reminder.date,reminder.done,reminder.doneAt];});
+    var customerBits=[selected.id,selected.name,selected.phone,selected.national,selected.city,selected.address,selected.plate,selected.note,selected.followDate,selected.createdAt,
+      (selected.fields||[]).map(function(f){return [f.label,f.value];}),
+      (selected.interactions||[]).map(function(x){return [x.kind,x.subject,x.date,x.channel,x.body,x.at];})];
+    return JSON.stringify({customer:customerBits,policies:relatedPolicies,files:relatedFiles,images:relatedImages,reminders:relatedReminders});
   }
-  openDrawer=function(id){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();};
-  closeDrawer=function(){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';};
+  bbCustomerListSyncSignature=bbCustomerListSignature();
+  openDrawer=function(id){
+    bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');
+    bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();
+  };
+  closeDrawer=function(){
+    bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');
+    bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';
+  };
   window.bbSyncRefreshCustomerUi=function(){
     var activeElement=document.activeElement,activeTag=(activeElement||{}).tagName;
     var focusInsideCustomerToolbar=!!(activeElement&&activeElement.closest&&activeElement.closest('.bb-customer-toolbar'));
     if($('.xov')||((activeTag==='INPUT'||activeTag==='TEXTAREA'||activeTag==='SELECT')&&!focusInsideCustomerToolbar)){XS.pend=true;return;}
     if(ui.page!=='customers'){if(typeof xrender==='function')xrender();else render();return;}
-    refreshCust();
-    var allCustomers=D().customers||[],insured=allCustomers.filter(function(item){return polsOf(item.id).length>0;}).length;
-    var kpiValues=[allCustomers.length,insured,Math.max(0,allCustomers.length-insured),allCustomers.filter(function(item){if(!item.followDate)return false;var days=diff(today(),item.followDate);return days>=0&&days<=30;}).length];
-    $('#app .bb-customer-kpi>b').forEach(function(node,index){if(index<kpiValues.length)node.textContent=fa(kpiValues[index]);});
-    var count=$('#app .bb-customer-control-count');if(count)count.textContent=fa(allCustomers.length)+' پرونده';
+    var listSignature=bbCustomerListSignature();
+    if(listSignature!==bbCustomerListSyncSignature){
+      refreshCust();bbCustomerListSyncSignature=listSignature;
+      var data=D(),allCustomers=data.customers||[],policies=data.policies||[],insuredIds=new Set(policies.map(function(p){return p.customerId;}));
+      var follow=allCustomers.filter(function(item){if(!item.followDate)return false;var days=diff(today(),item.followDate);return days>=0&&days<=30;}).length;
+      var kpiValues=[allCustomers.length,insuredIds.size,Math.max(0,allCustomers.length-insuredIds.size),follow];
+      $('#app .bb-customer-kpi>b').forEach(function(node,index){if(index<kpiValues.length)node.textContent=fa(kpiValues[index]);});
+      var count=$('#app .bb-customer-control-count');if(count)count.textContent=fa(allCustomers.length)+' پرونده';
+    }
     if(ui.drawer){
       var signature=bbCustomerDrawerSignature();
       if(signature!==bbCustomerDrawerSyncSignature){
-        var currentDb=$('#dwr .db'),activePane=currentDb&&currentDb.querySelector('.bb-customer-pane.is-active');
-        var activeName=activePane&&activePane.getAttribute('data-bb-pane'),scrollTop=currentDb?currentDb.scrollTop:0;
-        var wasCollapsed=!!(currentDb&&currentDb.querySelector('.bb-customer-dossier-layout.nav-collapsed'));
+        var currentMain=$('#dwr .bb-customer-dossier-main'),activePane=currentMain&&currentMain.querySelector('.bb-customer-pane.is-active');
+        var activeName=activePane&&activePane.getAttribute('data-bb-pane'),scrollTop=currentMain?currentMain.scrollTop:0;
+        var currentLayout=$('#dwr .bb-customer-dossier-layout');
+        var wasCollapsed=!!(currentLayout&&currentLayout.classList.contains('nav-collapsed'));
         drawDrawer();
-        var nextDb=$('#dwr .db'),layout=nextDb&&nextDb.querySelector('.bb-customer-dossier-layout');
+        var nextDb=$('#dwr .db'),nextMain=nextDb&&nextDb.querySelector('.bb-customer-dossier-main'),layout=nextDb&&nextDb.querySelector('.bb-customer-dossier-layout');
         if(layout&&wasCollapsed)layout.classList.add('nav-collapsed');
-        if(nextDb&&activeName){nextDb.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(button){button.classList.toggle('active',button.getAttribute('data-pane')===activeName);});nextDb.querySelectorAll('[data-bb-pane]').forEach(function(pane){pane.classList.toggle('is-active',pane.getAttribute('data-bb-pane')===activeName);});nextDb.scrollTop=scrollTop;}
+        if(nextDb&&activeName){
+          nextDb.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(button){button.classList.toggle('active',button.getAttribute('data-pane')===activeName);});
+          nextDb.querySelectorAll('[data-bb-pane]').forEach(function(pane){pane.classList.toggle('is-active',pane.getAttribute('data-bb-pane')===activeName);});
+        }
+        if(nextMain)nextMain.scrollTop=scrollTop;
         bbCustomerDrawerSyncSignature=signature;
       }
     }else bbCustomerDrawerSyncSignature='';
