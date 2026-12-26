@@ -24,7 +24,7 @@ test('customer dossier removes the three legacy header metrics and keeps each am
   for(const metric of ['money(totalPremium)','money(totalCommission)','money(Math.max(0,totalInstallments-paidInstallments))','money(paidInstallments)']){
     assert.ok(renderer.includes(metric),'Finance must retain '+metric);
   }
-  assert.equal((renderer.match(/\.setAttribute\(['"]data-bb-pane['"]/g)||[]).length,6,'all six independent dossier panes must remain');
+  assert.equal((renderer.match(/data-bb-pane',\s*'(?:profile|policies|communications|documents|finance|activity)'/g)||[]).length,6,'all six independent dossier panes must remain');
 });
 
 test('customer dossier mobile layout is compact, full-screen and independently scrollable',()=>{
