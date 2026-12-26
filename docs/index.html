@@ -13627,8 +13627,9 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   openDrawer=function(id){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();};
   closeDrawer=function(){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';};
   window.bbSyncRefreshCustomerUi=function(){
-    var activeTag=(document.activeElement||{}).tagName;
-    if(activeTag==='INPUT'||activeTag==='TEXTAREA'||activeTag==='SELECT'||$('.xov')){XS.pend=true;return;}
+    var activeElement=document.activeElement,activeTag=(activeElement||{}).tagName;
+    var focusInsideCustomerToolbar=!!(activeElement&&activeElement.closest&&activeElement.closest('.bb-customer-toolbar'));
+    if($('.xov')||((activeTag==='INPUT'||activeTag==='TEXTAREA'||activeTag==='SELECT')&&!focusInsideCustomerToolbar)){XS.pend=true;return;}
     if(ui.page!=='customers'){if(typeof xrender==='function')xrender();else render();return;}
     refreshCust();
     var allCustomers=D().customers||[],insured=allCustomers.filter(function(item){return polsOf(item.id).length>0;}).length;
