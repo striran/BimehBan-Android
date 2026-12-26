@@ -212,7 +212,7 @@
           // Keep the live conflict-review controls mounted while Settings is visible.
           // Sync status updates refresh the panel in place; other screens still rerender normally.
           if(document.getElementById('xset'))return;
-          if(typeof xrender==='function')xrender();else render();
+          if(typeof root.bbSyncRefreshCustomerUi==='function')root.bbSyncRefreshCustomerUi();else if(typeof xrender==='function')xrender();else render();
         }
       });
       V3.outbox=BBSyncV3Outbox.createOutbox(localStorage);
