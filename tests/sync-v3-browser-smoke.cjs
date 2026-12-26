@@ -369,13 +369,13 @@ const {chromium}=require('playwright');
     const firstCustomerCard=page.locator('.bb-customer-card').first();
     const customerCardVisual=await firstCustomerCard.evaluate(el=>{
       const card=getComputedStyle(el),rail=getComputedStyle(el,'::before'),trigger=el.querySelector('.bb-customer-menu-trigger'),menu=getComputedStyle(trigger);
-      return {background:card.backgroundImage,blur:card.backdropFilter||card.webkitBackdropFilter,railHeight:rail.height,menuBackground:menu.backgroundImage,menuBorder:menu.borderTopColor,visibleActionStrip:getComputedStyle(el.querySelector('.bb-customer-card-actions')).display};
+      return {background:card.backgroundImage,blur:card.backdropFilter||card.webkitBackdropFilter,railHeight:rail.height,menuBackground:menu.backgroundImage,menuBorder:menu.borderTopColor,visibleActionStrip:el.querySelector('.bb-customer-card-actions')?'present':'absent'};
     });
     assert.match(customerCardVisual.background,/linear-gradient/,'customer cards must use a layered glass gradient');
     assert.match(customerCardVisual.blur,/blur/,'customer cards must use a frosted glass backdrop');
     assert.equal(customerCardVisual.railHeight,'4px','customer card must have a full-width colored top rail');
     assert.notEqual(customerCardVisual.menuBackground,'none','customer action menu must use the premium card treatment');
-    assert.equal(customerCardVisual.visibleActionStrip,'none','six separate actions must no longer clutter the customer card');
+    assert.equal(customerCardVisual.visibleActionStrip,'absent','six separate actions must no longer clutter the customer card');
     const customerMenu=firstCustomerCard.locator('.bb-customer-menu-trigger');
     await customerMenu.click();
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
