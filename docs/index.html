@@ -13588,7 +13588,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     if(window.innerWidth<768)dossierLayout.classList.add('nav-collapsed');
     dossierLayout.appendChild(dossierSide);dossierLayout.appendChild(dossierMain);
     db.appendChild(dossierLayout);
-    var backdrop=root.querySelector('.dback');if(backdrop)backdrop.removeAttribute('data-a');
+    var backdrop=root.parentNode&&root.parentNode.querySelector('.dback');if(backdrop)backdrop.removeAttribute('data-a');
     root.setAttribute('data-bb-customer-drawer','1');
     applyCurrencyLabels(db);
   }

@@ -415,6 +415,7 @@ const {chromium}=require('playwright');
     await page.waitForTimeout(450);
     await page.mouse.click(12,12);
     assert.equal(await customerDrawer.isVisible(),true,'clicking outside the dossier must not close it');
+    assert.equal(await page.locator('#dwr').evaluate(el=>el.classList.contains('open')),true,'the dossier host must remain open after an outside click');
     await customerDrawer.locator('[data-a="bbcust-minimize"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.isVisible(),false,'minimize must hide the dossier without closing its record');
     const floatingDossier=page.locator('#bb-customer-dossier-float');
