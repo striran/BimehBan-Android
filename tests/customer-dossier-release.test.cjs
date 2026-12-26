@@ -24,7 +24,7 @@ test('customer dossier removes the three legacy header metrics and keeps each am
   for(const metric of ['money(totalPremium)','money(totalCommission)','money(Math.max(0,totalInstallments-paidInstallments))','money(paidInstallments)']){
     assert.ok(renderer.includes(metric),'Finance must retain '+metric);
   }
-  assert.equal((renderer.match(/data-bb-pane/g)||[]).length,6,'all six independent dossier panes must remain');
+  assert.equal((renderer.match(/setAttribute\('data-bb-pane'/g)||[]).length,6,'all six independent dossier panes must remain');
 });
 
 test('customer dossier mobile layout is compact, full-screen and independently scrollable',()=>{
@@ -103,7 +103,7 @@ test('dossier refresh is incremental and does not rebuild the hidden customer li
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r7"),
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r9"),
     'PWA must fetch the completed dossier HTML instead of stale r3');
   assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
     'the existing sync engine app-shell assets must remain unchanged');
