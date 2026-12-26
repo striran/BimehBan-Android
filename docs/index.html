@@ -13511,7 +13511,6 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     summaryHead.innerHTML='<div><b>خلاصه پرونده</b><small>نمای سریع وضعیت مشتری و بیمه‌نامه‌ها</small></div>';
     summary.appendChild(summaryHead);
     if(dstat)summary.appendChild(dstat);
-    if(balanceNote)financePane.appendChild(balanceNote);
 
     var profile=document.createElement('section');profile.className='bb-customer-pane is-active';profile.setAttribute('data-bb-pane','profile');
     var policyPane=document.createElement('section');policyPane.className='bb-customer-pane';policyPane.setAttribute('data-bb-pane','policies');
@@ -13542,6 +13541,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var financeHeading=document.createElement('div');financeHeading.className='bb-customer-pane-heading';
     financeHeading.innerHTML='<span class="bb-customer-pane-heading-icon">'+ic('wallet',18)+'</span><span><b>وضعیت مالی و اقساط</b><small>جمع مبالغ بیمه‌نامه‌ها و وضعیت پرداخت اقساط همین مشتری</small></span>';
     financePane.appendChild(financeHeading);
+    if(balanceNote)financePane.appendChild(balanceNote);
     var financeCards=document.createElement('div');financeCards.className='bb-customer-finance-kpis';
     financeCards.innerHTML='<article class="premium"><small>مجموع حق بیمه</small><b>'+money(totalPremium)+' <i>'+currencyUnit()+'</i></b></article><article class="commission"><small>مجموع کارمزد نمایندگی</small><b>'+money(totalCommission)+' <i>'+currencyUnit()+'</i></b></article><article class="outstanding"><small>مانده اقساط پرداخت‌نشده</small><b>'+money(Math.max(0,totalInstallments-paidInstallments))+' <i>'+currencyUnit()+'</i></b></article><article class="paid"><small>اقساط پرداخت‌شده</small><b>'+money(paidInstallments)+' <i>'+currencyUnit()+'</i></b></article>';
     financePane.appendChild(financeCards);
