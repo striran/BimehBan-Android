@@ -13286,21 +13286,17 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     return '<span class="bb-customer-avatar" style="--btr:'+tintRgb(c&&c.platform||'other')+'">'+esc(first)+'</span>';
   }
   cActions=function(c,sm){
-    var z=sm?' sm':'';
-    if(sm){
-      return '<a class="ib'+z+'" href="tel:'+esc(c.phone)+'" title="تماس" aria-label="تماس با مشتری">'+ic('phone',15)+'</a>'+
-        '<button class="ib'+z+'" data-a="smscust" data-id="'+c.id+'" title="پیامک" aria-label="ارسال پیامک">'+ic('msg',15)+'</button>'+
-        '<button class="ib'+z+'" data-a="docsc" data-cid="'+c.id+'" title="مدارک لازم" aria-label="مدارک لازم">'+ic('clip',15)+'</button>'+
-        '<button class="ib'+z+'" data-a="addpol" data-cid="'+c.id+'" title="بیمه‌نامه جدید" aria-label="افزودن بیمه‌نامه">'+ic('plus',15)+'</button>'+
-        '<button class="ib'+z+'" data-a="editcust" data-id="'+c.id+'" title="ویرایش" aria-label="ویرایش مشتری">'+ic('pen',15)+'</button>'+
-        '<button class="ib'+z+' dg" data-a="delcust" data-id="'+c.id+'" title="حذف" aria-label="حذف مشتری">'+ic('trash',15)+'</button>';
-    }
-    return '<a class="ib bb-customer-action" href="tel:'+esc(c.phone)+'" title="تماس"><span>'+ic('phone',15)+'</span><small>تماس</small></a>'+
-      '<button class="ib bb-customer-action" data-a="smscust" data-id="'+c.id+'" title="پیامک"><span>'+ic('msg',15)+'</span><small>پیامک</small></button>'+
-      '<button class="ib bb-customer-action" data-a="docsc" data-cid="'+c.id+'" title="مدارک لازم"><span>'+ic('clip',15)+'</span><small>مدارک</small></button>'+
-      '<button class="ib bb-customer-action" data-a="addpol" data-cid="'+c.id+'" title="بیمه‌نامه جدید"><span>'+ic('plus',15)+'</span><small>بیمه‌نامه</small></button>'+
-      '<button class="ib bb-customer-action" data-a="editcust" data-id="'+c.id+'" title="ویرایش"><span>'+ic('pen',15)+'</span><small>ویرایش</small></button>'+
-      '<button class="ib bb-customer-action dg" data-a="delcust" data-id="'+c.id+'" title="حذف"><span>'+ic('trash',15)+'</span><small>حذف</small></button>';
+    var id=esc(c.id),phone=esc(c.phone||'');
+    return '<div class="bb-customer-actions-menu">'+
+      '<button type="button" class="bb-customer-menu-trigger" data-a="bbcust-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="عملیات مشتری">'+ic('more',18)+'</button>'+
+      '<div class="bb-customer-menu-popover" role="menu">'+
+        '<a class="bb-customer-menu-item" role="menuitem" href="tel:'+phone+'" data-a="bbcust-menu-call">'+ic('phone',15)+'<span>تماس</span></a>'+
+        '<button type="button" class="bb-customer-menu-item" role="menuitem" data-a="smscust" data-id="'+id+'">'+ic('msg',15)+'<span>پیامک</span></button>'+
+        '<button type="button" class="bb-customer-menu-item" role="menuitem" data-a="docsc" data-cid="'+id+'">'+ic('clip',15)+'<span>مدارک</span></button>'+
+        '<button type="button" class="bb-customer-menu-item" role="menuitem" data-a="addpol" data-cid="'+id+'">'+ic('shield',15)+'<span>بیمه‌نامه جدید</span></button>'+
+        '<button type="button" class="bb-customer-menu-item" role="menuitem" data-a="editcust" data-id="'+id+'">'+ic('pen',15)+'<span>ویرایش</span></button>'+
+        '<button type="button" class="bb-customer-menu-item danger" role="menuitem" data-a="delcust" data-id="'+id+'">'+ic('trash',15)+'<span>حذف مشتری</span></button>'+
+      '</div></div>';
   };
   function bbCustomerInsurerLine(ps, compact){
     var names=[];
@@ -13319,6 +13315,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       '<div class="bb-customer-card-head">'+bbCustomerAvatar(c)+
         '<div class="bb-customer-card-identity"><b>'+esc(c.name)+'</b><small class="num">'+fa(c.phone)+'</small><small class="bb-customer-city">'+ic('pin',11)+esc(c.city||'شهر ثبت نشده')+'</small></div>'+
         '<div class="bb-customer-card-brand">'+brandLogo(c.platform,30)+'</div>'+
+        cActions(c,false)+
         (ui.bulk?'<label class="ck bb-customer-select" data-a="bsel" data-id="'+c.id+'"><input type="checkbox"'+(s?' checked':'')+'></label>':'')+
       '</div>'+
       '<div class="bb-customer-card-badges"><span class="bchip"><i></i>'+esc(b.name)+'</span>'+expChip(c)+'</div>'+
@@ -13330,7 +13327,6 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       '</div>'+
       bbCustomerInsurerLine(ps,true)+
       (shownFields(c,2)||'')+
-      '<div class="cft bb-customer-card-actions">'+cActions(c,false)+'</div>'+
       '<button type="button" class="bb-customer-open" data-a="open" data-id="'+c.id+'">'+ic('user',14)+' مشاهده پرونده کامل</button>'+
     '</article>';
   };
@@ -13467,8 +13463,16 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
         var meta=identity.querySelector('small');if(meta)meta.classList.add('bb-customer-dossier-meta');
         person.appendChild(identity);
       }
-      if(close){close.classList.add('bb-customer-dossier-close');head.insertBefore(person,close);}
-      else head.appendChild(person);
+      if(close){
+        close.classList.add('bb-customer-dossier-close');
+        var minimizeButton=document.createElement('button');
+        minimizeButton.type='button';minimizeButton.className='ib bb-customer-dossier-minimize';
+        minimizeButton.setAttribute('data-a','bbcust-minimize');
+        minimizeButton.setAttribute('aria-label','جمع کردن پنجره پرونده');
+        minimizeButton.title='جمع کردن پنجره';
+        minimizeButton.innerHTML=ic('minus',17);
+        head.insertBefore(person,close);head.insertBefore(minimizeButton,close);
+      } else head.appendChild(person);
     }
 
     var nodes=Array.prototype.slice.call(db.children);
@@ -13529,12 +13533,71 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     navWrap.appendChild(navTitle);navWrap.appendChild(nav);
 
     if(dact)db.appendChild(dact);
-    db.appendChild(summary);db.appendChild(navWrap);
-    db.appendChild(profile);db.appendChild(policyPane);db.appendChild(activity);
+    db.appendChild(summary);
+    var dossierLayout=document.createElement('div');dossierLayout.className='bb-customer-dossier-layout';
+    var dossierSide=document.createElement('aside');dossierSide.className='bb-customer-dossier-side';
+    dossierSide.appendChild(navWrap);
+    var dossierMain=document.createElement('main');dossierMain.className='bb-customer-dossier-main';
+    [profile,policyPane,activity].forEach(function(pane){dossierMain.appendChild(pane);});
+    dossierLayout.appendChild(dossierSide);dossierLayout.appendChild(dossierMain);
+    db.appendChild(dossierLayout);
+    var backdrop=root.querySelector('.dback');if(backdrop)backdrop.removeAttribute('data-a');
     root.setAttribute('data-bb-customer-drawer','1');
     applyCurrencyLabels(db);
   }
   drawDrawer=function(){originalDrawDrawer();bbEnhanceCustomerDrawer();};
+
+  // Customer card action popovers and a draggable minimized dossier launcher.
+  var bbCustomerFloat=document.createElement('button');
+  bbCustomerFloat.type='button';bbCustomerFloat.id='bb-customer-dossier-float';
+  bbCustomerFloat.className='bb-customer-dossier-float';
+  bbCustomerFloat.innerHTML='<span class="bb-customer-float-mark">'+ic('user',17)+'</span><span class="bb-customer-float-copy"><b>پرونده مشتری</b><small>برای بازگشایی کلیک کنید</small></span><span class="bb-customer-float-close" data-bb-float-close="1">'+ic('x',13)+'</span>';
+  document.body.appendChild(bbCustomerFloat);
+  function bbCloseCustomerMenus(except){
+    document.querySelectorAll('.bb-customer-actions-menu.is-open').forEach(function(menu){
+      if(menu!==except){menu.classList.remove('is-open');var trigger=menu.querySelector('.bb-customer-menu-trigger');if(trigger)trigger.setAttribute('aria-expanded','false');}
+    });
+  }
+  document.addEventListener('click',function(e){
+    var toggle=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-menu-toggle"]'):null;
+    if(toggle){
+      e.preventDefault();e.stopImmediatePropagation();
+      var wrap=toggle.closest('.bb-customer-actions-menu'),opening=wrap&&!wrap.classList.contains('is-open');
+      bbCloseCustomerMenus(wrap);
+      if(wrap){wrap.classList.toggle('is-open',!!opening);toggle.setAttribute('aria-expanded',opening?'true':'false');}
+      return;
+    }
+    var call=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-menu-call"]'):null;
+    if(call){bbCloseCustomerMenus();e.stopPropagation();return;}
+    if(e.target&&e.target.closest&&e.target.closest('.bb-customer-menu-popover')){bbCloseCustomerMenus();return;}
+    bbCloseCustomerMenus();
+    var minimize=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-minimize"]'):null;
+    if(minimize){e.preventDefault();e.stopImmediatePropagation();var drawer=$('#dwr');if(drawer){drawer.classList.add('bb-drawer-minimized');bbCustomerFloat.classList.add('show');}return;}
+  },true);
+  var bbOpenDrawerOriginal=openDrawer,bbCloseDrawerOriginal=closeDrawer;
+  openDrawer=function(id){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbOpenDrawerOriginal(id);};
+  closeDrawer=function(){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();};
+  bbCustomerFloat.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('[data-bb-float-close]')){e.preventDefault();closeDrawer();return;}
+    $('#dwr').classList.remove('bb-drawer-minimized');bbCustomerFloat.classList.remove('show');
+  });
+  var bbFloatDrag=null;
+  bbCustomerFloat.addEventListener('pointerdown',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('[data-bb-float-close]'))return;
+    var r=bbCustomerFloat.getBoundingClientRect();bbFloatDrag={x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};
+    try{bbCustomerFloat.setPointerCapture(e.pointerId);}catch(ignore){}
+  });
+  bbCustomerFloat.addEventListener('pointermove',function(e){
+    if(!bbFloatDrag)return;
+    var dx=e.clientX-bbFloatDrag.x,dy=e.clientY-bbFloatDrag.y;
+    if(Math.abs(dx)+Math.abs(dy)>5)bbFloatDrag.moved=true;
+    if(!bbFloatDrag.moved)return;
+    bbCustomerFloat.style.left=Math.max(6,Math.min(window.innerWidth-bbCustomerFloat.offsetWidth-6,bbFloatDrag.left+dx))+'px';
+    bbCustomerFloat.style.top=Math.max(6,Math.min(window.innerHeight-bbCustomerFloat.offsetHeight-6,bbFloatDrag.top+dy))+'px';
+    bbCustomerFloat.style.right='auto';bbCustomerFloat.style.bottom='auto';
+  });
+  bbCustomerFloat.addEventListener('pointerup',function(){if(bbFloatDrag&&bbFloatDrag.moved){var moved=bbFloatDrag.moved;setTimeout(function(){bbCustomerFloat.dataset.justDragged=moved?'1':'';},0);}bbFloatDrag=null;});
+  bbCustomerFloat.addEventListener('click',function(e){if(bbCustomerFloat.dataset.justDragged==='1'){delete bbCustomerFloat.dataset.justDragged;e.preventDefault();e.stopImmediatePropagation();}},true);
 
   document.addEventListener('click',function(e){
     var tab=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-pane"]'):null;
@@ -13767,6 +13830,61 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     '}'+
     '@media(min-width:768px) and (max-width:980px){#dwr .bb-customer-drawer .bb-customer-pane .dinfo{grid-template-columns:repeat(2,minmax(0,1fr))}#dwr .bb-customer-drawer .bb-customer-pane .dpols{grid-template-columns:1fr}}';
   document.head.appendChild(dossierCss);
+  var bbCustomerWorkspacePolish=document.createElement('style');bbCustomerWorkspacePolish.id='bb-customer-workspace-professional-shell';
+  bbCustomerWorkspacePolish.textContent=
+    '#app .bb-customer-card-actions{display:none!important}'+
+    '#app .bb-customer-card-head{position:relative;padding-inline-end:2px}'+
+    '#app .bb-customer-actions-menu{position:relative;z-index:8;flex:none;margin-inline-start:auto}'+
+    '#app .bb-customer-menu-trigger{display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(var(--btr),.25);border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(var(--btr),.10));color:var(--tx2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);transition:all .18s}'+
+    '#app .bb-customer-menu-trigger:hover,#app .bb-customer-actions-menu.is-open .bb-customer-menu-trigger{border-color:rgba(var(--btr),.55);background:rgba(var(--btr),.17);color:rgb(var(--pt));transform:translateY(-1px)}'+
+    '#app .bb-customer-menu-popover{position:absolute;z-index:90;top:calc(100% + 7px);left:0;width:190px;padding:6px;border:1px solid var(--ln2);border-radius:15px;background:var(--sf);box-shadow:0 18px 48px rgba(0,0,0,.23);opacity:0;visibility:hidden;transform:translateY(-5px) scale(.98);transform-origin:top left;transition:opacity .16s,transform .16s,visibility .16s}'+
+    '#app .bb-customer-actions-menu.is-open .bb-customer-menu-popover{opacity:1;visibility:visible;transform:none}'+
+    '#app .bb-customer-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:39px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:var(--tx2);font:800 .72rem var(--font);text-align:right;text-decoration:none;cursor:pointer;transition:background .15s,color .15s}'+
+    '#app .bb-customer-menu-item>svg{color:rgb(var(--pt));opacity:.9}#app .bb-customer-menu-item:hover{background:rgba(var(--g1),.09);color:var(--tx)}'+
+    '#app .bb-customer-menu-item.danger{color:var(--bdT)}#app .bb-customer-menu-item.danger>svg{color:var(--bdT)}#app .bb-customer-menu-item.danger:hover{background:rgba(var(--bdF),.09)}'+
+    '#dwr .bb-customer-dossier-layout{display:grid;grid-template-columns:226px minmax(0,1fr);direction:rtl;align-items:stretch;gap:15px;flex:1;min-height:0}'+
+    '#dwr .bb-customer-dossier-side{min-width:0;padding:12px;border:1px solid var(--ln);border-radius:19px;background:linear-gradient(160deg,var(--sf2),var(--sf));box-shadow:0 8px 22px rgba(0,0,0,.045)}'+
+    '#dwr .bb-customer-dossier-nav-wrap{display:flex;flex-direction:column;gap:13px;padding:0;border:0;background:transparent}'+
+    '#dwr .bb-customer-dossier-nav-title{padding:4px 6px 12px;border-bottom:1px solid var(--ln)}'+
+    '#dwr .bb-customer-dossier-nav-title>b{font-size:.84rem;font-weight:950;color:var(--tx)}#dwr .bb-customer-dossier-nav-title>small{font-size:.63rem;line-height:1.8;color:var(--tx3)}'+
+    '#dwr .bb-customer-drawer-tabs{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;border:0;background:transparent}'+
+    '#dwr .bb-customer-drawer-tabs button{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:53px;padding:9px 11px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--tx2);font-size:.74rem;font-weight:900;text-align:right;white-space:normal;transition:all .18s}'+
+    '#dwr .bb-customer-drawer-tabs button>svg{width:19px;height:19px;flex:none;color:var(--tx3)}'+
+    '#dwr .bb-customer-drawer-tabs button.active{border-color:rgba(var(--g1),.28);background:linear-gradient(105deg,rgba(var(--g1),.15),rgba(var(--g2),.06));color:rgb(var(--pt));box-shadow:0 5px 15px rgba(var(--g1),.08)}'+
+    '#dwr .bb-customer-drawer-tabs button.active:before{content:"";position:absolute;right:0;top:10px;bottom:10px;width:3px;border-radius:8px;background:linear-gradient(180deg,rgb(var(--g1)),rgb(var(--g2)))}'+
+    '#dwr .bb-customer-drawer-tabs button.active>svg{color:rgb(var(--pt))}'+
+    '#dwr .bb-customer-drawer-tabs button>b{margin-inline-start:auto;min-width:23px;padding:3px 7px;border-radius:8px;background:var(--sf3);color:var(--tx2);font-size:.61rem;text-align:center}'+
+    '#dwr .bb-customer-dossier-main{min-width:0;min-height:0;overflow:auto;padding:5px 4px 8px 2px;overscroll-behavior:contain}'+
+    '#dwr .bb-customer-dossier-main .bb-customer-pane{min-width:0;padding:0 2px 10px}'+
+    '#dwr .bb-customer-dossier-main .bb-customer-pane-heading{padding:3px 2px 13px;margin-bottom:14px;border-bottom:1px solid var(--ln)}'+
+    '#dwr .bb-customer-dossier-main .bb-customer-pane-heading-icon{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,rgba(var(--g1),.17),rgba(var(--g2),.08));box-shadow:0 5px 14px rgba(var(--g1),.08)}'+
+    '#dwr .bb-customer-dossier-main .bb-customer-pane-heading b{font-size:.9rem;font-weight:950}#dwr .bb-customer-dossier-main .bb-customer-pane-heading small{font-size:.66rem}'+
+    '#dwr .bb-customer-dossier-main .bb-customer-pane .dinfo{gap:10px}'+
+    '#dwr .bb-customer-dossier-main .bb-customer-pane .dir{min-height:60px;border-color:var(--ln);background:linear-gradient(145deg,var(--sf),var(--sf2));box-shadow:0 4px 13px rgba(0,0,0,.025)}'+
+    '#dwr .bb-customer-dossier-main .bb-customer-pane .dpols .pc{border-color:var(--ln);box-shadow:0 9px 23px rgba(0,0,0,.055)}'+
+    '#dwr .bb-customer-dossier-minimize{width:42px;height:42px;min-width:42px;border:1px solid var(--ln);border-radius:13px;background:var(--sf);color:var(--tx2)}'+
+    '#dwr .bb-customer-dossier-minimize:hover{border-color:rgba(var(--g1),.4);background:rgba(var(--g1),.1);color:rgb(var(--pt))}'+
+    '#dwr.bb-drawer-minimized{pointer-events:none!important}#dwr.bb-drawer-minimized .dback,#dwr.bb-drawer-minimized .drw{opacity:0!important;visibility:hidden!important;pointer-events:none!important}'+
+    '.bb-customer-dossier-float{position:fixed;z-index:120;left:22px;bottom:22px;display:none;align-items:center;gap:10px;min-width:210px;padding:10px 12px;border:1px solid rgba(255,255,255,.2);border-radius:17px;background:linear-gradient(120deg,#123455,#087f83);color:#fff;box-shadow:0 16px 42px rgba(0,0,0,.28);cursor:grab;touch-action:none;user-select:none}'+
+    '.bb-customer-dossier-float.show{display:flex}'+
+    '.bb-customer-float-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.16);color:#fff}'+
+    '.bb-customer-float-copy{display:flex;flex:1;flex-direction:column;gap:1px;text-align:right}.bb-customer-float-copy>b,.bb-customer-float-copy b{font-size:.72rem;font-weight:950}.bb-customer-float-copy small{font-size:.58rem;color:#c8e7ee}'+
+    '.bb-customer-float-close{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:rgba(255,255,255,.13);color:#fff}'+
+    '@media(max-width:767px){'+
+      '#dwr .bb-customer-dossier-layout{grid-template-columns:minmax(0,1fr);gap:10px}'+
+      '#dwr .bb-customer-dossier-side{padding:8px;border-radius:15px}'+
+      '#dwr .bb-customer-dossier-nav-wrap{gap:5px}#dwr .bb-customer-dossier-nav-title{display:none}'+
+      '#dwr .bb-customer-drawer-tabs{flex-direction:row;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}'+
+      '#dwr .bb-customer-drawer-tabs button{justify-content:center;flex-direction:column;gap:4px;min-height:56px;padding:6px 3px;font-size:.61rem;text-align:center}'+
+      '#dwr .bb-customer-drawer-tabs button>svg{width:18px;height:18px}#dwr .bb-customer-drawer-tabs button>b{position:absolute;top:3px;left:5px;min-width:18px;padding:1px 4px;font-size:.52rem}'+
+      '#dwr .bb-customer-drawer-tabs button.active:before{right:8px;left:8px;top:auto;bottom:0;width:auto;height:3px}'+
+      '#dwr .bb-customer-dossier-main{overflow:visible;padding:2px 0 5px}'+
+      '#dwr .bb-customer-dossier-main .bb-customer-pane .dinfo{grid-template-columns:repeat(2,minmax(0,1fr))}'+
+      '.bb-customer-dossier-float{left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);min-width:190px}'+
+    '}'+
+    '@media(max-width:380px){#app .bb-customer-menu-popover{width:176px}#dwr .bb-customer-dossier-main .bb-customer-pane .dinfo{grid-template-columns:1fr}}'+
+    '@media(prefers-reduced-motion:reduce){#app .bb-customer-menu-popover,#dwr .bb-customer-drawer-tabs button,#dwr .bb-customer-dossier-main .bb-customer-pane,.bb-customer-dossier-float{transition:none!important;animation:none!important}}';
+  document.head.appendChild(bbCustomerWorkspacePolish);
   var compactModeCss=document.createElement('style');compactModeCss.id='bb-customer-view-mode-css';
   compactModeCss.textContent=
     'html.view-mobile #app .bb-customer-hero{align-items:flex-start;flex-direction:column;padding:16px;gap:13px}'+
@@ -13982,7 +14100,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.64';
+  var BB_APP_VERSION='14.0.65';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
