@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v137-mobile-portrait-runtime-meta';
+const CACHE_NAME = 'bimehban-pro-enterprise-v138-customer-cards-mobile-portrait-runtime-meta';
 const APP_SHELL = [
   './',
   './index.html',
