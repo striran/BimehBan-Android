@@ -78,4 +78,8 @@ test('tools overview renders four live summary KPI cards with the premium markup
   const overview=html.slice(start,end);
   assert.equal(overview.split('class="bbtp-kpi ').length-1,4,'tools overview must render four premium KPI cards');
   assert.ok(html.includes("bbtOverviewPremiumCss.id='bbt-overview-premium-analytics-v131'"),'premium KPI styling must target the live overview class family');
+  const mainGrid=overview.slice(overview.indexOf('bbtp-main-grid'),overview.indexOf('bbtp-secondary-grid'));
+  const secondaryGrid=overview.slice(overview.indexOf('bbtp-secondary-grid'),overview.indexOf('bbtp-quick-card'));
+  assert.equal((mainGrid.match(/class="bbtp-card bbtp-/g)||[]).length,2,'main analytics grid must include the sales/commission and insurer panels');
+  assert.equal((secondaryGrid.match(/class="bbtp-card bbtp-/g)||[]).length,2,'secondary analytics grid must include type and insight panels');
 });
