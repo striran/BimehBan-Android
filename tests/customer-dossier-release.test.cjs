@@ -162,7 +162,7 @@ test('visual repair r5 keeps the customer search in a dedicated row and restores
 
 test('customer dossier r7 mobile layout fills the phone width and moves section navigation above content',()=>{
   const marker=html.indexOf('Customer dossier mobile full-width layout r7: tabs become a two-row section bar; content owns the full viewport width.');
-  const end=html.indexOf('var master=document.createElement(\\'style\\')',marker);
+  const end=html.indexOf("var master=document.createElement('style')",marker);
   assert.ok(marker>=0&&end>marker,'r7 mobile-first dossier layout must be injected after every legacy drawer rule');
   const css=html.slice(marker,end);
   for(const token of [
