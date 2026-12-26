@@ -26,9 +26,21 @@ const {chromium}=require('playwright');
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
     const errors=[];
-    page.on('pageerror',error=>errors.push(error.message));
+    page.on('pageerror',error=>errors.push('pageerror: '+error.message));
+    page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});
+    page.on('requestfailed',request=>errors.push('requestfailed: '+request.url()+' '+(request.failure()&&request.failure().errorText||'')));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    try{
+      await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    }catch(error){
+      const state=await page.evaluate(()=>({
+        readyState:document.readyState,
+        sync:{core:!!window.BBSyncV3Core,master:!!window.BBSyncV3Master,adapter:!!window.BBSyncV3AppAdapter,storage:!!window.BBSyncV3Storage,register:typeof window.bbV3Register},
+        scripts:Array.from(document.scripts).map(script=>({src:script.src,loaded:!!script.src,async:script.async,defer:script.defer})),
+        bodyText:(document.body&&document.body.innerText||'').slice(0,500)
+      })).catch(e=>({evaluateError:e.message}));
+      throw new Error(error.message+'; sync boot state='+JSON.stringify(state)+'; browser errors='+errors.join(' | '));
+    }
     assert.equal(await page.evaluate(()=>!!document.getElementById('bb-button-semantic-palette')),false,'semantic palette override must not be loaded');
     const originalButtonStyles=await page.evaluate(()=>{
       const el=document.createElement('button');el.className='btn btn-d';
