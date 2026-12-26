@@ -24,8 +24,11 @@ test('customer creation and editing use a three-step form while preserving exist
   assert.ok(html.includes("guardForm('fc',function(){return ui.cfld;})"),'customer form must retain unsaved-change protection');
 });
 test('customer dossier presents a premium customer identity, overview and desktop workspace without changing the saved data pipeline',()=>{
-  for(const token of ['bb-customer-dossier-header','bb-customer-dossier-person','bb-customer-dossier-summary','bb-customer-dossier-actions','bb-customer-dossier-nav-wrap','bb-customer-pane-heading','bb-customer-drawer-tabs','data-a="bbcust-pane"',"setAttribute('data-bb-pane','profile')","setAttribute('data-bb-pane','policies')","setAttribute('data-bb-pane','activity')",'crmPanel(c)','customerArchive(c)'])assert.ok(html.includes(token),'missing customer dossier section '+token);
-  assert.ok(html.includes('width:min(1220px,calc(100vw - 56px))'),'desktop dossier must use a centered premium workspace');
+  for(const token of ['bb-customer-dossier-header','bb-customer-dossier-person','bb-customer-dossier-summary','bb-customer-dossier-nav-wrap','bb-customer-pane-heading','bb-customer-drawer-tabs','bb-customer-profile-actions','bb-customer-communication-actions','bb-customer-document-shortcut','data-a="bbcust-pane"', "setAttribute('data-bb-pane','profile')","setAttribute('data-bb-pane','policies')","setAttribute('data-bb-pane','communications')","setAttribute('data-bb-pane','documents')","setAttribute('data-bb-pane','finance')","setAttribute('data-bb-pane','activity')",'crmPanel(c)','customerArchive(c)'])assert.ok(html.includes(token),'missing customer dossier section '+token);
+  assert.ok(html.includes('if(dact)dact.remove()'),'legacy standalone action strip must be removed');
+  assert.ok(html.includes('documentsPane.appendChild(attachments)'),'customer photo attachments must live in Documents');
+  assert.ok(!html.includes('if(dact)db.appendChild(dact)'),'standalone action strip must not be above the summary');
+  assert.ok(html.includes('width:min(1220px,calc(100vw - 36px))'),'desktop dossier must use a centered premium workspace');
   for(const token of ['window.syncCustomerFollow(nc)','D().customers.push(nc)','D().order.unshift(nc.id)','commit() === false','c.fields = fields'])assert.ok(html.includes(token),'existing customer save or rollback path must remain '+token);
   assert.ok(html.includes('p.insurer')&&html.includes('c.address')&&html.includes('c.plate'),'quick search must cover the extended customer and policy fields');
 });
@@ -121,8 +124,33 @@ test('customer cards use a compact six-action popover instead of six visible act
   for(const action of ['smscust','docsc','addpol','editcust','delcust'])assert.ok(html.includes('data-a="'+action+'"'),'customer menu must preserve '+action);
   assert.ok(html.includes('#app .bb-customer-card-actions{display:none!important}'),'six action buttons must be hidden from the premium card surface');
 });
-test('customer dossier uses a right-side section rail and keeps the three main panes',()=>{
-  for(const token of ['bb-customer-dossier-layout','bb-customer-dossier-side','bb-customer-dossier-main','bb-customer-drawer-tabs','data-pane="profile"','data-pane="policies"','data-pane="activity"'])assert.ok(html.includes(token),'missing dossier workspace region '+token);
+test('customer dossier uses a right-side section rail and keeps six independent customer workspaces',()=>{
+  for(const token of ['bb-customer-dossier-layout','bb-customer-dossier-side','bb-customer-dossier-main','bb-customer-drawer-tabs','data-pane="profile"','data-pane="policies"','data-pane="communications"','data-pane="documents"','data-pane="finance"','data-pane="activity"'])assert.ok(html.includes(token),'missing dossier workspace region '+token);
   for(const token of ['bbcust-pane','bbcust-minimize','bb-customer-dossier-minimize','bb-drawer-minimized','bb-customer-dossier-float','pointermove','removeAttribute(\'data-a\')'])assert.ok(html.includes(token),'missing dossier window behavior '+token);
   assert.ok(html.includes('minimizeButton')&&html.includes('bbFloatSuppressClick'),'minimized dossier launcher must be draggable and should not open accidentally after dragging');
+});
+
+test('customer dossier removes the legacy top summary and places metrics in their relevant tabs',()=>{
+  const start=html.indexOf('function bbEnhanceCustomerDrawer()');
+  const end=html.indexOf('drawDrawer=function(){originalDrawDrawer();bbEnhanceCustomerDrawer();}',start);
+  assert.ok(start>=0&&end>start,'customer dossier enhancer must remain available');
+  const renderer=html.slice(start,end);
+  assert.ok(renderer.includes('if(dstat)dstat.remove()'),'the legacy three-card stat strip must be removed from the dossier header');
+  assert.ok(renderer.includes('if(balanceNote)balanceNote.remove()'),'the duplicate old balance alert must not consume top-of-screen space');
+  assert.ok(!renderer.includes('summary.appendChild(dstat)'),'legacy summary must not be reconstructed');
+  assert.ok(renderer.includes('bb-customer-policy-overview'),'policy count must be shown in the Policies tab');
+  assert.ok(renderer.includes('policyPane.appendChild(policyOverview)'),'policy count tile must be attached to the Policies tab');
+  assert.ok(renderer.includes('bb-customer-finance-kpis'),'premium and commission metrics must be retained in Finance');
+  assert.ok(renderer.includes('money(totalPremium)')&&renderer.includes('money(totalCommission)'),'Finance must show premium and agency commission totals');
+  assert.ok(!renderer.includes('db.appendChild(summary)'),'no dossier summary row may be inserted above the section navigation');
+  assert.ok(html.includes('bb-customer-policy-overview>.num'),'the policy count tile must have a dedicated responsive visual treatment');
+  assert.ok(html.includes('@media(max-width:767px)'),'the dossier retains mobile-specific layout rules');
+});
+
+test('customer section navigation keeps dossier tabs in the capture phase',()=>{
+  const start=html.indexOf('document.addEventListener(\'click\',function(e){\n    var tab');
+  assert.ok(start>=0,'customer tab click handler must exist');
+  const end=html.indexOf('var css=document.createElement(\'style\')',start);
+  assert.ok(end>start,'customer tab click handler must be bounded');
+  assert.ok(html.slice(start,end).includes('},true);'),'section navigation must intercept clicks before the legacy document action handler');
 });
