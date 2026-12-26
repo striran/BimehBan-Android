@@ -132,6 +132,8 @@ test('mobile dossier does not rebuild continuously for invisible customer sync r
   assert.ok(signature.includes('id:selected.id,scalars:scalarFields'),'visible customer fields must drive dossier refresh');
   assert.equal((signature.match(/key!=='_u'/g)||[]).length,2,
     'internal _u sync revision must be excluded from both customer and policy signatures');
+  assert.ok(html.includes('if(window.__BB_TEST_MODE__===true)')&&html.includes('window.__BB_TEST_BUMP_CUSTOMER_REVISION__'),
+    'the browser-only regression hook must be gated behind explicit test mode');
 });
 
 test('mobile drawer remains hidden until legacy close transition removes its old markup',()=>{
