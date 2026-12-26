@@ -80,7 +80,7 @@ test('mobile navigation accessibility state matches the default collapsed icon r
     'mobile default collapsed state must be announced to assistive technology');
   assert.ok(renderer.includes("collapseControl.title='باز کردن منو'"),
     'mobile collapsed rail must offer an expand label');
-  assert.ok(renderer.includes("navCollapse.setAttribute('aria-expanded',collapsed?'false':'true')"),
+  assert.ok(html.includes("navCollapse.setAttribute('aria-expanded',collapsed?'false':'true')"),
     'collapse control must keep aria-expanded synchronized when toggled');
 });
 
