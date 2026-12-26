@@ -337,3 +337,12 @@ test('dashboard refresh polish loads critical layouts before first paint, avoids
   for(const token of ['bb-dash-hero-sales-mini','@media(max-width:767px)','grid-auto-rows:auto!important','min-height:0!important','bb-dash-people-list{justify-content:flex-start!important','bb-dash-installment-counts-grid'])assert.ok(layout.includes(token),'dashboard content-sized layout rule missing '+token);
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier'),'service worker cache must be bumped for dashboard first-paint/layout repairs');
 });
+
+
+test('desktop operations cards remain content-sized after the final visual overrides',()=>{
+  const css=bodyOf('<style id="bb-dashboard-desktop-ops-align-and-installment-chart-v126">','</style>');
+  const ops=css.slice(0,css.indexOf('/* Fill the installment card'));
+  assert.ok(ops.includes('grid-auto-rows:auto!important'),'desktop operation rows must use content sizing');
+  assert.ok(!ops.includes('grid-auto-rows:1fr!important'),'desktop operation rows must not be stretched to equal free-space tracks');
+  assert.ok(ops.includes('height:auto!important')&&ops.includes('align-self:start!important'),'operation cards must follow their natural content height');
+});
