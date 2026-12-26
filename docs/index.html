@@ -13889,6 +13889,15 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var schedule=window.requestAnimationFrame||function(callback){return window.setTimeout(callback,16);};
     schedule(function(){bbCustomerUiRefreshQueued=false;bbRefreshCustomerUiNow();});
   };
+  // Private regression hook: never exposed in normal app sessions.
+  if(window.__BB_TEST_MODE__===true){
+    window.__BB_TEST_BUMP_CUSTOMER_REVISION__=function(customerId){
+      var row=cust(customerId);if(!row)return false;
+      row._u=(Number(row._u)||0)+1;
+      window.bbSyncRefreshCustomerUi();
+      return true;
+    };
+  }
   bbCustomerFloat.addEventListener('click',function(e){
     if(e.target&&e.target.closest&&e.target.closest('[data-bb-float-close]')){e.preventDefault();closeDrawer();return;}
     $('#dwr').classList.remove('bb-drawer-minimized');bbCustomerFloat.classList.remove('show');
