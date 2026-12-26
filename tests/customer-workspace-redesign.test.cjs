@@ -14,6 +14,11 @@ test('customer cards and list view retain contact, document, policy and edit act
   for(const token of ['bb-customer-card','bb-customer-row','data-a="smscust"','data-a="docsc"','data-a="addpol"','data-a="editcust"','data-a="delcust"','data-a="open"'])assert.ok(html.includes(token),'missing customer action or view '+token);
   assert.ok(html.includes('bb-customer-card-stats'),'customer card must surface policy, commission and unpaid installment indicators');
 });
+test('customer list cards show premium, agency commission, city and actual insurers without removing card actions',()=>{
+  for(const token of ['bb-customer-stat-premium','bb-customer-stat-commission','مبلغ کل بیمه','کارمزد نمایندگی','bbCustomerInsurerLine','p.insurer','c.city','bb-customer-row-finance','bb-customer-insurer-chip']) assert.ok(html.includes(token),'customer card is missing key overview field '+token);
+  for(const action of ['data-a="smscust"','data-a="docsc"','data-a="addpol"','data-a="editcust"','data-a="delcust"','data-a="open"']) assert.ok(html.includes(action),'existing card action must remain '+action);
+  assert.ok(html.includes('bb-customer-hero'),'customer page hero/header must remain present');
+});
 test('customer creation and editing use a three-step form while preserving existing customer field ids and form key',()=>{
   for(const token of ['id="fc" class="bb-customer-form"','data-cust-step-panel="1"','data-cust-step-panel="2"','data-cust-step-panel="3"','bb-customer-form-stepper','data-a="bbcust-next"','data-a="bbcust-prev"','data-bb-customer-save','id="c-name"','id="c-phone"','id="c-brand"','id="c-city"','id="c-address"','id="c-plate"','id="c-follow"','id="c-nat"','id="c-note"','id="cfRows"','name="addp"'])assert.ok(html.includes(token),'missing preserved customer form field or wizard control '+token);
   assert.ok(html.includes("guardForm('fc',function(){return ui.cfld;})"),'customer form must retain unsaved-change protection');
@@ -44,7 +49,7 @@ test('mobile customer form footer keeps all complete labels and responsive layou
 });
 
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v137-mobile-portrait-runtime-meta'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v138-customer-cards-mobile-portrait-runtime-meta'));
 });
 
 test('customer workspace uses a premium glass language for cards, actions, dossier metrics, policy money and fields',()=>{
