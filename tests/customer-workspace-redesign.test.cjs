@@ -49,7 +49,7 @@ test('mobile customer form footer keeps all complete labels and responsive layou
 });
 
 test('customer workspace cache is bumped for the new app shell',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v138-customer-cards-mobile-portrait-runtime-meta'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v139-customer-dossier-workspace'));
 });
 
 test('customer workspace uses a premium glass language for cards, actions, dossier metrics, policy money and fields',()=>{
@@ -114,4 +114,15 @@ test('policy financial cards and policy form inputs show small subject icons',()
   const css=html.slice(cssStart,cssEnd);
   for(const token of ['bb-policy-metric-icon.premium','bb-policy-metric-icon.commission','bb-policy-metric-icon.outstanding','bb-policy-input-wrap','bb-policy-date-field','prefers-reduced-motion:reduce']) assert.ok(css.includes(token),'policy icon styles must include '+token);
   assert.ok(html.includes('decoratePolicyInputs();'),'policy form should decorate initial and generated installment fields');
+});
+
+test('customer cards use a compact six-action popover instead of six visible action buttons',()=>{
+  for(const token of ['bb-customer-actions-menu','bb-customer-menu-trigger','bb-customer-menu-popover','bb-customer-menu-dots','data-a="bbcust-menu-toggle"','data-a="bbcust-menu-call"'])assert.ok(html.includes(token),'missing compact customer action menu hook '+token);
+  for(const action of ['smscust','docsc','addpol','editcust','delcust'])assert.ok(html.includes('data-a="'+action+'"'),'customer menu must preserve '+action);
+  assert.ok(html.includes('#app .bb-customer-card-actions{display:none!important}'),'six action buttons must be hidden from the premium card surface');
+});
+test('customer dossier uses a right-side section rail and keeps the three main panes',()=>{
+  for(const token of ['bb-customer-dossier-layout','bb-customer-dossier-side','bb-customer-dossier-main','bb-customer-drawer-tabs','data-pane="profile"','data-pane="policies"','data-pane="activity"'])assert.ok(html.includes(token),'missing dossier workspace region '+token);
+  for(const token of ['bbcust-pane','bbcust-minimize','bb-customer-dossier-minimize','bb-drawer-minimized','bb-customer-dossier-float','pointermove','removeAttribute(\'data-a\')'])assert.ok(html.includes(token),'missing dossier window behavior '+token);
+  assert.ok(html.includes('minimizeButton')&&html.includes('bbFloatSuppressClick'),'minimized dossier launcher must be draggable and should not open accidentally after dragging');
 });

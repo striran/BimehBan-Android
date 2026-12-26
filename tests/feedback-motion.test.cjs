@@ -35,6 +35,6 @@ test('bottom navigation emits subtle optional feedback and page animations respe
  for(const token of ['#app.anim [data-st]','bbPageArrive','#bn>.bi:active>.bic','html.ui-motion-off','prefers-reduced-motion:reduce'])assert.ok(style.includes(token),'motion refinement missing '+token);
 });
 test('phase-four updates only presentation preferences and bumps the PWA cache',()=>{
- assert.ok(sw.includes('bimehban-pro-enterprise-v138-customer-cards-mobile-portrait-runtime-meta'),'service worker cache must be updated');
+ assert.ok(sw.includes('bimehban-pro-enterprise-v139-customer-dossier-workspace'),'service worker cache must be updated');
  assert.ok(html.includes('var XCOLS = [\'customers\', \'policies\', \'types\', \'rem\', \'views\', \'campaigns\', \'claims\', \'files\'];'),'sync collections remain unchanged');
 });
