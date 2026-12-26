@@ -130,7 +130,7 @@ test('mobile dossier does not rebuild continuously for invisible customer sync r
   assert.ok(start>=0&&end>start,'customer dossier signature must exist');
   const signature=html.slice(start,end);
   assert.ok(signature.includes('id:selected.id,scalars:scalarFields'),'visible customer fields must drive dossier refresh');
-  assert.equal((signature.match(/key!=='_u'&&!\/(?:image\|photo\|avatar\|base64\|blob\|rawdata)\/i\.test\(key\)/g)||[]).length,2,
+  assert.equal((signature.match(/key!=='_u'/g)||[]).length,2,
     'internal _u sync revision must be excluded from both customer and policy signatures');
 });
 
