@@ -102,6 +102,39 @@ test('dossier refresh is incremental and does not rebuild the hidden customer li
     'the selected tab scroll position must survive a customer data refresh');
 });
 
+test('mobile dossier tabs are activated by the document capture handler before the legacy click router',()=>{
+  const start=html.indexOf("document.addEventListener('click',function(e){\n    var tab=");
+  const end=html.indexOf("var css=document.createElement('style');css.id='bb-customer-workspace-redesign-css';",start);
+  assert.ok(start>=0&&end>start,'the single capture-phase dossier tab handler must exist');
+  const handler=html.slice(start,end);
+  for(const token of [
+    "var main=db.querySelector('.bb-customer-dossier-main')",
+    "b.setAttribute('aria-selected',active?'true':'false')",
+    "p.hidden=!active",
+    "p.style.setProperty('display',active?'block':'none','important')",
+    "p.setAttribute('aria-hidden',active?'false':'true')"
+  ])assert.ok(handler.includes(token),'mobile tab activation must include '+token);
+  assert.ok(!html.includes("nav.addEventListener('click',function(event)"),'do not register a descendant handler that is pre-empted by document capture');
+});
+
+test('mobile dossier does not rebuild continuously for invisible customer sync revision changes',()=>{
+  const start=html.indexOf('function bbCustomerDrawerSignature()');
+  const end=html.indexOf('function bbRefreshCustomerListNow()',start);
+  assert.ok(start>=0&&end>start,'customer dossier signature must exist');
+  const signature=html.slice(start,end);
+  assert.ok(signature.includes('id:selected.id,scalars:scalarFields'),'visible customer fields must drive dossier refresh');
+  assert.ok(!signature.includes('_u:selected._u'),'invisible sync revision metadata must not trigger full DOM rebuilds');
+});
+
+test('mobile drawer remains hidden until legacy close transition removes its old markup',()=>{
+  const start=html.indexOf('closeDrawer=function(){',html.indexOf('var bbOpenDrawerOriginal=openDrawer'));
+  const end=html.indexOf('var bbCustomerUiRefreshQueued=false;',start);
+  assert.ok(start>=0&&end>start,'customer drawer close wrapper must exist');
+  const close=html.slice(start,end);
+  assert.ok(close.includes('},430);'),'old drawer markup must remain hidden beyond the legacy 400ms cleanup');
+  assert.ok(!close.includes('requestAnimationFrame'),'a single animation frame must not reveal the old menu during close');
+});
+
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
   assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r8"),
     'PWA must fetch the completed dossier HTML instead of stale r3');
