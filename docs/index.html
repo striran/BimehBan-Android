@@ -13505,8 +13505,9 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var notes=nodes.filter(function(n){return n.classList.contains('note');});
     var balanceNote=notes.filter(function(n){var b=n.querySelector('b');return b&&b.textContent.indexOf('اقساط وصول‌نشده')>=0;})[0];
     var profileNotes=notes.filter(function(n){return n!==balanceNote;});
-    var crm=nodes.filter(function(n){return n.classList.contains('crm-panel');});
-    var imageAttachments=nodes.filter(function(n){return n.classList.contains('xatt');})[0];
+    // CRM and attachment blocks may be nested by legacy policy markup; collect them from the whole drawer before moving them.
+    var crm=Array.prototype.slice.call(db.querySelectorAll('.crm-panel'));
+    var imageAttachments=db.querySelector('.xatt');
 
     if(dact)dact.remove();
     if(dstat)dstat.classList.add('bb-customer-dossier-stats');
