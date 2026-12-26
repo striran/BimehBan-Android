@@ -5523,13 +5523,19 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 
 
 <style id="bb-dashboard-desktop-ops-align-and-installment-chart-v126">
-/* Desktop only: keep the three operation cards on one shared height. */
+/* Preserve equal desktop columns without forcing empty vertical space into dashboard cards. */
 @media(min-width:1201px){
   #app .bb-dash-ops-grid{
     grid-template-columns:repeat(3,minmax(0,1fr))!important;
     align-items:stretch!important;
-    grid-auto-rows:1fr!important;
+    grid-auto-rows:auto!important;
   }
+  #app .bb-dash-insight-grid{grid-auto-rows:auto!important}
+  #app .bb-dash-ops-grid>.bb-dash-ops-card{height:auto!important;min-height:0!important}
+  #app .bb-dash-ops-card .bb-dash-op-list{flex:0 0 auto!important;justify-content:flex-start!important}
+  #app .bb-dash-insight-grid>.bb-dash-insight-card{height:auto!important;min-height:0!important}
+  #app .bb-dash-insight-grid .bb-dash-people-list{flex:0 0 auto!important;justify-content:flex-start!important}
+
   #app .bb-dash-ops-grid>.bb-dash-ops-card{
     display:flex!important;
     flex-direction:column!important;
