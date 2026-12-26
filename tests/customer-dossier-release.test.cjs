@@ -75,14 +75,16 @@ test('Documents badge counts both customer archive files and legacy photo attach
   assert.ok(renderer.includes('documentsPane.appendChild(crm[1])'),'customer archive files must remain inside Documents');
 });
 
-test('mobile navigation accessibility state matches the default collapsed icon rail',()=>{
+test('mobile navigation accessibility state matches the expanded full-width section bar',()=>{
   const renderer=customerEnhancer();
-  assert.ok(renderer.includes("collapseControl.setAttribute('aria-expanded','false')"),
-    'mobile default collapsed state must be announced to assistive technology');
-  assert.ok(renderer.includes("collapseControl.title='باز کردن منو'"),
-    'mobile collapsed rail must offer an expand label');
+  assert.ok(renderer.includes("collapseControl.setAttribute('aria-expanded','true')"),
+    'mobile full-width section bar must be announced as expanded to assistive technology');
+  assert.ok(renderer.includes("collapseControl.title='فهرست بخش‌های پرونده'"),
+    'mobile navigation must retain a descriptive section-list label');
+  assert.ok(!renderer.includes("dossierLayout.classList.add('nav-collapsed')"),
+    'mobile navigation must not force the desktop icon-only collapsed rail');
   assert.ok(html.includes("navCollapse.setAttribute('aria-expanded',collapsed?'false':'true')"),
-    'collapse control must keep aria-expanded synchronized when toggled');
+    'desktop collapse control must keep aria-expanded synchronized when toggled');
 });
 
 test('dossier refresh is incremental and does not rebuild the hidden customer list while open',()=>{
