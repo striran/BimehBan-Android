@@ -13740,29 +13740,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
     var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
-    // Bind mobile dossier tabs directly to their own nav. Do not rely on the
-    // app-wide click dispatcher: it may stop propagation before pane activation.
-    nav.addEventListener('click',function(event){
-      var button=event.target&&event.target.closest?event.target.closest('button[data-a="bbcust-pane"]'):null;
-      if(!button||!nav.contains(button))return;
-      var paneName=button.getAttribute('data-pane');
-      var main=dossierLayout.querySelector('.bb-customer-dossier-main');
-      if(!main||!paneName)return;
-      event.preventDefault();event.stopPropagation();
-      nav.querySelectorAll('button[data-a="bbcust-pane"]').forEach(function(item){
-        var active=item===button;
-        item.classList.toggle('active',active);
-        item.setAttribute('aria-selected',active?'true':'false');
-      });
-      main.querySelectorAll('.bb-customer-pane[data-bb-pane]').forEach(function(pane){
-        var active=pane.getAttribute('data-bb-pane')===paneName;
-        pane.classList.toggle('is-active',active);
-        pane.hidden=!active;
-        pane.style.setProperty('display',active?'block':'none','important');
-        pane.setAttribute('aria-hidden',active?'false':'true');
-      });
-      main.scrollTop=0;
-    },true);
+    // Tab activation is handled by the single document capture listener below.
+    // A listener on this nav cannot run after that listener calls stopImmediatePropagation().
     navWrap.appendChild(navTitle);navWrap.appendChild(nav);
 
     var dossierLayout=document.createElement('div');dossierLayout.className='bb-customer-dossier-layout';
@@ -13820,7 +13799,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       }
     });
     var customerView={
-      id:selected.id,_u:selected._u||0,scalars:scalarFields,
+      id:selected.id,scalars:scalarFields,
       fields:(selected.fields||[]).map(function(f){return [f.id,f.label,f.value,!!f.show];}),
       interactions:(selected.interactions||[]).map(function(x){return [x.id,x.at,x.date,x.kind,x.subject,x.channel,x.body];})
     };
@@ -13860,11 +13839,13 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     if(drawerRoot)drawerRoot.style.setProperty('visibility','hidden','important');
     bbCustomerFloat.classList.remove('show');if(drawerRoot)drawerRoot.classList.remove('bb-drawer-minimized');
     bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';
-    var schedule=window.requestAnimationFrame||function(callback){return window.setTimeout(callback,16);};
-    schedule(function(){
+    // The legacy drawer clears its old HTML after a 400ms close transition.
+    // Keep it invisible until that cleanup finishes; one animation frame is too early
+    // and exposes the retired right-side menu for a single frame on phones.
+    window.setTimeout(function(){
       if(drawerRoot&&!drawerRoot.classList.contains('open'))drawerRoot.style.removeProperty('visibility');
       bbRefreshCustomerListNow();
-    });
+    },430);
   };
   var bbCustomerUiRefreshQueued=false;
   function bbRefreshCustomerUiNow(){
@@ -13927,8 +13908,17 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     if(tab){
       e.preventDefault();e.stopImmediatePropagation();
       var root=tab.closest('.drw'),db=root&&root.querySelector('.db'),name=tab.getAttribute('data-pane');if(!db)return;
-      db.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(b){b.classList.toggle('active',b===tab);});
-      db.querySelectorAll('[data-bb-pane]').forEach(function(p){p.classList.toggle('is-active',p.getAttribute('data-bb-pane')===name);});
+      var main=db.querySelector('.bb-customer-dossier-main');
+      db.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(b){
+        var active=b===tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');
+      });
+      db.querySelectorAll('[data-bb-pane]').forEach(function(p){
+        var active=p.getAttribute('data-bb-pane')===name;
+        p.classList.toggle('is-active',active);p.hidden=!active;
+        p.style.setProperty('display',active?'block':'none','important');
+        p.setAttribute('aria-hidden',active?'false':'true');
+      });
+      if(main)main.scrollTop=0;
       return;
     }
     var step= e.target&&e.target.closest?e.target.closest('[data-a="bbcust-step"]'):null;
