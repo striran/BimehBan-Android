@@ -332,8 +332,20 @@ const {chromium}=require('playwright');
     assert.ok(await page.locator('.bb-customer-card').count()>0,'customer cards must render in the grid view');
     await page.setViewportSize({width:1366,height:900});
     await page.locator('#cq').waitFor({state:'visible',timeout:10000});
+    const desktopSearchHierarchy=await page.locator('#cq').evaluate(input=>{
+      const ancestors=[];for(let node=input;node&&ancestors.length<8;node=node.parentElement){
+        ancestors.push({tag:node.tagName,id:node.id,classes:typeof node.className==='string'?node.className:''});
+      }
+      return {ancestors,toolbars:Array.from(document.querySelectorAll('.bb-customer-toolbar')).map(node=>({
+        classes:node.className,children:Array.from(node.children).map(child=>({tag:child.tagName,classes:typeof child.className==='string'?child.className:''}))
+      }))};
+    });
+    console.log('Customer search DOM hierarchy:',JSON.stringify(desktopSearchHierarchy));
     const desktopSearchLayout=await page.locator('#cq').evaluate(input=>{
-      const search=input.closest('.bb-customer-search')||input.parentElement,el=input.closest('.bb-customer-toolbar')||search.parentElement,filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+      const ancestors=[];for(let node=input;node&&ancestors.length<8;node=node.parentElement)ancestors.push(node);
+      const search=ancestors.find(node=>node.classList&&node.classList.contains('bb-customer-search'))||input.parentElement;
+      const el=ancestors.find(node=>node.classList&&node.classList.contains('bb-customer-toolbar'))||search.parentElement;
+      const filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
       const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
       return {searchRow:getComputedStyle(search).gridRowStart,filterRows:filters.map(x=>getComputedStyle(x).gridRowStart),
         searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
@@ -345,7 +357,10 @@ const {chromium}=require('playwright');
     await page.setViewportSize({width:390,height:844});
     await page.locator('#cq').waitFor({state:'visible',timeout:10000});
     const mobileSearchLayout=await page.locator('#cq').evaluate(input=>{
-      const search=input.closest('.bb-customer-search')||input.parentElement,el=input.closest('.bb-customer-toolbar')||search.parentElement,filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+      const ancestors=[];for(let node=input;node&&ancestors.length<8;node=node.parentElement)ancestors.push(node);
+      const search=ancestors.find(node=>node.classList&&node.classList.contains('bb-customer-search'))||input.parentElement;
+      const el=ancestors.find(node=>node.classList&&node.classList.contains('bb-customer-toolbar'))||search.parentElement;
+      const filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
       const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
       return {searchRow:getComputedStyle(search).gridRowStart,searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
     });
