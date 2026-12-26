@@ -566,7 +566,7 @@ const {chromium}=require('playwright');
       assert.ok(geometry.dbScroll<=geometry.dbClient+2,'dossier body must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
       assert.ok(geometry.mainScroll<=geometry.mainClient+2,'dossier tab content must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
       if(width<=767){
-        assert.ok(geometry.left<=1&&geometry.top<=1&&geometry.bottom>=geometry.viewportHeight-2,'phone dossier must remain full-screen at '+width+'px: '+JSON.stringify(geometry));
+        assert.ok(geometry.left<=1&&geometry.top<=2&&geometry.bottom>=geometry.viewportHeight-2,'phone dossier must remain full-screen within a 2px browser rounding tolerance at '+width+'px: '+JSON.stringify(geometry));
         assert.equal(geometry.navCollapsed,false,'phone dossier must use the full-width section bar at '+width+'px: '+JSON.stringify(geometry));
         assert.ok(geometry.layoutWidth>=geometry.dbClient-20,'phone dossier section layout must fill the available content width after body padding at '+width+'px: '+JSON.stringify(geometry));
         assert.ok(geometry.mainWidth>=geometry.dbClient-22,'phone dossier detail pane must use the full width below navigation at '+width+'px: '+JSON.stringify(geometry));
@@ -591,7 +591,7 @@ const {chromium}=require('playwright');
     assert.equal(customerMobile.overflow,false,'customer workspace must not overflow on mobile');
     assert.equal(customerMobile.columns,2,'customer summary indicators must use two mobile columns');
     if(process.env.BB_CUSTOMER_DOSSIER_ONLY==='1'){
-      console.log('Customer dossier browser regression passed across 320, 360, 390, 767, 768, 1024 and 1366px viewports.');
+      console.log('Customer dossier browser regression passed across 320, 360, 390, 525, 767, 768, 1024 and 1366px viewports.');
       return;
     }
     // Verify the Reminders Center, priority filters, live search and editable manual reminders.
