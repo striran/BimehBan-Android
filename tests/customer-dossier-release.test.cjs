@@ -109,12 +109,13 @@ test('customer dossier cache is refreshed without changing sync engine assets',(
 
 
 test('customer search is locked to its own row and the filter fields remain on separate rows',()=>{
-  const marker=html.indexOf('Customer workspace visual repair v1');
-  const end=html.indexOf('document.head.appendChild(bbCustomerWorkspaceUnified)',marker);
-  assert.ok(marker>=0&&end>marker,'the customer workspace visual repair stylesheet must be installed');
-  const css=html.slice(marker,end);
+  const start=html.indexOf('<style id="bb-customer-glass-v105-css">');
+  const end=html.indexOf('</style>',start);
+  assert.ok(start>=0&&end>start,'the customer list global stylesheet must exist');
+  const css=html.slice(start,end);
   for(const token of [
-    '.bb-customer-control-card>.bb-customer-toolbar>.bb-customer-search',
+    'Customer search layout fix: the live DOM keeps the first field as .sbox',
+    '.bb-customer-control-card>.bb-customer-toolbar>.sbox:first-child',
     'grid-column:1/-1!important;grid-row:1!important',
     '.bb-customer-select-filter:nth-child(2)',
     '.bb-customer-select-filter:nth-child(3)',
