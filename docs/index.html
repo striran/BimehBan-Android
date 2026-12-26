@@ -14267,7 +14267,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var sourceTags=allStyleTags.filter(function(tag){
       if(tag.id==='bb-customer-dossier-master-v3')return false;
       var source=tag.textContent||'';
-      return /#dwr|\.bb-customer|\.bb-policy/.test(source);
+      return /#dwr|\.bb-customer-(?:drawer|dossier|pane|finance|communication|document|history|policy|attachments)\b|\.bb-policy(?:-|\b)/.test(source);
     });
     var orderedRules=[],extracted=0,discarded=0,changedSheets=0;
     function addRule(context,selector,style){
