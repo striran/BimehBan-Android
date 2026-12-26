@@ -466,6 +466,7 @@ const {chromium}=require('playwright');
         itemBorder:item&&item.borderTopStyle,itemBackground:item&&item.backgroundImage,
         iconBackground:button&&button.querySelector('svg')&&getComputedStyle(button.querySelector('svg')).backgroundImage};
     });
+    console.log('Dossier menu computed styles:',JSON.stringify(dossierMenuVisual));
     assert.equal(dossierMenuVisual.sideBorder,'solid','dossier navigation must be contained in a bordered premium card');
     assert.ok(dossierMenuVisual.sideRadius>=16,'dossier side panel must have rounded card geometry');
     assert.equal(dossierMenuVisual.itemBorder,'solid','each dossier navigation item must have a visible border');
