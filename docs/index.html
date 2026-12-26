@@ -13557,7 +13557,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     rems().filter(function(item){return item.c&&item.c.id===customer.id;}).forEach(function(item){historyItems.push({date:item.date,title:item.k==='i'?'سررسید قسط':item.k==='p'?'یادآوری تمدید بیمه‌نامه':'پیگیری دستی',detail:item.title+(item.done?' · انجام‌شده':' · در انتظار اقدام'),kind:item.k==='i'?'wallet':item.k==='p'?'calendar-clock':'bell'});});
     historyItems.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
     var historyList=document.createElement('div');historyList.className='bb-customer-history-list';
-    historyList.innerHTML=historyItems.length?historyItems.slice(0,30).map(function(item){var dateText=String(item.date||'');try{dateText=/^\\d{4}-\\d{2}-\\d{2}/.test(dateText)?fj(dateText):dateText;}catch(_){}return '<article class="bb-customer-history-item"><span class="bb-customer-history-icon">'+ic(item.kind||'clock',15)+'</span><span class="bb-customer-history-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.detail)+'</small></span><time>'+esc(dateText||'—')+'</time></article>';}).join(''):'<div class="bb-customer-empty-state">'+ic('clock',19)+'<span>هنوز سابقه‌ای برای این پرونده ثبت نشده است.</span></div>';
+    historyList.innerHTML=historyItems.length?historyItems.slice(0,30).map(function(item){var dateText=String(item.date||'');try{dateText=/^\d{4}-\d{2}-\d{2}/.test(dateText)?fj(dateText):dateText;}catch(_){}return '<article class="bb-customer-history-item"><span class="bb-customer-history-icon">'+ic(item.kind||'clock',15)+'</span><span class="bb-customer-history-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.detail)+'</small></span><time>'+esc(dateText||'—')+'</time></article>';}).join(''):'<div class="bb-customer-empty-state">'+ic('clock',19)+'<span>هنوز سابقه‌ای برای این پرونده ثبت نشده است.</span></div>';
     historyPane.appendChild(historyList);
     var nav=document.createElement('nav');nav.className='bb-customer-drawer-tabs';nav.setAttribute('aria-label','بخش‌های پرونده مشتری');
     var fileCount=(D().files||[]).filter(function(file){return file.customerId===customer.id;}).length,activityCount=(customer.interactions||[]).length,historyCount=historyItems.length;
@@ -13569,7 +13569,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       '<button type="button" data-a="bbcust-pane" data-pane="history">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>';
     var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
     var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
-    navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small></small>';
+    navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
     navWrap.appendChild(navTitle);navWrap.appendChild(nav);
 
     if(dact)db.appendChild(dact);
@@ -14081,6 +14081,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   document.head.appendChild(policyFormPolishCss);
   var bbCustomerFinalResponsive=document.createElement('style');bbCustomerFinalResponsive.id='bb-customer-workspace-final-responsive';
   bbCustomerFinalResponsive.textContent=
+    '#dwr .bb-customer-drawer .bb-customer-dossier-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}'+
     '#dwr .bb-customer-drawer .bb-customer-drawer-tabs{display:flex!important;flex-direction:column!important;gap:7px!important}'+
     '#dwr .bb-customer-drawer .bb-customer-drawer-tabs button{position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-height:48px!important;padding:9px 11px!important;text-align:right!important;white-space:normal!important}'+
     '#dwr .bb-customer-drawer .bb-customer-drawer-tabs button>span{display:inline!important;min-width:0!important}'+
