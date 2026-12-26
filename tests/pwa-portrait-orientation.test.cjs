@@ -16,7 +16,7 @@ test('installed BimehBan PWA requests portrait-only orientation', () => {
 });
 
 test('portrait orientation manifest is included in the refreshed app shell cache', () => {
-  assert.match(serviceWorker, /bimehban-pro-enterprise-v139-customer-dossier-workspace/);
+  assert.match(serviceWorker, /bimehban-pro-enterprise-v140-customer-360-dossier/);
   assert.ok(serviceWorker.includes("'./manifest.webmanifest'"));
   assert.ok(serviceWorker.includes("'./pwa-orientation.js?v=portrait-lock-v2'"));
   assert.ok(index.includes('<script src="./pwa-orientation.js?v=portrait-lock-v2"></script>'));
