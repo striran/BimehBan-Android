@@ -324,6 +324,10 @@ const {chromium}=require('playwright');
     // Verify the redesigned customer workspace, three-step form and tabbed customer dossier.
     await page.goto('http://127.0.0.1:4173/#/customers',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-customer-workspace').waitFor({state:'visible',timeout:10000});
+    const dossierCssAudit=await page.evaluate(()=>window.__bbCustomerDossierCssAudit||null);
+    assert.ok(dossierCssAudit,'customer dossier stylesheet consolidation must finish during app startup');
+    assert.ok(dossierCssAudit.scannedStyleTags<=3,'only dossier-related CSS layers should be parsed: '+JSON.stringify(dossierCssAudit));
+    assert.ok(dossierCssAudit.durationMs<500,'customer dossier CSS cleanup must stay below 500ms: '+JSON.stringify(dossierCssAudit));
     assert.equal(await page.locator('.bb-customer-kpi').count(),4,'customer workspace must show four live summary indicators');
     assert.ok(await page.locator('.bb-customer-card').count()>0,'customer cards must render in the grid view');
     const customerSearch=page.locator('#cq');
@@ -483,6 +487,9 @@ const {chromium}=require('playwright');
     assert.ok(mobileDossier.width>=mobileDossier.viewportWidth-1&&mobileDossier.left<=1&&mobileDossier.top<=1&&mobileDossier.bottom>=mobileDossier.viewportHeight-2,'mobile dossier must use the full phone viewport: '+JSON.stringify(mobileDossier));
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'mobile dossier must not waste vertical space on the legacy summary cards');
     assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'mobile dossier must keep all six sections reachable from the icon rail');
+    const initialMobileNav=await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>({collapsed:el.classList.contains('nav-collapsed'),expanded:el.querySelector('[data-a="bbcust-nav-collapse"]').getAttribute('aria-expanded')}));
+    assert.equal(initialMobileNav.collapsed,true,'mobile dossier must start with the compact icon rail');
+    assert.equal(initialMobileNav.expanded,'false','mobile nav accessibility state must match its collapsed appearance');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"] .xatt').count(),1,'mobile photo attachments must be inside Documents');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').evaluate(el=>el.click());
@@ -490,6 +497,23 @@ const {chromium}=require('playwright');
     assert.ok(await mobilePolicyCards.count()>0,'mobile policies tab must show redesigned policy cards');
     const mobilePolicyOverflow=await mobilePolicyCards.first().evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(mobilePolicyOverflow.scroll<=mobilePolicyOverflow.client+1,'mobile policy card must not overflow horizontally: '+JSON.stringify(mobilePolicyOverflow));
+    for(const width of [320,360,390,767,768,1024,1366]){
+      await page.setViewportSize({width,height:844});
+      await page.waitForTimeout(80);
+      const geometry=await customerDrawer.evaluate(el=>{
+        const r=el.getBoundingClientRect(),db=el.querySelector('.db'),main=el.querySelector('.bb-customer-dossier-main');
+        return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight,
+          dbScroll:db.scrollWidth,dbClient:db.clientWidth,mainScroll:main.scrollWidth,mainClient:main.clientWidth};
+      });
+      assert.ok(geometry.width>0&&geometry.width<=width+1,'dossier width must fit '+width+'px viewport: '+JSON.stringify(geometry));
+      assert.ok(geometry.dbScroll<=geometry.dbClient+2,'dossier body must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
+      assert.ok(geometry.mainScroll<=geometry.mainClient+2,'dossier tab content must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
+      if(width<=767)assert.ok(geometry.left<=1&&geometry.top<=1&&geometry.bottom>=geometry.viewportHeight-2,'phone dossier must remain full-screen at '+width+'px: '+JSON.stringify(geometry));
+      else assert.ok(geometry.left>=0&&geometry.left+geometry.width<=width+1&&geometry.top>=0&&geometry.bottom<=geometry.viewportHeight+1,'tablet/desktop dossier must remain inside viewport at '+width+'px: '+JSON.stringify(geometry));
+      assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'all six sections must remain available at '+width+'px');
+      assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
+    }
+    await page.setViewportSize({width:390,height:844});
     await customerDrawer.locator('[data-a="dclose"]').click();
     await page.setViewportSize({width:1366,height:900});
     const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
@@ -499,6 +523,10 @@ const {chromium}=require('playwright');
     const customerMobile=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
     assert.equal(customerMobile.overflow,false,'customer workspace must not overflow on mobile');
     assert.equal(customerMobile.columns,2,'customer summary indicators must use two mobile columns');
+    if(process.env.BB_CUSTOMER_DOSSIER_ONLY==='1'){
+      console.log('Customer dossier browser regression passed across 320, 360, 390, 767, 768, 1024 and 1366px viewports.');
+      return;
+    }
     // Verify the Reminders Center, priority filters, live search and editable manual reminders.
     await page.goto('http://127.0.0.1:4173/#/reminders',{waitUntil:'domcontentloaded'});
     const remindersPage=page.locator('.bb-reminders-page');
