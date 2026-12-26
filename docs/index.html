@@ -14115,7 +14115,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     for(var ri=group.cssRules.length-1;ri>=0;ri--){
       var rule=group.cssRules[ri];
       if(rule.type===CSSRule.MEDIA_RULE||rule.type===CSSRule.SUPPORTS_RULE){pruneDrawerRules(rule);continue;}
-      if(rule.selectorText&&/(#dwr|\\.bb-customer-dossier|\\.bb-customer-drawer)/.test(rule.selectorText))group.deleteRule(ri);
+      if(rule.selectorText&&/(#dwr|bb-customer-dossier|bb-customer-drawer)/.test(rule.selectorText))group.deleteRule(ri);
     }
   }
   try{if(customerCardStyle&&customerCardStyle.sheet)pruneDrawerRules(customerCardStyle.sheet);}catch(cssPruneError){if(window.console&&console.warn)console.warn('Customer card styling kept; unified dossier rules will override old drawer rules.',cssPruneError);}
@@ -16298,7 +16298,7 @@ window.xrender=xrender;window.render=render;
 <script src="./sync-v3-bootstrap.js?v=sync-v3-r61"></script>
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
-<script src="./sync-v3-app.js?v=sync-v3-r61-customer-workspace-r1"></script>
+<script src="./sync-v3-app.js?v=sync-v3-r61-customer-workspace-r2"></script>
 <script src="./sync-v3-event-log.js"></script>
 
 
