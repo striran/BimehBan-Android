@@ -330,6 +330,26 @@ const {chromium}=require('playwright');
     assert.ok(dossierCssAudit.durationMs<500,'customer dossier CSS cleanup must stay below 500ms: '+JSON.stringify(dossierCssAudit));
     assert.equal(await page.locator('.bb-customer-kpi').count(),4,'customer workspace must show four live summary indicators');
     assert.ok(await page.locator('.bb-customer-card').count()>0,'customer cards must render in the grid view');
+    await page.setViewportSize({width:1366,height:900});
+    const desktopSearchLayout=await page.locator('.bb-customer-toolbar').evaluate(el=>{
+      const search=el.querySelector('.bb-customer-search'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+      const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
+      return {searchRow:getComputedStyle(search).gridRowStart,filterRows:filters.map(x=>getComputedStyle(x).gridRowStart),
+        searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
+    });
+    assert.equal(desktopSearchLayout.searchRow,'1','desktop customer search must occupy its own first row');
+    assert.ok(desktopSearchLayout.filterRows.every(row=>row==='2'),'desktop customer filters must be kept on the second row: '+JSON.stringify(desktopSearchLayout));
+    assert.ok(desktopSearchLayout.searchBottom<=desktopSearchLayout.firstFilterTop+1,'desktop customer search must not overlap any filter field: '+JSON.stringify(desktopSearchLayout));
+    assert.ok(desktopSearchLayout.width>desktopSearchLayout.toolbarWidth*.85,'desktop customer search must use the full toolbar width: '+JSON.stringify(desktopSearchLayout));
+    await page.setViewportSize({width:390,height:844});
+    const mobileSearchLayout=await page.locator('.bb-customer-toolbar').evaluate(el=>{
+      const search=el.querySelector('.bb-customer-search'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+      const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
+      return {searchRow:getComputedStyle(search).gridRowStart,searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
+    });
+    assert.equal(mobileSearchLayout.searchRow,'1','mobile customer search must occupy its own first row');
+    assert.ok(mobileSearchLayout.searchBottom<=mobileSearchLayout.firstFilterTop+1,'mobile customer search must not overlap the filters: '+JSON.stringify(mobileSearchLayout));
+    assert.ok(mobileSearchLayout.width>mobileSearchLayout.toolbarWidth*.85,'mobile customer search must use the full available width: '+JSON.stringify(mobileSearchLayout));
     const customerSearch=page.locator('#cq');
     await customerSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await page.locator('.bb-customer-card').count(),0,'expanded customer search must filter to no results');
@@ -438,6 +458,17 @@ const {chromium}=require('playwright');
     const dossierNavStyle=await customerDrawer.locator('.bb-customer-drawer-tabs').evaluate(el=>({display:getComputedStyle(el).display,direction:getComputedStyle(el).flexDirection}));
     assert.equal(dossierNavStyle.display,'flex','desktop dossier navigation must render as a real side menu');
     assert.equal(dossierNavStyle.direction,'column','desktop dossier navigation must stack vertically');
+    const dossierMenuVisual=await customerDrawer.locator('.bb-customer-dossier-side').evaluate(el=>{
+      const side=getComputedStyle(el),button=el.querySelector('.bb-customer-drawer-tabs button'),item=button&&getComputedStyle(button);
+      return {sideBorder:side.borderTopStyle,sideRadius:parseFloat(side.borderTopLeftRadius),
+        itemBorder:item&&item.borderTopStyle,itemBackground:item&&item.backgroundImage,
+        iconBackground:button&&button.querySelector('svg')&&getComputedStyle(button.querySelector('svg')).backgroundImage};
+    });
+    assert.equal(dossierMenuVisual.sideBorder,'solid','dossier navigation must be contained in a bordered premium card');
+    assert.ok(dossierMenuVisual.sideRadius>=16,'dossier side panel must have rounded card geometry');
+    assert.equal(dossierMenuVisual.itemBorder,'solid','each dossier navigation item must have a visible border');
+    assert.match(dossierMenuVisual.itemBackground,/linear-gradient/,'dossier navigation items must use the card gradient treatment');
+    assert.match(dossierMenuVisual.iconBackground,/linear-gradient/,'dossier navigation icons must use colored icon tiles');
     const navCollapse=customerDrawer.locator('[data-a="bbcust-nav-collapse"]');
     await navCollapse.evaluate(el=>el.click());
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&el.classList.contains('nav-collapsed');});
@@ -464,6 +495,15 @@ const {chromium}=require('playwright');
     });
     assert.match(policyMoneyVisual.background,/linear-gradient/,'premium and commission figures must have glass gradients');
     assert.equal(policyMoneyVisual.railHeight,'4px','premium and commission boxes must have their own colored top accents');
+    const policyFieldVisual=await firstCustomerPolicy.locator('.bb-policy-detail').first().evaluate(el=>{
+      const cs=getComputedStyle(el);return {borderStyle:cs.borderTopStyle,borderWidth:parseFloat(cs.borderTopWidth),
+        borderColor:cs.borderTopColor,background:cs.backgroundImage,radius:parseFloat(cs.borderTopLeftRadius)};
+    });
+    assert.equal(policyFieldVisual.borderStyle,'solid','policy number/date/insurer fields must have visible borders');
+    assert.ok(policyFieldVisual.borderWidth>=1,'policy information fields must have at least a 1px boundary');
+    assert.notEqual(policyFieldVisual.borderColor,'rgba(0, 0, 0, 0)','policy field boundaries must not be transparent');
+    assert.match(policyFieldVisual.background,/linear-gradient/,'policy information fields must have a defined card surface');
+    assert.ok(policyFieldVisual.radius>=10,'policy data fields must use rounded card corners');
     for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol'])assert.equal(await firstCustomerPolicy.locator('[data-a="'+action+'"]').count(),1,'policy card must retain '+action+' action');
     const desktopPolicyOverflow=await firstCustomerPolicy.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(desktopPolicyOverflow.scroll<=desktopPolicyOverflow.client+1,'desktop policy card must not overflow horizontally: '+JSON.stringify(desktopPolicyOverflow));
