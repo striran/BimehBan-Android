@@ -106,3 +106,35 @@ test('customer dossier cache is refreshed without changing sync engine assets',(
   assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
     'the existing sync engine app-shell assets must remain unchanged');
 });
+
+
+test('customer search is locked to its own row and the filter fields remain on separate rows',()=>{
+  const marker=html.indexOf('Customer workspace visual repair v1');
+  const end=html.indexOf('document.head.appendChild(bbCustomerWorkspaceUnified)',marker);
+  assert.ok(marker>=0&&end>marker,'the customer workspace visual repair stylesheet must be installed');
+  const css=html.slice(marker,end);
+  for(const token of [
+    '.bb-customer-control-card>.bb-customer-toolbar>.bb-customer-search',
+    'grid-column:1/-1!important;grid-row:1!important',
+    '.bb-customer-select-filter:nth-child(2)',
+    '.bb-customer-select-filter:nth-child(3)',
+    '.bb-customer-select-filter:nth-child(4)',
+    '.bb-customer-view-actions',
+    '@media(max-width:767px)'
+  ])assert.ok(css.includes(token),'the customer search/filter layout must include '+token);
+});
+
+test('customer dossier navigation and policy details use bordered premium cards',()=>{
+  const marker=html.indexOf('Customer workspace visual repair v1');
+  const end=html.indexOf('document.head.appendChild(bbCustomerWorkspaceUnified)',marker);
+  assert.ok(marker>=0&&end>marker,'the customer visual repair stylesheet must be present');
+  const css=html.slice(marker,end);
+  for(const token of [
+    '.bb-customer-dossier-side','border:1px solid color-mix',
+    '.bb-customer-drawer-tabs button','border-radius:15px',
+    '.bb-policy-card-header','.bb-policy-detail',
+    'min-height:67px','border-radius:13px',
+    '.bb-policy-payment','.bb-policy-installment-summary>span'
+  ])assert.ok(css.includes(token),'premium dossier styling must include '+token);
+  assert.ok(css.includes('.bb-customer-drawer-tabs button.active'),'active dossier navigation must stay visually distinct');
+});
