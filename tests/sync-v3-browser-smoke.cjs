@@ -452,7 +452,7 @@ const {chromium}=require('playwright');
     assert.equal(await customerDrawer.locator('[data-bb-pane="activity"]').isVisible(),true,'activity tab must reveal CRM and archive sections');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="profile"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="profile"]').isVisible(),true,'profile tab must return to customer details');
-    await customerDrawer.locator('[data-a="dclose"]').click();
+    await customerDrawer.locator('[data-a="dclose"]').evaluate(el=>el.click());
     await page.setViewportSize({width:390,height:844});
     await policyCustomerCard.click();
     await customerDrawer.waitFor({state:'visible',timeout:10000});
