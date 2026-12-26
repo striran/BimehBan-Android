@@ -13507,15 +13507,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     // Retire the old standalone action strip; actions now live inside their
     // corresponding dossier sections or the compact card operations menu.
     if(dact)dact.remove();
-    if(dstat)dstat.classList.add('bb-customer-dossier-stats');
-    if(balanceNote)balanceNote.classList.add('bb-customer-installment-alert');
-
-    var summary=document.createElement('section');summary.className='bb-customer-dossier-summary';
-    var summaryHead=document.createElement('div');summaryHead.className='bb-customer-dossier-summary-head';
-    summaryHead.innerHTML='<div><b>خلاصه پرونده</b><small>نمای کلی وضعیت بیمه‌نامه‌ها و عملکرد مالی مشتری</small></div><span>به‌روزرسانی‌شده</span>';
-    summary.appendChild(summaryHead);
-    if(dstat)summary.appendChild(dstat);
-    if(balanceNote)summary.appendChild(balanceNote);
+    if(dstat)dstat.remove();
+    if(balanceNote)balanceNote.remove();
 
     var profile=document.createElement('section');profile.className='bb-customer-pane is-active';profile.setAttribute('data-bb-pane','profile');
     var policyPane=document.createElement('section');policyPane.className='bb-customer-pane';policyPane.setAttribute('data-bb-pane','policies');
@@ -13530,6 +13523,10 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     profileActions.innerHTML='<button type="button" class="btn btn-s btn-sm" data-a="editcust" data-id="'+esc(customer.id)+'">'+ic('pen',14)+' ویرایش مشخصات مشتری</button>';
     profile.appendChild(profileActions);
     if(info)profile.appendChild(info);profileNotes.forEach(function(n){profile.appendChild(n);});
+    var customerPolicies=polsOf(customer.id);
+    var policyOverview=document.createElement('div');policyOverview.className='bb-customer-policy-overview';
+    policyOverview.innerHTML='<span class="bb-customer-policy-overview-icon">'+ic('shield',18)+'</span><span class="bb-customer-policy-overview-copy"><b>تعداد بیمه‌نامه‌ها</b><small>بیمه‌نامه‌های ثبت‌شده برای این مشتری</small></span><strong class="num">'+fa(customerPolicies.length)+'</strong>';
+    policyPane.appendChild(policyOverview);
     if(policyTitle)policyPane.appendChild(policyTitle);if(policies)policyPane.appendChild(policies);
     var communicationHeading=document.createElement('div');communicationHeading.className='bb-customer-pane-heading';
     communicationHeading.innerHTML='<span class="bb-customer-pane-heading-icon">'+ic('message-circle',18)+'</span><span><b>ارتباطات مشتری</b><small>تماس‌ها، پیام‌ها، یادداشت‌ها و پیگیری‌های ثبت‌شده</small></span>';
@@ -13546,7 +13543,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     documentsPane.appendChild(requiredDocs);
     if(attachments){attachments.classList.add('bb-customer-attachments');documentsPane.appendChild(attachments);}
     if(crm[1])documentsPane.appendChild(crm[1]);
-    var customerPolicies=polsOf(customer.id),totalPremium=0,totalCommission=0,totalInstallments=0,paidInstallments=0,openInstallments=[];
+    var totalPremium=0,totalCommission=0,totalInstallments=0,paidInstallments=0,openInstallments=[];
     customerPolicies.forEach(function(policy){totalPremium+=+policy.premium||0;totalCommission+=+policy.commission||0;(policy.installments||[]).forEach(function(inst){totalInstallments+=+inst.amount||0;if(inst.paid)paidInstallments+=+inst.amount||0;else openInstallments.push({policy:policy,inst:inst});});});
     openInstallments.sort(function(a,b){return String(a.inst.due||'').localeCompare(String(b.inst.due||''));});
     var financeHeading=document.createElement('div');financeHeading.className='bb-customer-pane-heading';
@@ -13583,7 +13580,6 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
     navWrap.appendChild(navTitle);navWrap.appendChild(nav);
 
-    db.appendChild(summary);
     var dossierLayout=document.createElement('div');dossierLayout.className='bb-customer-dossier-layout';
     var dossierSide=document.createElement('aside');dossierSide.className='bb-customer-dossier-side';
     dossierSide.appendChild(navWrap);
@@ -13636,13 +13632,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     return JSON.stringify({customer:selected,policies:relatedPolicies,files:relatedFiles,imageFiles:imageFiles,reminders:relatedReminders});
   }
   openDrawer=function(id){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();};
-  closeDrawer=function(){
-    if(ui.drawer&&window.console&&console.warn){
-      var trace=new Error('Customer dossier close trace').stack;
-      console.warn('[BB_CUSTOMER_DOSSIER_CLOSE_TRACE]',{customerId:ui.drawer,hash:location.hash,activeAction:(document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-a'))||'',stack:trace});
-    }
-    bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';
-  };
+  closeDrawer=function(){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';};
   var bbCustomerUiRefreshQueued=false;
   function bbRefreshCustomerUiNow(){
     var activeElement=document.activeElement,activeTag=(activeElement||{}).tagName;
@@ -14193,6 +14183,14 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   bbCustomerWorkspaceUnified.textContent +=
     '.ml.bb-customer-modal .bb-customer-form-footer .btn{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:64px!important;height:auto!important;padding:12px 8px!important;line-height:1.6!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important}'+
     '@media(max-width:380px){.ml.bb-customer-modal .bb-customer-form-footer .btn{min-height:66px!important;padding:12px 6px!important;font-size:.72rem!important}}';
+  bbCustomerWorkspaceUnified.textContent +=
+    '#dwr .bb-customer-drawer .bb-customer-policy-overview{display:grid!important;grid-template-columns:40px minmax(0,1fr) auto!important;align-items:center!important;gap:11px!important;min-width:0!important;margin:0 0 12px!important;padding:12px 14px!important;border:1px solid rgba(var(--g1),.22)!important;border-radius:15px!important;background:linear-gradient(120deg,rgba(var(--g1),.105),var(--sf2),var(--sf))!important;box-shadow:0 7px 19px rgba(0,0,0,.035)!important}'+
+    '#dwr .bb-customer-drawer .bb-customer-policy-overview-icon{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;border-radius:12px!important;background:rgba(var(--g1),.13)!important;color:rgb(var(--pt))!important}'+
+    '#dwr .bb-customer-drawer .bb-customer-policy-overview-copy{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}'+
+    '#dwr .bb-customer-drawer .bb-customer-policy-overview-copy b{font-size:.72rem!important;font-weight:950!important;color:var(--tx)!important}#dwr .bb-customer-drawer .bb-customer-policy-overview-copy small{font-size:.59rem!important;color:var(--tx3)!important;line-height:1.6!important}'+
+    '#dwr .bb-customer-drawer .bb-customer-policy-overview>.num{display:grid!important;place-items:center!important;min-width:48px!important;min-height:38px!important;padding:4px 10px!important;border:1px solid rgba(var(--g1),.2)!important;border-radius:11px!important;background:rgba(var(--g1),.1)!important;color:rgb(var(--pt))!important;font-size:1.05rem!important;font-weight:950!important;font-variant-numeric:tabular-nums!important}'+
+    '@media(max-width:767px){#dwr .bb-customer-drawer .bb-customer-policy-overview{grid-template-columns:34px minmax(0,1fr) auto!important;gap:8px!important;margin-bottom:9px!important;padding:9px 10px!important;border-radius:12px!important}#dwr .bb-customer-drawer .bb-customer-policy-overview-icon{width:32px!important;height:32px!important;border-radius:10px!important}#dwr .bb-customer-drawer .bb-customer-policy-overview-copy b{font-size:.65rem!important}#dwr .bb-customer-drawer .bb-customer-policy-overview-copy small{font-size:.53rem!important}#dwr .bb-customer-drawer .bb-customer-policy-overview>.num{min-width:39px!important;min-height:32px!important;padding:3px 7px!important;font-size:.88rem!important}}'+
+    '@media(prefers-reduced-motion:reduce){#dwr .bb-customer-drawer .bb-customer-policy-overview{transition:none!important}}';
   document.head.appendChild(bbCustomerWorkspaceUnified);
 })();
 
@@ -16274,7 +16272,7 @@ window.xrender=xrender;window.render=render;
 <script src="./sync-v3-bootstrap.js?v=sync-v3-r61"></script>
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
-<script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2"></script>
+<script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r3"></script>
 <script src="./sync-v3-event-log.js"></script>
 
 

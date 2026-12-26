@@ -129,3 +129,28 @@ test('customer dossier uses a right-side section rail and keeps six independent 
   for(const token of ['bbcust-pane','bbcust-minimize','bb-customer-dossier-minimize','bb-drawer-minimized','bb-customer-dossier-float','pointermove','removeAttribute(\'data-a\')'])assert.ok(html.includes(token),'missing dossier window behavior '+token);
   assert.ok(html.includes('minimizeButton')&&html.includes('bbFloatSuppressClick'),'minimized dossier launcher must be draggable and should not open accidentally after dragging');
 });
+
+test('customer dossier removes the legacy top summary and places metrics in their relevant tabs',()=>{
+  const start=html.indexOf('function bbEnhanceCustomerDrawer()');
+  const end=html.indexOf('drawDrawer=function(){originalDrawDrawer();bbEnhanceCustomerDrawer();}',start);
+  assert.ok(start>=0&&end>start,'customer dossier enhancer must remain available');
+  const renderer=html.slice(start,end);
+  assert.ok(renderer.includes('if(dstat)dstat.remove()'),'the legacy three-card stat strip must be removed from the dossier header');
+  assert.ok(renderer.includes('if(balanceNote)balanceNote.remove()'),'the duplicate old balance alert must not consume top-of-screen space');
+  assert.ok(!renderer.includes('summary.appendChild(dstat)'),'legacy summary must not be reconstructed');
+  assert.ok(renderer.includes('bb-customer-policy-overview'),'policy count must be shown in the Policies tab');
+  assert.ok(renderer.includes('policyPane.appendChild(policyOverview)'),'policy count tile must be attached to the Policies tab');
+  assert.ok(renderer.includes('bb-customer-finance-kpis'),'premium and commission metrics must be retained in Finance');
+  assert.ok(renderer.includes('money(totalPremium)')&&renderer.includes('money(totalCommission)'),'Finance must show premium and agency commission totals');
+  assert.ok(!renderer.includes('db.appendChild(summary)'),'no dossier summary row may be inserted above the section navigation');
+  assert.ok(html.includes('bb-customer-policy-overview>.num'),'the policy count tile must have a dedicated responsive visual treatment');
+  assert.ok(html.includes('@media(max-width:767px)'),'the dossier retains mobile-specific layout rules');
+});
+
+test('customer section navigation keeps dossier tabs in the capture phase',()=>{
+  const start=html.indexOf('document.addEventListener(\'click\',function(e){\n    var tab');
+  assert.ok(start>=0,'customer tab click handler must exist');
+  const end=html.indexOf('var css=document.createElement(\'style\')',start);
+  assert.ok(end>start,'customer tab click handler must be bounded');
+  assert.ok(html.slice(start,end).includes('},true);'),'section navigation must intercept clicks before the legacy document action handler');
+});

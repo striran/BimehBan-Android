@@ -66,3 +66,15 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Smoke test integrated app in Chromium
         run: node tests/sync-v3-browser-smoke.cjs
+
+  package-html:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package the standalone BimehBan Pro HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: bimehban-pro-customer-workspace-html
+          path: docs/index.html
+          if-no-files-found: error
+          retention-days: 7
