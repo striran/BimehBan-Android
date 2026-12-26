@@ -13288,7 +13288,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   cActions=function(c,sm){
     var id=esc(c.id),phone=esc(c.phone||'');
     return '<div class="bb-customer-actions-menu">'+
-      '<button type="button" class="bb-customer-menu-trigger" data-a="bbcust-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="عملیات مشتری">'+ic('more',18)+'</button>'+
+      '<button type="button" class="bb-customer-menu-trigger" data-a="bbcust-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="عملیات مشتری">'+'<span class="bb-customer-menu-dots"><i></i><i></i><i></i></span>'+'</button>'+
       '<div class="bb-customer-menu-popover" role="menu">'+
         '<a class="bb-customer-menu-item" role="menuitem" href="tel:'+phone+'" data-a="bbcust-menu-call">'+ic('phone',15)+'<span>تماس</span></a>'+
         '<button type="button" class="bb-customer-menu-item" role="menuitem" data-a="smscust" data-id="'+id+'">'+ic('msg',15)+'<span>پیامک</span></button>'+
@@ -13470,7 +13470,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
         minimizeButton.setAttribute('data-a','bbcust-minimize');
         minimizeButton.setAttribute('aria-label','جمع کردن پنجره پرونده');
         minimizeButton.title='جمع کردن پنجره';
-        minimizeButton.innerHTML=ic('minus',17);
+        minimizeButton.innerHTML='<span aria-hidden="true">−</span>';
         head.insertBefore(person,close);head.insertBefore(minimizeButton,close);
       } else head.appendChild(person);
     }
@@ -13581,7 +13581,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     if(e.target&&e.target.closest&&e.target.closest('[data-bb-float-close]')){e.preventDefault();closeDrawer();return;}
     $('#dwr').classList.remove('bb-drawer-minimized');bbCustomerFloat.classList.remove('show');
   });
-  var bbFloatDrag=null;
+  var bbFloatDrag=null,bbFloatSuppressClick=false;
   bbCustomerFloat.addEventListener('pointerdown',function(e){
     if(e.target&&e.target.closest&&e.target.closest('[data-bb-float-close]'))return;
     var r=bbCustomerFloat.getBoundingClientRect();bbFloatDrag={x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};
@@ -13596,8 +13596,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     bbCustomerFloat.style.top=Math.max(6,Math.min(window.innerHeight-bbCustomerFloat.offsetHeight-6,bbFloatDrag.top+dy))+'px';
     bbCustomerFloat.style.right='auto';bbCustomerFloat.style.bottom='auto';
   });
-  bbCustomerFloat.addEventListener('pointerup',function(){if(bbFloatDrag&&bbFloatDrag.moved){var moved=bbFloatDrag.moved;setTimeout(function(){bbCustomerFloat.dataset.justDragged=moved?'1':'';},0);}bbFloatDrag=null;});
-  bbCustomerFloat.addEventListener('click',function(e){if(bbCustomerFloat.dataset.justDragged==='1'){delete bbCustomerFloat.dataset.justDragged;e.preventDefault();e.stopImmediatePropagation();}},true);
+  bbCustomerFloat.addEventListener('pointerup',function(){if(bbFloatDrag&&bbFloatDrag.moved)bbFloatSuppressClick=true;bbFloatDrag=null;});
+  bbCustomerFloat.addEventListener('click',function(e){if(bbFloatSuppressClick){bbFloatSuppressClick=false;e.preventDefault();e.stopImmediatePropagation();}},true);
 
   document.addEventListener('click',function(e){
     var tab=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-pane"]'):null;
@@ -13833,6 +13833,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   var bbCustomerWorkspacePolish=document.createElement('style');bbCustomerWorkspacePolish.id='bb-customer-workspace-professional-shell';
   bbCustomerWorkspacePolish.textContent=
     '#app .bb-customer-card-actions{display:none!important}'+
+    '#app .bb-customer-card,#app .bb-customer-row{overflow:visible!important}'+
+    '#app .bb-customer-menu-dots{display:flex;align-items:center;justify-content:center;gap:3px;width:17px;height:17px}#app .bb-customer-menu-dots i{display:block;width:3px;height:3px;border-radius:50%;background:currentColor}'+
     '#app .bb-customer-card-head{position:relative;padding-inline-end:2px}'+
     '#app .bb-customer-actions-menu{position:relative;z-index:8;flex:none;margin-inline-start:auto}'+
     '#app .bb-customer-menu-trigger{display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(var(--btr),.25);border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(var(--btr),.10));color:var(--tx2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);transition:all .18s}'+
