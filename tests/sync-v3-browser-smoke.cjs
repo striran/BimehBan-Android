@@ -27,6 +27,7 @@ const {chromium}=require('playwright');
     });
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{const line=message.text();if(line.includes('BB_CUSTOMER_DOSSIER_CLOSE_TRACE'))console.log('Customer dossier close trace:',line);});
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     assert.equal(await page.evaluate(()=>!!document.getElementById('bb-button-semantic-palette')),false,'semantic palette override must not be loaded');
@@ -323,8 +324,34 @@ const {chromium}=require('playwright');
     // Verify the redesigned customer workspace, three-step form and tabbed customer dossier.
     await page.goto('http://127.0.0.1:4173/#/customers',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-customer-workspace').waitFor({state:'visible',timeout:10000});
+    const dossierCssAudit=await page.evaluate(()=>window.__bbCustomerDossierCssAudit||null);
+    assert.ok(dossierCssAudit,'customer dossier stylesheet consolidation must finish during app startup');
+    assert.ok(dossierCssAudit.scannedStyleTags<=8,'only dossier-related CSS layers should be parsed: '+JSON.stringify(dossierCssAudit));
+    assert.ok(dossierCssAudit.durationMs<500,'customer dossier CSS cleanup must stay below 500ms: '+JSON.stringify(dossierCssAudit));
     assert.equal(await page.locator('.bb-customer-kpi').count(),4,'customer workspace must show four live summary indicators');
     assert.ok(await page.locator('.bb-customer-card').count()>0,'customer cards must render in the grid view');
+    await page.setViewportSize({width:1366,height:900});
+    await page.locator('#cq').waitFor({state:'visible',timeout:10000});
+    const desktopSearchLayout=await page.locator('#cq').evaluate(input=>{
+      const search=input.parentElement,el=input.closest('.bb-customer-toolbar'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+      const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
+      return {searchClass:search.className,searchRow:getComputedStyle(search).gridRowStart,filterRows:filters.map(x=>getComputedStyle(x).gridRowStart),
+        searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
+    });
+    assert.equal(desktopSearchLayout.searchRow,'1','desktop customer search must occupy its own first row');
+    assert.ok(desktopSearchLayout.filterRows.every(row=>row==='2'),'desktop customer filters must be kept on the second row: '+JSON.stringify(desktopSearchLayout));
+    assert.ok(desktopSearchLayout.searchBottom<=desktopSearchLayout.firstFilterTop+1,'desktop customer search must not overlap any filter field: '+JSON.stringify(desktopSearchLayout));
+    assert.ok(desktopSearchLayout.width>desktopSearchLayout.toolbarWidth*.85,'desktop customer search must use the full toolbar width: '+JSON.stringify(desktopSearchLayout));
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#cq').waitFor({state:'visible',timeout:10000});
+    const mobileSearchLayout=await page.locator('#cq').evaluate(input=>{
+      const search=input.parentElement,el=input.closest('.bb-customer-toolbar'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+      const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
+      return {searchClass:search.className,searchRow:getComputedStyle(search).gridRowStart,searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
+    });
+    assert.equal(mobileSearchLayout.searchRow,'1','mobile customer search must occupy its own first row');
+    assert.ok(mobileSearchLayout.searchBottom<=mobileSearchLayout.firstFilterTop+1,'mobile customer search must not overlap the filters: '+JSON.stringify(mobileSearchLayout));
+    assert.ok(mobileSearchLayout.width>mobileSearchLayout.toolbarWidth*.85,'mobile customer search must use the full available width: '+JSON.stringify(mobileSearchLayout));
     const customerSearch=page.locator('#cq');
     await customerSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await page.locator('.bb-customer-card').count(),0,'expanded customer search must filter to no results');
@@ -402,12 +429,8 @@ const {chromium}=require('playwright');
     await policyCustomerCard.click();
     const customerDrawer=page.locator('#dwr .bb-customer-drawer');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
-    const dossierMetricVisual=await customerDrawer.locator('.bb-customer-dossier-summary .dsc').first().evaluate(el=>{
-      const cs=getComputedStyle(el),rail=getComputedStyle(el,'::before');
-      return {background:cs.backgroundImage,blur:cs.backdropFilter||cs.webkitBackdropFilter,railHeight:rail.height};
-    });
-    assert.match(dossierMetricVisual.blur,/blur/,'customer dossier summary metrics must use glass surfaces');
-    assert.equal(dossierMetricVisual.railHeight,'4px','customer summary metrics must have colored top rails');
+    assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary cards must not occupy the top of the dossier');
+    assert.equal(await customerDrawer.locator('.db > .dstat').count(),0,'legacy three-card stats must be removed from the dossier body');
     const dossierCloseStyle=await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>{
       const style=getComputedStyle(el);return {background:style.backgroundImage,color:style.color,shadow:style.boxShadow};
     });
@@ -418,6 +441,7 @@ const {chromium}=require('playwright');
     await page.waitForTimeout(450);
     await page.mouse.click(12,12);
     assert.equal(await customerDrawer.isVisible(),true,'clicking outside the dossier must not close it');
+    assert.equal(await page.locator('#dwr').evaluate(el=>el.classList.contains('open')),true,'the dossier host must remain open after an outside click');
     await customerDrawer.locator('[data-a="bbcust-minimize"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.isVisible(),false,'minimize must hide the dossier without closing its record');
     const floatingDossier=page.locator('#bb-customer-dossier-float');
@@ -431,11 +455,23 @@ const {chromium}=require('playwright');
     assert.ok(desktopDossier.top>=0&&desktopDossier.top+desktopDossier.height<=desktopDossier.viewportHeight+1,'desktop customer dossier must fit the viewport');
     assert.equal(desktopDossier.bodyOverflow,false,'desktop customer dossier content must not overflow horizontally');
     assert.ok(await customerDrawer.locator('.bb-customer-dossier-header .bb-customer-dossier-eyebrow').isVisible(),'customer identity header must be visible');
-    assert.ok(await customerDrawer.locator('.bb-customer-dossier-summary .dsc').count()===3,'customer overview must show three financial and policy indicators');
-    assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),3,'customer dossier must provide profile, policies and activity tabs');
+    assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'the old summary row must not appear above the section workspace');
+    assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'customer dossier must provide all six workspace tabs');
     const dossierNavStyle=await customerDrawer.locator('.bb-customer-drawer-tabs').evaluate(el=>({display:getComputedStyle(el).display,direction:getComputedStyle(el).flexDirection}));
     assert.equal(dossierNavStyle.display,'flex','desktop dossier navigation must render as a real side menu');
     assert.equal(dossierNavStyle.direction,'column','desktop dossier navigation must stack vertically');
+    const dossierMenuVisual=await customerDrawer.locator('.bb-customer-dossier-side').evaluate(el=>{
+      const side=getComputedStyle(el),button=el.querySelector('.bb-customer-drawer-tabs button'),item=button&&getComputedStyle(button);
+      return {sideBorder:side.borderTopStyle,sideRadius:parseFloat(side.borderTopLeftRadius),
+        itemBorder:item&&item.borderTopStyle,itemBackground:item&&item.backgroundImage,
+        iconBackground:button&&button.querySelector('svg')&&getComputedStyle(button.querySelector('svg')).backgroundImage};
+    });
+    console.log('Dossier menu computed styles:',JSON.stringify(dossierMenuVisual));
+    assert.equal(dossierMenuVisual.sideBorder,'solid','dossier navigation must be contained in a bordered premium card');
+    assert.ok(dossierMenuVisual.sideRadius>=16,'dossier side panel must have rounded card geometry');
+    assert.equal(dossierMenuVisual.itemBorder,'solid','each dossier navigation item must have a visible border');
+    assert.match(dossierMenuVisual.itemBackground,/linear-gradient/,'dossier navigation items must use the card gradient treatment');
+    assert.match(dossierMenuVisual.iconBackground,/linear-gradient/,'dossier navigation icons must use colored icon tiles');
     const navCollapse=customerDrawer.locator('[data-a="bbcust-nav-collapse"]');
     await navCollapse.evaluate(el=>el.click());
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&el.classList.contains('nav-collapsed');});
@@ -446,6 +482,8 @@ const {chromium}=require('playwright');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="policies"]').isVisible(),true,'policies tab must reveal customer policies');
     const policyPane=customerDrawer.locator('[data-bb-pane="policies"]');
+    assert.equal(await policyPane.locator('.bb-customer-policy-overview').count(),1,'policy count must move into the Policies tab');
+    assert.ok((await policyPane.locator('.bb-customer-policy-overview').innerText()).includes('تعداد بیمه‌نامه‌ها'),'the Policies tab must label its policy count');
     const customerDossierPolicyCards=policyPane.locator('.bb-policy-card');
     assert.ok(await customerDossierPolicyCards.count()>0,'customer policies must use the redesigned policy cards');
     const firstCustomerPolicy=customerDossierPolicyCards.first();
@@ -460,25 +498,78 @@ const {chromium}=require('playwright');
     });
     assert.match(policyMoneyVisual.background,/linear-gradient/,'premium and commission figures must have glass gradients');
     assert.equal(policyMoneyVisual.railHeight,'4px','premium and commission boxes must have their own colored top accents');
+    const policyFieldVisual=await firstCustomerPolicy.locator('.bb-policy-detail').first().evaluate(el=>{
+      const cs=getComputedStyle(el);return {borderStyle:cs.borderTopStyle,borderWidth:parseFloat(cs.borderTopWidth),
+        borderColor:cs.borderTopColor,background:cs.backgroundImage,radius:parseFloat(cs.borderTopLeftRadius)};
+    });
+    assert.equal(policyFieldVisual.borderStyle,'solid','policy number/date/insurer fields must have visible borders');
+    assert.ok(policyFieldVisual.borderWidth>=1,'policy information fields must have at least a 1px boundary');
+    assert.notEqual(policyFieldVisual.borderColor,'rgba(0, 0, 0, 0)','policy field boundaries must not be transparent');
+    assert.match(policyFieldVisual.background,/linear-gradient/,'policy information fields must have a defined card surface');
+    assert.ok(policyFieldVisual.radius>=10,'policy data fields must use rounded card corners');
     for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol'])assert.equal(await firstCustomerPolicy.locator('[data-a="'+action+'"]').count(),1,'policy card must retain '+action+' action');
     const desktopPolicyOverflow=await firstCustomerPolicy.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(desktopPolicyOverflow.scroll<=desktopPolicyOverflow.client+1,'desktop policy card must not overflow horizontally: '+JSON.stringify(desktopPolicyOverflow));
+    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="finance"]').evaluate(el=>el.click());
+    const financePane=customerDrawer.locator('[data-bb-pane="finance"]');
+    assert.equal(await financePane.locator('.bb-customer-finance-kpis article').count(),4,'Finance must keep premium, commission, outstanding and paid installment figures');
+    assert.ok((await financePane.innerText()).includes('مجموع حق بیمه'),'premium total must be inside Finance');
+    assert.ok((await financePane.innerText()).includes('مجموع کارمزد نمایندگی'),'agency commission total must be inside Finance');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="activity"]').evaluate(el=>el.click());
-    assert.equal(await customerDrawer.locator('[data-bb-pane="activity"]').isVisible(),true,'activity tab must reveal CRM and archive sections');
+    assert.equal(await customerDrawer.locator('[data-bb-pane="activity"]').isVisible(),true,'activity tab must reveal the customer activity history');
+    assert.equal(await customerDrawer.evaluate(el=>el.parentElement.classList.contains('open')),true,'switching tabs must not close the customer dossier');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="profile"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="profile"]').isVisible(),true,'profile tab must return to customer details');
-    await customerDrawer.locator('[data-a="dclose"]').evaluate(el=>el.click());
+    await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>el.click());
     await page.setViewportSize({width:390,height:844});
     await policyCustomerCard.click();
     await customerDrawer.waitFor({state:'visible',timeout:10000});
-    const mobileDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};});
-    assert.ok(mobileDossier.width<=mobileDossier.viewportWidth+1&&mobileDossier.bottom>=mobileDossier.viewportHeight-2,'mobile customer dossier must remain a bottom sheet within the phone viewport');
+    await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
+    await page.waitForTimeout(450);
+    const mobileDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};});
+    assert.ok(mobileDossier.width>=mobileDossier.viewportWidth-1&&mobileDossier.left<=1&&mobileDossier.top<=1&&mobileDossier.bottom>=mobileDossier.viewportHeight-2,'mobile dossier must use the full phone viewport: '+JSON.stringify(mobileDossier));
+    assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'mobile dossier must not waste vertical space on the legacy summary cards');
+    assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'mobile dossier must keep all six sections reachable from the icon rail');
+    const initialMobileNav=await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>({collapsed:el.classList.contains('nav-collapsed'),expanded:el.querySelector('[data-a="bbcust-nav-collapse"]').getAttribute('aria-expanded')}));
+    assert.equal(initialMobileNav.collapsed,true,'mobile dossier must start with the compact icon rail');
+    assert.equal(initialMobileNav.expanded,'false','mobile nav accessibility state must match its collapsed appearance');
+    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(el=>el.click());
+    assert.equal(await customerDrawer.locator('[data-bb-pane="documents"] .xatt').count(),1,'mobile photo attachments must be inside Documents');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').evaluate(el=>el.click());
     const mobilePolicyCards=customerDrawer.locator('[data-bb-pane="policies"] .bb-policy-card');
     assert.ok(await mobilePolicyCards.count()>0,'mobile policies tab must show redesigned policy cards');
     const mobilePolicyOverflow=await mobilePolicyCards.first().evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(mobilePolicyOverflow.scroll<=mobilePolicyOverflow.client+1,'mobile policy card must not overflow horizontally: '+JSON.stringify(mobilePolicyOverflow));
-    await customerDrawer.locator('[data-a="dclose"]').click();
+    await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>el.click());
+    await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
+    for(const width of [320,360,390,767,768,1024,1366]){
+      await page.setViewportSize({width,height:844});
+      await page.waitForTimeout(80);
+      await policyCustomerCard.click();
+      await customerDrawer.waitFor({state:'visible',timeout:10000});
+      await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
+      await page.waitForTimeout(450);
+      const geometry=await customerDrawer.evaluate(el=>{
+        const r=el.getBoundingClientRect(),db=el.querySelector('.db'),main=el.querySelector('.bb-customer-dossier-main');
+        return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight,
+          dbScroll:db.scrollWidth,dbClient:db.clientWidth,mainScroll:main.scrollWidth,mainClient:main.clientWidth,
+          navCollapsed:el.querySelector('.bb-customer-dossier-layout').classList.contains('nav-collapsed')};
+      });
+      assert.ok(geometry.width>0&&geometry.width<=width+1,'dossier width must fit '+width+'px viewport: '+JSON.stringify(geometry));
+      assert.ok(geometry.dbScroll<=geometry.dbClient+2,'dossier body must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
+      assert.ok(geometry.mainScroll<=geometry.mainClient+2,'dossier tab content must not overflow horizontally at '+width+'px: '+JSON.stringify(geometry));
+      if(width<=767){
+        assert.ok(geometry.left<=1&&geometry.top<=1&&geometry.bottom>=geometry.viewportHeight-2,'phone dossier must remain full-screen at '+width+'px: '+JSON.stringify(geometry));
+        assert.equal(geometry.navCollapsed,true,'phone dossier must begin with the compact icon rail at '+width+'px');
+      }else{
+        assert.ok(geometry.left>=0&&geometry.left+geometry.width<=width+1&&geometry.top>=0&&geometry.bottom<=geometry.viewportHeight+1,'tablet/desktop dossier must open inside viewport at '+width+'px: '+JSON.stringify(geometry));
+        assert.equal(geometry.navCollapsed,false,'tablet/desktop dossier must begin with its labelled side navigation at '+width+'px');
+      }
+      assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'all six sections must remain available at '+width+'px');
+      assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
+      await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>el.click());
+      await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
+    }
     await page.setViewportSize({width:1366,height:900});
     const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
     assert.equal(customerDesktop.overflow,false,'customer workspace must not overflow on desktop');
@@ -487,6 +578,10 @@ const {chromium}=require('playwright');
     const customerMobile=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
     assert.equal(customerMobile.overflow,false,'customer workspace must not overflow on mobile');
     assert.equal(customerMobile.columns,2,'customer summary indicators must use two mobile columns');
+    if(process.env.BB_CUSTOMER_DOSSIER_ONLY==='1'){
+      console.log('Customer dossier browser regression passed across 320, 360, 390, 767, 768, 1024 and 1366px viewports.');
+      return;
+    }
     // Verify the Reminders Center, priority filters, live search and editable manual reminders.
     await page.goto('http://127.0.0.1:4173/#/reminders',{waitUntil:'domcontentloaded'});
     const remindersPage=page.locator('.bb-reminders-page');
