@@ -477,6 +477,8 @@ const {chromium}=require('playwright');
     await page.setViewportSize({width:390,height:844});
     await policyCustomerCard.click();
     await customerDrawer.waitFor({state:'visible',timeout:10000});
+    await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
+    await page.waitForTimeout(450);
     const mobileDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};});
     assert.ok(mobileDossier.width>=mobileDossier.viewportWidth-1&&mobileDossier.left<=1&&mobileDossier.top<=1&&mobileDossier.bottom>=mobileDossier.viewportHeight-2,'mobile dossier must use the full phone viewport: '+JSON.stringify(mobileDossier));
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'mobile dossier must not waste vertical space on the legacy summary cards');
