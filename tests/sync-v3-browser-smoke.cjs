@@ -333,7 +333,7 @@ const {chromium}=require('playwright');
     await page.setViewportSize({width:1366,height:900});
     await page.locator('#cq').waitFor({state:'visible',timeout:10000});
     const desktopSearchLayout=await page.locator('#cq').evaluate(input=>{
-      const search=input.closest('.bb-customer-search'),el=input.closest('.bb-customer-toolbar'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+      const search=input.closest('.bb-customer-search')||input.parentElement,el=input.closest('.bb-customer-toolbar')||search.parentElement,filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
       const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
       return {searchRow:getComputedStyle(search).gridRowStart,filterRows:filters.map(x=>getComputedStyle(x).gridRowStart),
         searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
@@ -345,7 +345,7 @@ const {chromium}=require('playwright');
     await page.setViewportSize({width:390,height:844});
     await page.locator('#cq').waitFor({state:'visible',timeout:10000});
     const mobileSearchLayout=await page.locator('#cq').evaluate(input=>{
-      const search=input.closest('.bb-customer-search'),el=input.closest('.bb-customer-toolbar'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+      const search=input.closest('.bb-customer-search')||input.parentElement,el=input.closest('.bb-customer-toolbar')||search.parentElement,filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
       const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
       return {searchRow:getComputedStyle(search).gridRowStart,searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
     });
