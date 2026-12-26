@@ -465,6 +465,8 @@ const {chromium}=require('playwright');
     assert.ok(desktopPolicyOverflow.scroll<=desktopPolicyOverflow.client+1,'desktop policy card must not overflow horizontally: '+JSON.stringify(desktopPolicyOverflow));
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="activity"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="activity"]').isVisible(),true,'activity tab must reveal the customer activity history');
+    await page.waitForTimeout(120);
+    console.log('Dossier tabs after activity selection:',await customerDrawer.locator('.bb-customer-drawer-tabs').evaluate(el=>el.outerHTML));
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="profile"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="profile"]').isVisible(),true,'profile tab must return to customer details');
     await customerDrawer.locator('[data-a="dclose"]').evaluate(el=>el.click());
