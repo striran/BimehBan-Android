@@ -26,9 +26,21 @@ const {chromium}=require('playwright');
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
     const errors=[];
-    page.on('pageerror',error=>errors.push(error.message));
+    page.on('pageerror',error=>errors.push('pageerror: '+error.message));
+    page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});
+    page.on('requestfailed',request=>errors.push('requestfailed: '+request.url()+' '+(request.failure()&&request.failure().errorText||'')));
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    try{
+      await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    }catch(error){
+      const state=await page.evaluate(()=>({
+        readyState:document.readyState,
+        sync:{core:!!window.BBSyncV3Core,master:!!window.BBSyncV3Master,adapter:!!window.BBSyncV3AppAdapter,storage:!!window.BBSyncV3Storage,register:typeof window.bbV3Register},
+        scripts:Array.from(document.scripts).map(script=>({src:script.src,loaded:!!script.src,async:script.async,defer:script.defer})),
+        bodyText:(document.body&&document.body.innerText||'').slice(0,500)
+      })).catch(e=>({evaluateError:e.message}));
+      throw new Error(error.message+'; sync boot state='+JSON.stringify(state)+'; browser errors='+errors.join(' | '));
+    }
     assert.equal(await page.evaluate(()=>!!document.getElementById('bb-button-semantic-palette')),false,'semantic palette override must not be loaded');
     const originalButtonStyles=await page.evaluate(()=>{
       const el=document.createElement('button');el.className='btn btn-d';
@@ -432,7 +444,11 @@ const {chromium}=require('playwright');
     assert.equal(desktopDossier.bodyOverflow,false,'desktop customer dossier content must not overflow horizontally');
     assert.ok(await customerDrawer.locator('.bb-customer-dossier-header .bb-customer-dossier-eyebrow').isVisible(),'customer identity header must be visible');
     assert.ok(await customerDrawer.locator('.bb-customer-dossier-summary .dsc').count()===3,'customer overview must show three financial and policy indicators');
-    assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),3,'customer dossier must provide profile, policies and activity tabs');
+    const dossierTabNames=await customerDrawer.locator('.bb-customer-drawer-tabs button').evaluateAll(buttons=>buttons.filter(button=>!button.hidden).map(button=>button.getAttribute('data-pane')));
+    assert.deepEqual(dossierTabNames,['profile','policies','communications','documents','finance','history'],'customer dossier must provide all six agreed workspace tabs');
+    assert.equal(await customerDrawer.locator('.bb-customer-dossier-actions').count(),0,'legacy top action strip must not consume the dossier overview');
+    assert.equal(await customerDrawer.locator('.bb-customer-contact-actions').count(),1,'contact and SMS actions must live inside Communications');
+    assert.equal(await customerDrawer.locator('.bb-customer-pane[data-bb-pane="documents"] .xatt').count(),1,'legacy image attachments must live inside Documents');
     const dossierNavStyle=await customerDrawer.locator('.bb-customer-drawer-tabs').evaluate(el=>({display:getComputedStyle(el).display,direction:getComputedStyle(el).flexDirection}));
     assert.equal(dossierNavStyle.display,'flex','desktop dossier navigation must render as a real side menu');
     assert.equal(dossierNavStyle.direction,'column','desktop dossier navigation must stack vertically');
@@ -463,8 +479,12 @@ const {chromium}=require('playwright');
     for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol'])assert.equal(await firstCustomerPolicy.locator('[data-a="'+action+'"]').count(),1,'policy card must retain '+action+' action');
     const desktopPolicyOverflow=await firstCustomerPolicy.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(desktopPolicyOverflow.scroll<=desktopPolicyOverflow.client+1,'desktop policy card must not overflow horizontally: '+JSON.stringify(desktopPolicyOverflow));
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="activity"]').evaluate(el=>el.click());
-    assert.equal(await customerDrawer.locator('[data-bb-pane="activity"]').isVisible(),true,'activity tab must reveal CRM and archive sections');
+    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="communications"]').evaluate(el=>el.click());
+    assert.equal(await customerDrawer.locator('[data-bb-pane="communications"]').isVisible(),true,'Communications tab must reveal customer interaction history');
+    assert.ok(await customerDrawer.locator('[data-bb-pane="communications"] .crm-panel').count()>0,'Communications tab must contain CRM interactions');
+    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(el=>el.click());
+    assert.equal(await customerDrawer.locator('[data-bb-pane="documents"]').isVisible(),true,'Documents tab must reveal document management');
+    assert.equal(await customerDrawer.locator('[data-bb-pane="documents"] .xatt').count(),1,'Documents tab must contain the legacy image attachment control');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="profile"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="profile"]').isVisible(),true,'profile tab must return to customer details');
     await customerDrawer.locator('[data-a="dclose"]').evaluate(el=>el.click());
@@ -1210,8 +1230,8 @@ const {chromium}=require('playwright');
     await page.goto('http://127.0.0.1:4173/#/tools',{waitUntil:'domcontentloaded'});
     await page.locator('.bbt-page').waitFor({state:'visible',timeout:10000});
     assert.equal(await page.locator('.bbt-tabs button').count(),3,'tools page must provide overview, reports and utilities tabs');
-    assert.equal(await page.locator('.bbt-kpi').count(),4,'tools overview must show four real summary indicators');
-    assert.equal(await page.locator('.bbt-chart-card').count(),4,'tools overview must show sales, commission, company and type charts');
+    assert.equal(await page.locator('.bbtp-kpi').count(),4,'tools overview must show four real summary indicators');
+    assert.equal(await page.locator('.bbtp-trend-card, .bbtp-portfolio-card, .bbtp-types-card, .bbtp-insights-card').count(),4,'tools overview must show trend, portfolio, type and management insight cards');
     assert.ok(await page.locator('.bbt-quick-grid button').count()>=6,'tools overview must provide quick reports');
     await page.locator('[data-a="bbquick"][data-preset="renewals"]').click();
     await page.locator('.bbt-report-workspace').waitFor({state:'visible',timeout:10000});

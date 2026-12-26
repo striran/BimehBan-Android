@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-workspace-r1';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-customer-workspace-r2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -22,7 +22,7 @@ const APP_SHELL = [
   './sync-v3-bootstrap.js',
   './sync-v3-storage.js',
   './sync-v3-app-adapter.js',
-  './sync-v3-app.js?v=sync-v3-r61-customer-workspace-r1',
+  './sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2',
   './sync-v3-event-log.js'
 ];
 self.addEventListener('install', event => {
