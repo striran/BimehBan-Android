@@ -5669,21 +5669,24 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 
 
 <style id="bb-dashboard-desktop-ops-align-and-installment-chart-v126">
-/* Desktop only: keep the three operation cards on one shared height. */
+/* Desktop only: keep equal-width operations columns while sizing rows to their content. */
 @media(min-width:1201px){
   #app .bb-dash-ops-grid{
     grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    align-items:stretch!important;
-    grid-auto-rows:1fr!important;
+    align-items:start!important;
+    grid-auto-rows:auto!important;
   }
   #app .bb-dash-ops-grid>.bb-dash-ops-card{
     display:flex!important;
     flex-direction:column!important;
-    height:100%!important;
+    height:auto!important;
     min-height:0!important;
-    align-self:stretch!important;
+    align-self:start!important;
   }
-  #app .bb-dash-ops-card .bb-dash-op-list{flex:1 1 auto!important}
+  #app .bb-dash-ops-card .bb-dash-op-list{
+    flex:0 0 auto!important;
+    justify-content:flex-start!important;
+  }
 }
 
 /* Fill the installment card's existing free vertical space with a compact count chart.
@@ -10360,7 +10363,7 @@ function money3(a) {
   var paidPct=total?Math.round(paid/total*100):0;
   var countRows=[{l:'وصول‌شده',n:paidCount,c:'#10b981'},{l:'در آینده',n:futureCount,c:'#0ea5e9'},{l:'معوق',n:overdueCount,c:'#ef4444'}];
   var maxCount=Math.max(1,Math.max.apply(null,countRows.map(function(x){return x.n;})));
-  var countChart='<div class="bb-dash-installment-counts"><div class="bb-dash-installment-counts-head"><b>نمودار تعداد اقساط</b><small>'+fa(paidCount+futureCount+overdueCount)+' قسط دارای تاریخ</small></div><div class="bb-dash-installment-counts-grid">'+
+  var countChart='<div class="bb-dash-installment-counts"><div class="bb-dash-installment-counts-head"><b>تعداد اقساط به تفکیک وضعیت</b><small>'+fa(paidCount+futureCount+overdueCount)+' قسط دارای تاریخ</small></div><div class="bb-dash-installment-counts-grid">'+
     countRows.map(function(x){return '<div class="bb-dash-installment-count-item"><strong class="num">'+fa(x.n)+'</strong><div class="bb-dash-installment-count-bar"><i style="height:'+Math.max(x.n?x.n/maxCount*100:0,3).toFixed(1)+'%;background:'+x.c+'"></i></div><span><i style="background:'+x.c+'"></i><b>'+x.l+'</b></span></div>';}).join('')+
     '</div></div>';
   var desktop='<div class="bb-dash-installment-desktop">'+

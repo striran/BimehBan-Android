@@ -68,3 +68,21 @@ test('donut and monthly sales goal geometry remain circular and do not overflow 
   assert.ok(html.includes('#app .bbt-goal-layout>.db-gauge{width:100%!important;max-width:145px;min-width:0'),'goal gauge must fit its grid column');
   assert.ok(html.includes('max-width:330px;min-width:0;margin-top:8px'),'goal input field must be constrained to its content column');
 });
+
+
+test('tools overview renders four live summary KPI cards and four analytical panels',()=>{
+  const marker=html.indexOf('function bbtOverview(){');
+  const start=html.indexOf('bbtp-kpis',marker);
+  const end=html.indexOf('bbtp-quick-card',start);
+  assert.ok(marker>=0&&start>marker&&end>start,'tools overview markup must be present in its renderer');
+  const overview=html.slice(start,end);
+  assert.equal(overview.split('class="bbtp-kpi ').length-1,4,'tools overview must render four premium KPI cards');
+  assert.ok(html.includes("bbtOverviewPremiumCss.id='bbt-overview-premium-analytics-v131'"),'premium KPI styling must target the live overview class family');
+  const mainStart=overview.indexOf('bbtp-main-grid');
+  const secondaryStart=overview.indexOf('bbtp-secondary-grid');
+  assert.ok(mainStart>=0&&secondaryStart>mainStart,'both tools analytics grids must exist');
+  const mainGrid=overview.slice(mainStart,secondaryStart);
+  const secondaryGrid=overview.slice(secondaryStart);
+  assert.equal((mainGrid.match(/class="bbtp-card bbtp-/g)||[]).length,2,'main analytics grid must include the sales/commission and insurer panels');
+  assert.equal((secondaryGrid.match(/class="bbtp-card bbtp-/g)||[]).length,2,'secondary analytics grid must include type and insight panels');
+});
