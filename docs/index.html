@@ -13622,7 +13622,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var data=D(),customers=data.customers||[],policies=data.policies||[],reminders=data.rem||[];
     var customerBits=customers.map(function(c){
       var fields=(c.fields||[]).map(function(f){return [f.label,f.value].join(':');}).join(',');
-      var interactions=(c.interactions||[]).map(function(x){return [x.kind,x.subject,x.date,x.channel,x.body].join(':');}).join(',');
+      var interactions=(c.interactions||[]).map(function(x){return [x.kind,x.subject,x.date,x.channel].join(':');}).join(',');
       return [c.id,c.name,c.phone,c.city,c.platform,c.national,c.address,c.plate,c.note,c.followDate,c.createdAt,fields,interactions].join('|');
     });
     var policyBits=policies.map(function(p){
