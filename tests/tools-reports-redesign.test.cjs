@@ -68,3 +68,14 @@ test('donut and monthly sales goal geometry remain circular and do not overflow 
   assert.ok(html.includes('#app .bbt-goal-layout>.db-gauge{width:100%!important;max-width:145px;min-width:0'),'goal gauge must fit its grid column');
   assert.ok(html.includes('max-width:330px;min-width:0;margin-top:8px'),'goal input field must be constrained to its content column');
 });
+
+
+test('tools overview renders four live summary KPI cards with the premium markup class',()=>{
+  const marker=html.indexOf("return '<div class=\"bbt-overview bbt-overview-premium\"'");
+  const start=html.indexOf("'<div class=\"bbtp-kpis\">'",marker);
+  const end=html.indexOf("'<div class=\"bbt-chart-grid\"",start);
+  assert.ok(marker>=0&&start>marker&&end>start,'tools KPI markup must be present in the overview renderer');
+  const overview=html.slice(start,end);
+  assert.equal((overview.match(/class=\\\"bbtp-kpi /g)||[]).length,4,'tools overview must render four premium KPI cards');
+  assert.ok(html.includes("bbtOverviewPremiumCss.id='bbt-overview-premium-analytics-v131'"),'premium KPI styling must target the live overview class family');
+});
