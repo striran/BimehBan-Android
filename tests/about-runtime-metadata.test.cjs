@@ -20,7 +20,7 @@ test('About panel uses the current user-facing app release version', () => {
 test('About panel reads the actual active offline cache instead of a hardcoded label', () => {
   assert.match(index, /window\.caches\.keys\(\)/);
   assert.match(index, /bimehban-pro-enterprise-v\\d\+-/);
-  assert.match(serviceWorker, /bimehban-pro-enterprise-v137-mobile-portrait-runtime-meta/);
+  assert.match(serviceWorker, /bimehban-pro-enterprise-v138-customer-cards-mobile-portrait-runtime-meta/);
 });
 
 test('sync engine exposes the same build identifier used by diagnostics', () => {
