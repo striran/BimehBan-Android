@@ -18,7 +18,11 @@ test('the mobile dock provides all ten destinations in a native horizontal swipe
   ids.forEach(id=>assert.ok(pages.includes("id: '"+id+"'"),'main destination missing: '+id));
   assert.ok(html.includes('function bbOrderedPages()'),'navigation must honor the saved page order');
   assert.ok(html.includes("$('#bn').innerHTML = bbOrderedPages().map"),'the mobile dock must use the saved order');
-  assert.ok(html.includes("$('#snav').innerHTML = bbOrderedPages().map"),'desktop sidebar must use the saved order');
+  const navigation=bodyOf('function navs() {','function fab()');
+  assert.ok(navigation.includes('var orderedNav = bbOrderedPages();')&&navigation.includes("$('#snav').innerHTML")&&navigation.includes('orderedNav.map(function (p)'),
+    'desktop sidebar must use the saved order through the computed ordered page list');
+  assert.ok(navigation.includes("$('#bn').innerHTML = bbOrderedPages().map"),
+    'mobile dock must keep using the same persisted order');
   assert.ok(html.includes('scroll-snap-type:x mandatory')&&html.includes('overflow-x:auto'),'dock must support native horizontal swiping');
   const head=bodyOf('<head>','</head>');
   assert.ok(html.indexOf('bb-mobile-dock-critical-v90')<html.indexOf('bb-personalization-v1-css'),'critical swipe-dock rules must be available before later legacy CSS');
