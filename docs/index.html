@@ -13651,7 +13651,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       (selected.interactions||[]).map(function(x){return [x.kind,x.subject,x.date,x.channel,x.body,x.at];})];
     return JSON.stringify({customer:customerBits,policies:relatedPolicies,files:relatedFiles,images:relatedImages,reminders:relatedReminders});
   }
-  bbCustomerListSyncSignature=bbCustomerListSignature();
+  bbCustomerListSyncSignature=''; // Initialize lazily after the SPA state store is ready.
   openDrawer=function(id){
     bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');
     bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();
