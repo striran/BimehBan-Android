@@ -24,7 +24,7 @@ test('customer creation and editing use a three-step form while preserving exist
   assert.ok(html.includes("guardForm('fc',function(){return ui.cfld;})"),'customer form must retain unsaved-change protection');
 });
 test('customer dossier presents a premium customer identity, overview and desktop workspace without changing the saved data pipeline',()=>{
-  for(const token of ['bb-customer-dossier-header','bb-customer-dossier-person','bb-customer-dossier-summary','bb-customer-dossier-nav-wrap','bb-customer-pane-heading','bb-customer-drawer-tabs','bb-customer-profile-actions','bb-customer-communication-actions','bb-customer-document-shortcut','data-a="bbcust-pane"', "setAttribute('data-bb-pane','profile')","setAttribute('data-bb-pane','policies')","setAttribute('data-bb-pane','communications')","setAttribute('data-bb-pane','documents')","setAttribute('data-bb-pane','finance')","setAttribute('data-bb-pane','activity')",'crmPanel(c)','customerArchive(c)'])assert.ok(html.includes(token),'missing customer dossier section '+token);
+  for(const token of ['bb-customer-dossier-header','bb-customer-dossier-person','bb-customer-dossier-summary','bb-customer-dossier-nav-wrap','bb-customer-pane-heading','bb-customer-drawer-tabs','bb-customer-profile-actions','bb-customer-communication-actions','bb-customer-document-shortcut','data-bb-pane-tab="1"', "setAttribute('data-bb-pane','profile')","setAttribute('data-bb-pane','policies')","setAttribute('data-bb-pane','communications')","setAttribute('data-bb-pane','documents')","setAttribute('data-bb-pane','finance')","setAttribute('data-bb-pane','activity')",'crmPanel(c)','customerArchive(c)'])assert.ok(html.includes(token),'missing customer dossier section '+token);
   assert.ok(html.includes('if(dact)dact.remove()'),'legacy standalone action strip must be removed');
   assert.ok(html.includes('documentsPane.appendChild(attachments)'),'customer photo attachments must live in Documents');
   assert.ok(!html.includes('if(dact)db.appendChild(dact)'),'standalone action strip must not be above the summary');
@@ -126,7 +126,7 @@ test('customer cards use a compact six-action popover instead of six visible act
 });
 test('customer dossier uses a right-side section rail and keeps six independent customer workspaces',()=>{
   for(const token of ['bb-customer-dossier-layout','bb-customer-dossier-side','bb-customer-dossier-main','bb-customer-drawer-tabs','data-pane="profile"','data-pane="policies"','data-pane="communications"','data-pane="documents"','data-pane="finance"','data-pane="activity"'])assert.ok(html.includes(token),'missing dossier workspace region '+token);
-  for(const token of ['bbcust-pane','bbcust-minimize','bb-customer-dossier-minimize','bb-drawer-minimized','bb-customer-dossier-float','pointermove','removeAttribute(\'data-a\')'])assert.ok(html.includes(token),'missing dossier window behavior '+token);
+  for(const token of ['data-bb-pane-tab','bbcust-minimize','bb-customer-dossier-minimize','bb-drawer-minimized','bb-customer-dossier-float','pointermove','removeAttribute(\'data-a\')'])assert.ok(html.includes(token),'missing dossier window behavior '+token);
   assert.ok(html.includes('minimizeButton')&&html.includes('bbFloatSuppressClick'),'minimized dossier launcher must be draggable and should not open accidentally after dragging');
 });
 
