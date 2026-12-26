@@ -1310,7 +1310,8 @@ const {chromium}=require('playwright');
     await page.locator('.bbt-page').waitFor({state:'visible',timeout:10000});
     assert.equal(await page.locator('.bbt-tabs button').count(),3,'tools page must provide overview, reports and utilities tabs');
     assert.equal(await page.locator('.bbtp-kpi').count(),4,'tools overview must show four real summary indicators');
-    assert.equal(await page.locator('.bbt-chart-card').count(),4,'tools overview must show sales, commission, company and type charts');
+    assert.equal(await page.locator('.bbtp-main-grid>.bbtp-card,.bbtp-secondary-grid>.bbtp-card').count(),4,
+      'tools overview must show the four live analytical panels: sales/commission, company, insurance type and insights');
     assert.ok(await page.locator('.bbt-quick-grid button').count()>=6,'tools overview must provide quick reports');
     await page.locator('[data-a="bbquick"][data-preset="renewals"]').click();
     await page.locator('.bbt-report-workspace').waitFor({state:'visible',timeout:10000});
