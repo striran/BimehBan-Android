@@ -4494,6 +4494,56 @@ html[data-theme="light"] #dwr .bb-customer-drawer .dinfo .dir{
 @media(prefers-reduced-motion:reduce){
   #fp .bb-policy-field-icon{transition:none!important}
 }
+
+/* Customer search layout fix: the live DOM keeps the first field as .sbox. */
+#app .bb-customer-control-card>.bb-customer-toolbar{
+  display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;align-items:end!important;gap:10px!important;
+  width:100%!important;min-width:0!important
+}
+#app .bb-customer-control-card>.bb-customer-toolbar>.sbox:first-child{
+  grid-column:1/-1!important;grid-row:1!important;display:grid!important;
+  grid-template-columns:30px minmax(0,1fr) 32px!important;align-items:center!important;
+  width:100%!important;min-width:0!important;min-height:49px!important;margin:0!important;
+  padding:4px 10px!important;border:1px solid color-mix(in srgb,rgb(var(--g1)) 28%,var(--ln2))!important;
+  border-radius:15px!important;background:linear-gradient(115deg,color-mix(in srgb,rgb(var(--g1)) 8%,var(--sf)),var(--sf2))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 5px 16px rgba(20,45,75,.045)!important
+}
+#app .bb-customer-control-card>.bb-customer-toolbar>.sbox:first-child>.si{grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#app .bb-customer-control-card>.bb-customer-toolbar>.sbox:first-child>#cq{
+  grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;height:39px!important;
+  border:0!important;background:transparent!important;box-shadow:none!important
+}
+#app .bb-customer-control-card>.bb-customer-toolbar>.sbox:first-child>.cl{grid-column:3!important;grid-row:1!important;justify-self:end!important}
+#app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(2),
+#app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(3),
+#app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(4){
+  grid-row:2!important;grid-column:span 3!important;min-width:0!important;width:100%!important;margin:0!important
+}
+#app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-view-actions{
+  grid-row:2!important;grid-column:span 3!important;display:flex!important;align-items:center!important;
+  justify-content:flex-end!important;gap:7px!important;min-width:0!important;width:100%!important;margin:0!important
+}
+#app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter .inp{
+  width:100%!important;min-width:0!important;max-width:100%!important
+}
+#app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-view-actions .btn{min-width:0!important;white-space:nowrap!important}
+@media(min-width:768px) and (max-width:1100px){
+  #app .bb-customer-control-card>.bb-customer-toolbar{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  #app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(2),
+  #app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(3){grid-column:span 3!important;grid-row:2!important}
+  #app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(4){grid-column:span 3!important;grid-row:3!important}
+  #app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-view-actions{grid-column:span 3!important;grid-row:3!important}
+}
+@media(max-width:767px){
+  #app .bb-customer-control-card>.bb-customer-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  #app .bb-customer-control-card>.bb-customer-toolbar>.sbox:first-child{grid-column:1/-1!important;grid-row:1!important}
+  #app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(2),
+  #app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(3){grid-column:span 1!important;grid-row:2!important}
+  #app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-select-filter:nth-child(4){grid-column:1/-1!important;grid-row:3!important}
+  #app .bb-customer-control-card>.bb-customer-toolbar>.bb-customer-view-actions{grid-column:1/-1!important;grid-row:4!important;justify-content:flex-end!important}
+}
+
 </style>
 <style id="bb-reminder-individual-folders-v113-css">
 /* v113: individual customer folders; visual-only replacement for the superseded reminder card experiments. Chromium smoke probes target this exact disclosure markup. */
