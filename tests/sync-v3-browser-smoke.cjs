@@ -568,7 +568,7 @@ const {chromium}=require('playwright');
       if(width<=767){
         assert.ok(geometry.left<=1&&geometry.top<=1&&geometry.bottom>=geometry.viewportHeight-2,'phone dossier must remain full-screen at '+width+'px: '+JSON.stringify(geometry));
         assert.equal(geometry.navCollapsed,false,'phone dossier must use the full-width section bar at '+width+'px: '+JSON.stringify(geometry));
-        assert.ok(geometry.layoutWidth>=geometry.dbClient-2,'phone dossier section layout must fill the available content width at '+width+'px: '+JSON.stringify(geometry));
+        assert.ok(geometry.layoutWidth>=geometry.dbClient-20,'phone dossier section layout must fill the available content width after body padding at '+width+'px: '+JSON.stringify(geometry));
         assert.ok(geometry.mainWidth>=geometry.dbClient-22,'phone dossier detail pane must use the full width below navigation at '+width+'px: '+JSON.stringify(geometry));
         assert.equal(geometry.navDisplay,'grid','phone dossier navigation must render as a responsive tab grid at '+width+'px: '+JSON.stringify(geometry));
         assert.equal(geometry.navColumns,3,'phone dossier navigation must use three columns at '+width+'px: '+JSON.stringify(geometry));
