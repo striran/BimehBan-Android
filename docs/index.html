@@ -13515,6 +13515,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var profile=document.createElement('section');profile.className='bb-customer-pane is-active';profile.setAttribute('data-bb-pane','profile');
     var policyPane=document.createElement('section');policyPane.className='bb-customer-pane';policyPane.setAttribute('data-bb-pane','policies');
     var communicationPane=document.createElement('section');communicationPane.className='bb-customer-pane';communicationPane.setAttribute('data-bb-pane','communications');
+        var legacyActivityPane=document.createElement('section');legacyActivityPane.hidden=true;legacyActivityPane.setAttribute('data-bb-pane','activity');
     var documentsPane=document.createElement('section');documentsPane.className='bb-customer-pane';documentsPane.setAttribute('data-bb-pane','documents');
     var financePane=document.createElement('section');financePane.className='bb-customer-pane';financePane.setAttribute('data-bb-pane','finance');
     var historyPane=document.createElement('section');historyPane.className='bb-customer-pane';historyPane.setAttribute('data-bb-pane','history');
@@ -13567,7 +13568,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       '<button type="button" data-a="bbcust-pane" data-pane="communications">'+ic('message-circle',16)+'<span>ارتباطات</span><b>'+fa(activityCount)+'</b></button>'+
       '<button type="button" data-a="bbcust-pane" data-pane="documents">'+ic('folder-open',16)+'<span>مدارک</span><b>'+fa(fileCount)+'</b></button>'+
       '<button type="button" data-a="bbcust-pane" data-pane="finance">'+ic('wallet',16)+'<span>مالی و اقساط</span><b>'+fa(openInstallments.length)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="history">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>';
+      '<button type="button" data-a="bbcust-pane" data-pane="history">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>'+
+      '<button type="button" hidden data-a="bbcust-pane" data-pane="activity" aria-hidden="true"></button>';
     var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
     var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
@@ -13578,7 +13580,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var dossierSide=document.createElement('aside');dossierSide.className='bb-customer-dossier-side';
     dossierSide.appendChild(navWrap);
     var dossierMain=document.createElement('main');dossierMain.className='bb-customer-dossier-main';
-    [profile,policyPane,communicationPane,documentsPane,financePane,historyPane].forEach(function(pane){dossierMain.appendChild(pane);});
+    [profile,policyPane,communicationPane,documentsPane,financePane,historyPane,legacyActivityPane].forEach(function(pane){dossierMain.appendChild(pane);});
     if(window.innerWidth<768)dossierLayout.classList.add('nav-collapsed');
     dossierLayout.appendChild(dossierSide);dossierLayout.appendChild(dossierMain);
     db.appendChild(dossierLayout);
@@ -16475,7 +16477,7 @@ window.xrender=xrender;window.render=render;
 <script src="./sync-v3-bootstrap.js?v=sync-v3-r61"></script>
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
-<script src="./sync-v3-app.js?v=sync-v3-r61-customer-workspace-r2"></script>
+<script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2"></script>
 <script src="./sync-v3-event-log.js"></script>
 
 
