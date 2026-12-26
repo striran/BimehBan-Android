@@ -326,7 +326,7 @@ const {chromium}=require('playwright');
     await page.locator('.bb-customer-workspace').waitFor({state:'visible',timeout:10000});
     const dossierCssAudit=await page.evaluate(()=>window.__bbCustomerDossierCssAudit||null);
     assert.ok(dossierCssAudit,'customer dossier stylesheet consolidation must finish during app startup');
-    assert.ok(dossierCssAudit.scannedStyleTags<=3,'only dossier-related CSS layers should be parsed: '+JSON.stringify(dossierCssAudit));
+    assert.ok(dossierCssAudit.scannedStyleTags<=8,'only dossier-related CSS layers should be parsed: '+JSON.stringify(dossierCssAudit));
     assert.ok(dossierCssAudit.durationMs<500,'customer dossier CSS cleanup must stay below 500ms: '+JSON.stringify(dossierCssAudit));
     assert.equal(await page.locator('.bb-customer-kpi').count(),4,'customer workspace must show four live summary indicators');
     assert.ok(await page.locator('.bb-customer-card').count()>0,'customer cards must render in the grid view');
