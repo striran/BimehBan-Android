@@ -1,0 +1,107 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+const sw=fs.readFileSync(path.join(__dirname,'../docs/service-worker.js'),'utf8');
+
+function customerEnhancer(){
+  const start=html.indexOf('function bbEnhanceCustomerDrawer()');
+  const end=html.indexOf('drawDrawer=function(){originalDrawDrawer();bbEnhanceCustomerDrawer();}',start);
+  assert.ok(start>=0&&end>start,'customer dossier enhancer must exist');
+  return html.slice(start,end);
+}
+
+test('customer dossier removes the three legacy header metrics and keeps each amount in its relevant tab',()=>{
+  const renderer=customerEnhancer();
+  assert.ok(renderer.includes('if(dstat)dstat.remove()'),'the old three-metric header must be removed');
+  assert.ok(renderer.includes('if(balanceNote)balanceNote.remove()'),'the duplicate balance note must not consume header space');
+  assert.ok(!renderer.includes('summary.appendChild(dstat)'),'the old metric strip must not be reconstructed');
+  assert.ok(!renderer.includes('db.appendChild(summary)'),'no old summary may be inserted above the dossier tabs');
+  assert.ok(renderer.includes('policyPane.appendChild(policyOverview)'),'policy count must be inside Policies');
+  assert.ok(renderer.includes('financePane.appendChild(financeCards)'),'financial figures must be inside Finance');
+  for(const metric of ['money(totalPremium)','money(totalCommission)','money(Math.max(0,totalInstallments-paidInstallments))','money(paidInstallments)']){
+    assert.ok(renderer.includes(metric),'Finance must retain '+metric);
+  }
+  assert.equal((renderer.match(/data-bb-pane/g)||[]).length,6,'all six independent dossier panes must remain');
+});
+
+test('customer dossier mobile layout is compact, full-screen and independently scrollable',()=>{
+  const cssStart=html.indexOf('function bbConsolidateCustomerDossierStyles()');
+  const cssEnd=html.indexOf('bbConsolidateCustomerDossierStyles();',cssStart);
+  assert.ok(cssStart>=0&&cssEnd>cssStart,'single dossier stylesheet consolidation must remain');
+  const css=html.slice(cssStart,cssEnd);
+  for(const token of [
+    'width:100vw!important','height:100dvh!important','grid-template-columns:58px minmax(0,1fr)',
+    'overflow-y:auto!important','overscroll-behavior:contain!important',
+    '.bb-customer-dossier-main{display:block!important','@media(max-width:767px)',
+    'grid-template-columns:54px minmax(0,1fr)'
+  ])assert.ok(css.includes(token),'responsive dossier must include '+token);
+  assert.ok(css.includes('.bb-customer-drawer .dstat,.bb-customer-drawer .dact,.bb-customer-drawer .bb-customer-dossier-summary{display:none!important;}'),
+    'legacy metric and action rows must stay hidden');
+});
+
+test('dossier CSS startup work is scoped to the few stylesheets that contain dossier selectors',()=>{
+  const cssStart=html.indexOf('function bbConsolidateCustomerDossierStyles()');
+  const cssEnd=html.indexOf('bbConsolidateCustomerDossierStyles();',cssStart);
+  const css=html.slice(cssStart,cssEnd);
+  assert.ok(css.includes('allStyleTags.filter(function(tag)'), 'style tags must be filtered before CSSOM traversal');
+  assert.ok(css.includes('#dwr|\\.bb-customer-(?:drawer|dossier|pane|finance|communication|document|history|policy|attachments)'),
+    'only dossier selector families should trigger CSSOM parsing');
+  assert.ok(css.includes('durationMs:Math.round((cssFinishedAt-cssStartedAt)*100)/100'),
+    'stylesheet consolidation cost must be observable in browser smoke tests');
+  assert.ok(css.includes('scannedStyleTags:sourceTags.length'),'the number of CSSOM-scanned stylesheets must be measurable');
+});
+
+test('customer activity history builds reminders from this customer only, without expanding global reminders',()=>{
+  const renderer=customerEnhancer();
+  const start=renderer.indexOf('var historyItems=[];');
+  const end=renderer.indexOf("var nav=document.createElement('nav')",start);
+  assert.ok(start>=0&&end>start,'customer activity history builder must exist');
+  const history=renderer.slice(start,end);
+  assert.ok(history.includes('customerPolicies.forEach(function(policy)'), 'policy renewal and installment history must be derived from this customer\'s policies');
+  assert.ok(history.includes("(D().rem||[]).forEach(function(reminder)"),'manual reminders must remain supported');
+  assert.ok(history.includes('if(reminder.customerId===customer.id)'), 'manual reminders must be scoped to the selected customer');
+  assert.ok(!history.includes('rems()'),'opening one dossier must not recalculate every reminder for every customer');
+});
+
+test('Documents badge counts both customer archive files and legacy photo attachments',()=>{
+  const renderer=customerEnhancer();
+  assert.ok(renderer.includes("var fileCount=(D().files||[]).filter(function(file){return file.customerId===customer.id;}).length+xfiles(customer.id,'').length"),
+    'Documents badge must include CRM files and photo attachments from the legacy attachment store');
+  assert.ok(renderer.includes('documentsPane.appendChild(attachments)'),'existing photo attachments must remain inside Documents');
+  assert.ok(renderer.includes('documentsPane.appendChild(crm[1])'),'customer archive files must remain inside Documents');
+});
+
+test('mobile navigation accessibility state matches the default collapsed icon rail',()=>{
+  const renderer=customerEnhancer();
+  assert.ok(renderer.includes("collapseControl.setAttribute('aria-expanded','false')"),
+    'mobile default collapsed state must be announced to assistive technology');
+  assert.ok(renderer.includes("collapseControl.title='باز کردن منو'"),
+    'mobile collapsed rail must offer an expand label');
+  assert.ok(renderer.includes("navCollapse.setAttribute('aria-expanded',collapsed?'false':'true')"),
+    'collapse control must keep aria-expanded synchronized when toggled');
+});
+
+test('dossier refresh is incremental and does not rebuild the hidden customer list while open',()=>{
+  const start=html.indexOf('function bbRefreshCustomerUiNow()');
+  const end=html.indexOf('window.bbSyncRefreshCustomerUi=function()',start);
+  assert.ok(start>=0&&end>start,'customer refresh bridge must exist');
+  const refresh=html.slice(start,end);
+  assert.ok(refresh.includes('if(!ui.drawer)bbRefreshCustomerListNow()'),
+    'the covered customer list must not be rebuilt while its dossier is open');
+  assert.ok(refresh.includes('if(signature!==bbCustomerDrawerSyncSignature)'),
+    'the dossier DOM must only be rebuilt when visible customer data changes');
+  assert.ok(refresh.includes('var activeName=activePane&&activePane.getAttribute'),
+    'the selected dossier tab must survive a customer data refresh');
+  assert.ok(refresh.includes('nextMain.scrollTop=scrollTop'),
+    'the selected tab scroll position must survive a customer data refresh');
+});
+
+test('customer dossier cache is refreshed without changing sync engine assets',()=>{
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r4"),
+    'PWA must fetch the completed dossier HTML instead of stale r3');
+  assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
+    'the existing sync engine app-shell assets must remain unchanged');
+});
