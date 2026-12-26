@@ -13562,19 +13562,32 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     if(customer.createdAt)historyItems.push({date:customer.createdAt,title:'ایجاد پرونده مشتری',detail:'پرونده در سامانه ثبت شده است.',kind:'user'});
     customerPolicies.forEach(function(policy){var policyType=typ(policy.typeId);historyItems.push({date:policy.start||policy.createdAt||customer.createdAt,title:'بیمه‌نامه ثبت‌شده · '+(policyType?policyType.name:'بیمه'),detail:(policy.insurer||'شرکت بیمه نامشخص')+(policy.number?' · شماره '+policy.number:''),kind:'shield'});});
     (customer.interactions||[]).forEach(function(item){historyItems.push({date:item.date||item.at,title:item.kind||'تعامل با مشتری',detail:(item.subject||'بدون عنوان')+(item.channel?' · '+item.channel:'')+(item.body?' · '+item.body:''),kind:'message-circle'});});
-    rems().filter(function(item){return item.c&&item.c.id===customer.id;}).forEach(function(item){historyItems.push({date:item.date,title:item.k==='i'?'سررسید قسط':item.k==='p'?'یادآوری تمدید بیمه‌نامه':'پیگیری دستی',detail:item.title+(item.done?' · انجام‌شده':' · در انتظار اقدام'),kind:item.k==='i'?'wallet':item.k==='p'?'calendar-clock':'bell'});});
+    // Build this customer's reminder history from its own records only.
+    // Avoid rems(), which expands reminders across every customer and policy.
+    var customerReminderItems=[];
+    customerPolicies.forEach(function(policy){
+      var policyType=typ(policy.typeId),typeName=policyType?policyType.name:'بیمه';
+      customerReminderItems.push({k:'p',date:addD(policy.end,-(policy.remDays||7)),title:customer.name+' — '+typeName,done:!!policy.done});
+      if(policy.payType==='inst') (policy.installments||[]).forEach(function(inst){
+        customerReminderItems.push({k:'i',date:inst.due,title:customer.name+' — قسط '+fa(inst.no)+' '+typeName,done:!!inst.paid});
+      });
+    });
+    (D().rem||[]).forEach(function(reminder){
+      if(reminder.customerId===customer.id)customerReminderItems.push({k:'c',date:reminder.date,title:reminder.title,done:!!reminder.done});
+    });
+    customerReminderItems.forEach(function(item){historyItems.push({date:item.date,title:item.k==='i'?'سررسید قسط':item.k==='p'?'یادآوری تمدید بیمه‌نامه':'پیگیری دستی',detail:item.title+(item.done?' · انجام‌شده':' · در انتظار اقدام'),kind:item.k==='i'?'wallet':item.k==='p'?'calendar-clock':'bell'});});
     historyItems.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
     var historyList=document.createElement('div');historyList.className='bb-customer-history-list';
     historyList.innerHTML=historyItems.length?historyItems.slice(0,30).map(function(item){var dateText=String(item.date||'');try{dateText=/^\d{4}-\d{2}-\d{2}/.test(dateText)?fj(dateText):dateText;}catch(_){}return '<article class="bb-customer-history-item"><span class="bb-customer-history-icon">'+ic(item.kind||'clock',15)+'</span><span class="bb-customer-history-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.detail)+'</small></span><time>'+esc(dateText||'—')+'</time></article>';}).join(''):'<div class="bb-customer-empty-state">'+ic('clock',19)+'<span>هنوز سابقه‌ای برای این پرونده ثبت نشده است.</span></div>';
     historyPane.appendChild(historyList);
     var nav=document.createElement('nav');nav.className='bb-customer-drawer-tabs';nav.setAttribute('aria-label','بخش‌های پرونده مشتری');
     var fileCount=(D().files||[]).filter(function(file){return file.customerId===customer.id;}).length,activityCount=(customer.interactions||[]).length,historyCount=historyItems.length;
-    nav.innerHTML='<button type="button" class="active" data-a="bbcust-pane" data-pane="profile">'+ic('user',16)+'<span>مشخصات</span></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="policies">'+ic('shield',16)+'<span>بیمه‌نامه‌ها</span><b>'+fa(customerPolicies.length)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="communications">'+ic('message-circle',16)+'<span>ارتباطات</span><b>'+fa(activityCount)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="documents">'+ic('folder-open',16)+'<span>مدارک</span><b>'+fa(fileCount)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="finance">'+ic('wallet',16)+'<span>مالی و اقساط</span><b>'+fa(openInstallments.length)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="activity">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>';
+    nav.innerHTML='<button type="button" class="active" data-a="bbcust-pane" data-pane="profile" title="مشخصات" aria-label="مشخصات">'+ic('user',16)+'<span>مشخصات</span></button>'+
+      '<button type="button" data-a="bbcust-pane" data-pane="policies" title="بیمه‌نامه‌ها" aria-label="بیمه‌نامه‌ها">'+ic('shield',16)+'<span>بیمه‌نامه‌ها</span><b>'+fa(customerPolicies.length)+'</b></button>'+
+      '<button type="button" data-a="bbcust-pane" data-pane="communications" title="ارتباطات" aria-label="ارتباطات">'+ic('message-circle',16)+'<span>ارتباطات</span><b>'+fa(activityCount)+'</b></button>'+
+      '<button type="button" data-a="bbcust-pane" data-pane="documents" title="مدارک" aria-label="مدارک">'+ic('folder-open',16)+'<span>مدارک</span><b>'+fa(fileCount)+'</b></button>'+
+      '<button type="button" data-a="bbcust-pane" data-pane="finance" title="مالی و اقساط" aria-label="مالی و اقساط">'+ic('wallet',16)+'<span>مالی و اقساط</span><b>'+fa(openInstallments.length)+'</b></button>'+
+      '<button type="button" data-a="bbcust-pane" data-pane="activity" title="سوابق فعالیت" aria-label="سوابق فعالیت">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>';
     var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
     var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
@@ -13590,7 +13603,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     db.appendChild(dossierLayout);
     var backdrop=root.parentNode&&root.parentNode.querySelector('.dback');if(backdrop)backdrop.removeAttribute('data-a');
     root.setAttribute('data-bb-customer-drawer','1');
-    applyCurrencyLabels(db);
+    // originalDrawDrawer already applies currency formatting to this subtree.
+    // Avoid a second full-drawer selector and formatting pass.
   }
   drawDrawer=function(){originalDrawDrawer();bbEnhanceCustomerDrawer();};
 
@@ -13626,25 +13640,59 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   var bbOpenDrawerOriginal=openDrawer,bbCloseDrawerOriginal=closeDrawer,bbCustomerDrawerSyncSignature='';
   function bbCustomerDrawerSignature(){
     var selected=cust(ui.drawer);if(!selected)return '';
-    var relatedPolicies=polsOf(selected.id),relatedFiles=(D().files||[]).filter(function(file){return file.customerId===selected.id;}).map(function(file){return {id:file.id,name:file.name,size:file.size,date:file.date};});
-    var relatedReminders=(D().rem||[]).filter(function(reminder){return reminder.customerId===selected.id;});
-    var imageFiles=xfiles(selected.id,'').map(function(file){return {id:file.id,cat:file.cat,date:file.t};});
-    return JSON.stringify({customer:selected,policies:relatedPolicies,files:relatedFiles,imageFiles:imageFiles,reminders:relatedReminders});
+    var scalarFields=[];
+    Object.keys(selected).sort().forEach(function(key){
+      var value=selected[key];
+      if(value===null||typeof value==='string'||typeof value==='number'||typeof value==='boolean'){
+        if(!/(?:image|photo|avatar|base64|blob|rawdata)/i.test(key))scalarFields.push([key,value]);
+      }
+    });
+    var customerView={
+      id:selected.id,_u:selected._u||0,scalars:scalarFields,
+      fields:(selected.fields||[]).map(function(f){return [f.id,f.label,f.value,!!f.show];}),
+      interactions:(selected.interactions||[]).map(function(x){return [x.id,x.at,x.date,x.kind,x.subject,x.channel,x.body];})
+    };
+    var relatedPolicies=polsOf(selected.id).map(function(p){
+      var scalars=[];
+      Object.keys(p).sort().forEach(function(key){
+        var value=p[key];
+        if(value===null||typeof value==='string'||typeof value==='number'||typeof value==='boolean'){
+          if(!/(?:image|photo|avatar|base64|blob|rawdata)/i.test(key))scalars.push([key,value]);
+        }
+      });
+      return [scalars,(p.installments||[]).map(function(i){return [i.id,i.no,i.amount,i.due,!!i.paid,i.paidAt];}),
+        (p.fields||[]).map(function(f){return [f.id,f.label,f.value,!!f.show];})];
+    });
+    var relatedFiles=(D().files||[]).filter(function(file){return file.customerId===selected.id;}).map(function(file){return [file.id,file.name,file.size,file.date,file.type];});
+    var relatedReminders=(D().rem||[]).filter(function(reminder){return reminder.customerId===selected.id;}).map(function(reminder){return [reminder.id,reminder.title,reminder.date,!!reminder.done,reminder.doneAt];});
+    var imageFiles=xfiles(selected.id,'').map(function(file){return [file.id,file.cat,file.t,file.name,file.size];});
+    return JSON.stringify([customerView,relatedPolicies,relatedFiles,imageFiles,relatedReminders]);
   }
-  openDrawer=function(id){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();};
-  closeDrawer=function(){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';};
+  function bbRefreshCustomerListNow(){
+    if(ui.page!=='customers'||ui.drawer)return;
+    refreshCust();
+    var allCustomers=D().customers||[],insured=allCustomers.filter(function(item){return polsOf(item.id).length>0;}).length;
+    var kpiValues=[allCustomers.length,insured,Math.max(0,allCustomers.length-insured),allCustomers.filter(function(item){if(!item.followDate)return false;var days=diff(today(),item.followDate);return days>=0&&days<=30;}).length];
+    $$('#app .bb-customer-kpi>b').forEach(function(node,index){if(index<kpiValues.length)node.textContent=fa(kpiValues[index]);});
+    var count=$('#app .bb-customer-control-count');if(count)count.textContent=fa(allCustomers.length)+' پرونده';
+  }
+  openDrawer=function(id){
+    bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');
+    bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();
+  };
+  closeDrawer=function(){
+    bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');
+    bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';
+    var schedule=window.requestAnimationFrame||function(callback){return window.setTimeout(callback,16);};
+    schedule(function(){bbRefreshCustomerListNow();});
+  };
   var bbCustomerUiRefreshQueued=false;
   function bbRefreshCustomerUiNow(){
     var activeElement=document.activeElement,activeTag=(activeElement||{}).tagName;
     var focusInsideCustomerToolbar=!!(activeElement&&activeElement.closest&&activeElement.closest('.bb-customer-toolbar'));
     if($('.xov')||((activeTag==='INPUT'||activeTag==='TEXTAREA'||activeTag==='SELECT')&&!focusInsideCustomerToolbar)){XS.pend=true;return;}
     if(ui.page!=='customers'){if(typeof xrender==='function')xrender();else render();return;}
-    refreshCust();
-    var allCustomers=D().customers||[],insured=allCustomers.filter(function(item){return polsOf(item.id).length>0;}).length;
-    var kpiValues=[allCustomers.length,insured,Math.max(0,allCustomers.length-insured),allCustomers.filter(function(item){if(!item.followDate)return false;var days=diff(today(),item.followDate);return days>=0&&days<=30;}).length];
-    // $() selects one element; use $$() for the KPI collection.
-    $$('#app .bb-customer-kpi>b').forEach(function(node,index){if(index<kpiValues.length)node.textContent=fa(kpiValues[index]);});
-    var count=$('#app .bb-customer-control-count');if(count)count.textContent=fa(allCustomers.length)+' پرونده';
+    if(!ui.drawer)bbRefreshCustomerListNow();
     if(ui.drawer){
       var signature=bbCustomerDrawerSignature();
       if(signature!==bbCustomerDrawerSyncSignature){
@@ -14192,6 +14240,125 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     '@media(max-width:767px){#dwr .bb-customer-drawer .bb-customer-policy-overview{grid-template-columns:34px minmax(0,1fr) auto!important;gap:8px!important;margin-bottom:9px!important;padding:9px 10px!important;border-radius:12px!important}#dwr .bb-customer-drawer .bb-customer-policy-overview-icon{width:32px!important;height:32px!important;border-radius:10px!important}#dwr .bb-customer-drawer .bb-customer-policy-overview-copy b{font-size:.65rem!important}#dwr .bb-customer-drawer .bb-customer-policy-overview-copy small{font-size:.53rem!important}#dwr .bb-customer-drawer .bb-customer-policy-overview>.num{min-width:39px!important;min-height:32px!important;padding:3px 7px!important;font-size:.88rem!important}}'+
     '@media(prefers-reduced-motion:reduce){#dwr .bb-customer-drawer .bb-customer-policy-overview{transition:none!important}}';
   document.head.appendChild(bbCustomerWorkspaceUnified);
+
+  function bbSplitCssSelectors(selectorText){
+    var parts=[],start=0,depth=0,brackets=0,quote='';
+    for(var i=0;i<selectorText.length;i++){
+      var ch=selectorText[i];
+      if(quote){if(ch===quote&&selectorText[i-1]!=='\\')quote='';continue;}
+      if(ch==='"'||ch==="'"){quote=ch;continue;}
+      if(ch==='(')depth++;else if(ch===')')depth=Math.max(0,depth-1);
+      else if(ch==='[')brackets++;else if(ch===']')brackets=Math.max(0,brackets-1);
+      else if(ch===','&&depth===0&&brackets===0){parts.push(selectorText.slice(start,i).trim());start=i+1;}
+    }
+    var last=selectorText.slice(start).trim();if(last)parts.push(last);return parts;
+  }
+  function bbIsDossierSelector(selector){
+    return /#dwr|\.bb-customer-drawer\b|\.bb-customer-dossier\b|\.bb-customer-pane\b|\.bb-customer-finance\b|\.bb-customer-communication\b|\.bb-customer-document\b|\.bb-customer-history\b|\.bb-customer-policy-overview\b|\.bb-policy(?:-|\b)|(?:^|[\s>])\.dstat\b|(?:^|[\s>])\.dsc\b/.test(selector);
+  }
+  function bbIsObsoleteDossierSelector(selector){
+    return /\.bb-customer-dossier-summary\b|\.bb-customer-dossier-actions\b|(?:^|[\s>])\.dstat\b|(?:^|[\s>])\.dsc\b/.test(selector);
+  }
+  function bbConsolidateCustomerDossierStyles(){
+    var sourceTags=Array.prototype.slice.call(document.querySelectorAll('style'));
+    var orderedRules=[],extracted=0,discarded=0,changedSheets=0;
+    function addRule(context,selector,style){
+      var declarations=[];
+      for(var n=0;n<style.length;n++){
+        var property=style.item(n),value=style.getPropertyValue(property),priority=style.getPropertyPriority(property);
+        declarations.push(property+':'+value+(priority?' !important':'')+';');
+      }
+      if(declarations.length)orderedRules.push({context:context.slice(),css:selector.replace(/\s+/g,' ').trim()+'{'+declarations.join('')+'}'});
+    }
+    function prelude(rule){
+      var text=rule.cssText||'',brace=text.indexOf('{');
+      return brace>0?text.slice(0,brace).trim():'';
+    }
+    function walk(ruleList,owner,context){
+      var i=0;
+      while(i<ruleList.length){
+        var rule=ruleList[i],removed=false;
+        if(rule.type===1&&rule.selectorText&&rule.style){
+          var selectors=bbSplitCssSelectors(rule.selectorText),keep=[],take=[];
+          selectors.forEach(function(selector){if(bbIsDossierSelector(selector))take.push(selector);else keep.push(selector);});
+          if(take.length){
+            take.forEach(function(selector){if(bbIsObsoleteDossierSelector(selector)){discarded++;return;}addRule(context,selector,rule.style);extracted++;});
+            try{if(keep.length)rule.selectorText=keep.join(', ');else{owner.deleteRule(i);removed=true;}changedSheets++;}
+            catch(error){/* Keep any rule the CSSOM will not safely rewrite. */}
+          }
+        }else if(rule.cssRules&&typeof rule.cssRules.length==='number'){
+          var nestedPrelude=prelude(rule);
+          if(nestedPrelude){
+            var before=rule.cssRules.length;
+            walk(rule.cssRules,rule,context.concat([nestedPrelude]));
+            if(before>0&&rule.cssRules.length===0){try{owner.deleteRule(i);removed=true;changedSheets++;}catch(ignore){}}
+          }
+        }
+        if(!removed)i++;
+      }
+    }
+    sourceTags.forEach(function(tag){
+      if(tag.id==='bb-customer-dossier-master-v3')return;
+      var sheet=tag.sheet;if(!sheet)return;
+      try{walk(sheet.cssRules,sheet,[]);}catch(error){/* Leave protected stylesheets intact. */}
+    });
+    var output='',openContext=[];
+    orderedRules.forEach(function(entry){
+      var common=0;
+      while(common<openContext.length&&common<entry.context.length&&openContext[common]===entry.context[common])common++;
+      for(var i=openContext.length-1;i>=common;i--)output+='}\n';
+      openContext=openContext.slice(0,common);
+      for(var j=common;j<entry.context.length;j++){output+=entry.context[j]+'{\n';openContext.push(entry.context[j]);}
+      output+=entry.css+'\n';
+    });
+    for(var k=openContext.length-1;k>=0;k--)output+='}\n';
+    output+='
+/* Customer dossier v3: one mobile-first layout; legacy metric strip removed. */
+#dwr .bb-customer-drawer .db{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;}
+#dwr .bb-customer-dossier-layout{display:grid!important;grid-template-columns:214px minmax(0,1fr)!important;direction:rtl!important;gap:12px!important;flex:1 1 auto!important;min-height:0!important;width:100%!important;overflow:hidden!important;}
+#dwr .bb-customer-dossier-side{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;}
+#dwr .bb-customer-dossier-main{display:block!important;min-width:0!important;min-height:0!important;height:100%!important;overflow:auto!important;overscroll-behavior:contain!important;padding:4px 3px 10px!important;}
+#dwr .bb-customer-dossier-main .bb-customer-pane{display:none!important;min-width:0!important;}
+#dwr .bb-customer-dossier-main .bb-customer-pane.is-active{display:block!important;}
+#dwr .bb-customer-drawer .dstat,#dwr .bb-customer-drawer .dact,#dwr .bb-customer-drawer .bb-customer-dossier-summary{display:none!important;}
+#dwr .bb-customer-dossier-layout.nav-collapsed{grid-template-columns:68px minmax(0,1fr)!important;}
+#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-dossier-nav-title-row{justify-content:center!important;}
+#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-dossier-nav-title-row>b,#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-dossier-nav-title>small{display:none!important;}
+#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-drawer-tabs button{justify-content:center!important;padding-inline:5px!important;}
+#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-drawer-tabs button>span{display:none!important;}
+@media(max-width:767px){
+#dwr.open .bb-customer-drawer{top:0!important;right:0!important;bottom:0!important;left:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;transform:translateY(0)!important;}
+#dwr .bb-customer-drawer .dh2{flex:none!important;min-height:56px!important;padding:7px 10px!important;}
+#dwr .bb-customer-drawer .db{padding:7px 7px calc(7px + env(safe-area-inset-bottom))!important;}
+#dwr .bb-customer-dossier-layout{grid-template-columns:58px minmax(0,1fr)!important;gap:7px!important;height:100%!important;}
+#dwr .bb-customer-dossier-side{padding:5px 3px!important;border-radius:11px!important;}
+#dwr .bb-customer-dossier-nav-title{display:flex!important;justify-content:center!important;padding:0 0 5px!important;border:0!important;}
+#dwr .bb-customer-dossier-nav-title-row{justify-content:center!important;}
+#dwr .bb-customer-dossier-nav-title-row>b,#dwr .bb-customer-dossier-nav-title>small{display:none!important;}
+#dwr .bb-customer-nav-collapse{width:26px!important;height:26px!important;}
+#dwr .bb-customer-drawer-tabs{display:flex!important;flex-direction:column!important;gap:4px!important;}
+#dwr .bb-customer-drawer-tabs button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;min-height:43px!important;padding:5px 1px!important;border-radius:9px!important;}
+#dwr .bb-customer-drawer-tabs button>span{display:none!important;}
+#dwr .bb-customer-drawer-tabs button>svg{width:19px!important;height:19px!important;}
+#dwr .bb-customer-drawer-tabs button>b{position:absolute!important;top:0!important;left:1px!important;min-width:14px!important;padding:0 2px!important;font-size:.45rem!important;}
+#dwr .bb-customer-dossier-layout:not(.nav-collapsed){grid-template-columns:132px minmax(0,1fr)!important;}
+#dwr .bb-customer-dossier-layout:not(.nav-collapsed) .bb-customer-dossier-nav-title-row>b{display:block!important;font-size:.62rem!important;}
+#dwr .bb-customer-dossier-layout:not(.nav-collapsed) .bb-customer-drawer-tabs button{flex-direction:row!important;justify-content:flex-start!important;gap:5px!important;padding-inline:6px!important;}
+#dwr .bb-customer-dossier-layout:not(.nav-collapsed) .bb-customer-drawer-tabs button>span{display:inline!important;font-size:.56rem!important;}
+#dwr .bb-customer-dossier-main{padding:2px!important;}
+#dwr .bb-customer-dossier-main .bb-customer-pane .dinfo{grid-template-columns:minmax(0,1fr)!important;gap:6px!important;}
+#dwr .bb-customer-dossier-main .bb-customer-pane-heading{gap:7px!important;margin-bottom:9px!important;padding-bottom:8px!important;}
+#dwr .bb-customer-dossier-main .bb-customer-pane-heading-icon{width:32px!important;height:32px!important;}
+#dwr .bb-customer-dossier-main .bb-customer-pane-heading b{font-size:.72rem!important;}
+#dwr .bb-customer-dossier-main .bb-customer-pane-heading small{font-size:.53rem!important;}
+#dwr .bb-customer-dossier-main .bb-customer-finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;}
+}
+@media(max-width:360px){#dwr .bb-customer-dossier-layout{grid-template-columns:54px minmax(0,1fr)!important;}#dwr .bb-customer-dossier-layout:not(.nav-collapsed){grid-template-columns:120px minmax(0,1fr)!important;}}
+@media(prefers-reduced-motion:reduce){#dwr .bb-customer-dossier-main .bb-customer-pane,#dwr .bb-customer-drawer-tabs button{animation:none!important;transition:none!important;}}';
+    var master=document.createElement('style');master.id='bb-customer-dossier-master-v3';master.textContent=output;document.head.appendChild(master);
+    window.__bbCustomerDossierCssAudit={extractedRules:extracted,removedLegacyRules:discarded,changedSheets:changedSheets,masterBytes:output.length};
+  }
+  bbConsolidateCustomerDossierStyles();
 })();
 
 })();
