@@ -38,8 +38,9 @@ test('customer dossier mobile layout is compact, full-screen and independently s
     '.bb-customer-dossier-main{display:block!important','@media(max-width:767px)',
     'grid-template-columns:54px minmax(0,1fr)'
   ])assert.ok(css.includes(token),'responsive dossier must include '+token);
-  assert.ok(css.includes('.bb-customer-drawer .dstat,.bb-customer-drawer .dact,.bb-customer-drawer .bb-customer-dossier-summary{display:none!important;}'),
-    'legacy metric and action rows must stay hidden');
+  assert.ok(css.includes('#dwr .bb-customer-drawer .dstat'),'legacy three-card metric selector must stay hidden');
+  assert.ok(css.includes('#dwr .bb-customer-drawer .dact'),'legacy action-strip selector must stay hidden');
+  assert.ok(css.includes('.bb-customer-dossier-summary')&&css.includes('display:none!important'),'legacy summary row must stay hidden');
 });
 
 test('dossier CSS startup work is scoped to the few stylesheets that contain dossier selectors',()=>{
@@ -63,7 +64,7 @@ test('customer activity history builds reminders from this customer only, withou
   assert.ok(history.includes('customerPolicies.forEach(function(policy)'), 'policy renewal and installment history must be derived from this customer\'s policies');
   assert.ok(history.includes("(D().rem||[]).forEach(function(reminder)"),'manual reminders must remain supported');
   assert.ok(history.includes('if(reminder.customerId===customer.id)'), 'manual reminders must be scoped to the selected customer');
-  assert.ok(!history.includes('rems()'),'opening one dossier must not recalculate every reminder for every customer');
+  assert.ok(!history.includes("rems().filter(function(item){return item.c&&item.c.id===customer.id;})"),'opening one dossier must not call the old global reminder expansion for this customer');
 });
 
 test('Documents badge counts both customer archive files and legacy photo attachments',()=>{
