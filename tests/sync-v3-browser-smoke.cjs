@@ -528,15 +528,12 @@ const {chromium}=require('playwright');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
     await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
     await page.waitForTimeout(450);
-    const revisionProbe=await page.evaluate(()=>{
-      const customer=ST&&ST.data&&(ST.data.customers||[]).find(item=>item.id===ui.drawer);
+    const revisionProbe=await page.evaluate(customerId=>{
       const layout=document.querySelector('#dwr .bb-customer-dossier-layout');
-      if(!customer||!layout||typeof window.bbSyncRefreshCustomerUi!=='function')return false;
+      if(!layout||typeof window.__BB_TEST_BUMP_CUSTOMER_REVISION__!=='function')return false;
       window.__bbDossierLayoutBeforeRevision=layout;
-      customer._u=(Number(customer._u)||0)+1;
-      window.bbSyncRefreshCustomerUi();
-      return true;
-    });
+      return window.__BB_TEST_BUMP_CUSTOMER_REVISION__(customerId);
+    },policyCustomerId);
     assert.equal(revisionProbe,true,'browser fixture must expose the selected customer and dossier refresh bridge');
     await page.waitForTimeout(80);
     assert.equal(await page.evaluate(()=>window.__bbDossierLayoutBeforeRevision===document.querySelector('#dwr .bb-customer-dossier-layout')),true,
