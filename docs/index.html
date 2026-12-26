@@ -13636,7 +13636,13 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     return JSON.stringify({customer:selected,policies:relatedPolicies,files:relatedFiles,imageFiles:imageFiles,reminders:relatedReminders});
   }
   openDrawer=function(id){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();};
-  closeDrawer=function(){bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';};
+  closeDrawer=function(){
+    if(ui.drawer&&window.console&&console.warn){
+      var trace=new Error('Customer dossier close trace').stack;
+      console.warn('[BB_CUSTOMER_DOSSIER_CLOSE_TRACE]',{customerId:ui.drawer,hash:location.hash,activeAction:(document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-a'))||'',stack:trace});
+    }
+    bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';
+  };
   var bbCustomerUiRefreshQueued=false;
   function bbRefreshCustomerUiNow(){
     var activeElement=document.activeElement,activeTag=(activeElement||{}).tagName;
