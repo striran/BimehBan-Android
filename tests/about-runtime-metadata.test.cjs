@@ -10,7 +10,7 @@ const serviceWorker = fs.readFileSync(path.join(docs, 'service-worker.js'), 'utf
 const bootstrap = fs.readFileSync(path.join(docs, 'sync-v3-bootstrap.js'), 'utf8');
 
 test('About panel uses the current user-facing app release version', () => {
-  assert.match(index, /var BB_APP_VERSION='14\.0\.63'/);
+  assert.match(index, /var BB_APP_VERSION='14\.0\.64'/);
   assert.ok(index.includes('نسخه فعلی بیمه‌بان پرو: \'+fa(BB_APP_VERSION)'));
   assert.ok(index.includes('bb-about-runtime-grid'));
   assert.ok(index.includes('bb-about-cache-value'));
