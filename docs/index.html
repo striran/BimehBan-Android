@@ -10214,7 +10214,7 @@ function money3(a) {
   var paidPct=total?Math.round(paid/total*100):0;
   var countRows=[{l:'وصول‌شده',n:paidCount,c:'#10b981'},{l:'در آینده',n:futureCount,c:'#0ea5e9'},{l:'معوق',n:overdueCount,c:'#ef4444'}];
   var maxCount=Math.max(1,Math.max.apply(null,countRows.map(function(x){return x.n;})));
-  var countChart='<div class="bb-dash-installment-counts"><div class="bb-dash-installment-counts-head"><b>نمودار تعداد اقساط</b><small>'+fa(paidCount+futureCount+overdueCount)+' قسط دارای تاریخ</small></div><div class="bb-dash-installment-counts-grid">'+
+  var countChart='<div class="bb-dash-installment-counts"><div class="bb-dash-installment-counts-head"><b>تعداد اقساط به تفکیک وضعیت</b><small>'+fa(paidCount+futureCount+overdueCount)+' قسط دارای تاریخ</small></div><div class="bb-dash-installment-counts-grid">'+
     countRows.map(function(x){return '<div class="bb-dash-installment-count-item"><strong class="num">'+fa(x.n)+'</strong><div class="bb-dash-installment-count-bar"><i style="height:'+Math.max(x.n?x.n/maxCount*100:0,3).toFixed(1)+'%;background:'+x.c+'"></i></div><span><i style="background:'+x.c+'"></i><b>'+x.l+'</b></span></div>';}).join('')+
     '</div></div>';
   var desktop='<div class="bb-dash-installment-desktop">'+
@@ -14177,18 +14177,21 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   function bbPruneDossierRules(styleId){
     var style=document.getElementById(styleId),sheet=style&&style.sheet;
     if(!sheet)return;
-    function prune(ruleList){
-      for(var i=ruleList.length-1;i>=0;i--){
-        var rule=ruleList[i];
-        if(rule.cssRules&&rule.cssRules.length){
-          prune(rule.cssRules);
-          if(!rule.cssRules.length&&rule.type===CSSRule.MEDIA_RULE)ruleList.deleteRule(i);
+    function prune(container){
+      var rules=container.cssRules;
+      for(var i=rules.length-1;i>=0;i--){
+        var rule=rules[i];
+        if(rule.cssRules){
+          prune(rule);
+          if(!rule.cssRules.length&&rule.type===4)container.deleteRule(i);
         }else if(rule.selectorText&&rule.selectorText.indexOf('#dwr')>=0){
-          ruleList.deleteRule(i);
+          var keep=rule.selectorText.split(',').map(function(selector){return selector.trim();}).filter(function(selector){return selector.indexOf('#dwr')<0;});
+          if(!keep.length)container.deleteRule(i);
+          else rule.selectorText=keep.join(', ');
         }
       }
     }
-    try{prune(sheet.cssRules);}catch(error){if(window.console)console.warn('Customer dossier stylesheet cleanup skipped:',styleId,error);}
+    try{prune(sheet);}catch(error){if(window.console)console.warn('Customer dossier stylesheet cleanup skipped:',styleId,error);}
   }
   var retiredDossierCss=document.getElementById('bb-customer-dossier-premium-css');
   if(retiredDossierCss)retiredDossierCss.remove();
