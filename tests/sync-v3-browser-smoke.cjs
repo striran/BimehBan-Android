@@ -300,6 +300,8 @@ const {chromium}=require('playwright');
     await page.locator('[data-order-list="navOrder"] [data-order-item]').first().locator('[data-a="order-move"][data-d="1"]').click();
     const reorderedDock=await page.locator('#bn>.bi').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
     assert.equal(reorderedDock[0],'customers','navigation order changes must immediately apply to the mobile dock');
+    const reorderedSidebar=await page.locator('#snav .nav-vertical>.ni').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
+    assert.equal(reorderedSidebar[0],'customers','navigation order changes must immediately apply to the desktop sidebar as well');
     await page.locator('[data-a="appearance"][data-k="radius"][data-v="round"]').click();
     const radiusSetting=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ui-radius').trim());
     assert.equal(radiusSetting,'24px','appearance controls must apply the selected card radius');
@@ -931,6 +933,8 @@ const {chromium}=require('playwright');
     assert.ok(desktopHeroRefresh.chartTop>desktopHeroRefresh.greetingBottom&&desktopHeroRefresh.chartTop>=desktopHeroRefresh.dateBottom-1,'the hero mini chart must sit below the greeting and date without overlap');
     assert.equal(desktopHeroRefresh.contentOverflow,false,'hero side chart must remain inside the command center');
     assert.equal(await dashboard.locator('.bb-dash-installment-counts').count(),1,'installment card must include a count chart beneath its amount doughnut');
+    assert.ok((await dashboard.locator('.bb-dash-installment-counts-head').innerText()).includes('تعداد اقساط به تفکیک وضعیت'),
+      'installment count comparison must be labelled by payment status');
     const operationRows=await dashboard.locator('.bb-dash-ops-card').evaluateAll(cards=>cards.map(card=>card.querySelectorAll('.bb-rem-item').length+card.querySelectorAll('.bb-dash-claim-row').length));
     assert.ok(operationRows.every(n=>n<=3),'daily operations dashboard cards must show at most three compact rows');
     const peopleRows=await dashboard.locator('.bb-dash-people-list').evaluateAll(lists=>lists.map(list=>list.querySelectorAll('.bb-dash-person-row').length));
