@@ -13631,7 +13631,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       return [p.id,p.customerId,p.typeId,p.number,p.insurer,p.start,p.end,p.premium,p.commission,p.payType,p.done,p.doneAt,fields,installments].join('|');
     });
     var reminderBits=reminders.map(function(r){return [r.id,r.customerId,r.title,r.date,r.done,r.doneAt].join('|');});
-    return customerBits.join('||')+'##'+policyBits.join('||')+'##'+reminderBits.join('||')+'##'+(data.order||[]).join(',');
+    var typeBits=(data.types||[]).map(function(t){return [t.id,t.name].join(':');});
+    return customerBits.join('||')+'##'+policyBits.join('||')+'##'+reminderBits.join('||')+'##'+typeBits.join(',')+'##'+(data.order||[]).join(',');
   }
   function bbCustomerDrawerSignature(){
     var selected=cust(ui.drawer);if(!selected)return '';
@@ -13643,7 +13644,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var relatedFiles=(D().files||[]).filter(function(file){return file.customerId===selected.id;}).map(function(file){return [file.id,file.name,file.size,file.date];});
     var relatedImages=typeof xfiles==='function'?xfiles(selected.id,'').map(function(file){return [file.id,file.cat,file.t];}):[];
     var relatedReminders=(D().rem||[]).filter(function(reminder){return reminder.customerId===selected.id;}).map(function(reminder){return [reminder.id,reminder.title,reminder.date,reminder.done,reminder.doneAt];});
-    var customerBits=[selected.id,selected.name,selected.phone,selected.national,selected.city,selected.address,selected.plate,selected.note,selected.followDate,selected.createdAt,
+    var customerBits=[selected.id,selected.name,selected.phone,selected.national,selected.city,selected.platform,selected.address,selected.plate,selected.note,selected.followDate,selected.createdAt,
       (selected.fields||[]).map(function(f){return [f.label,f.value];}),
       (selected.interactions||[]).map(function(x){return [x.kind,x.subject,x.date,x.channel,x.body,x.at];})];
     return JSON.stringify({customer:customerBits,policies:relatedPolicies,files:relatedFiles,images:relatedImages,reminders:relatedReminders});
@@ -13667,7 +13668,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       refreshCust();bbCustomerListSyncSignature=listSignature;
       var data=D(),allCustomers=data.customers||[],policies=data.policies||[],insuredIds=new Set(policies.map(function(p){return p.customerId;}));
       var follow=allCustomers.filter(function(item){if(!item.followDate)return false;var days=diff(today(),item.followDate);return days>=0&&days<=30;}).length;
-      var kpiValues=[allCustomers.length,insuredIds.size,Math.max(0,allCustomers.length-insuredIds.size),follow];
+      var insured=allCustomers.filter(function(item){return insuredIds.has(item.id);}).length;
+      var kpiValues=[allCustomers.length,insured,Math.max(0,allCustomers.length-insured),follow];
       $('#app .bb-customer-kpi>b').forEach(function(node,index){if(index<kpiValues.length)node.textContent=fa(kpiValues[index]);});
       var count=$('#app .bb-customer-control-count');if(count)count.textContent=fa(allCustomers.length)+' پرونده';
     }
