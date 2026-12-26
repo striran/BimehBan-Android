@@ -33,14 +33,16 @@ test('customer dossier mobile layout is compact, full-screen and independently s
   assert.ok(cssStart>=0&&cssEnd>cssStart,'single dossier stylesheet consolidation must remain');
   const css=html.slice(cssStart,cssEnd);
   for(const token of [
-    'width:100vw!important','height:100dvh!important','grid-template-columns:58px minmax(0,1fr)',
+    'Customer dossier mobile full-width layout r7',
+    'inset:0!important','width:auto!important','height:auto!important',
+    'grid-template-columns:repeat(3,minmax(0,1fr))!important',
+    'grid-auto-rows:minmax(55px,auto)!important',
     'overflow-y:auto!important','overscroll-behavior:contain!important',
-    '.bb-customer-dossier-main{display:block!important','@media(max-width:767px)',
-    'grid-template-columns:54px minmax(0,1fr)'
-  ])assert.ok(css.includes(token),'responsive dossier must include '+token);
-  assert.ok(css.includes('#dwr .bb-customer-drawer .dstat'),'legacy three-card metric selector must stay hidden');
-  assert.ok(css.includes('#dwr .bb-customer-drawer .dact'),'legacy action-strip selector must stay hidden');
-  assert.ok(css.includes('.bb-customer-dossier-summary')&&css.includes('display:none!important'),'legacy summary row must stay hidden');
+    '.bb-customer-drawer .bb-customer-dossier-main .bb-customer-pane.is-active{display:block!important',
+    '@media(max-width:767px)'
+  ])assert.ok(css.includes(token),'single mobile-first dossier layout must include '+token);
+  assert.ok(!css.includes('Customer dossier v3: one mobile-first layout'),'superseded v3 side-rail layout must be removed');
+  assert.ok(!css.includes('grid-template-columns:58px minmax(0,1fr)'),'obsolete icon-only mobile rail must not remain in the consolidated CSS');
 });
 
 test('dossier CSS startup work is scoped to the few stylesheets that contain dossier selectors',()=>{
@@ -100,6 +102,10 @@ test('dossier refresh is incremental and does not rebuild the hidden customer li
     'the selected dossier tab must survive a customer data refresh');
   assert.ok(refresh.includes('nextMain.scrollTop=scrollTop'),
     'the selected tab scroll position must survive a customer data refresh');
+  assert.ok(refresh.includes("button.setAttribute('aria-selected',active?'true':'false')"),
+    'the selected tab accessibility state must survive a customer data refresh');
+  assert.ok(refresh.includes('pane.hidden=!active')&&refresh.includes("pane.setAttribute('aria-hidden',active?'false':'true')"),
+    'the selected pane visibility and accessibility state must survive a customer data refresh');
 });
 
 test('mobile dossier tabs are activated by the document capture handler before the legacy click router',()=>{
@@ -115,6 +121,7 @@ test('mobile dossier tabs are activated by the document capture handler before t
     "p.setAttribute('aria-hidden',active?'false':'true')"
   ])assert.ok(handler.includes(token),'mobile tab activation must include '+token);
   assert.ok(!html.includes("nav.addEventListener('click',function(event)"),'do not register a descendant handler that is pre-empted by document capture');
+  assert.ok(handler.trimEnd().endsWith('},true);'),'the single dossier tab handler must run in capture phase before the legacy router');
 });
 
 test('mobile dossier does not rebuild continuously for invisible customer sync revision changes',()=>{
@@ -123,7 +130,10 @@ test('mobile dossier does not rebuild continuously for invisible customer sync r
   assert.ok(start>=0&&end>start,'customer dossier signature must exist');
   const signature=html.slice(start,end);
   assert.ok(signature.includes('id:selected.id,scalars:scalarFields'),'visible customer fields must drive dossier refresh');
-  assert.ok(!signature.includes('_u:selected._u'),'invisible sync revision metadata must not trigger full DOM rebuilds');
+  assert.equal((signature.match(/key!=='_u'/g)||[]).length,2,
+    'internal _u sync revision must be excluded from both customer and policy signatures');
+  assert.ok(html.includes('if(window.__BB_TEST_MODE__===true)')&&html.includes('window.__BB_TEST_BUMP_CUSTOMER_REVISION__'),
+    'the browser-only regression hook must be gated behind explicit test mode');
 });
 
 test('mobile drawer remains hidden until legacy close transition removes its old markup',()=>{
@@ -136,8 +146,8 @@ test('mobile drawer remains hidden until legacy close transition removes its old
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r8"),
-    'PWA must fetch the completed dossier HTML instead of stale r3');
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r11"),
+    'PWA must install a fresh app-shell cache for the cleaned dossier release');
   assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
     'the existing sync engine app-shell assets must remain unchanged');
 });
