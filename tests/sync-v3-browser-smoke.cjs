@@ -535,7 +535,10 @@ const {chromium}=require('playwright');
     const initialMobileNav=await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>({collapsed:el.classList.contains('nav-collapsed'),expanded:el.querySelector('[data-a="bbcust-nav-collapse"]').getAttribute('aria-expanded')}));
     assert.equal(initialMobileNav.collapsed,false,'mobile dossier must use the full-width section bar, not a collapsed desktop rail');
     assert.equal(initialMobileNav.expanded,'true','mobile section navigation accessibility state must start expanded');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(el=>el.click());
+    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(el=>{
+      el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch',pointerId:7,isPrimary:true}));
+    });
+    assert.equal(await customerDrawer.locator('[data-bb-pane="documents"]').evaluate(el=>el.classList.contains('is-active')),true,'realistic mobile touch pointerup must activate Documents pane');
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"] .xatt').count(),1,'mobile photo attachments must be inside Documents');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').evaluate(el=>el.click());
     const mobilePolicyCards=customerDrawer.locator('[data-bb-pane="policies"] .bb-policy-card');

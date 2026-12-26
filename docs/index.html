@@ -13737,6 +13737,26 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       '<button type="button" data-a="bbcust-pane" data-pane="documents" title="مدارک" aria-label="مدارک">'+ic('folder-open',16)+'<span>مدارک</span><b>'+fa(fileCount)+'</b></button>'+
       '<button type="button" data-a="bbcust-pane" data-pane="finance" title="مالی و اقساط" aria-label="مالی و اقساط">'+ic('wallet',16)+'<span>مالی و اقساط</span><b>'+fa(openInstallments.length)+'</b></button>'+
       '<button type="button" data-a="bbcust-pane" data-pane="activity" title="سوابق فعالیت" aria-label="سوابق فعالیت">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>';
+    // Android touch fallback: activate the selected pane on pointerup as well as click.
+    // This avoids relying on the delayed synthetic click after touch gestures in full-screen drawers.
+    nav.addEventListener('pointerup',function(e){
+      if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
+      var tab=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-pane"]'):null;
+      if(!tab||!nav.contains(tab))return;
+      e.preventDefault();
+      var drawer=document.getElementById('dwr'),main=drawer&&drawer.querySelector('.bb-customer-dossier-main'),name=tab.getAttribute('data-pane');
+      if(!main)return;
+      nav.querySelectorAll('[data-a="bbcust-pane"]').forEach(function(button){button.classList.toggle('active',button===tab);});
+      main.querySelectorAll('[data-bb-pane]').forEach(function(pane){pane.classList.toggle('is-active',pane.getAttribute('data-bb-pane')===name);});
+    },true);
+    nav.addEventListener('touchend',function(e){
+      var tab=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-pane"]'):null;
+      if(!tab||!nav.contains(tab))return;
+      var drawer=document.getElementById('dwr'),main=drawer&&drawer.querySelector('.bb-customer-dossier-main'),name=tab.getAttribute('data-pane');
+      if(!main)return;
+      nav.querySelectorAll('[data-a="bbcust-pane"]').forEach(function(button){button.classList.toggle('active',button===tab);});
+      main.querySelectorAll('[data-bb-pane]').forEach(function(pane){pane.classList.toggle('is-active',pane.getAttribute('data-bb-pane')===name);});
+    },{capture:true,passive:true});
     var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
     var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
@@ -13896,6 +13916,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     if(tab){
       e.preventDefault();e.stopImmediatePropagation();
       var root=tab.closest('.drw'),db=root&&root.querySelector('.db'),name=tab.getAttribute('data-pane');if(!db)return;
+      var drawer=document.getElementById('dwr'),db=drawer&&drawer.querySelector('.bb-customer-dossier-main');
+      if(!db)return;
       db.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(b){b.classList.toggle('active',b===tab);});
       db.querySelectorAll('[data-bb-pane]').forEach(function(p){p.classList.toggle('is-active',p.getAttribute('data-bb-pane')===name);});
       return;
