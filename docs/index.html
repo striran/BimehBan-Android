@@ -13731,12 +13731,34 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     historyPane.appendChild(historyList);
     var nav=document.createElement('nav');nav.className='bb-customer-drawer-tabs';nav.setAttribute('aria-label','بخش‌های پرونده مشتری');
     var fileCount=(D().files||[]).filter(function(file){return file.customerId===customer.id;}).length+xfiles(customer.id,'').length,activityCount=(customer.interactions||[]).length,historyCount=historyItems.length;
-    nav.innerHTML='<button type="button" class="active" data-a="bbcust-pane" data-pane="profile" title="مشخصات" aria-label="مشخصات">'+ic('user',16)+'<span>مشخصات</span></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="policies" title="بیمه‌نامه‌ها" aria-label="بیمه‌نامه‌ها">'+ic('shield',16)+'<span>بیمه‌نامه‌ها</span><b>'+fa(customerPolicies.length)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="communications" title="ارتباطات" aria-label="ارتباطات">'+ic('message-circle',16)+'<span>ارتباطات</span><b>'+fa(activityCount)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="documents" title="مدارک" aria-label="مدارک">'+ic('folder-open',16)+'<span>مدارک</span><b>'+fa(fileCount)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="finance" title="مالی و اقساط" aria-label="مالی و اقساط">'+ic('wallet',16)+'<span>مالی و اقساط</span><b>'+fa(openInstallments.length)+'</b></button>'+
-      '<button type="button" data-a="bbcust-pane" data-pane="activity" title="سوابق فعالیت" aria-label="سوابق فعالیت">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>';
+    nav.innerHTML='<button type="button" class="active" data-bb-pane-tab="1" data-pane="profile" title="مشخصات" aria-label="مشخصات">'+ic('user',16)+'<span>مشخصات</span></button>'+
+      '<button type="button" data-bb-pane-tab="1" data-pane="policies" title="بیمه‌نامه‌ها" aria-label="بیمه‌نامه‌ها">'+ic('shield',16)+'<span>بیمه‌نامه‌ها</span><b>'+fa(customerPolicies.length)+'</b></button>'+
+      '<button type="button" data-bb-pane-tab="1" data-pane="communications" title="ارتباطات" aria-label="ارتباطات">'+ic('message-circle',16)+'<span>ارتباطات</span><b>'+fa(activityCount)+'</b></button>'+
+      '<button type="button" data-bb-pane-tab="1" data-pane="documents" title="مدارک" aria-label="مدارک">'+ic('folder-open',16)+'<span>مدارک</span><b>'+fa(fileCount)+'</b></button>'+
+      '<button type="button" data-bb-pane-tab="1" data-pane="finance" title="مالی و اقساط" aria-label="مالی و اقساط">'+ic('wallet',16)+'<span>مالی و اقساط</span><b>'+fa(openInstallments.length)+'</b></button>'+
+      '<button type="button" data-bb-pane-tab="1" data-pane="activity" title="سوابق فعالیت" aria-label="سوابق فعالیت">'+ic('clock',16)+'<span>سوابق فعالیت</span><b>'+fa(historyCount)+'</b></button>';
+    // Keep dossier tabs out of the legacy app-wide data-a click router.
+    nav.addEventListener('click',function(e){
+      var button=e.target&&e.target.closest?e.target.closest('button[data-bb-pane-tab]'):null;
+      if(!button||!nav.contains(button))return;
+      var name=button.getAttribute('data-pane');
+      var layout=nav.closest('.bb-customer-dossier-layout');
+      var main=layout&&layout.querySelector('.bb-customer-dossier-main');
+      if(!main||!name)return;
+      e.preventDefault();e.stopPropagation();
+      nav.querySelectorAll('button[data-bb-pane-tab]').forEach(function(item){
+        var selected=item===button;
+        item.classList.toggle('active',selected);
+        item.setAttribute('aria-selected',selected?'true':'false');
+      });
+      main.querySelectorAll('[data-bb-pane]').forEach(function(pane){
+        var selected=pane.getAttribute('data-bb-pane')===name;
+        pane.classList.toggle('is-active',selected);
+        pane.style.setProperty('display',selected?'block':'none','important');
+        pane.setAttribute('aria-hidden',selected?'false':'true');
+      });
+      main.scrollTop=0;
+    });
     var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
     var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
@@ -13831,7 +13853,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   };
   closeDrawer=function(){
     bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');
-    bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';
+    bbCloseDrawerOriginal();var dossierHost=$('#dwr');if(dossierHost)dossierHost.classList.add('bb-customer-dossier-host');bbCustomerDrawerSyncSignature='';
     var schedule=window.requestAnimationFrame||function(callback){return window.setTimeout(callback,16);};
     schedule(function(){bbRefreshCustomerListNow();});
   };
@@ -13854,7 +13876,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
         var nextDb=$('#dwr .db'),layout=nextDb&&nextDb.querySelector('.bb-customer-dossier-layout');
         if(layout&&wasCollapsed)layout.classList.add('nav-collapsed');
         if(nextDb&&activeName){
-          nextDb.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(button){button.classList.toggle('active',button.getAttribute('data-pane')===activeName);});
+          nextDb.querySelectorAll('.bb-customer-drawer-tabs [data-bb-pane-tab="1"]').forEach(function(button){button.classList.toggle('active',button.getAttribute('data-pane')===activeName);});
           nextDb.querySelectorAll('[data-bb-pane]').forEach(function(pane){pane.classList.toggle('is-active',pane.getAttribute('data-bb-pane')===activeName);});
           var nextMain=nextDb.querySelector('.bb-customer-dossier-main');if(nextMain)nextMain.scrollTop=scrollTop;
         }
@@ -13892,11 +13914,11 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   bbCustomerFloat.addEventListener('click',function(e){if(bbFloatSuppressClick){bbFloatSuppressClick=false;e.preventDefault();e.stopImmediatePropagation();}},true);
 
   document.addEventListener('click',function(e){
-    var tab=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-pane"]'):null;
+    var tab=e.target&&e.target.closest?e.target.closest('[data-bb-pane-tab="1"]'):null;
     if(tab){
       e.preventDefault();e.stopImmediatePropagation();
       var root=tab.closest('.drw'),db=root&&root.querySelector('.db'),name=tab.getAttribute('data-pane');if(!db)return;
-      db.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(b){b.classList.toggle('active',b===tab);});
+      db.querySelectorAll('.bb-customer-drawer-tabs [data-bb-pane-tab="1"]').forEach(function(b){b.classList.toggle('active',b===tab);});
       db.querySelectorAll('[data-bb-pane]').forEach(function(p){p.classList.toggle('is-active',p.getAttribute('data-bb-pane')===name);});
       return;
     }
@@ -14479,6 +14501,11 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     window.__bbCustomerDossierCssAudit={extractedRules:extracted,removedLegacyRules:discarded,changedSheets:changedSheets,masterBytes:output.length,totalStyleTags:allStyleTags.length,scannedStyleTags:sourceTags.length,durationMs:Math.round((cssFinishedAt-cssStartedAt)*100)/100};
   }
   bbConsolidateCustomerDossierStyles();
+  // Prevent the old right-side drawer transition from flashing on phone close.
+  var bbCustomerMobileCloseFix=document.createElement('style');
+  bbCustomerMobileCloseFix.id='bb-customer-mobile-close-fix-r9';
+  bbCustomerMobileCloseFix.textContent='@media(max-width:767px){#dwr .bb-customer-drawer{transition:none!important}#dwr.bb-customer-dossier-host:not(.open) .bb-customer-drawer{visibility:hidden!important;transition:none!important;transform:translateY(102%)!important}}';
+  document.head.appendChild(bbCustomerMobileCloseFix);
 })();
 
 })();

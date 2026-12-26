@@ -24,7 +24,7 @@ test('customer dossier removes the three legacy header metrics and keeps each am
   for(const metric of ['money(totalPremium)','money(totalCommission)','money(Math.max(0,totalInstallments-paidInstallments))','money(paidInstallments)']){
     assert.ok(renderer.includes(metric),'Finance must retain '+metric);
   }
-  assert.equal((renderer.match(/data-bb-pane/g)||[]).length,6,'all six independent dossier panes must remain');
+  assert.equal((renderer.match(/setAttribute\('data-bb-pane'/g)||[]).length,6,'all six independent dossier panes must remain');
 });
 
 test('customer dossier mobile layout is compact, full-screen and independently scrollable',()=>{
@@ -103,7 +103,7 @@ test('dossier refresh is incremental and does not rebuild the hidden customer li
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r7"),
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r9"),
     'PWA must fetch the completed dossier HTML instead of stale r3');
   assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
     'the existing sync engine app-shell assets must remain unchanged');
@@ -162,6 +162,18 @@ test('visual repair r5 keeps the customer search in a dedicated row and restores
 });
 
 
+test('dossier tabs bypass the legacy click router and explicitly reveal the selected pane',()=>{
+  const renderer=customerEnhancer();
+  assert.ok(renderer.includes('data-bb-pane-tab="1"'),'dossier tabs must not reuse the global data-a action attribute');
+  assert.ok(renderer.includes("nav.addEventListener('click',function(e){"),'tabs must be handled locally on their navigation element');
+  assert.ok(renderer.includes("button[data-bb-pane-tab]"),'local handler must target the private tab attribute');
+  assert.ok(renderer.includes("pane.style.setProperty('display',selected?'block':'none','important')"),'selected content must be explicitly displayed even against legacy important rules');
+  assert.ok(renderer.includes("pane.setAttribute('aria-hidden',selected?'false':'true')"),'pane visibility must be reflected accessibly');
+});
+test('mobile dossier close hides the full-screen panel without replaying the legacy side-drawer animation',()=>{
+  assert.ok(html.includes("bb-customer-mobile-close-fix-r9"),'mobile close fix must be installed after dossier CSS consolidation');
+  assert.ok(html.includes("#dwr.bb-customer-dossier-host:not(.open) .bb-customer-drawer{visibility:hidden!important"),'closed dossier must become immediately invisible on phones');
+});
 test('customer dossier r7 mobile layout fills the phone width and moves section navigation above content',()=>{
   const marker=html.indexOf('Customer dossier mobile full-width layout r7: tabs become a two-row section bar; content owns the full viewport width.');
   const end=html.indexOf("var master=document.createElement('style')",marker);
