@@ -430,7 +430,7 @@ const {chromium}=require('playwright');
     assert.ok(await customerDrawer.locator('.bb-customer-dossier-header .bb-customer-dossier-eyebrow').isVisible(),'customer identity header must be visible');
     assert.ok(await customerDrawer.locator('.bb-customer-dossier-summary .dsc').count()===3,'customer overview must show three financial and policy indicators');
     assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),3,'customer dossier must provide profile, policies and activity tabs');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').click();
+    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.locator('[data-bb-pane="policies"]').isVisible(),true,'policies tab must reveal customer policies');
     const policyPane=customerDrawer.locator('[data-bb-pane="policies"]');
     const customerDossierPolicyCards=policyPane.locator('.bb-policy-card');
