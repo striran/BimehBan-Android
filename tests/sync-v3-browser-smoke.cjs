@@ -331,8 +331,9 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('.bb-customer-kpi').count(),4,'customer workspace must show four live summary indicators');
     assert.ok(await page.locator('.bb-customer-card').count()>0,'customer cards must render in the grid view');
     await page.setViewportSize({width:1366,height:900});
-    const desktopSearchLayout=await page.locator('.bb-customer-toolbar').evaluate(el=>{
-      const search=el.querySelector('.bb-customer-search'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+    await page.locator('#cq').waitFor({state:'visible',timeout:10000});
+    const desktopSearchLayout=await page.locator('#cq').evaluate(input=>{
+      const search=input.closest('.bb-customer-search'),el=input.closest('.bb-customer-toolbar'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
       const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
       return {searchRow:getComputedStyle(search).gridRowStart,filterRows:filters.map(x=>getComputedStyle(x).gridRowStart),
         searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
@@ -342,8 +343,9 @@ const {chromium}=require('playwright');
     assert.ok(desktopSearchLayout.searchBottom<=desktopSearchLayout.firstFilterTop+1,'desktop customer search must not overlap any filter field: '+JSON.stringify(desktopSearchLayout));
     assert.ok(desktopSearchLayout.width>desktopSearchLayout.toolbarWidth*.85,'desktop customer search must use the full toolbar width: '+JSON.stringify(desktopSearchLayout));
     await page.setViewportSize({width:390,height:844});
-    const mobileSearchLayout=await page.locator('.bb-customer-toolbar').evaluate(el=>{
-      const search=el.querySelector('.bb-customer-search'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
+    await page.locator('#cq').waitFor({state:'visible',timeout:10000});
+    const mobileSearchLayout=await page.locator('#cq').evaluate(input=>{
+      const search=input.closest('.bb-customer-search'),el=input.closest('.bb-customer-toolbar'),filters=Array.from(el.querySelectorAll('.bb-customer-select-filter'));
       const sr=search.getBoundingClientRect(),tops=filters.map(x=>x.getBoundingClientRect().top);
       return {searchRow:getComputedStyle(search).gridRowStart,searchBottom:sr.bottom,firstFilterTop:Math.min(...tops),width:sr.width,toolbarWidth:el.getBoundingClientRect().width};
     });
