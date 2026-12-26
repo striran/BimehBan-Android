@@ -13740,6 +13740,29 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var navWrap=document.createElement('div');navWrap.className='bb-customer-dossier-nav-wrap';
     var navTitle=document.createElement('div');navTitle.className='bb-customer-dossier-nav-title';
     navTitle.innerHTML='<div class="bb-customer-dossier-nav-title-row"><b>بخش‌های پرونده</b><button type="button" class="bb-customer-nav-collapse" data-a="bbcust-nav-collapse" aria-expanded="true" title="جمع کردن منو"><span aria-hidden="true">‹</span></button></div><small>برای مشاهدهٔ جزئیات، بخش موردنظر را انتخاب کنید.</small>';
+    // Bind mobile dossier tabs directly to their own nav. Do not rely on the
+    // app-wide click dispatcher: it may stop propagation before pane activation.
+    nav.addEventListener('click',function(event){
+      var button=event.target&&event.target.closest?event.target.closest('button[data-a="bbcust-pane"]'):null;
+      if(!button||!nav.contains(button))return;
+      var paneName=button.getAttribute('data-pane');
+      var main=dossierLayout.querySelector('.bb-customer-dossier-main');
+      if(!main||!paneName)return;
+      event.preventDefault();event.stopPropagation();
+      nav.querySelectorAll('button[data-a="bbcust-pane"]').forEach(function(item){
+        var active=item===button;
+        item.classList.toggle('active',active);
+        item.setAttribute('aria-selected',active?'true':'false');
+      });
+      main.querySelectorAll('.bb-customer-pane[data-bb-pane]').forEach(function(pane){
+        var active=pane.getAttribute('data-bb-pane')===paneName;
+        pane.classList.toggle('is-active',active);
+        pane.hidden=!active;
+        pane.style.setProperty('display',active?'block':'none','important');
+        pane.setAttribute('aria-hidden',active?'false':'true');
+      });
+      main.scrollTop=0;
+    },true);
     navWrap.appendChild(navTitle);navWrap.appendChild(nav);
 
     var dossierLayout=document.createElement('div');dossierLayout.className='bb-customer-dossier-layout';
@@ -13826,14 +13849,22 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var count=$('#app .bb-customer-control-count');if(count)count.textContent=fa(allCustomers.length)+' پرونده';
   }
   openDrawer=function(id){
-    bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');
+    var drawerRoot=$('#dwr');if(drawerRoot)drawerRoot.style.visibility='';
+    bbCustomerFloat.classList.remove('show');if(drawerRoot)drawerRoot.classList.remove('bb-drawer-minimized');
     bbOpenDrawerOriginal(id);bbCustomerDrawerSyncSignature=bbCustomerDrawerSignature();
   };
   closeDrawer=function(){
-    bbCustomerFloat.classList.remove('show');$('#dwr').classList.remove('bb-drawer-minimized');
+    var drawerRoot=$('#dwr');
+    // Hide the drawer before the legacy close routine re-renders its old markup.
+    // This prevents a one-frame flash of the pre-dossier right-hand menu on phones.
+    if(drawerRoot)drawerRoot.style.setProperty('visibility','hidden','important');
+    bbCustomerFloat.classList.remove('show');if(drawerRoot)drawerRoot.classList.remove('bb-drawer-minimized');
     bbCloseDrawerOriginal();bbCustomerDrawerSyncSignature='';
     var schedule=window.requestAnimationFrame||function(callback){return window.setTimeout(callback,16);};
-    schedule(function(){bbRefreshCustomerListNow();});
+    schedule(function(){
+      if(drawerRoot&&!drawerRoot.classList.contains('open'))drawerRoot.style.removeProperty('visibility');
+      bbRefreshCustomerListNow();
+    });
   };
   var bbCustomerUiRefreshQueued=false;
   function bbRefreshCustomerUiNow(){
