@@ -196,6 +196,41 @@ async function getConversation(ownerUid: string, requestId: string) {
   return { request, messages: Array.isArray(messages) ? messages : [], events: Array.isArray(events) ? events : [] };
 }
 
+async function approveRequest(ownerUid: string, requestId: string) {
+  const current = await getRequest(ownerUid, requestId);
+  if (!current) return { error: "request_not_found" as const };
+  if (current.status !== "awaiting_approval") return { error: "request_not_awaiting_approval" as const };
+
+  const updated = await rest(
+    "ai_center_requests?" + new URLSearchParams({
+      id: "eq." + requestId,
+      owner_uid: "eq." + ownerUid,
+      status: "eq.awaiting_approval",
+    }).toString(),
+    "PATCH",
+    { status: "approved", updated_at: new Date().toISOString() },
+    "return=representation",
+  );
+  if (!Array.isArray(updated) || updated.length !== 1) {
+    return { error: "request_not_awaiting_approval" as const };
+  }
+
+  await rest("ai_center_events", "POST", {
+    request_id: requestId,
+    owner_uid: ownerUid,
+    kind: "approval_granted",
+    status: "approved",
+    message: "کاربر اجرای مرحله آزمایشی را تأیید کرد؛ عامل فقط در شاخه جداگانه PR می‌سازد و اجازه ادغام یا انتشار خودکار ندارد.",
+  }, "return=minimal");
+  await rest("ai_center_messages", "POST", {
+    request_id: requestId,
+    owner_uid: ownerUid,
+    role: "assistant",
+    content: "تأیید شما ثبت شد. عامل اجرایی در نوبت بعدی درخواست را بررسی می‌کند و فقط یک شاخه آزمایشی و Pull Request می‌سازد. ادغام و انتشار نسخه اصلی همچنان به تأیید جداگانه شما نیاز دارد.",
+  }, "return=minimal");
+  return { conversation: await getConversation(ownerUid, requestId) };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
@@ -240,6 +275,15 @@ Deno.serve(async (req: Request) => {
       const conversation = await getConversation(ownerUid, body.requestId);
       if (conversation && conversation.request.status === "queued") scheduleAiProcessor(body.requestId);
       return conversation ? json({ ok: true, ...conversation }) : json({ ok: false, error: "request_not_found" }, 404);
+    }
+
+    if (action === "approve") {
+      if (!isUuid(body.requestId)) return json({ ok: false, error: "invalid_request_id" }, 400);
+      if (!await allowRequest(ownerUid, req)) return json({ ok: false, error: "rate_limited" }, 429);
+      const result = await approveRequest(ownerUid, body.requestId);
+      if (result.error === "request_not_found") return json({ ok: false, error: "request_not_found" }, 404);
+      if (result.error) return json({ ok: false, error: result.error }, 409);
+      return json({ ok: true, ...(result.conversation || {}) }, 200);
     }
 
     if (action === "create" || action === "message") {
