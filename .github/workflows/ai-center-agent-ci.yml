@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   report-result:
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.repository.full_name == 'striran/BimehBan-Android' && startsWith(github.event.workflow_run.head_branch, 'ai-agent/request-')
+    if: github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.repository.full_name == 'striran/BimehBan-Android' && startsWith(github.event.workflow_run.head_branch, 'ai-agent/request-')
     runs-on: ubuntu-latest
     steps:
       - name: Check out the trusted main-branch reporter
