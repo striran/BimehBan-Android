@@ -129,7 +129,7 @@ test('confirmed superseded customer renderers and the duplicate report-panel ren
 });
 
 test('PWA shell is bumped to r23 for the shared AI center without changing sync-engine assets',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r24'),'a fresh app shell cache must be installed');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r25'),'a fresh app shell cache must be installed');
   for(const asset of [
     "'./sync-v3-core.js'","'./sync-v3-transport.js'","'./sync-v3-engine.js'",
     "'./sync-v3-session.js'","'./sync-v3-bootstrap.js'",

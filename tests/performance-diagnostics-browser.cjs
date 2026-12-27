@@ -52,7 +52,7 @@ assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI cent
 
 assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-3'), 'HTML must request the bumped diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-3'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r24'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(serviceWorkerSource.includes('dossier-r25'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(htmlSource.includes('var bbPerfMeasuredRender=render;'), 'the app lexical render binding must be instrumented before it is exported');
@@ -88,9 +88,9 @@ const server = http.createServer((req, res) => {
       const pageErrors = [];
       page.on('pageerror', error => pageErrors.push(error.message));
       await page.goto('http://127.0.0.1:' + port + '/docs/index.html#/settings', { waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => window.BBPerfDiag && document.querySelector('#bbpd-panel'), { timeout: 20000 });
-      await page.waitForTimeout(150); // Let initial app and diagnostics-panel mount mutations settle before measuring.
-      assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount in Settings');
+      await page.waitForFunction(() => window.BBPerfDiag && window.BBAIHealthCenter, { timeout: 20000 });
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator('#bbpd-panel').count(), 0, 'diagnostics panel must not be injected into Settings');
       assert.equal(await page.locator('#bb-ai-launcher').count(), 1, 'AI health center launcher must be available on phone and desktop');
       assert.equal(await page.evaluate(() => typeof window.fbGetToken === 'function' && typeof window.fbConfig === 'function'), true, 'the app Firebase auth helpers must be available to the isolated AI center');
       await page.evaluate(() => {
@@ -126,6 +126,7 @@ const server = http.createServer((req, res) => {
       await page.locator('#bb-ai-launcher').click();
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'AI health center dialog must open');
       assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="chat"]').count(), 1, 'chat tab must be available');
+      assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').count(), 1, 'integrated diagnostics tab must be available');
       await page.locator('#bb-ai-input').fill('تست تاریخچه مشترک');
       await page.locator('#bb-ai-submit').click();
       await page.waitForFunction(() => /در صف بررسی/.test(document.querySelector('#bb-ai-body')?.innerText || ''));
@@ -139,9 +140,11 @@ const server = http.createServer((req, res) => {
       await page.locator('#bb-ai-input').fill('پیام پیگیری آزمایشی');
       await page.locator('#bb-ai-submit').click();
       await page.waitForFunction(() => document.querySelector('#bb-ai-body')?.innerText.includes('پیام پیگیری آزمایشی'));
-      await page.locator('#bb-ai-close').click();
-      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 0, 'dialog must close cleanly');
-      assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the panel');
+      await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').click();
+      await page.waitForFunction(() => document.querySelector('#bbpd-panel'), { timeout: 10000 });
+      assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount inside the AI Center');
+      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'diagnostics must be interactive while the AI Center is open');
+      assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the integrated panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
       await page.waitForTimeout(120); // Exclude the click/start update from the DOM-mutation baseline.
@@ -200,6 +203,8 @@ const server = http.createServer((req, res) => {
       await page.locator('[data-pd-send]').click();
       await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.equal(uploadAttempt, 2, 'server response without GitHub token must be communicated honestly');
+      await page.locator('#bb-ai-close').click();
+      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 0, 'dialog must close cleanly');
 
       // A full navigation while recording must preserve and upload the just-finished
       // session from sessionStorage rather than sending a new empty page instance.
@@ -209,7 +214,10 @@ const server = http.createServer((req, res) => {
       });
       await page.waitForTimeout(120);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => window.BBPerfDiag && document.querySelector('#bbpd-panel'), { timeout: 20000 });
+      await page.waitForFunction(() => window.BBPerfDiag && window.BBAIHealthCenter, { timeout: 20000 });
+      await page.locator('#bb-ai-launcher').click();
+      await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').click();
+      await page.waitForFunction(() => document.querySelector('#bbpd-panel'), { timeout: 10000 });
       await page.locator('[data-pd-send]').click();
       await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.equal(uploadAttempt, 3, 'recovered session must be uploaded after a page reload');

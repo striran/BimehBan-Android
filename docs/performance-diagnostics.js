@@ -22,7 +22,6 @@
   try { previousSession = JSON.parse(sessionStorage.getItem('bbpd-last-report') || 'null'); } catch (_) {}
   var lastScrollAt = 0;
   var lastClickAt = 0;
-  var mounted = false;
   var panel = null;
   var stateLabel = null;
 
@@ -461,27 +460,23 @@
     if (startBtn) startBtn.disabled = active;
     if (stopBtn) stopBtn.disabled = !active;
   }
-  function mountPanel() {
-    if (!document.getElementById('app')) return;
-    if (mounted && panel && panel.isConnected) return;
-    mounted = false;
-    var title = document.getElementById('ptitle');
-    if (!title || !/تنظیمات/.test(title.textContent || '')) return;
-    var host = document.getElementById('app');
-    if (host.querySelector('#bbpd-panel')) { mounted = true; panel = host.querySelector('#bbpd-panel'); refreshPanel(); return; }
-    panel = document.createElement('section');
-    panel.id = 'bbpd-panel';
-    panel.className = 'card sec';
-    panel.innerHTML =
-      '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p></div><span data-pd-status>ثبت غیرفعال</span></div>' +
-      '<div class="bbpd-metrics" data-pd-metrics></div>' +
-      '<div class="bbpd-diagnosis"><b>برداشت اولیه از شواهد</b><div data-pd-diagnosis></div></div>' +
-      '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-p" data-pd-send>ارسال امن گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
-      '<div class="bbpd-note"><b>چه چیزهایی ثبت می‌شود؟</b><span>خطاهای JavaScript و Promise، زمان رندر، مکث فریم‌ها، تعاملات دکمه‌ها، اسکرول، تغییرات DOM، جابه‌جایی صفحه، وضعیت شبکه و زمان بارگذاری منابع.</span><b>حریم خصوصی</b><span>مقدار فیلدها، نام مشتری، شماره تماس، اطلاعات بیمه‌نامه، مبالغ، اسناد و رمزها ثبت نمی‌شوند. هیچ ارسال خودکاری انجام نمی‌شود.</span></div>' +
-      '<div class="bbpd-foot"><span data-pd-upload-status>گزارش فقط با فشردن دکمه ارسال و تأیید شما به مخزن خصوصی پایش فرستاده می‌شود. موتور همگام‌سازی Firebase مستقل است و تغییری نمی‌کند.</span><br>برای گزارش دقیق، هنگام بروز مشکل ثبت را شروع کنید و همان مسیر را دوباره انجام دهید؛ سپس توقف و ارسال امن را بزنید.</div>';
-    host.appendChild(panel);
-    mounted = true;
+  function mountPanel(container) {
+    if (!container || typeof container.appendChild !== 'function') return false;
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'bbpd-panel';
+      panel.className = 'card sec';
+      panel.innerHTML =
+        '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p></div><span data-pd-status>ثبت غیرفعال</span></div>' +
+        '<div class="bbpd-metrics" data-pd-metrics></div>' +
+        '<div class="bbpd-diagnosis"><b>برداشت اولیه از شواهد</b><div data-pd-diagnosis></div></div>' +
+        '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-p" data-pd-send>ارسال امن گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
+        '<div class="bbpd-note"><b>چه چیزهایی ثبت می‌شود؟</b><span>خطاهای JavaScript و Promise، زمان رندر، مکث فریم‌ها، تعاملات دکمه‌ها، اسکرول، تغییرات DOM، جابه‌جایی صفحه، وضعیت شبکه و زمان بارگذاری منابع.</span><b>حریم خصوصی</b><span>مقدار فیلدها، نام مشتری، شماره تماس، اطلاعات بیمه‌نامه، مبالغ، اسناد و رمزها ثبت نمی‌شوند. هیچ ارسال خودکاری انجام نمی‌شود.</span></div>' +
+        '<div class="bbpd-foot"><span data-pd-upload-status>گزارش فقط با فشردن دکمه ارسال و تأیید شما به مخزن خصوصی پایش فرستاده می‌شود. موتور همگام‌سازی Firebase مستقل است و تغییری نمی‌کند.</span><br>برای گزارش دقیق، هنگام بروز مشکل ثبت را شروع کنید و همان مسیر را دوباره انجام دهید؛ سپس توقف و ارسال امن را بزنید.</div>';
+    }
+    if (panel.parentNode !== container) container.appendChild(panel);
     refreshPanel();
+    return true;
   }
   function addStyles() {
     if (document.getElementById('bbpd-style')) return;
@@ -597,15 +592,7 @@
   // Render timing is instrumented at the app's lexical render binding in index.html.
   // Wrapping window.render here would miss that binding and could be overwritten.
 
-  var appRoot = document.getElementById('app');
-  if (appRoot && window.MutationObserver) {
-    var panelObserver = new MutationObserver(function () {
-      mountPanel();
-    });
-    panelObserver.observe(appRoot, { childList: true });
-  }
   addStyles();
-  mountPanel();
   document.addEventListener('click', onClick, true);
   window.addEventListener('pagehide', function () {
     if (active) stop();
@@ -615,6 +602,8 @@
 
   window.BBPerfDiag = {
     version: VERSION,
+    mount: mountPanel,
+    refresh: refreshPanel,
     start: start,
     stop: stop,
     report: report,

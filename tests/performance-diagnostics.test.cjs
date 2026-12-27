@@ -50,8 +50,11 @@ test('recording is time-bounded and stops observers and animation frames', () =>
   assert.match(source, /cancelAnimationFrame/);
 });
 
-test('the diagnostic interface is injected only into Settings and remains responsive on phones', () => {
-  assert.match(source, /تنظیمات/);
+test('the diagnostic interface mounts on demand inside the AI Center and remains responsive on phones', () => {
+  assert.match(source, /function mountPanel\(container\)/);
+  assert.match(source, /mount:\s*mountPanel/);
+  assert.match(source, /function mountPanel\(container\)/);
+  assert.doesNotMatch(source, /panelObserver\.observe/);
   assert.match(source, /@media\(max-width:700px\)/);
   assert.match(source, /#bbpd-panel/);
 });
