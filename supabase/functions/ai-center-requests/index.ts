@@ -201,6 +201,33 @@ async function approveRequest(ownerUid: string, requestId: string): Promise<{ er
   if (!current) return { error: "request_not_found" as const };
   if (current.status !== "awaiting_approval") return { error: "request_not_awaiting_approval" as const };
 
+  const [approvalEvents, assistantMessages] = await Promise.all([
+    rest("ai_center_events?" + new URLSearchParams({
+      select: "message",
+      request_id: "eq." + requestId,
+      owner_uid: "eq." + ownerUid,
+      kind: "eq.approval_requested",
+      order: "created_at.desc",
+      limit: "1",
+    }).toString()),
+    rest("ai_center_messages?" + new URLSearchParams({
+      select: "content",
+      request_id: "eq." + requestId,
+      owner_uid: "eq." + ownerUid,
+      role: "eq.assistant",
+      order: "created_at.desc",
+      limit: "3",
+    }).toString()),
+  ]);
+  const eventNeedsClarification = Array.isArray(approvalEvents) &&
+    String(approvalEvents[0]?.message || "").startsWith("clarification_required:");
+  const latestAssistantText = Array.isArray(assistantMessages)
+    ? String(assistantMessages[0]?.content || "") : "";
+  if (eventNeedsClarification || latestAssistantText.includes("تا روشن‌شدن موارد بالا") ||
+      latestAssistantText.includes("موارد نیازمند پاسخ:")) {
+    return { error: "request_needs_clarification" as const };
+  }
+
   const updated = await rest(
     "ai_center_requests?" + new URLSearchParams({
       id: "eq." + requestId,
