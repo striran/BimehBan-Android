@@ -48,6 +48,11 @@ test('customer cards expose key portfolio metrics and adapt to the selected card
   assert.ok(css.includes('#app .bb-customer-card-grid'));
   assert.ok(css.includes('#app .bb-customer-card-metrics'));
   assert.ok(css.includes('#app .bb-customer-row-list'));
+  const cardMarkup=moduleSource.slice(moduleSource.indexOf('function card(c){'),moduleSource.indexOf('function row(c){'));
+  assert.ok(cardMarkup.indexOf('bb-customer-card-menu')>cardMarkup.indexOf('bb-customer-card-footer'),'the customer action menu must be in the card footer, away from identity text');
+  assert.ok(!cardMarkup.slice(cardMarkup.indexOf('bb-customer-card-top'),cardMarkup.indexOf('bb-customer-card-status')).includes('bb-customer-card-menu'),'customer action menu must not overlap the card header');
+  assert.ok(css.includes('#app .bb-customer-filter-band .vrow{position:relative;display:flex!important'),'quick views must use a non-overlapping flex layout inside the customer workspace');
+
 });
 test('customer forms and the original add/edit/policy mutation paths are retained',()=>{
   for(const token of ['custForm=function(id){','id="fc"','id="c-name"','id="c-phone"',
