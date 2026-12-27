@@ -796,7 +796,8 @@ const {chromium}=require('playwright');
       await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
     }
     await page.setViewportSize({width:1366,height:900});
-    const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
+    const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>{const rr=el.getBoundingClientRect();const offenders=Array.from(el.querySelectorAll('*')).map(n=>{const r=n.getBoundingClientRect(),cs=getComputedStyle(n);return {tag:n.tagName,id:n.id,cls:String(n.className||'').slice(0,90),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scroll:n.scrollWidth,client:n.clientWidth,display:cs.display,position:cs.position};}).filter(x=>x.right>rr.right+1||x.left<rr.left-1||x.scroll>x.client+2).slice(0,16);return {overflow:el.scrollWidth>el.clientWidth,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,rootRight:Math.round(rr.right),columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length,offenders};});
+     console.log('CUSTOMER_DESKTOP_OVERFLOW_DIAG '+JSON.stringify(customerDesktop));
     assert.equal(customerDesktop.overflow,false,'customer workspace must not overflow on desktop');
     assert.equal(customerDesktop.columns,4,'customer summary indicators must use four desktop columns');
     await page.setViewportSize({width:390,height:844});
