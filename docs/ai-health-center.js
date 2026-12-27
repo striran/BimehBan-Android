@@ -5,7 +5,19 @@
   var launcher = null;
   var activeTab = 'chat';
   var activeId = null;
+  var activeServerId = null;
+  var activeConversation = null;
+  var remoteRequests = [];
+  var remoteStatus = 'not-loaded';
+  var remoteError = '';
   var busy = false;
+  var API_URL = 'https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-requests';
+  var SUPABASE_PUBLIC_KEY = 'sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA';
+  var STATUS_LABELS = {
+    queued:'در صف بررسی', reviewing:'در حال بررسی', awaiting_approval:'منتظر تأیید شما',
+    approved:'تأیید شده', in_progress:'در حال انجام', testing:'در حال آزمون',
+    completed:'تکمیل شده', failed:'نیازمند بررسی مجدد', cancelled:'لغوشده'
+  };
 
   function readItems() {
     try {
@@ -16,6 +28,86 @@
   function writeItems(items) {
     try { localStorage.setItem(KEY, JSON.stringify(items.slice(0, 40))); return true; }
     catch (_) { return false; }
+  }
+  function getDeviceId() {
+    try {
+      if (window.BBSyncV3Core && typeof window.BBSyncV3Core.getDeviceId === 'function')
+        return window.BBSyncV3Core.getDeviceId(localStorage, window.crypto) || '';
+      return localStorage.getItem('bb_sync_v3_device') || '';
+    } catch (_) { return ''; }
+  }
+  function firebaseCredentials() {
+    if (typeof window.fbGetToken !== 'function' || typeof window.fbConfig !== 'function')
+      return Promise.reject(new Error('ابتدا اتصال امن Firebase را در تنظیمات برنامه برقرار کنید.'));
+    return window.fbGetToken(false).then(function (token) {
+      var cfg = window.fbConfig();
+      if (!token || !cfg || !cfg.apiKey) throw new Error('نشست امن Firebase روی این دستگاه در دسترس نیست.');
+      return { token:token, apiKey:cfg.apiKey };
+    });
+  }
+  function remoteCall(payload) {
+    return firebaseCredentials().then(function (credentials) {
+      return fetch(API_URL, {
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'apikey':SUPABASE_PUBLIC_KEY,
+          'Authorization':'Bearer ' + credentials.token,
+          'x-firebase-api-key':credentials.apiKey
+        },
+        body:JSON.stringify(payload),
+        cache:'no-store'
+      });
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok || !data || !data.ok) {
+          var messages = {
+            firebase_auth_required:'نشست Firebase معتبر نیست؛ دوباره اتصال امن را بررسی کنید.',
+            rate_limited:'تعداد درخواست‌ها در این ساعت به سقف مجاز رسیده است؛ کمی بعد دوباره تلاش کنید.',
+            request_not_found:'این درخواست در تاریخچه مشترک پیدا نشد.'
+          };
+          throw new Error(messages[data && data.error] || 'ارتباط با سرور تاریخچه برقرار نشد.');
+        }
+        return data;
+      });
+    });
+  }
+  function localItem(id) {
+    return readItems().filter(function (item) { return item.id === id; })[0] || null;
+  }
+  function refreshHistory() {
+    if (remoteStatus === 'loading') return;
+    remoteStatus = 'loading';
+    remoteError = '';
+    updateBody();
+    remoteCall({action:'list'}).then(function (data) {
+      remoteRequests = Array.isArray(data.requests) ? data.requests : [];
+      remoteStatus = 'ready';
+      remoteError = '';
+      updateBody();
+    }).catch(function (error) {
+      remoteStatus = 'error';
+      remoteError = error && error.message ? error.message : 'دریافت تاریخچه مشترک ناموفق بود.';
+      updateBody();
+    });
+  }
+  function loadConversation(requestId) {
+    activeConversation = null;
+    updateBody();
+    remoteCall({action:'detail',requestId:requestId}).then(function (data) {
+      activeConversation = data;
+      updateBody();
+    }).catch(function (error) {
+      activeConversation = null;
+      remoteError = error && error.message ? error.message : 'دریافت گفت‌وگو ناموفق بود.';
+      updateBody();
+    });
+  }
+  function statusLabel(status) { return STATUS_LABELS[status] || 'ثبت‌شده'; }
+  function updateSubmitState(disabled, label) {
+    if (!root) return;
+    var button = root.querySelector('#bb-ai-submit');
+    if (button) { button.disabled = !!disabled; button.innerHTML = icon('send') + ' ' + (label || 'ارسال درخواست'); }
   }
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -63,31 +155,60 @@
     document.head.appendChild(style);
   }
   function renderMessages(item) {
-    if (!item) return '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('spark') + '</span><div><b>دستیار هوشمند بیمه‌بان</b><p>درخواست اصلاح، بررسی خطا یا پیشنهاد بهبود را به زبان فارسی بنویسید. در این نسخه آزمایشی، درخواست‌ها فقط روی همین دستگاه ذخیره می‌شوند.</p></div></div><div class="bb-ai-bubble assistant">سلام! من آماده‌ام درخواست شما درباره طراحی، سرعت، خطاها یا سازگاری بیمه‌بان پرو را ثبت کنم.<small>نسخه آزمایشی رابط · بدون اتصال به موتور هوش مصنوعی</small></div>';
-    var html = '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('message') + '</span><div><b>گفت‌وگوی درخواست</b><p>شناسه: ' + escapeHtml(item.id.slice(-8)) + ' · ' + escapeHtml(formatDate(item.createdAt)) + '</p></div></div>';
+    if (activeServerId && activeConversation) {
+      var conversation = activeConversation;
+      var req = conversation.request || {};
+      var html = '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('message') + '</span><div><b>' + escapeHtml(req.title || 'گفت‌وگوی درخواست') + '</b><p>شناسه: ' + escapeHtml(String(req.id || '').slice(-8)) + ' · ' + escapeHtml(statusLabel(req.status)) + '</p></div></div>';
+      (conversation.messages || []).forEach(function (message) {
+        var role = message.role === 'user' ? 'user' : 'assistant';
+        html += '<div class="bb-ai-bubble ' + role + '">' + escapeHtml(message.content || '').replace(/\n/g, '<br>') +
+          '<small>' + (role === 'user' ? 'پیام شما' : 'پیام دستیار') + ' · ' + escapeHtml(formatDate(message.created_at)) + '</small></div>';
+      });
+      if (!(conversation.messages || []).some(function (m) { return m.role !== 'user'; })) {
+        html += '<div class="bb-ai-bubble assistant">درخواست شما با موفقیت در سرور امن ثبت شد و در صف بررسی قرار دارد. موتور هوش مصنوعی و اجرای اصلاحات در مرحله بعد فعال می‌شوند.<small>وضعیت: ' + escapeHtml(statusLabel(req.status)) + '</small></div>';
+      }
+      if (remoteError) html += '<div class="bb-ai-bubble assistant">' + escapeHtml(remoteError) + '</div>';
+      return html;
+    }
+    if (!item) return '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('spark') + '</span><div><b>دستیار هوشمند بیمه‌بان</b><p>درخواست‌های جدید با حساب امن Firebase در تاریخچه مشترک سرور ثبت می‌شوند. اطلاعات نام، شماره تماس یا جزئیات واقعی مشتریان را در درخواست‌ها وارد نکنید.</p></div></div><div class="bb-ai-bubble assistant">سلام! درخواست اصلاح یا بررسی خود را به فارسی بنویسید. درخواست پس از ثبت در سرور خصوصی ذخیره می‌شود؛ پاسخ هوش مصنوعی در مرحله بعد اضافه خواهد شد.<small>اتصال امن و تاریخچه مشترک · مرحله آزمایشی</small></div>';
+    var localState = item.serverId ? 'همگام با تاریخچه مشترک' : 'فقط روی همین دستگاه';
+    var html = '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('message') + '</span><div><b>گفت‌وگوی درخواست</b><p>شناسه محلی: ' + escapeHtml(item.id.slice(-8)) + ' · ' + escapeHtml(formatDate(item.createdAt)) + '</p></div></div>';
     html += '<div class="bb-ai-bubble user">' + escapeHtml(item.request).replace(/\n/g, '<br>') + '<small>درخواست شما</small></div>';
-    html += '<div class="bb-ai-bubble assistant">درخواست شما در حافظه همین دستگاه ثبت شد. برای ارسال به عامل هوشمند، اتصال امن سرور و احراز هویت هنوز باید تکمیل شود؛ بنابراین هنوز تغییری در کد ایجاد یا منتشر نشده است.<small>وضعیت: آماده اتصال به سرور</small></div>';
+    html += '<div class="bb-ai-bubble assistant">این درخواست ' + escapeHtml(localState) + ' است. ' +
+      (item.serverId ? 'در صف بررسی سرور قرار دارد.' : 'برای ثبت مشترک، اتصال Firebase این دستگاه را بررسی کنید.') +
+      '<small>هوش مصنوعی هنوز به این بخش متصل نشده است.</small></div>';
     return html;
   }
   function renderHistory() {
-    var items = readItems();
-    if (!items.length) return '<div class="bb-ai-empty"><strong>هنوز درخواستی ثبت نشده است</strong>بعد از ثبت اولین درخواست، تاریخچه و وضعیت آن در این قسمت نمایش داده می‌شود.</div>';
-    return items.map(function (item) {
-      return '<button class="bb-ai-history-item" type="button" data-bb-ai-open="' + escapeHtml(item.id) + '"><b>' + escapeHtml(item.request.slice(0, 115)) + (item.request.length > 115 ? '…' : '') + '</b><small>' + escapeHtml(formatDate(item.createdAt)) + '</small><span class="bb-ai-status">ثبت محلی · منتظر اتصال سرور</span></button>';
+    var html = '';
+    if (remoteStatus === 'loading') html += '<div class="bb-ai-empty">در حال دریافت تاریخچه مشترک امن…</div>';
+    if (remoteStatus === 'error') html += '<div class="bb-ai-empty"><strong>تاریخچه مشترک در دسترس نیست</strong>' + escapeHtml(remoteError) + '</div>';
+    if (remoteStatus === 'ready' && !remoteRequests.length) html += '<div class="bb-ai-empty">هنوز درخواستی در سرور ثبت نشده است.</div>';
+    html += remoteRequests.map(function (item) {
+      return '<button class="bb-ai-history-item" type="button" data-bb-ai-open="remote:' + escapeHtml(item.id) + '"><b>' + escapeHtml(item.title || 'درخواست جدید') + '</b><small>' + escapeHtml(formatDate(item.latest_message_at || item.created_at)) + '</small><span class="bb-ai-status">' + escapeHtml(statusLabel(item.status)) + ' · تاریخچه مشترک</span></button>';
     }).join('');
+    var localOnly = readItems().filter(function (item) { return !item.serverId; });
+    if (localOnly.length) {
+      html += '<div class="bb-ai-empty"><strong>درخواست‌های محلی این دستگاه</strong>این موارد هنوز در سرور ثبت نشده‌اند.</div>';
+      html += localOnly.map(function (item) {
+        return '<button class="bb-ai-history-item" type="button" data-bb-ai-open="' + escapeHtml(item.id) + '"><b>' + escapeHtml(item.request.slice(0, 115)) + (item.request.length > 115 ? '…' : '') + '</b><small>' + escapeHtml(formatDate(item.createdAt)) + '</small><span class="bb-ai-status">فقط روی همین دستگاه</span></button>';
+      }).join('');
+    }
+    if (!html) html = '<div class="bb-ai-empty"><strong>هنوز درخواستی ثبت نشده است</strong>اولین درخواست خود را ثبت کنید تا در این قسمت نمایش داده شود.</div>';
+    return html;
   }
   function updateBody() {
     var body = root && root.querySelector('#bb-ai-body');
     if (!body) return;
     if (activeTab === 'history') body.innerHTML = renderHistory();
     else {
-      var item = readItems().filter(function (x) { return x.id === activeId; })[0] || null;
+      var item = activeId ? localItem(activeId) : null;
       body.innerHTML = renderMessages(item);
     }
     var input = root.querySelector('#bb-ai-input');
-    if (input && activeTab === 'chat') input.value = '';
     var compose = root.querySelector('#bb-ai-compose');
     if (compose) compose.style.display = activeTab === 'chat' ? '' : 'none';
+    updateSubmitState(busy, activeServerId ? 'ارسال پیام به همین درخواست' : 'ثبت درخواست');
   }
   function openPanel() {
     if (!root) build();
@@ -95,8 +216,11 @@
     document.documentElement.classList.add('bb-ai-open');
     activeTab = 'chat';
     activeId = null;
+    activeServerId = null;
+    activeConversation = null;
     updateTabs();
     updateBody();
+    if (remoteStatus === 'not-loaded') refreshHistory();
     var input = root.querySelector('#bb-ai-input');
     if (input) setTimeout(function () { input.focus({ preventScroll:true }); }, 80);
   }
@@ -123,7 +247,7 @@
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', 'مرکز هوشمند بیمه‌بان پرو');
-    root.innerHTML = '<section id="bb-ai-window"><header id="bb-ai-head"><span id="bb-ai-mark">' + icon('spark') + '</span><div id="bb-ai-head-copy"><b>مرکز هوشمند بیمه‌بان پرو</b><small>درخواست اصلاحات · تاریخچه · پیگیری انتشار</small></div><button id="bb-ai-close" type="button" aria-label="بستن">' + icon('close') + '</button></header><nav id="bb-ai-tabs"><button type="button" class="active" data-bb-ai-tab="chat">' + icon('message') + ' گفت‌وگو</button><button type="button" data-bb-ai-tab="history">' + icon('history') + ' تاریخچه</button><button type="button" data-bb-ai-tab="new">' + icon('plus') + ' درخواست جدید</button></nav><main id="bb-ai-body"></main><form id="bb-ai-compose"><label for="bb-ai-input">درخواست خود را بنویسید</label><textarea id="bb-ai-input" maxlength="1800" placeholder="مثلاً: در گوشی، بخش مشتریان هنگام اسکرول مکث دارد؛ علت را بررسی و بدون تغییر ظاهر اصلاح کن…"></textarea><div id="bb-ai-compose-foot"><button id="bb-ai-submit" type="submit">' + icon('send') + ' ثبت درخواست آزمایشی</button><small>فعلاً فقط روی این دستگاه ذخیره می‌شود؛ ارسال به سرور هنوز فعال نیست.</small></div></form></section>';
+    root.innerHTML = '<section id="bb-ai-window"><header id="bb-ai-head"><span id="bb-ai-mark">' + icon('spark') + '</span><div id="bb-ai-head-copy"><b>مرکز هوشمند بیمه‌بان پرو</b><small>درخواست اصلاحات · تاریخچه · پیگیری انتشار</small></div><button id="bb-ai-close" type="button" aria-label="بستن">' + icon('close') + '</button></header><nav id="bb-ai-tabs"><button type="button" class="active" data-bb-ai-tab="chat">' + icon('message') + ' گفت‌وگو</button><button type="button" data-bb-ai-tab="history">' + icon('history') + ' تاریخچه</button><button type="button" data-bb-ai-tab="new">' + icon('plus') + ' درخواست جدید</button></nav><main id="bb-ai-body"></main><form id="bb-ai-compose"><label for="bb-ai-input">درخواست خود را بنویسید</label><textarea id="bb-ai-input" maxlength="1800" placeholder="مثلاً: در گوشی، بخش مشتریان هنگام اسکرول مکث دارد؛ علت را بررسی و بدون تغییر ظاهر اصلاح کن…"></textarea><div id="bb-ai-compose-foot"><button id="bb-ai-submit" type="submit">' + icon('send') + ' ثبت درخواست</button><small>برای تاریخچه مشترک، حساب امن Firebase باید روی این دستگاه متصل باشد.</small></div></form></section>';
     document.body.appendChild(root);
     launcher.addEventListener('click', openPanel);
     root.addEventListener('click', function (event) {
@@ -132,34 +256,85 @@
       if (target.id === 'bb-ai-close') { closePanel(); return; }
       if (target.hasAttribute('data-bb-ai-tab')) {
         var tab = target.getAttribute('data-bb-ai-tab');
-        if (tab === 'new') { activeTab = 'chat'; activeId = null; }
-        else activeTab = tab;
+        if (tab === 'new') {
+          activeTab = 'chat'; activeId = null; activeServerId = null; activeConversation = null; remoteError = '';
+        } else activeTab = tab;
         updateTabs(); updateBody();
+        if (activeTab === 'history') refreshHistory();
         if (activeTab === 'chat') { var input = root.querySelector('#bb-ai-input'); if (input) input.focus(); }
         return;
       }
       if (target.hasAttribute('data-bb-ai-open')) {
-        activeId = target.getAttribute('data-bb-ai-open');
-        activeTab = 'chat'; updateTabs(); updateBody();
+        var selected = target.getAttribute('data-bb-ai-open') || '';
+        activeTab = 'chat'; activeConversation = null; remoteError = '';
+        if (selected.indexOf('remote:') === 0) {
+          activeId = null; activeServerId = selected.slice(7);
+          updateTabs(); updateBody(); loadConversation(activeServerId);
+        } else {
+          activeId = selected; activeServerId = null;
+          updateTabs(); updateBody();
+        }
       }
     });
     root.querySelector('#bb-ai-compose').addEventListener('submit', function (event) {
       event.preventDefault();
       if (busy) return;
       var input = root.querySelector('#bb-ai-input');
-      var request = String(input.value || '').trim();
-      if (!request) { input.focus(); return; }
+      var content = String(input.value || '').trim();
+      if (!content) { input.focus(); return; }
+      if (content.length > 1800) { if (typeof window.toast === 'function') window.toast('متن درخواست حداکثر ۱۸۰۰ نویسه باشد.', { type:'warn' }); return; }
+      busy = true;
+      updateSubmitState(true, 'در حال ثبت امن…');
+      input.disabled = true;
+
+      function finish() {
+        busy = false;
+        input.disabled = false;
+        input.value = '';
+        updateSubmitState(false);
+        updateBody();
+        input.focus();
+      }
+
+      if (activeServerId) {
+        remoteCall({action:'message',requestId:activeServerId,content:content}).then(function () {
+          remoteStatus = 'not-loaded';
+          remoteError = '';
+          return remoteCall({action:'detail',requestId:activeServerId});
+        }).then(function (data) {
+          activeConversation = data;
+          remoteRequests = remoteRequests.map(function (x) { return x.id === activeServerId ? data.request : x; });
+          if (typeof window.toast === 'function') window.toast('پیام به گفت‌وگوی مشترک اضافه شد.', { type:'success' });
+        }).catch(function (error) {
+          if (typeof window.toast === 'function') window.toast((error && error.message) || 'ثبت پیام ناموفق بود.', { type:'warn', dur:5000 });
+        }).finally(finish);
+        return;
+      }
+
       var items = readItems();
-      var item = { id:'bbai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7), request:request, createdAt:new Date().toISOString(), status:'local-draft' };
+      var item = { id:'bbai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7), request:content, createdAt:new Date().toISOString(), status:'local-draft' };
       items.unshift(item);
       if (!writeItems(items)) {
+        finish();
         if (typeof window.toast === 'function') window.toast('ذخیره محلی ممکن نشد؛ فضای ذخیره‌سازی مرورگر را بررسی کنید.', { type:'warn' });
         return;
       }
       activeId = item.id;
-      activeTab = 'chat';
-      updateTabs(); updateBody();
-      if (typeof window.toast === 'function') window.toast('درخواست به‌صورت آزمایشی روی این دستگاه ذخیره شد؛ هنوز به سرور ارسال نشده است.', { type:'info', dur:5000 });
+      activeServerId = null;
+      activeConversation = null;
+      remoteCall({action:'create',content:content,deviceId:getDeviceId(),appVersion:'14.0.62'}).then(function (data) {
+        item.serverId = data.request.id;
+        item.status = data.request.status;
+        writeItems(readItems().map(function (x) { return x.id === item.id ? item : x; }));
+        activeId = null;
+        activeServerId = data.request.id;
+        activeConversation = data;
+        remoteRequests.unshift(data.request);
+        remoteStatus = 'ready';
+        if (typeof window.toast === 'function') window.toast('درخواست در سرور امن ثبت شد و بین دستگاه‌ها قابل مشاهده است.', { type:'success', dur:4500 });
+      }).catch(function (error) {
+        if (typeof window.toast === 'function') window.toast('درخواست فقط روی همین دستگاه ذخیره شد: ' + ((error && error.message) || 'اتصال سرور در دسترس نیست.'), { type:'warn', dur:6000 });
+      }).finally(finish);
     });
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && root.classList.contains('open')) closePanel(); });
     updateBody();
