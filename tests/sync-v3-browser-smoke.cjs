@@ -607,6 +607,8 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('#dwr').evaluate(el=>el.classList.contains('open')),true,'the dossier host must remain open after an outside click');
     await customerDrawer.locator('[data-a="bbcust-minimize"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.isVisible(),false,'minimize must hide the dossier without closing its record');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#dwr')).display==='none');
+    assert.equal(await page.locator('#dwr').evaluate(el=>getComputedStyle(el).pointerEvents),'none','minimized drawer host must not intercept the restore launcher');
     const floatingDossier=page.locator('#bb-customer-dossier-float');
     assert.equal(await floatingDossier.isVisible(),true,'minimized dossier must remain available as a floating launcher');
     await floatingDossier.click();
