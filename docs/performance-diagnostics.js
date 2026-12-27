@@ -183,7 +183,7 @@
     active = true;
     startedAt = Date.now();
     sessionId = id();
-    counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0 };
+    counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
     events = passive.slice(-MAX_PASSIVE);
     record('session-start', { sessionId: sessionId, durationLimitMs: SESSION_MS }, false);
     record('environment', currentMetrics(), false);
