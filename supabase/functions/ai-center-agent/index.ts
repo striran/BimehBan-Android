@@ -468,7 +468,7 @@ function validateAuditScan(value: unknown) {
   const allowedPaths = new Set<string>();
   for (const item of scan.files) {
     if (!item || !safeAuditPath(item.path) || allowedPaths.has(item.path) ||
-        !Number.isInteger(item.bytes) || item.bytes < 0 || item.bytes > 1_500_000 ||
+        !Number.isInteger(item.bytes) || item.bytes < 0 || item.bytes > 2_000_000 ||
         !Number.isInteger(item.lines) || item.lines < 1 ||
         typeof item.category !== "string" || item.category.length > 40) {
       throw new Error("audit_scan_manifest_invalid");
