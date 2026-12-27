@@ -2,6 +2,25 @@
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
 const {chromium}=require('playwright');
+async function clickAtVisualViewport(page,locator,inputType='mouse'){
+  await locator.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+  const point=await locator.evaluate(el=>{
+    const rect=el.getBoundingClientRect(),vv=window.visualViewport;
+    const x=rect.left+rect.width/2,y=rect.top+rect.height/2,offsetTop=vv?vv.offsetTop:0;
+    const hit=document.elementFromPoint(x,y);
+    return {x,y,inputY:y-offsetTop,offsetTop,hitInside:!!hit&&(hit===el||el.contains(hit)),hit:hit?hit.outerHTML.slice(0,200):null};
+  });
+  if(!point.hitInside)throw new Error('Visual-viewport input point missed target: '+JSON.stringify(point));
+  if(inputType==='touch')await page.touchscreen.tap(point.x,point.inputY);
+  else{
+    await page.mouse.move(point.x,point.inputY);
+    await page.mouse.down();
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(30);
+  return point;
+}
+
 (async()=>{
   const server=spawn('python3',['-m','http.server','4173','--directory','docs'],{stdio:'ignore'});
   let browser;
@@ -672,13 +691,13 @@ const {chromium}=require('playwright');
     assert.match(dossierMenuVisual.itemBackground,/linear-gradient/,'dossier navigation items must use the card gradient treatment');
     assert.match(dossierMenuVisual.iconBackground,/linear-gradient/,'dossier navigation icons must use colored icon tiles');
     const navCollapse=customerDrawer.locator('[data-a="bbcust-nav-collapse"]');
-    await navCollapse.click();
+    await clickAtVisualViewport(page,navCollapse);
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&el.classList.contains('nav-collapsed');});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>el.classList.contains('nav-collapsed')),true,'dossier side menu must collapse to icon-only mode');
-    await customerDrawer.locator('[data-a="bbcust-nav-collapse"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-nav-collapse"]'));
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&!el.classList.contains('nav-collapsed');});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>el.classList.contains('nav-collapsed')),false,'dossier side menu must expand again');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]'));
     assert.equal(await customerDrawer.locator('[data-bb-pane="policies"]').isVisible(),true,'policies tab must reveal customer policies');
     const policyPane=customerDrawer.locator('[data-bb-pane="policies"]');
     assert.equal(await policyPane.locator('.bb-customer-policy-overview').count(),1,'policy count must move into the Policies tab');
@@ -709,19 +728,19 @@ const {chromium}=require('playwright');
     for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol'])assert.equal(await firstCustomerPolicy.locator('[data-a="'+action+'"]').count(),1,'policy card must retain '+action+' action');
     const desktopPolicyOverflow=await firstCustomerPolicy.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(desktopPolicyOverflow.scroll<=desktopPolicyOverflow.client+1,'desktop policy card must not overflow horizontally: '+JSON.stringify(desktopPolicyOverflow));
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="finance"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="finance"]'));
     const financePane=customerDrawer.locator('[data-bb-pane="finance"]');
     assert.equal(await financePane.locator('.bb-customer-finance-kpis article').count(),4,'Finance must keep premium, commission, outstanding and paid installment figures');
     assert.ok((await financePane.innerText()).includes('مجموع حق بیمه'),'premium total must be inside Finance');
     assert.ok((await financePane.innerText()).includes('مجموع کارمزد نمایندگی'),'agency commission total must be inside Finance');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="activity"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="activity"]'));
     assert.equal(await customerDrawer.locator('[data-bb-pane="activity"]').isVisible(),true,'activity tab must reveal the customer activity history');
     assert.equal(await customerDrawer.evaluate(el=>el.parentElement.classList.contains('open')),true,'switching tabs must not close the customer dossier');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="profile"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="profile"]'));
     assert.equal(await customerDrawer.locator('[data-bb-pane="profile"]').isVisible(),true,'profile tab must return to customer details');
-    await customerDrawer.locator('.bb-customer-dossier-close').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
     await page.setViewportSize({width:390,height:844});
-    await policyCustomerCard.click();
+    await clickAtVisualViewport(page,policyCustomerCard,'touch');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
     await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
     await page.waitForTimeout(450);
@@ -785,7 +804,7 @@ const {chromium}=require('playwright');
     assert.equal(await page.evaluate(()=>window.__bbDossierTouchTrace&&window.__bbDossierTouchTrace.isTrusted&&window.__bbDossierTouchTrace.clickTrusted),true,'browser must dispatch trusted pointer and click events from the touch');
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"]').isVisible(),true,'real mobile touch must reveal Documents');
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"] .xatt').count(),1,'mobile photo attachments must be inside Documents');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]'));
     const mobilePolicyCards=customerDrawer.locator('[data-bb-pane="policies"] .bb-policy-card');
     assert.ok(await mobilePolicyCards.count()>0,'mobile policies tab must show redesigned policy cards');
     const mobilePolicyOverflow=await mobilePolicyCards.first().evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
@@ -797,12 +816,12 @@ const {chromium}=require('playwright');
     });
     assert.equal(mobilePolicyGrid.columns,1,'mobile policy list must use one full-width column instead of leaving half the screen blank: '+JSON.stringify(mobilePolicyGrid));
     assert.ok(mobilePolicyGrid.cardWidth>=mobilePolicyGrid.width-2,'mobile policy card must occupy the available width: '+JSON.stringify(mobilePolicyGrid));
-    await customerDrawer.locator('.bb-customer-dossier-close').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
     await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
     for(const width of [320,360,390,525,767,768,1024,1366]){
       await page.setViewportSize({width,height:844});
       await page.waitForTimeout(80);
-      await policyCustomerCard.click();
+      await clickAtVisualViewport(page,policyCustomerCard,'touch');
       await customerDrawer.waitFor({state:'visible',timeout:10000});
       await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
       await page.waitForTimeout(450);
@@ -846,7 +865,7 @@ const {chromium}=require('playwright');
           const touchEvent=await page.evaluate(()=>window.__bbDossierTouchTrace);
           assert.equal(touchEvent&&touchEvent.pointerType,'touch','touchscreen input must reach '+paneName+' at '+width+'px');
           assert.equal(touchEvent&&touchEvent.clickTrusted,true,'trusted touch click must reach '+paneName+' at '+width+'px');
-        }else await tab.click();
+        }else await clickAtVisualViewport(page,tab,'mouse');
         await page.waitForFunction(name=>{
           const root=document.querySelector('#dwr .bb-customer-drawer');
           const button=root&&root.querySelector('[data-a="bbcust-pane"][data-pane="'+name+'"]');
@@ -875,7 +894,7 @@ const {chromium}=require('playwright');
         if(paneName==='activity')assert.ok(paneContent.historyItems>0,'activity pane must contain the selected customer\'s history');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
-      await customerDrawer.locator('.bb-customer-dossier-close').click();
+      await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
       await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
     }
     await page.setViewportSize({width:1366,height:900});
