@@ -6061,6 +6061,36 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 @media(max-width:620px){.bb-about-runtime-grid{grid-template-columns:1fr;gap:7px}.bb-about-runtime-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:10px 12px}.bb-about-runtime-label{grid-column:1;grid-row:1}.bb-about-runtime-card strong{grid-column:2;grid-row:1;text-align:left}.bb-about-runtime-card>small{grid-column:1/-1}.bb-about-runtime-card>.bb-about-runtime-code{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.bb-about-runtime-card{transition:none!important}}
 </style>
+<style id="bb-mobile-performance-r17">
+/* Mobile performance: keep the original palette, gradients, borders, shadows and card geometry.
+   Only reduce continuously animated/noise layers and the radius of glass backdrop sampling. */
+@media(max-width:767px){
+  .grain{display:none!important}
+  .bgfx .blob{animation:none!important;filter:blur(58px)!important;transform:none!important}
+  #app .card,#app .cc,#app .db-tile,#app .cmp,#app .rem-calendar,#app .ai-insight,
+  #app .modal-card,#app .db-box,#app .db-kpi,#app .db-hero,#app .drw,#app .pc,
+  #app .bb-customer-card,#app .bb-customer-row,#app .bb-customer-control-card{
+    -webkit-backdrop-filter:blur(7px) saturate(1.45)!important;
+    backdrop-filter:blur(7px) saturate(1.45)!important;
+  }
+  #app .bb-customer-card-badges .bchip{
+    -webkit-backdrop-filter:blur(5px)!important;
+    backdrop-filter:blur(5px)!important;
+  }
+  #dwr .bb-customer-drawer .dstat>.dsc,#dwr .bb-policy-card{
+    -webkit-backdrop-filter:blur(7px) saturate(1.45)!important;
+    backdrop-filter:blur(7px) saturate(1.45)!important;
+  }
+  #bnav,html.view-mobile #bnav{
+    -webkit-backdrop-filter:blur(11px) saturate(1.7)!important;
+    backdrop-filter:blur(11px) saturate(1.7)!important;
+  }
+  #bb-nav-more .bb-nav-more-panel{
+    -webkit-backdrop-filter:blur(10px) saturate(1.4)!important;
+    backdrop-filter:blur(10px) saturate(1.4)!important;
+  }
+}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -6732,14 +6762,67 @@ function load() {
   ST = { settings: defS(), data: seed() };
   save(); return true;
 }
-function save() { try { var snapshot = JSON.stringify(ST); localStorage.setItem(KEY, snapshot); return localStorage.getItem(KEY) === snapshot; } catch (e) { return false; } }
+var bbDataIndexCache=null,bbStatsCache=null;
+var bbStateFootprintCache={state:null,data:null,settings:null,kb:0};
+function bbInvalidateRenderCaches(){bbDataIndexCache=null;bbStatsCache=null;}
+function bbSavedStateSizeKB(){
+  if(!ST)return 0;
+  if(bbStateFootprintCache.state!==ST||bbStateFootprintCache.data!==ST.data||bbStateFootprintCache.settings!==ST.settings){
+    var serialized=JSON.stringify(ST);
+    bbStateFootprintCache={state:ST,data:ST.data,settings:ST.settings,kb:Math.ceil(serialized.length/1024)};
+  }
+  return bbStateFootprintCache.kb;
+}
+function save() {
+  try {
+    bbInvalidateRenderCaches();
+    var snapshot=JSON.stringify(ST);
+    bbStateFootprintCache={state:ST,data:ST.data,settings:ST.settings,kb:Math.ceil(snapshot.length/1024)};
+    localStorage.setItem(KEY,snapshot);
+    return localStorage.getItem(KEY)===snapshot;
+  } catch(e) { return false; }
+}
 function commit() { var persisted = save(); render(); return persisted !== false; }
 function D() { return ST.data; }
-function cust(id) { return D().customers.filter(function (c) { return c.id === id; })[0]; }
-function typ(id) { return D().types.filter(function (t) { return t.id === id; })[0]; }
-function pol(id) { return D().policies.filter(function (p) { return p.id === id; })[0]; }
+function bbIndexKey(value){return typeof value+':'+String(value);}
+function bbBuildDataIndexes(data){
+  var customersById=Object.create(null),policiesById=Object.create(null),typesById=Object.create(null),policiesByCustomer=Object.create(null);
+  (data.customers||[]).forEach(function(row){
+    if(!row||row.id==null)return;
+    var key=bbIndexKey(row.id);
+    if(!Object.prototype.hasOwnProperty.call(customersById,key))customersById[key]=row;
+  });
+  (data.policies||[]).forEach(function(row){
+    if(!row)return;
+    if(row.id!=null){
+      var key=bbIndexKey(row.id);
+      if(!Object.prototype.hasOwnProperty.call(policiesById,key))policiesById[key]=row;
+    }
+    if(row.customerId!=null){
+      var owner=bbIndexKey(row.customerId);
+      if(!policiesByCustomer[owner])policiesByCustomer[owner]=[];
+      policiesByCustomer[owner].push(row);
+    }
+  });
+  (data.types||[]).forEach(function(row){
+    if(!row||row.id==null)return;
+    var key=bbIndexKey(row.id);
+    if(!Object.prototype.hasOwnProperty.call(typesById,key))typesById[key]=row;
+  });
+  return {data:data,customerRows:data.customers,policyRows:data.policies,typeRows:data.types,
+    customersById:customersById,policiesById:policiesById,typesById:typesById,policiesByCustomer:policiesByCustomer};
+}
+function bbDataIndexes(){
+  var data=D(),cache=bbDataIndexCache;
+  if(!cache||cache.data!==data||cache.customerRows!==data.customers||cache.policyRows!==data.policies||cache.typeRows!==data.types)
+    bbDataIndexCache=bbBuildDataIndexes(data);
+  return bbDataIndexCache;
+}
+function cust(id) { return bbDataIndexes().customersById[bbIndexKey(id)]; }
+function typ(id) { return bbDataIndexes().typesById[bbIndexKey(id)]; }
+function pol(id) { return bbDataIndexes().policiesById[bbIndexKey(id)]; }
 function cmp(id) { return D().campaigns.filter(function (c) { return c.id === id; })[0]; }
-function polsOf(cid) { return D().policies.filter(function (p) { return p.customerId === cid; }); }
+function polsOf(cid) { var rows=bbDataIndexes().policiesByCustomer[bbIndexKey(cid)];return rows?rows.slice():[]; }
 function instOf(pid, iid) {
   var p = pol(pid); if (!p) return null;
   return p.installments.filter(function (x) { return x.id === iid; })[0];
@@ -6811,6 +6894,7 @@ function rems() {
   return out;
 }
 function stats() {
+  if(bbStatsCache)return bbStatsCache;
   var T = today(), r = rems();
   var need = r.filter(function (x) { return !x.done && x.date <= T; });
   var over = need.filter(function (x) { return x.date < T; }).length;
@@ -6833,7 +6917,7 @@ function stats() {
     if (k.st === 'won') { cw++; pPend += rv; pWon += rv; }
     if (k.st === 'claimed') { pClaim += rv; pWon += rv; }
   });
-  return {
+  bbStatsCache={
     n: D().customers.length, pn: D().policies.length,
     act: D().policies.filter(function (p) { return p.end >= T; }).length,
     need: need.length, over: over, td: need.length - over, fut: fut.length,
@@ -6842,7 +6926,8 @@ function stats() {
     coll: coll, left: left, instN: instN, instM: instM, instMA: instMA,
     cmpActive: ca, cmpWon: cw, prizeWon: pWon, prizeClaimed: pClaim, prizePending: pPend, prizeActive: pAct,
     totalProfit: comm + pWon
-  };
+  }
+  return bbStatsCache;
 }
 function dl(date) {
   var d = diff(today(), date);
@@ -7424,30 +7509,7 @@ function fieldsRows(list, kind) {
       '<button type="button" class="ib xs dg" data-a="' + kind + 'fdel" data-i="' + i + '">' + ic('trash', 13) + '</button></div>';
   }).join('');
 }
-function custForm(id) {
-  var c = id ? cust(id) : null;
-  ui.cfld = c ? clone(c.fields || []) : [];
-  modal(mhead(c ? 'pen' : 'uplus', c ? 'ویرایش مشتری' : 'مشتری جدید', 'شرکت، اطلاعات پایه و فیلدهای دلخواه') +
-    '<form id="fc" data-id="' + (c ? c.id : '') + '"><div class="mbd"><div class="fg">' +
-    fld('c-name', 'نام و نام خانوادگی', '<input class="inp" id="c-name" name="name" value="' + esc(c ? c.name : '') + '" placeholder="امیر رضایی">', 1, 'نام را وارد کنید') +
-    fld('c-phone', 'موبایل', '<input class="inp num" id="c-phone" name="phone" inputmode="tel" value="' + esc(c ? c.phone : '') + '" placeholder="۰۹۱۲۳۴۵۶۷۸۹" style="text-align:right">', 1, 'شماره باید ۱۱ رقم و با ۰ شروع شود') +
-    fld('c-brand', 'شرکت / پلتفرم من', '<select class="inp" id="c-brand" name="platform">' + BRANDS.map(function (b) {
-      return '<option value="' + b.id + '"' + ((c ? c.platform : 'azki') === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>';
-    }).join('') + '</select>') +
-    fld('c-city', 'شهر', '<input class="inp" id="c-city" name="city" list="cty" value="' + esc(c ? c.city : '') + '"><datalist id="cty">' +
-      CITY.map(function (x) { return '<option value="' + x + '">'; }).join('') + '</datalist>') +
-    fld('c-address', 'آدرس', '<textarea class="inp" id="c-address" name="address" rows="2" placeholder="خیابان، کوچه، پلاک…">' + esc(c ? c.address : '') + '</textarea>') +
-    fld('c-plate', 'پلاک خودرو', '<input class="inp" id="c-plate" name="plate" value="' + esc(c ? c.plate : '') + '" placeholder="مثلاً ۱۲ ب ۳۴۵ ایران ۶۷">') +
-    fld('c-follow', 'تاریخ یادآوری تماس', '<div class="dw"><input class="inp num" id="c-follow" name="followDate" data-jd data-kd value="' + (c && c.followDate ? fj(c.followDate) : '') + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10"><button type="button" class="pb" data-a="pkopen" data-for="c-follow">' + ic('cal', 17) + '</button></div><small class="hint">برای تماس با مشتری جهت پیگیری یا تمدید بیمه</small>') +
-    fld('c-nat', 'کد ملی', '<input class="inp num" id="c-nat" name="national" inputmode="numeric" maxlength="10" value="' + esc(c ? c.national : '') + '" style="text-align:right">', 0, 'کد ملی ۱۰ رقم است') +
-    '<div class="full">' + fld('c-note', 'یادداشت CRM و نکات تماس بعدی', '<textarea class="inp" id="c-note" name="note" rows="3" placeholder="مثلاً: به تخفیف حساس است؛ ترجیح می‌دهد عصر تماس گرفته شود؛ پیگیر بیمه بدنه است…">' + esc(c ? c.note : '') + '</textarea>') + '<div class="row" style="margin-top:7px"><input type="file" id="c-ocr-file" accept="image/*" hidden><button type="button" class="btn btn-s btn-xs" data-a="ocrpick">' + ic('scan',13) + ' استخراج متن از تصویر (آزمایشی)</button><small class="hint">در مرورگرهای دارای TextDetector</small></div></div></div>' +
-    '<div class="sect">' + ic('tag', 15) + ' فیلدهای دلخواه<button type="button" class="btn btn-s btn-xs" data-a="cfadd">' + ic('plus', 13) + ' افزودن فیلد</button></div>' +
-    '<div id="cfRows">' + fieldsRows(ui.cfld, 'c') + '</div>' +
-    (c ? '' : '<label class="ck" style="margin-top:12px"><input type="checkbox" name="addp" checked> بعد از ذخیره، بیمه‌نامه هم اضافه شود</label>') +
-    '</div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
-    '<button type="submit" class="btn btn-p">' + ic('check', 16) + ' ذخیره</button></div></form>', { size: 'lg' });
-  guardForm('fc', function () { return ui.cfld; });
-}
+var custForm;
 function instRows() {
   var d = ui.pf;
   if (!d.inst.length) return '<p class="hint" style="padding:6px 0">قسطی ساخته نشده؛ تعداد و تاریخ اولین قسط را تعیین کن و «ساخت اقساط» را بزن.</p>';
@@ -8471,29 +8533,7 @@ function bulkHtml() {
     '<button class="btn btn-g btn-sm" data-a="bclear">لغو</button>' +
     '<button class="ib sm" data-a="btoggle">' + ic('x', 14) + '</button></div>';
 }
-function pCustomers() {
-  var r = custResults();
-  return '<div class="tb" data-st style="--i:0"><div class="sbox' + (ui.q ? ' has' : '') + '"><span class="si">' + ic('search', 16) + '</span>' +
-    '<input class="inp" id="cq" data-in="q" value="' + esc(ui.q) + '" placeholder="نام، موبایل، کد ملی، شماره بیمه‌نامه…" autocomplete="off">' +
-    '<button class="cl" data-a="qclear">' + ic('x', 14) + '</button></div>' +
-    '<select class="inp" data-ch="type"><option value="all">همه انواع</option>' + D().types.map(function (t) {
-      return '<option value="' + t.id + '"' + (ui.type === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>';
-    }).join('') + '</select>' +
-    '<select class="inp" data-ch="status"><option value="all">همه وضعیت‌ها</option>' +
-    [['active', 'دارای فعال'], ['soon', 'در آستانه تمدید'], ['expired', 'دارای منقضی'], ['inst', 'اقساطی'], ['none', 'بدون بیمه‌نامه']].map(function (x) {
-      return '<option value="' + x[0] + '"' + (ui.status === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
-    }).join('') + '</select>' +
-    '<select class="inp" data-ch="sort">' +
-    [['new', 'جدیدترین'], ['brand', 'بر اساس شرکت'], ['name', 'نام (الف–ی)'], ['pol', 'بیشترین بیمه‌نامه'], ['comm', 'بیشترین کارمزد'], ['exp', 'نزدیک‌ترین سررسید'], ['manual', 'چیدمان دستی']].map(function (x) {
-      return '<option value="' + x[0] + '"' + (ui.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
-    }).join('') + '</select>' +
-    '<button class="ib' + (ui.layout === 'list' ? ' on' : '') + '" data-a="layout" title="تغییر نما">' + ic(ui.layout === 'grid' ? 'list' : 'grid', 17) + '</button>' +
-    '<button class="ib' + (ui.bulk ? ' on' : '') + '" data-a="btoggle" title="انتخاب گروهی">' + ic('checkc', 17) + '</button>' +
-    '<button class="btn btn-p btn-sm" data-a="newcust">' + ic('uplus', 15) + ' مشتری جدید</button></div>' +
-    '<div id="blegend" data-st style="--i:1">' + brandLegend() + '</div>' +
-    '<div class="vrow" id="vrow" data-st style="--i:2">' + viewsHtml() + '</div>' +
-    '<div class="rline" id="cline" data-st style="--i:3">' + r.line + '</div><div id="cres">' + r.list + '</div>' + bulkHtml();
-}
+var pCustomers;
 function refreshCust() {
   var r = custResults();
   var l = $('#cline'), c = $('#cres'), v = $('#vrow'), bl = $('#blegend');
@@ -9013,7 +9053,7 @@ function pTypes() {
   '</section>';
 }
 function pSettings() {
-  var s = ST.settings, kb = Math.ceil(JSON.stringify(ST).length / 1024);
+  var s = ST.settings, kb = bbSavedStateSizeKB();
   var h = '';
   h += '<div class="settings-group" data-st><span class="settings-group-icon">' + ic('building', 17) + '</span><div><b>مدیریت شرکت‌ها</b><small>رنگ‌بندی کارت‌ها و هویت بصری شرکت‌های بیمه</small></div></div>';
   h += '<div class="card sec" id="s0" data-st style="--i:1"><div class="st"><span class="tile">' + ic('palette', 16) + '</span>شرکت‌های من و رنگ کارت‌ها' +
@@ -10806,7 +10846,7 @@ function navs() {
   var activeDock=$('#bn .bi.on');if(activeDock&&activeDock.scrollIntoView)activeDock.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});
   $('#uc').innerHTML = '<span class="tile">' + ic('user', 18) + '</span><span style="flex:1;min-width:0"><b>' +
     esc(st.agent || 'نماینده بیمه') + '</b><small>' + esc(st.agency || 'پروفایل نمایندگی') + '</small></span>' + ic('cl', 15);
-  var stxSave = document.getElementById('stx'); if (stxSave) stxSave.textContent = 'ذخیره آفلاین • ' + fa(Math.ceil(JSON.stringify(ST).length / 1024)) + ' کیلوبایت';
+  var stxSave = document.getElementById('stx'); if (stxSave) stxSave.textContent = 'ذخیره آفلاین • ' + fa(bbSavedStateSizeKB()) + ' کیلوبایت';
   sidebarFoldUi();
 }
 function fab() {
@@ -10817,6 +10857,7 @@ function fab() {
 }
 var lastCompact = null;
 function render() {
+  bbInvalidateRenderCaches();
   var an = ui.anim;
   ui.anim = false;
   navs();
@@ -14612,17 +14653,7 @@ try {
     '#fcm .mbd{overflow-x:hidden}'+
     '@media(min-width:700px){#fcm .fg{grid-template-columns:repeat(2,minmax(0,1fr))}#fcm .fg>.full{grid-column:1/-1}}';
   document.head.appendChild(campaignLayout);
-  var oldTools=pTools;
-  pTools=function(){
-    var h=oldTools();
-    h+='<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز پیشرفته<small>فیلتر و تحلیل اطلاعات ثبت‌شده</small></div>'+
-      '<div class="fg"><label class="field"><span>عبارت جستجو (نام، شهر، پلاک)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی یا اهواز"></label>'+
-      '<label class="field"><span>نوع داده</span><select class="inp" id="bb-rt"><option value="customers">مشتریان</option><option value="policies">بیمه‌نامه‌ها</option></select></label>'+
-      '<label class="field"><span>شهر</span><select class="inp" id="bb-city"><option value="">همه شهرها</option>'+Array.from(new Set(D().customers.map(function(c){return (c.city||'').trim();}).filter(Boolean))).sort().map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></label>'+
-      '<label class="field"><span>شرکت</span><select class="inp" id="bb-brand"><option value="">همه شرکت‌ها</option>'+BRANDS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>';}).join('')+'</select></label></div>'+
-      '<div class="row" style="margin-top:10px"><button class="btn btn-p btn-sm" type="button" data-a="bbreport">ساخت گزارش</button><button class="btn btn-g btn-sm" type="button" data-a="bbcsv">خروجی CSV مشتریان</button></div><div id="bb-report-out" style="margin-top:12px"></div></section>';
-    return h;
-  };
+  var bbToolsBaseRenderer=pTools;
   var oldOnClick=onClick;
   onClick=function(e){
     var custom=e.target.closest&&e.target.closest('[data-a="bbcustom"]');if(custom){var id=custom.getAttribute('data-t'),input=document.querySelector('[data-bb-custom-input="'+id+'"]'),area=document.getElementById(id),value=input&&input.value.trim();if(!value||!area){toast('ابتدا متن دلخواه را وارد کنید',{type:'warn'});return;}var a=area.selectionStart||0,b=area.selectionEnd||a;area.value=area.value.slice(0,a)+value+area.value.slice(b);area.focus();area.selectionStart=area.selectionEnd=a+value.length;area.dispatchEvent(new Event('input',{bubbles:true}));input.value='';return;}
@@ -14789,9 +14820,8 @@ try {
     }
     clickWithVersion(e);
   };
-  var oldReportTools=pTools;
   pTools=function(){
-    var base=oldReportTools(), cut=base.indexOf('<section class="card sec bb-report"');if(cut>=0)base=base.slice(0,cut);
+    var base=bbToolsBaseRenderer();
     return base+'<section class="card sec bb-report" style="margin-top:14px"><div class="st">گزارش‌ساز جامع<small>گزارش مشتریان، بیمه‌نامه‌ها و اقساط با فیلترهای ترکیبی</small></div><div class="fg">'+
     '<label class="field"><span>نوع گزارش</span><select class="inp" id="bb-rt"><option value="customers">مشتریان</option><option value="policies">بیمه‌نامه‌ها</option><option value="installments">اقساط</option></select></label>'+
     '<label class="field"><span>عبارت (نام، موبایل، شهر، پلاک، شماره بیمه)</span><input class="inp" id="bb-rq" placeholder="مثلاً مهدی"></label>'+
@@ -15845,8 +15875,15 @@ try {
     if (!t.closest('#gw')) hideSd();
   });
   window.addEventListener('hashchange', function () { go(hashP()); });
+  var topHeader=document.getElementById('top');
+  var topIsScrolled=window.pageYOffset>8;
+  if(topHeader)topHeader.classList.toggle('sc',topIsScrolled);
   window.addEventListener('scroll', function () {
-    $('#top').className = window.pageYOffset > 8 ? 'sc' : '';
+    var nextScrolled=window.pageYOffset>8;
+    if(topHeader&&nextScrolled!==topIsScrolled){
+      topIsScrolled=nextScrolled;
+      topHeader.classList.toggle('sc',nextScrolled);
+    }
     if (PK && window.innerWidth >= 768) closePk();
   }, { passive: true });
   window.addEventListener('resize', function () {
