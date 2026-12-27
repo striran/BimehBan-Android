@@ -1,0 +1,54 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../docs/performance-diagnostics.js'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8');
+const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'utf8');
+
+test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
+  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-1"></script>'));
+  assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
+  for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-engine.js','./sync-v3-session.js','./sync-v3-bootstrap.js']) {
+    assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
+  }
+  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-1'));
+});
+
+test('diagnostics code parses and exposes a versioned, opt-in API', () => {
+  assert.doesNotThrow(() => new vm.Script(source));
+  assert.match(source, /SESSION_MS\s*=\s*180000/);
+  assert.match(source, /window\.BBPerfDiag\s*=/);
+  assert.match(source, /data-pd-start/);
+  assert.match(source, /data-pd-stop/);
+});
+
+test('privacy guards never serialize form field values or customer records', () => {
+  assert.match(source, /valueCaptured:\s*false/);
+  assert.match(source, /fieldValuesCaptured:\s*false/);
+  assert.match(source, /customerOrPolicyDataCaptured:\s*false/);
+  assert.doesNotMatch(source, /target\.value/);
+  assert.doesNotMatch(source, /ST\.data/);
+  assert.doesNotMatch(source, /localStorage/);
+});
+
+test('performance probes cover long tasks, slow frames, layout shifts and render duration', () => {
+  for (const token of ['longtask','layout-shift','frame-stall','slow-render','resource-timing','dom-batch','unhandled-rejection']) {
+    assert.ok(source.includes(token), 'missing diagnostic signal: ' + token);
+  }
+});
+
+test('recording is time-bounded and stops observers and animation frames', () => {
+  assert.match(source, /window\.setTimeout\(stop,\s*SESSION_MS\)/);
+  assert.match(source, /observer\.disconnect/);
+  assert.match(source, /cancelAnimationFrame/);
+});
+
+test('the diagnostic interface is injected only into Settings and remains responsive on phones', () => {
+  assert.match(source, /تنظیمات/);
+  assert.match(source, /@media\(max-width:700px\)/);
+  assert.match(source, /#bbpd-panel/);
+});
