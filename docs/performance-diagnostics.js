@@ -320,7 +320,15 @@
       format:['json'],
       key:['Enter','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Delete']
     };
-    var eventsSafe = (raw.events || []).slice(-1800).map(function (e) {
+    // A navigation/reload ends the active page instance. pagehide stores that completed
+    // recording in sessionStorage; prefer it when this page has no new recording.
+    var recovered = raw.previousSession && raw.previousSession.session ? raw.previousSession : null;
+    var useRecovered = !!(recovered && recovered.session && recovered.session.startedAt &&
+      (!raw.session.startedAt || !(raw.events || []).length));
+    var sourceEvents = useRecovered ? (recovered.events || []) : (raw.events || []);
+    var sourceSession = useRecovered ? recovered.session : raw.session;
+    var sourceSummary = useRecovered && recovered.summary ? recovered.summary : raw.summary;
+    var eventsSafe = sourceEvents.slice(-1800).map(function (e) {
       var detail = {};
       Object.keys(e.detail || {}).forEach(function (key) {
         var value = e.detail[key];
@@ -332,13 +340,13 @@
     });
     return {
       schemaVersion: 2,
-      session: { id: raw.session.id, active: raw.session.active, startedAt: raw.session.startedAt, durationMs: raw.session.durationMs },
+      session: { id: sourceSession.id, active: false, startedAt: sourceSession.startedAt, durationMs: sourceSession.durationMs },
       environment: {
         userAgent: browserFamily(navigator.userAgent || ''),
         platform: osFamily(navigator.userAgent || '')
       },
       metrics: raw.metrics,
-      summary: raw.summary,
+      summary: sourceSummary,
       events: eventsSafe
     };
   }
@@ -362,6 +370,10 @@
     }).then(function (response) {
       return response.json().then(function (data) {
         if (!response.ok || !data || !data.ok) throw new Error(data && data.error ? data.error : 'ارسال ناموفق بود');
+        // Keep a recovered recording until the server confirms receipt; then prevent
+        // accidental duplicate uploads on a later visit to Settings.
+        try { sessionStorage.removeItem('bbpd-last-report'); } catch (_) {}
+        previousSession = null;
         var reportShortId = String(data.reportId || '').slice(0, 8);
         if (data.githubArchived) {
           if (status) status.textContent = 'گزارش در Supabase دریافت و در مخزن خصوصی GitHub بایگانی شد. شناسه: ' + reportShortId;

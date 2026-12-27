@@ -89,6 +89,23 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.equal(uploadAttempt, 2, 'server response without GitHub token must be communicated honestly');
 
+      // A full navigation while recording must preserve and upload the just-finished
+      // session from sessionStorage rather than sending a new empty page instance.
+      await page.evaluate(() => {
+        window.BBPerfDiag.start();
+        document.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
+      await page.waitForTimeout(120);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.BBPerfDiag && document.querySelector('#bbpd-panel'), { timeout: 20000 });
+      await page.locator('[data-pd-send]').click();
+      await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
+      assert.equal(uploadAttempt, 3, 'recovered session must be uploaded after a page reload');
+      assert.ok(uploadedPayload.session.startedAt, 'recovered session must retain its original start time');
+      assert.ok(uploadedPayload.session.durationMs > 0, 'recovered session must retain its elapsed duration');
+      assert.ok(uploadedPayload.events.some(e => e.type === 'session-start'), 'recovered upload must include session-start');
+      assert.ok(uploadedPayload.events.some(e => e.type === 'scroll'), 'recovered upload must include recorded scroll activity');
+
       assert.equal(await page.locator('#bbpd-panel').count(), 1);
       assert.deepEqual(pageErrors, [], 'diagnostics must not cause uncaught browser errors');
       await context.close();
