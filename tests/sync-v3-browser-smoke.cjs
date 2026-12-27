@@ -953,6 +953,23 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         if(paneName==='activity')assert.ok(paneContent.historyItems>0,'activity pane must contain the selected customer\'s history');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
+      const closeHitMap=await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>{
+        const rect=el.getBoundingClientRect(),vv=window.visualViewport;
+        const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+        const offsetLeft=vv?vv.offsetLeft:0,offsetTop=vv?vv.offsetTop:0;
+        function hitAt(px,py){const hit=document.elementFromPoint(px,py);return hit?{
+          tag:hit.tagName,cls:String(hit.className||''),action:hit.getAttribute&&hit.getAttribute('data-a'),
+          outer:hit.outerHTML.slice(0,180)}:null;}
+        const container=el.parentElement;
+        return {rect:{x:rect.x,y:rect.y,w:rect.width,h:rect.height},x,y,
+          visualViewport:vv?{offsetLeft,offsetTop,scale:vv.scale,pageLeft:vv.pageLeft,pageTop:vv.pageTop}:null,
+          layoutHit:hitAt(x,y),inputHit:hitAt(x-offsetLeft,y-offsetTop),
+          siblings:Array.from(container.children).map(node=>{
+            const r=node.getBoundingClientRect();
+            return {cls:node.className,action:node.getAttribute('data-a'),rect:{x:r.x,y:r.y,w:r.width,h:r.height}};
+          })};
+      });
+      console.log('BB_DOSSIER_CLOSE_HIT_MAP '+JSON.stringify(closeHitMap));
       await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
       await page.waitForFunction(()=>{
         const host=document.querySelector('#dwr');
