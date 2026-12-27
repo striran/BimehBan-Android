@@ -508,6 +508,7 @@ const {chromium}=require('playwright');
     assert.equal(await customerForm.locator('[data-cust-step-panel="2"]').isVisible(),true,'Previous must return to the previous customer step');
     await customerForm.locator('[data-a="mclose"]').click();
     await page.locator('.ml.bb-customer-modal').waitFor({state:'detached',timeout:10000});
+    await page.locator('#mdr .ml.closing').waitFor({state:'detached',timeout:10000});
     await page.setViewportSize({width:1366,height:900});
     const firstCustomerCard=page.locator('.bb-customer-card').first();
     const customerCardVisual=await firstCustomerCard.evaluate(el=>{
