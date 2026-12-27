@@ -98,7 +98,7 @@
   function safeStack(error) {
     try {
       if (!error || !error.stack) return null;
-      var stack = scrub(error.stack).replace(/https?:\/\/[^\\s\"'<>]+/gi, function (url) { return safeResourceName(url); });
+      var stack = scrub(error.stack).replace(/https?:\/\/[^\s\"'<>]+/gi, function (url) { return safeResourceName(url); });
       return stack.slice(0, 900);
     } catch (_) { return null; }
   }
