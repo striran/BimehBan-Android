@@ -149,6 +149,7 @@
       '#bb-ai-compose{padding:12px 14px calc(13px + env(safe-area-inset-bottom));border-top:1px solid var(--ln,rgba(150,192,235,.13));background:var(--sf,#101d2e)}#bb-ai-compose label{display:block;margin-bottom:7px;color:var(--tx2,#a9bdd6);font-size:10px;font-weight:800}#bb-ai-input{display:block;width:100%;min-height:78px;max-height:150px;resize:vertical;padding:12px;border:1px solid var(--ln2,rgba(150,192,235,.26));border-radius:13px;outline:none;background:var(--bg,#070d16);color:var(--tx,#e9f1fa);font:12px/1.9 var(--font,Vazirmatn),Tahoma,sans-serif}#bb-ai-input:focus{border-color:rgba(45,212,191,.65);box-shadow:0 0 0 3px rgba(45,212,191,.1)}',
       '#bb-ai-compose-foot{display:flex;align-items:center;gap:10px;margin-top:9px}#bb-ai-submit{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;font:800 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}#bb-ai-submit:disabled{opacity:.5;cursor:not-allowed}#bb-ai-compose-foot small{flex:1;color:var(--tx3,#8299b5);font-size:9px;line-height:1.7}',
       '.bb-ai-history-item{display:block;width:100%;margin:8px 0;padding:13px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:14px;background:var(--sf,#101d2e);color:var(--tx,#e9f1fa);text-align:right;cursor:pointer}.bb-ai-history-item b{display:block;font-size:11px;line-height:1.8}.bb-ai-history-item small{display:block;margin-top:5px;color:var(--tx3,#8299b5);font-size:9px}.bb-ai-status{display:inline-flex;margin-top:7px;padding:4px 8px;border-radius:99px;background:rgba(251,191,36,.12);color:#fbbf24;font-size:9px;font-weight:800}.bb-ai-empty{text-align:center;padding:35px 12px;color:var(--tx2,#a9bdd6);font-size:11px;line-height:2}.bb-ai-empty strong{display:block;margin-bottom:5px;color:var(--tx,#e9f1fa);font-size:13px}',
+      '.bb-ai-approval{margin:14px 0;padding:14px;border:1px solid rgba(45,212,191,.32);border-radius:15px;background:linear-gradient(135deg,rgba(45,212,191,.1),rgba(56,189,248,.045))}.bb-ai-approval b{display:block;font-size:12px}.bb-ai-approval small{display:block;margin:6px 0 11px;color:var(--tx2,#a9bdd6);font-size:10px;line-height:1.8}.bb-ai-approval button{min-height:40px;padding:9px 14px;border:1px solid rgba(45,212,191,.42);border-radius:11px;background:linear-gradient(135deg,#0f766e,#0891b2);color:#fff;font:800 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}.bb-ai-approval button:disabled{opacity:.55;cursor:wait}',
       '@media(max-width:600px){#bb-ai-launcher{left:12px;bottom:calc(76px + env(safe-area-inset-bottom));padding:10px 13px;font-size:11px}#bb-ai-overlay{padding:0;align-items:stretch}#bb-ai-window{width:100%;height:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}#bb-ai-head{padding:calc(12px + env(safe-area-inset-top)) 13px 12px}#bb-ai-body{padding:13px}#bb-ai-compose{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}',
       '@media(prefers-reduced-motion:reduce){#bb-ai-launcher,#bb-ai-window *{transition:none!important;animation:none!important}}'
     ].join('');
@@ -166,6 +167,16 @@
       });
       if (!(conversation.messages || []).some(function (m) { return m.role !== 'user'; })) {
         html += '<div class="bb-ai-bubble assistant">درخواست شما با موفقیت در سرور امن ثبت شد و در صف بررسی قرار دارد. درخواست در صف پردازش هوشمند قرار دارد؛ پاسخ پس از تکمیل بررسی نمایش داده می‌شود. اجرای اصلاحات کد هنوز در دست توسعه است.<small>وضعیت: ' + escapeHtml(statusLabel(req.status)) + '</small></div>';
+      }
+      if (req.status === 'awaiting_approval') {
+        var needsClarification = (conversation.messages || []).some(function (m) {
+          return m.role !== 'user' && String(m.content || '').indexOf('تا روشن‌شدن موارد بالا') >= 0;
+        });
+        if (!needsClarification) {
+          html += '<div class="bb-ai-approval"><b>برنامه بررسی آماده است</b><small>با تأیید شما، عامل فقط در شاخه آزمایشی اصلاحات را آماده می‌کند؛ انتشار خودکار انجام نمی‌شود.</small><button type="button" data-bb-ai-approve="' + escapeHtml(req.id || '') + '">تأیید اجرای اصلاحات آزمایشی</button></div>';
+        } else {
+          html += '<div class="bb-ai-approval"><b>اطلاعات بیشتری لازم است</b><small>ابتدا به پرسش‌های دستیار پاسخ دهید؛ هنوز امکان تأیید اجرا فعال نیست.</small></div>';
+        }
       }
       if (remoteError) html += '<div class="bb-ai-bubble assistant">' + escapeHtml(remoteError) + '</div>';
       return html;
@@ -251,6 +262,29 @@
     document.body.appendChild(root);
     launcher.addEventListener('click', openPanel);
     root.addEventListener('click', function (event) {
+      var approveButton = event.target.closest('[data-bb-ai-approve]');
+      if (approveButton) {
+        event.preventDefault();
+        if (busy) return;
+        var approveId = approveButton.getAttribute('data-bb-ai-approve') || '';
+        if (!approveId) return;
+        busy = true;
+        approveButton.disabled = true;
+        approveButton.textContent = 'در حال ثبت تأیید…';
+        remoteCall({ action:'approve', requestId:approveId }).then(function (data) {
+          activeConversation = data;
+          remoteRequests = remoteRequests.map(function (item) { return item.id === approveId ? data.request : item; });
+          remoteStatus = 'ready';
+          remoteError = '';
+          if (typeof window.toast === 'function') window.toast('تأیید ثبت شد؛ عامل اجرایی درخواست را در نوبت بعدی بررسی می‌کند.', { type:'success', dur:5000 });
+        }).catch(function (error) {
+          if (typeof window.toast === 'function') window.toast((error && error.message) || 'ثبت تأیید ناموفق بود.', { type:'warn', dur:5000 });
+        }).finally(function () {
+          busy = false;
+          updateBody();
+        });
+        return;
+      }
       var target = event.target.closest('[data-bb-ai-tab],[data-bb-ai-open],#bb-ai-close');
       if (!target) { if (event.target === root) closePanel(); return; }
       if (target.id === 'bb-ai-close') { closePanel(); return; }
