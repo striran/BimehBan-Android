@@ -616,6 +616,17 @@ const {chromium}=require('playwright');
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#dwr')).display==='none');
     assert.equal(await page.locator('#dwr').evaluate(el=>getComputedStyle(el).pointerEvents),'none','minimized drawer host must not intercept the restore launcher');
     const floatingDossier=page.locator('#bb-customer-dossier-float');
+    const floatDebug=await floatingDossier.evaluate(el=>{
+      const cs=getComputedStyle(el),r=el.getBoundingClientRect(),style=document.getElementById('bb-customer-workspace-v4');
+      let cssRules=null,hasFloatRule=false,ruleError='';
+      try{cssRules=style&&style.sheet?style.sheet.cssRules.length:null;hasFloatRule=!!(style&&style.sheet&&Array.from(style.sheet.cssRules).some(x=>x.cssText&&x.cssText.indexOf('.bb-customer-dossier-float.show')>=0));}catch(e){ruleError=String(e);}
+      const host=document.getElementById('dwr');
+      return {className:el.className,display:cs.display,visibility:cs.visibility,opacity:cs.opacity,pointerEvents:cs.pointerEvents,
+        position:cs.position,zIndex:cs.zIndex,rect:{x:r.x,y:r.y,w:r.width,h:r.height},parent:el.parentElement&&el.parentElement.tagName,
+        host:{display:host&&getComputedStyle(host).display,pointerEvents:host&&getComputedStyle(host).pointerEvents,className:host&&host.className},
+        styleFound:!!style,cssRules,hasFloatRule,ruleError};
+    });
+    console.log('CUSTOMER_DOSSIER_FLOAT_DEBUG '+JSON.stringify(floatDebug));
     assert.equal(await floatingDossier.isVisible(),true,'minimized dossier must remain available as a floating launcher');
     await floatingDossier.click();
     assert.equal(await customerDrawer.isVisible(),true,'floating launcher must restore the same customer dossier');
