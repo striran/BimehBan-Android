@@ -956,6 +956,14 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
           clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,cssWidth:css.width,minWidth:css.minWidth,
           overflowX:css.overflowX,display:css.display};
       }).filter(node=>node.scrollWidth>node.clientWidth+1||node.rect.right>r.right+1||node.rect.left<r.left-1).slice(0,30);
+      const card=el.querySelector('.bb-customer-card'),cardRect=card&&card.getBoundingClientRect();
+      const cardDescendants=card?Array.from(card.querySelectorAll('*')).map(node=>{
+        const box=node.getBoundingClientRect(),css=getComputedStyle(node);
+        return {tag:node.tagName,cls:typeof node.className==='string'?node.className:'',id:node.id,
+          rect:{left:Math.round(box.left*10)/10,right:Math.round(box.right*10)/10,width:Math.round(box.width*10)/10,height:Math.round(box.height*10)/10},
+          clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,delta:node.scrollWidth-node.clientWidth,
+          cssWidth:css.width,minWidth:css.minWidth,overflowX:css.overflowX,display:css.display,visibility:css.visibility,position:css.position};
+      }).filter(node=>node.rect.width>0&&node.rect.height>0).sort((a,b)=>b.delta-a.delta).slice(0,35):[];
       return {overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length,
         viewport:{innerWidth:innerWidth,clientWidth:document.documentElement.clientWidth,bodyScrollWidth:document.body.scrollWidth,
           visualViewport:window.visualViewport?{width:visualViewport.width,offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale}:null},
@@ -965,7 +973,8 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
           const box=node.getBoundingClientRect(),css=getComputedStyle(node);
           return {tag:node.tagName,cls:typeof node.className==='string'?node.className:'',rect:{left:box.left,right:box.right,width:box.width},
             clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,cssWidth:css.width,minWidth:css.minWidth,overflowX:css.overflowX};
-        }),offenders:descendants};
+        }),offenders:descendants,card:{rect:cardRect?{left:cardRect.left,right:cardRect.right,width:cardRect.width}:null,
+          clientWidth:card&&card.clientWidth,scrollWidth:card&&card.scrollWidth,descendants:cardDescendants}};
     });
     console.log('CUSTOMER_WORKSPACE_DESKTOP_LAYOUT '+JSON.stringify(customerDesktop));
     assert.equal(customerDesktop.overflow,false,'customer workspace must not overflow on desktop: '+JSON.stringify(customerDesktop));
