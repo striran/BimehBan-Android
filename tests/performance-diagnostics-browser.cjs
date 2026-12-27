@@ -32,6 +32,7 @@ const server = http.createServer((req, res) => {
       await page.goto('http://127.0.0.1:' + port + '/docs/index.html#/settings', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.BBPerfDiag && document.querySelector('#bbpd-panel'), { timeout: 20000 });
       assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount in Settings');
+      assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
       await page.evaluate(() => {
