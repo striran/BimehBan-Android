@@ -5,6 +5,7 @@ const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
 const PUBLISHABLE_KEYS = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
 const SERVICE_KEY = SECRET_KEYS.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const PUBLISHABLE_KEY = PUBLISHABLE_KEYS.default ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const GITHUB_REPORTS_TOKEN = Deno.env.get("GITHUB_REPORTS_TOKEN") ?? "";
 const ALLOWED_ORIGIN = "https://striran.github.io";
 const MAX_BYTES = 300_000;
 const MAX_EVENTS = 1800;
@@ -203,6 +204,15 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function base64Utf8(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
@@ -258,5 +268,43 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: "report_store_failed" }, 503);
   }
   const rows = await insertResponse.json();
-  return json({ ok: true, reportId: rows?.[0]?.id ?? null, receivedAt: rows?.[0]?.received_at ?? new Date().toISOString() }, 201);
+  const reportId = rows?.[0]?.id ?? null;
+  const receivedAt = rows?.[0]?.received_at ?? new Date().toISOString();
+
+  let githubArchived = false;
+  let githubStatus = GITHUB_REPORTS_TOKEN ? "failed" : "not_configured";
+  let githubUrl: string | null = null;
+  if (GITHUB_REPORTS_TOKEN) {
+    const datePath = new Date(receivedAt).toISOString().slice(0, 10).replace(/-/g, "/");
+    const reportPath = `reports/${datePath}/${clean.sessionId}.json`;
+    try {
+      const archiveResponse = await fetch(`https://api.github.com/repos/striran/BimehBan-Performance-Logs/contents/${reportPath}`, {
+        method: "PUT",
+        headers: {
+          "Authorization": "Bearer " + GITHUB_REPORTS_TOKEN,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: "Add sanitized performance report " + clean.sessionId,
+          branch: "main",
+          content: base64Utf8(JSON.stringify(clean.report, null, 2)),
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (archiveResponse.ok) {
+        const archive = await archiveResponse.json();
+        githubArchived = true;
+        githubStatus = "archived";
+        githubUrl = typeof archive?.content?.html_url === "string" ? archive.content.html_url : null;
+      } else {
+        console.error("github_archive_failed", archiveResponse.status);
+      }
+    } catch (error) {
+      console.error("github_archive_failed", error instanceof Error ? error.name : "unknown");
+    }
+  }
+
+  return json({ ok: true, reportId, receivedAt, githubArchived, githubStatus, githubUrl }, 201);
 });
