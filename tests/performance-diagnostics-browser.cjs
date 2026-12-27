@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/receive-performance-report/index.ts'), 'utf8');
 const aiCenterFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/ai-center-requests/index.ts'), 'utf8');
+const aiCenterProcessorFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/ai-center-processor/index.ts'), 'utf8');
 const aiCenterMigrationSource = fs.readFileSync(path.join(root, 'supabase/migrations/20261227161514_create_ai_center_requests_and_history.sql'), 'utf8');
 const aiCenterPreAuthMigrationSource = fs.readFileSync(path.join(root, 'supabase/migrations/20261227163729_add_ai_center_pre_auth_rate_limit.sql'), 'utf8');
 
@@ -22,6 +23,29 @@ assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must r
 assert.ok(aiCenterFunctionSource.includes('rpc/allow_ai_center_pre_auth'), 'pre-auth reads must use a separate higher rate limit from writes');
 assert.ok(aiCenterFunctionSource.includes('[ایمیل حذف شد]') && aiCenterFunctionSource.includes('[شماره تماس حذف شد]'), 'AI center must redact contact details before persistence');
 assert.ok(aiCenterFunctionSource.includes('0x06f0') && aiCenterFunctionSource.includes('0x0660'), 'AI center must normalize Persian and Arabic digits before phone redaction');
+assert.ok(aiCenterFunctionSource.includes('EdgeRuntime.waitUntil(task)'), 'queued AI requests must be handed to a non-blocking server task');
+assert.ok(aiCenterFunctionSource.includes('/functions/v1/ai-center-processor'), 'authenticated request intake must trigger the internal processor');
+assert.ok(aiCenterFunctionSource.includes('status: "in.(completed,awaiting_approval,failed)"'), 'follow-up messages must requeue eligible conversations for another AI response');
+assert.ok(aiCenterFunctionSource.includes('scheduleAiProcessor(body.requestId)'), 'follow-up messages must trigger a fresh analysis cycle');
+const aiCenterProcessorTriggerSource = aiCenterFunctionSource.slice(
+  aiCenterFunctionSource.indexOf('function scheduleAiProcessor'),
+  aiCenterFunctionSource.indexOf('async function listRequests')
+);
+assert.ok(aiCenterProcessorTriggerSource.includes('"apikey": SERVICE_KEY'), 'processor trigger must use the server secret key in the apikey header');
+assert.ok(!aiCenterProcessorTriggerSource.includes('"Authorization": "Bearer " + SERVICE_KEY'), 'processor trigger must not send a secret API key as a JWT bearer token');
+assert.ok(aiCenterProcessorFunctionSource.includes('OPENAI_API_KEY'), 'the processor must require a server-side OpenAI API key');
+assert.ok(aiCenterProcessorFunctionSource.includes('api.openai.com/v1/responses'), 'the processor must use the current Responses API');
+assert.ok(aiCenterProcessorFunctionSource.includes('"store": false') || aiCenterProcessorFunctionSource.includes('store: false'), 'provider responses must not be stored by default');
+assert.ok(aiCenterProcessorFunctionSource.includes('type: "json_schema"'), 'AI assessment must use structured JSON output');
+assert.ok(aiCenterProcessorFunctionSource.includes('apikey: SERVICE_KEY'), 'the processor must authenticate internal calls with the server-side secret key');
+assert.ok(!aiCenterProcessorFunctionSource.includes('Authorization: "Bearer " + SERVICE_KEY'), 'the processor must not send the Supabase secret key as a JWT bearer token');
+assert.ok(aiCenterProcessorFunctionSource.includes('changeCategories.includes(value.category)'), 'all change-oriented categories must require explicit user approval regardless of model risk labels');
+assert.ok(aiCenterProcessorFunctionSource.includes('mandatoryApproval.test(conversationText)'), 'requests mentioning sync, authentication, financial, customer, policy or code changes must require approval based on server-side content checks');
+assert.ok(aiCenterProcessorFunctionSource.includes('status: "eq.queued"') && aiCenterProcessorFunctionSource.includes('status: "reviewing"'), 'the worker must atomically claim only queued requests');
+assert.ok(aiCenterProcessorFunctionSource.includes('"approval_required"') && aiCenterProcessorFunctionSource.includes('هیچ تغییری هنوز اجرا نشده است'), 'the first AI stage must stop at an approval-gated plan');
+assert.ok(!aiCenterProcessorFunctionSource.includes('api.github.com'), 'the first AI stage must not create commits or publish code');
+assert.ok(!aiCenterProcessorFunctionSource.includes('customer_records') && !aiCenterProcessorFunctionSource.includes('policy_records'), 'the first AI stage must not query customer or policy data');
+
 assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-auth rate limit must allow normal history navigation while limiting abuse');
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');

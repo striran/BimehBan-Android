@@ -1,5 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
+declare const EdgeRuntime: {
+  waitUntil(promise: Promise<unknown>): void;
+};
+
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
 const PUBLISHABLE_KEYS = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
@@ -129,6 +133,26 @@ async function allowRequest(ownerUid: string, req: Request): Promise<boolean> {
   return result === true;
 }
 
+function scheduleAiProcessor(requestId?: string) {
+  if (!Deno.env.get("OPENAI_API_KEY") || !PROJECT_URL || !SERVICE_KEY) return;
+  const payload = requestId ? { requestId } : {};
+  const task = fetch(PROJECT_URL + "/functions/v1/ai-center-processor", {
+    method: "POST",
+    headers: {
+      "apikey": SERVICE_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+    signal: AbortSignal.timeout(6_000),
+  }).then((response) => {
+    if (!response.ok) console.error("ai_center_processor_trigger_failed", response.status);
+  }).catch((error) => {
+    console.error("ai_center_processor_trigger_failed", error instanceof Error ? error.name : "unknown");
+  });
+  EdgeRuntime.waitUntil(task);
+}
+
 async function listRequests(ownerUid: string) {
   const params = new URLSearchParams({
     select: "id,title,status,created_at,updated_at,latest_message_at",
@@ -207,12 +231,14 @@ Deno.serve(async (req: Request) => {
   try {
     if (action === "list") {
       const requests = await listRequests(ownerUid);
+      scheduleAiProcessor();
       return json({ ok: true, requests: Array.isArray(requests) ? requests : [] });
     }
 
     if (action === "detail") {
       if (!isUuid(body.requestId)) return json({ ok: false, error: "invalid_request_id" }, 400);
       const conversation = await getConversation(ownerUid, body.requestId);
+      if (conversation && conversation.request.status === "queued") scheduleAiProcessor(body.requestId);
       return conversation ? json({ ok: true, ...conversation }) : json({ ok: false, error: "request_not_found" }, 404);
     }
 
@@ -236,6 +262,7 @@ Deno.serve(async (req: Request) => {
           p_source_device: sourceDevice,
           p_app_version: appVersion,
         });
+        if (isUuid(result?.request?.id)) scheduleAiProcessor(result.request.id);
         return json({ ok: true, ...result }, 201);
       }
 
@@ -245,6 +272,18 @@ Deno.serve(async (req: Request) => {
         p_request_id: body.requestId,
         p_content: content,
       });
+      // A follow-up starts a fresh analysis cycle, but never executes code or publishes.
+      await rest(
+        "ai_center_requests?" + new URLSearchParams({
+          id: "eq." + body.requestId,
+          owner_uid: "eq." + ownerUid,
+          status: "in.(completed,awaiting_approval,failed)",
+        }).toString(),
+        "PATCH",
+        { status: "queued", updated_at: new Date().toISOString() },
+        "return=minimal",
+      );
+      scheduleAiProcessor(body.requestId);
       return json({ ok: true, ...result }, 201);
     }
 
