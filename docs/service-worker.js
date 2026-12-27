@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r18';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r19';
 const APP_SHELL = [
   './',
   './index.html',
@@ -23,7 +23,8 @@ const APP_SHELL = [
   './sync-v3-storage.js',
   './sync-v3-app-adapter.js',
   './sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5',
-  './sync-v3-event-log.js'
+  './sync-v3-event-log.js',
+  './performance-diagnostics.js?v=diag-1'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));

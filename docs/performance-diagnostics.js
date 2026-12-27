@@ -1,0 +1,509 @@
+(function () {
+  'use strict';
+  if (window.BBPerfDiag && window.BBPerfDiag.version) return;
+
+  var VERSION = '1.0.0';
+  var MAX_EVENTS = 1800;
+  var MAX_PASSIVE = 100;
+  var SESSION_MS = 180000;
+  var events = [];
+  var passive = [];
+  var active = false;
+  var startedAt = 0;
+  var stopTimer = 0;
+  var rafId = 0;
+  var lastFrame = 0;
+  var observer = null;
+  var resourceObserver = null;
+  var mutationObserver = null;
+  var sessionId = '';
+  var counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
+  var previousSession = null;
+  try { previousSession = JSON.parse(sessionStorage.getItem('bbpd-last-report') || 'null'); } catch (_) {}
+  var lastScrollAt = 0;
+  var lastClickAt = 0;
+  var mounted = false;
+  var panel = null;
+  var stateLabel = null;
+
+  function now() { return Math.round((window.performance && performance.now) ? performance.now() : Date.now()); }
+  function iso() { return new Date().toISOString(); }
+  function id() { return 'pd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+  function scrub(value) {
+    var s = String(value == null ? '' : value);
+    s = s.replace(/https?:\/\/[^\s"'<>]+/gi, function (url) {
+      try { var u = new URL(url); return u.origin + u.pathname; } catch (_) { return '[url]'; }
+    });
+    s = s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]');
+    s = s.replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '[number]');
+    s = s.replace(/\b(?:Bearer|token|password|passwd|secret|authorization)\s*[:=]\s*[^\s,;]+/gi, '[credential]');
+    s = s.replace(/[?&](?:token|key|auth|password|secret|code)=[^&#\s]*/gi, '');
+    return s.slice(0, 360);
+  }
+  function pageName() {
+    var el = document.getElementById('ptitle');
+    return el ? scrub(el.textContent || '').slice(0, 60) : 'نامشخص';
+  }
+  function push(target, item) {
+    target.push(item);
+    if (target.length > (target === passive ? MAX_PASSIVE : MAX_EVENTS)) { target.shift(); if (target !== passive) counts.droppedEvents++; }
+  }
+  function record(type, detail, isPassive) {
+    var item = {
+      t: now(),
+      at: iso(),
+      type: type,
+      page: pageName(),
+      detail: detail || {}
+    };
+    push(isPassive ? passive : events, item);
+    if (active) updatePanelSoon();
+  }
+  var paintPending = false;
+  function updatePanelSoon() {
+    if (paintPending) return;
+    paintPending = true;
+    window.requestAnimationFrame(function () {
+      paintPending = false;
+      refreshPanel();
+    });
+  }
+  function targetInfo(target) {
+    if (!target || !target.tagName) return {};
+    var info = { tag: String(target.tagName).toLowerCase() };
+    ['data-a', 'data-x', 'data-p', 'data-tab', 'data-section'].forEach(function (name) {
+      var v = target.getAttribute && target.getAttribute(name);
+      if (v) info[name] = scrub(v).slice(0, 50);
+    });
+    if (target.type) info.inputType = String(target.type).slice(0, 20);
+    return info;
+  }
+  function safeError(error) {
+    if (!error) return 'Unknown error';
+    var msg = error.message || error.reason || error;
+    var clean = scrub(msg);
+    if (/^(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError)(?::|\b)/i.test(clean) || /^(?:Cannot |Failed to fetch|NetworkError|Load failed|Script error|ResizeObserver loop|QuotaExceededError|SecurityError|AbortError)/i.test(clean)) return clean;
+    return '[متن خطا برای حفظ حریم خصوصی حذف شد]';
+  }
+  function safeResourceName(value) {
+    try {
+      var u = new URL(String(value));
+      var parts = u.pathname.split('/').map(function (part) {
+        if (/\.(?:js|css|svg|woff2?|json|html|png|jpe?g|webp)$/i.test(part)) return scrub(part).slice(0, 60);
+        if (part.length > 18 || /^[a-f0-9-]{16,}$/i.test(part) || /^\d{5,}$/.test(part)) return '[id]';
+        return scrub(part).slice(0, 60);
+      });
+      return (u.origin + parts.join('/')).slice(0, 150);
+    } catch (_) { return '[resource]'; }
+  }
+  function safeStack(error) {
+    try {
+      if (!error || !error.stack) return null;
+      var frames = String(error.stack).split('\n').slice(1, 10).join('\n');
+      var stack = scrub(frames).replace(/https?:\/\/[^\s\"'<>]+/gi, function (url) { return safeResourceName(url); });
+      return stack.slice(0, 900);
+    } catch (_) { return null; }
+  }
+  function currentMetrics() {
+    var nav = performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    var mem = performance && performance.memory ? {
+      usedJSHeapSize: performance.memory.usedJSHeapSize || null,
+      totalJSHeapSize: performance.memory.totalJSHeapSize || null,
+      jsHeapSizeLimit: performance.memory.jsHeapSizeLimit || null
+    } : null;
+    return {
+      domNodes: document.getElementsByTagName('*').length,
+      viewport: { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio || 1 },
+      orientation: window.innerWidth > window.innerHeight ? 'landscape' : 'portrait',
+      online: navigator.onLine,
+      visibility: document.visibilityState,
+      deviceMemoryGB: navigator.deviceMemory || null,
+      hardwareConcurrency: navigator.hardwareConcurrency || null,
+      memory: mem,
+      navigation: nav ? {
+        domContentLoadedMs: Math.round(nav.domContentLoadedEventEnd || 0),
+        loadMs: Math.round(nav.loadEventEnd || 0),
+        transferSize: nav.transferSize || null
+      } : null
+    };
+  }
+  function startFrameProbe() {
+    lastFrame = 0;
+    function tick(ts) {
+      if (!active) return;
+      if (lastFrame) {
+        var delta = ts - lastFrame;
+        if (delta > 50) {
+          counts.slowFrames++;
+          if (delta > 100) counts.verySlowFrames++;
+          record('frame-stall', { intervalMs: Math.round(delta), severity: delta > 100 ? 'high' : 'medium' }, false);
+        }
+      }
+      lastFrame = ts;
+      rafId = requestAnimationFrame(tick);
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+  function stopObservers() {
+    if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
+    if (resourceObserver) { try { resourceObserver.disconnect(); } catch (_) {} resourceObserver = null; }
+    if (mutationObserver) { try { mutationObserver.disconnect(); } catch (_) {} mutationObserver = null; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+  function startObservers() {
+    if (window.PerformanceObserver) {
+      try {
+        observer = new PerformanceObserver(function (list) {
+          list.getEntries().forEach(function (entry) {
+            if (entry.entryType === 'longtask') {
+              counts.longTasks++;
+              record('long-task', { durationMs: Math.round(entry.duration), startMs: Math.round(entry.startTime) }, false);
+            } else if (entry.entryType === 'event' && entry.duration > 80) {
+              record('slow-interaction', { name: scrub(entry.name), durationMs: Math.round(entry.duration), interactionId: entry.interactionId || null }, false);
+            } else if (entry.entryType === 'layout-shift' && !entry.hadRecentInput && entry.value > 0.08) {
+              record('layout-shift', { value: Number(entry.value.toFixed(4)) }, false);
+            }
+          });
+        });
+        try { observer.observe({ entryTypes: ['longtask', 'event', 'layout-shift'] }); }
+        catch (_) { observer.observe({ entryTypes: ['longtask'] }); }
+      } catch (_) { observer = null; }
+      try {
+        resourceObserver = new PerformanceObserver(function (list) {
+          list.getEntries().slice(-80).forEach(function (entry) {
+            var name = '';
+            try { name = safeResourceName(entry.name); } catch (_) { name = '[resource]'; }
+            record('resource-timing', {
+              resource: scrub(name).slice(0, 120),
+              durationMs: Math.round(entry.duration),
+              transferBytes: entry.transferSize || null,
+              kind: entry.initiatorType || 'unknown',
+              responseStatus: entry.responseStatus || null
+            }, false);
+          });
+        });
+        resourceObserver.observe({ type: 'resource', buffered: false });
+      } catch (_) { resourceObserver = null; }
+    }
+    var app = document.getElementById('app');
+    if (app && window.MutationObserver) {
+      try {
+        mutationObserver = new MutationObserver(function (list) {
+          var added = 0, removed = 0;
+          list.forEach(function (m) { added += m.addedNodes ? m.addedNodes.length : 0; removed += m.removedNodes ? m.removedNodes.length : 0; });
+          counts.mutations += list.length;
+          if (list.length) record('dom-batch', { mutationRecords: list.length, addedNodes: added, removedNodes: removed }, false);
+        });
+        mutationObserver.observe(app, { childList: true, subtree: true });
+      } catch (_) { mutationObserver = null; }
+    }
+    startFrameProbe();
+  }
+  function start() {
+    if (active) return;
+    active = true;
+    startedAt = Date.now();
+    sessionId = id();
+    counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
+    events = passive.slice(-MAX_PASSIVE);
+    record('session-start', { sessionId: sessionId, durationLimitMs: SESSION_MS }, false);
+    record('environment', currentMetrics(), false);
+    startObservers();
+    stopTimer = window.setTimeout(stop, SESSION_MS);
+    refreshPanel();
+  }
+  function stop() {
+    if (!active) return;
+    record('session-stop', { sessionId: sessionId, elapsedMs: Date.now() - startedAt }, false);
+    active = false;
+    window.clearTimeout(stopTimer);
+    stopTimer = 0;
+    stopObservers();
+    refreshPanel();
+  }
+  function summary() {
+    var ofType = function (type) { return events.filter(function (e) { return e.type === type; }); };
+    var sorted = ofType('frame-stall').map(function (e) { return e.detail.intervalMs || 0; }).sort(function (a,b) { return a-b; });
+    var p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * .95))] : 0;
+    var renderEvents = ofType('render').concat(ofType('slow-render'));
+    return {
+      errors: ofType('javascript-error').length + ofType('app-reported-error').length,
+      unhandledRejections: ofType('unhandled-rejection').length,
+      longTasks: ofType('long-task').length,
+      frameStallsOver50ms: sorted.length,
+      frameStallsOver100ms: sorted.filter(function (n) { return n > 100; }).length,
+      renderCalls: renderEvents.length,
+      renderTotalMs: Math.round(renderEvents.reduce(function (sum, e) { return sum + (+e.detail.durationMs || 0); }, 0)),
+      slowRenders: ofType('slow-render').length,
+      resourceErrors: ofType('resource-error').length,
+      layoutShifts: ofType('layout-shift').length,
+      domMutationRecords: events.filter(function (e) { return e.type === 'dom-batch'; }).reduce(function (sum, e) { return sum + (+e.detail.mutationRecords || 0); }, 0),
+      clicks: ofType('ui-click').length,
+      scrolls: ofType('scroll').length,
+      droppedEvents: counts.droppedEvents,
+      frameStallP95Ms: p95
+    };
+  }
+  function diagnosis() {
+    var m = summary(), out = [];
+    if (m.errors) out.push({ level: 'critical', title: 'خطای اجرایی JavaScript', evidence: m.errors + ' رخداد خطا؛ متن و محل خطا در جدول رویدادها ثبت شده است.' });
+    if (m.unhandledRejections) out.push({ level: 'critical', title: 'خطای Promise بدون مدیریت', evidence: m.unhandledRejections + ' رد شدن Promise ثبت شده است.' });
+    if (m.longTasks || m.frameStallsOver100ms) out.push({ level: 'warning', title: 'احتمال اشغال شدن رشته اصلی مرورگر', evidence: m.longTasks + ' کار طولانی و ' + m.frameStallsOver100ms + ' مکث فریم بالای ۱۰۰ میلی‌ثانیه.' });
+    if (m.slowRenders) out.push({ level: 'warning', title: 'رندر سنگین رابط کاربری', evidence: m.slowRenders + ' رندر بیش از ۵۰ میلی‌ثانیه طول کشیده است.' });
+    if (m.resourceErrors) out.push({ level: 'warning', title: 'خطا در بارگذاری منبع یا فایل', evidence: m.resourceErrors + ' خطای بارگذاری منبع ثبت شده است.' });
+    if (m.layoutShifts) out.push({ level: 'info', title: 'پرش یا جابه‌جایی چیدمان', evidence: m.layoutShifts + ' تغییر چیدمان بدون ورودی اخیر کاربر ثبت شده است.' });
+    if (!out.length) out.push({ level: 'info', title: active ? 'هنوز نشانه قطعی از خطا ثبت نشده' : 'برای تحلیل، ثبت را آغاز کنید', evidence: 'نبود خطای ثبت‌شده به معنی نبود مشکل نیست؛ سناریوی بروز مشکل را هنگام ثبت تکرار کنید.' });
+    return out;
+  }
+  function report() {
+    var result = {
+      schemaVersion: 2,
+      tool: { name: 'BimehBan Performance Diagnostics', version: VERSION },
+      session: { id: sessionId || id(), active: active, startedAt: startedAt ? new Date(startedAt).toISOString() : null, durationMs: startedAt ? Date.now() - startedAt : 0 },
+      app: { name: 'BimehBan Pro', release: 'r18' },
+      environment: {
+        userAgent: scrub(navigator.userAgent).slice(0, 220),
+        platform: scrub(navigator.platform || 'unknown').slice(0, 60),
+        language: navigator.language || null
+      },
+      metrics: currentMetrics(),
+      summary: summary(),
+      diagnosis: diagnosis(),
+      events: events.slice(),
+      passiveEventsBeforeSession: passive.slice(),
+      previousSession: previousSession ? { session: previousSession.session || null, summary: previousSession.summary || null, events: (previousSession.events || []).slice(-500) } : null,
+      privacy: {
+        fieldValuesCaptured: false,
+        customerOrPolicyDataCaptured: false,
+        credentialsCaptured: false,
+        automaticUpload: false
+      },
+      upload: { status: 'not-configured-secure-endpoint' }
+    };
+    return result;
+  }
+  function downloadReport() {
+    var blob = new Blob([JSON.stringify(report(), null, 2)], { type: 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'bimehban-performance-' + (sessionId || id()) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    record('report-exported', { format: 'json' }, true);
+  }
+  function copyReport() {
+    var text = JSON.stringify(report(), null, 2);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toastMessage('گزارش در حافظه موقت کپی شد.'); }).catch(function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', 'readonly');
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toastMessage('گزارش کپی شد.'); }
+    catch (_) { toastMessage('کپی خودکار ممکن نشد؛ گزارش را دانلود کنید.'); }
+    ta.remove();
+  }
+  function toastMessage(message) {
+    if (typeof window.toast === 'function') window.toast(message, { type: 'info', dur: 4500 });
+    else if (stateLabel) stateLabel.textContent = message;
+  }
+  function refreshPanel() {
+    if (!panel || !panel.isConnected) return;
+    var sum = summary();
+    var status = panel.querySelector('[data-pd-status]');
+    if (status) status.textContent = active ? 'در حال ثبت • توقف خودکار تا ۳ دقیقه' : 'ثبت غیرفعال';
+    var metrics = panel.querySelector('[data-pd-metrics]');
+    if (metrics) metrics.innerHTML =
+      '<div><b>' + sum.errors + '</b><small>خطاهای JS</small></div>' +
+      '<div><b>' + sum.unhandledRejections + '</b><small>خطاهای Promise</small></div>' +
+      '<div><b>' + sum.longTasks + '</b><small>کارهای طولانی</small></div>' +
+      '<div><b>' + sum.frameStallsOver100ms + '</b><small>مکث بالای ۱۰۰ms</small></div>' +
+      '<div><b>' + sum.renderCalls + '</b><small>رندرهای ثبت‌شده</small></div>' +
+      '<div><b>' + sum.domMutationRecords + '</b><small>تغییرات DOM</small></div>';
+    var diagnosisEl = panel.querySelector('[data-pd-diagnosis]');
+    if (diagnosisEl) diagnosisEl.innerHTML = diagnosis().slice(0, 4).map(function (item) { return '<div class="bbpd-hint ' + item.level + '"><b>' + item.title + '</b><small>' + item.evidence + '</small></div>'; }).join('');
+    var startBtn = panel.querySelector('[data-pd-start]');
+    var stopBtn = panel.querySelector('[data-pd-stop]');
+    if (startBtn) startBtn.disabled = active;
+    if (stopBtn) stopBtn.disabled = !active;
+  }
+  function mountPanel() {
+    if (!document.getElementById('app')) return;
+    if (mounted && panel && panel.isConnected) return;
+    mounted = false;
+    var title = document.getElementById('ptitle');
+    if (!title || !/تنظیمات/.test(title.textContent || '')) return;
+    var host = document.getElementById('app');
+    if (host.querySelector('#bbpd-panel')) { mounted = true; panel = host.querySelector('#bbpd-panel'); refreshPanel(); return; }
+    panel = document.createElement('section');
+    panel.id = 'bbpd-panel';
+    panel.className = 'card sec';
+    panel.innerHTML =
+      '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p></div><span data-pd-status>ثبت غیرفعال</span></div>' +
+      '<div class="bbpd-metrics" data-pd-metrics></div>' +
+      '<div class="bbpd-diagnosis"><b>برداشت اولیه از شواهد</b><div data-pd-diagnosis></div></div>' +
+      '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
+      '<div class="bbpd-note"><b>چه چیزهایی ثبت می‌شود؟</b><span>خطاهای JavaScript و Promise، زمان رندر، مکث فریم‌ها، تعاملات دکمه‌ها، اسکرول، تغییرات DOM، جابه‌جایی صفحه، وضعیت شبکه و زمان بارگذاری منابع.</span><b>حریم خصوصی</b><span>مقدار فیلدها، نام مشتری، شماره تماس، اطلاعات بیمه‌نامه، مبالغ، اسناد و رمزها ثبت نمی‌شوند. هیچ ارسال خودکاری انجام نمی‌شود.</span></div>' +
+      '<div class="bbpd-foot">برای گزارش دقیق، هنگام بروز مشکل ثبت را شروع کنید و همان مسیر را دوباره انجام دهید. گزارش پس از توقف قابل دانلود یا کپی است.</div>';
+    host.appendChild(panel);
+    mounted = true;
+    refreshPanel();
+  }
+  function addStyles() {
+    if (document.getElementById('bbpd-style')) return;
+    var style = document.createElement('style');
+    style.id = 'bbpd-style';
+    style.textContent =
+      '#bbpd-panel{margin:18px 0 28px!important;padding:20px!important;border:1px solid rgba(45,212,191,.24)!important;background:linear-gradient(145deg,rgba(45,212,191,.08),var(--sf))!important;border-radius:20px!important;box-shadow:0 12px 30px rgba(0,0,0,.12)!important}' +
+      '#bbpd-panel .bbpd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}' +
+      '#bbpd-panel .bbpd-kicker{font-size:10px;letter-spacing:1.6px;color:var(--b1);font-weight:900}' +
+      '#bbpd-panel h3{font-size:1.05rem;font-weight:950;color:var(--tx);margin:5px 0}' +
+      '#bbpd-panel p,#bbpd-panel .bbpd-note span,#bbpd-panel .bbpd-foot{font-size:.78rem;line-height:1.9;color:var(--tx2)}' +
+      '#bbpd-panel [data-pd-status]{padding:7px 12px;border-radius:999px;background:rgba(45,212,191,.12);color:var(--b1);font-size:.72rem;font-weight:900}' +
+      '#bbpd-panel .bbpd-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:17px 0}' +
+      '#bbpd-panel .bbpd-metrics>div{padding:12px 8px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);text-align:center;min-width:0}' +
+      '#bbpd-panel .bbpd-metrics b{display:block;font-size:1.15rem;color:var(--tx);font-variant-numeric:tabular-nums}' +
+      '#bbpd-panel .bbpd-metrics small{display:block;margin-top:4px;font-size:.65rem;color:var(--tx2)}' +
+      '#bbpd-panel .bbpd-diagnosis{margin:0 0 15px;padding:12px;border:1px solid var(--ln);border-radius:14px;background:var(--sf2)}' +
+      '#bbpd-panel .bbpd-diagnosis> b{display:block;font-size:.78rem;color:var(--tx);margin-bottom:8px}' +
+      '#bbpd-panel .bbpd-hint{padding:8px 10px;border-radius:10px;margin-top:6px;background:rgba(127,160,190,.08)}' +
+      '#bbpd-panel .bbpd-hint b{display:block;font-size:.75rem;color:var(--tx)}' +
+      '#bbpd-panel .bbpd-hint small{display:block;font-size:.68rem;line-height:1.8;color:var(--tx2)}' +
+      '#bbpd-panel .bbpd-hint.critical{border-right:3px solid #fb7185}#bbpd-panel .bbpd-hint.warning{border-right:3px solid #fbbf24}#bbpd-panel .bbpd-hint.info{border-right:3px solid #38bdf8}' +
+      '#bbpd-panel .bbpd-actions{display:flex;gap:8px;flex-wrap:wrap}' +
+      '#bbpd-panel .bbpd-actions button{min-height:38px}' +
+      '#bbpd-panel .bbpd-actions button:disabled{opacity:.42;cursor:not-allowed}' +
+      '#bbpd-panel .bbpd-note{display:grid;grid-template-columns:120px 1fr;gap:7px 12px;margin-top:16px;padding:13px;border-radius:13px;background:rgba(127,160,190,.07)}' +
+      '#bbpd-panel .bbpd-note b{font-size:.75rem;color:var(--tx);align-self:start}' +
+      '#bbpd-panel .bbpd-foot{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}' +
+      '@media(max-width:700px){#bbpd-panel{padding:14px!important;margin:14px 0 22px!important}#bbpd-panel .bbpd-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#bbpd-panel .bbpd-note{grid-template-columns:1fr;gap:3px}#bbpd-panel .bbpd-note b:not(:first-child){margin-top:8px}#bbpd-panel .bbpd-actions button{flex:1 1 44%;font-size:.72rem}}';
+    document.head.appendChild(style);
+  }
+  function onClick(e) {
+    var target = e.target && e.target.closest ? e.target.closest('[data-pd-start],[data-pd-stop],[data-pd-export],[data-pd-copy],[data-pd-repo]') : null;
+    if (!target) return;
+    if (target.hasAttribute('data-pd-start')) start();
+    else if (target.hasAttribute('data-pd-stop')) stop();
+    else if (target.hasAttribute('data-pd-export')) downloadReport();
+    else if (target.hasAttribute('data-pd-copy')) copyReport();
+    else if (target.hasAttribute('data-pd-repo')) window.open('https://github.com/striran/BimehBan-Performance-Logs/tree/main/reports', '_blank', 'noopener');
+  }
+  function onError(event) {
+    if (event && event.target && event.target !== window) {
+      var el = event.target, src = el.src || el.href || '';
+      record('resource-error', { tag: String(el.tagName || '').toLowerCase(), source: safeResourceName(String(src).split('?')[0]) }, !active);
+      return;
+    }
+    counts.errors++;
+    record('javascript-error', {
+      message: safeError(event.error || event.message || 'Script error'),
+      stack: safeStack(event.error),
+      source: safeResourceName((event.filename || '').split('?')[0]),
+      line: event.lineno || null,
+      column: event.colno || null
+    }, !active);
+  }
+  window.addEventListener('error', onError, true);
+  window.addEventListener('unhandledrejection', function (event) {
+    counts.unhandled++;
+    record('unhandled-rejection', { message: safeError(event.reason), stack: safeStack(event.reason) }, !active);
+  });
+  window.addEventListener('online', function () { record('network-online', {}, !active); });
+  window.addEventListener('offline', function () { record('network-offline', {}, !active); });
+  document.addEventListener('visibilitychange', function () { record('visibility', { state: document.visibilityState }, !active); });
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('button,a,[role="button"],[data-a],[data-x]') : null;
+    if (!t) return;
+    var stamp = now();
+    if (stamp - lastClickAt < 90) return;
+    lastClickAt = stamp;
+    counts.clicks++;
+    record('ui-click', targetInfo(t), !active);
+  }, true);
+  document.addEventListener('submit', function (e) {
+    var t = e.target;
+    record('form-submit', { tag: t && t.tagName ? String(t.tagName).toLowerCase() : 'form' }, !active);
+  }, true);
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')) record('field-change', { tag: t.tagName.toLowerCase(), inputType: t.type || 'unknown', valueCaptured: false }, !active);
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (['Enter','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Delete'].indexOf(e.key) >= 0) {
+      record('keyboard-navigation', { key: e.key, ctrl: !!e.ctrlKey, alt: !!e.altKey, shift: !!e.shiftKey, target: targetInfo(e.target) }, !active);
+    }
+  }, true);
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')) return;
+    record('field-interaction', { tag: t.tagName.toLowerCase(), inputType: t.type || 'unknown', valueCaptured: false }, !active);
+  }, true);
+  document.addEventListener('scroll', function (e) {
+    var stamp = now();
+    if (stamp - lastScrollAt < 250) return;
+    lastScrollAt = stamp;
+    counts.scrolls++;
+    var target = e.target === document ? 'document' : (e.target && e.target.id === 'app' ? 'app' : 'container');
+    record('scroll', { target: target, scrollY: Math.round(window.scrollY || 0), viewportHeight: window.innerHeight }, !active);
+  }, { capture: true, passive: true });
+  window.addEventListener('orientationchange', function () { record('orientation-change', currentMetrics(), !active); });
+  window.addEventListener('resize', function () { record('viewport-resize', { width: window.innerWidth, height: window.innerHeight }, !active); }, { passive: true });
+
+  if (typeof window.__err === 'function' && !window.__err.__bbpdWrapped) {
+    var originalAppError = window.__err;
+    var wrappedAppError = function (message) {
+      record('app-reported-error', { message: safeError(message) }, !active);
+      return originalAppError.apply(this, arguments);
+    };
+    wrappedAppError.__bbpdWrapped = true;
+    window.__err = wrappedAppError;
+  }
+
+  var originalRender = window.render;
+  if (typeof originalRender === 'function' && !originalRender.__bbpdWrapped) {
+    var wrappedRender = function () {
+      var startAt = now(), result;
+      try { result = originalRender.apply(this, arguments); return result; }
+      catch (error) { record('render-threw', { message: safeError(error) }, false); throw error; }
+      finally {
+        var duration = now() - startAt;
+        counts.renders++;
+        counts.renderTotalMs += duration;
+        record(duration > 50 ? 'slow-render' : 'render', { durationMs: duration, page: pageName() }, false);
+      }
+    };
+    wrappedRender.__bbpdWrapped = true;
+    window.render = wrappedRender;
+  }
+
+  var appRoot = document.getElementById('app');
+  if (appRoot && window.MutationObserver) {
+    var panelObserver = new MutationObserver(function () {
+      mountPanel();
+    });
+    panelObserver.observe(appRoot, { childList: true });
+  }
+  addStyles();
+  mountPanel();
+  document.addEventListener('click', onClick, true);
+  window.addEventListener('pagehide', function () {
+    if (active) stop();
+    try { var saved = report(); saved.previousSession = null; sessionStorage.setItem('bbpd-last-report', JSON.stringify(saved)); } catch (_) {}
+  });
+  record('diagnostics-ready', { version: VERSION }, true);
+
+  window.BBPerfDiag = {
+    version: VERSION,
+    start: start,
+    stop: stop,
+    report: report,
+    get active() { return active; },
+    get summary() { return summary(); }
+  };
+})();
