@@ -1,0 +1,26 @@
+name: Report AI Agent pull request test result
+
+on:
+  workflow_run:
+    workflows: ["Validate app JavaScript and low-bandwidth sync"]
+    types: [completed]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  report-result:
+    if: github.event.workflow_run.event == 'workflow_dispatch' && github.event.repository.full_name == 'striran/BimehBan-Android' && startsWith(github.event.workflow_run.head_branch, 'ai-agent/request-')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the trusted main-branch reporter
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Report the completed validation result
+        run: node scripts/ai-center-agent-ci-report.mjs

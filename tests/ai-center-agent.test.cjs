@@ -1,0 +1,126 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const agent=fs.readFileSync(path.join(root,'supabase/functions/ai-center-agent/index.ts'),'utf8');
+const requests=fs.readFileSync(path.join(root,'supabase/functions/ai-center-requests/index.ts'),'utf8');
+const processor=fs.readFileSync(path.join(root,'supabase/functions/ai-center-processor/index.ts'),'utf8');
+const migration=fs.readFileSync(path.join(root,'supabase/migrations/20261227161514_create_ai_center_requests_and_history.sql'),'utf8');
+const runner=fs.readFileSync(path.join(root,'scripts/ai-center-agent.mjs'),'utf8');
+const workflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent.yml'),'utf8');
+const ciWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent-ci.yml'),'utf8');
+const ciReporter=fs.readFileSync(path.join(root,'scripts/ai-center-agent-ci-report.mjs'),'utf8');
+const auditWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-audit.yml'),'utf8');
+const auditScript=fs.readFileSync(path.join(root,'scripts/ai-center-audit.mjs'),'utf8');
+const client=fs.readFileSync(path.join(root,'docs/ai-health-center.js'),'utf8');
+const validateWorkflow=fs.readFileSync(path.join(root,'.github/workflows/validate-app.yml'),'utf8');
+
+test('agent accepts only a signed GitHub Actions OIDC identity from the main-branch agent workflow',()=>{
+  for(const token of [
+    'https://token.actions.githubusercontent.com',
+    'bimehban-ai-center-agent',
+    'striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main',
+    'striran/BimehBan-Android/.github/workflows/ai-center-agent-ci.yml@refs/heads/main',
+    'striran/BimehBan-Android/.github/workflows/ai-center-audit.yml@refs/heads/main',
+    'eventName === "workflow_run"',
+    'repo:striran@93731030/BimehBan-Android@1499757797:ref:refs/heads/main',
+    'RSASSA-PKCS1-v1_5',
+    'claims.repository === EXPECTED_REPOSITORY',
+    'claims.ref === "refs/heads/main"'
+  ])assert.ok(agent.includes(token),'missing OIDC trust check '+token);
+  assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_WORKFLOW'));
+  assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_CI_WORKFLOW'));
+  assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_AUDIT_WORKFLOW'));
+  assert.ok(workflow.includes('id-token: write'),'workflow must request short-lived OIDC tokens');
+  assert.ok(workflow.includes("github.ref == 'refs/heads/main'"),'agent workflow must only run from main');
+});
+
+test('only an explicitly approved request can be claimed by the code agent',()=>{
+  assert.ok(requests.includes('action === "approve"'));
+  assert.ok(requests.includes('status: "eq.awaiting_approval"'));
+  assert.ok(requests.includes('status: "approved"'));
+  assert.ok(requests.includes('request_needs_clarification'));
+  assert.ok(requests.includes('clarification_required:'));
+  assert.ok(processor.includes('clarification_required:'));
+  assert.ok(client.includes('request_needs_clarification'));
+  assert.ok(agent.includes('status: "eq.approved"'));
+  assert.ok(agent.includes('setStatus(candidate.id, "approved", "in_progress")'));
+});
+
+test('agent patch generation blocks protected sync and business-data writes',()=>{
+  assert.ok(agent.includes('const ALLOWED_PATHS = new Set'));
+  assert.ok(agent.includes('"docs/index.html"'));
+  assert.ok(agent.includes('sync-v3'));
+  assert.ok(agent.includes('BBSyncV3'));
+  assert.ok(agent.includes('authorizeSyncDeletes'));
+  assert.ok(agent.includes('installments|campaigns|types|settings'));
+  assert.ok(runner.includes('installments|campaigns|types|settings'));
+  assert.ok(agent.includes('protected_code_change_blocked'));
+  assert.ok(agent.includes('store: false'));
+  assert.ok(agent.includes('https://api.openai.com/v1/responses'),'agent must use the Responses API');
+});
+
+test('all AI agent event kinds comply with the existing database constraint',()=>{
+  for(const kind of ['approved','agent_note','status_changed','approval_requested']) {
+    assert.ok(migration.includes("'" + kind + "'"),'database constraint must allow event kind ' + kind);
+  }
+});
+
+test('runner applies only unique exact replacements, runs regression tests, and opens draft PRs only',()=>{
+  assert.ok(runner.includes('source.split(change.find).length - 1'));
+  assert.ok(runner.includes('backup/ai-agent-before-'));
+  assert.ok(runner.includes('Pre-change backup branch: '));
+  assert.ok(runner.indexOf("run('git', ['push', '-u', 'origin', backupBranch])") < runner.indexOf('const changedPaths = applyChanges(task.changes)'), 'backup branch must be pushed before any patch is applied');
+  assert.ok(runner.includes('if (count !== 1)'));
+  assert.ok(runner.includes("run('git', ['diff', '--check'])"));
+  assert.ok(runner.includes("run('node', ['--check', path])"));
+  assert.ok(runner.includes("run('node', ['--test', ...testFiles])"));
+  assert.ok(runner.includes('draft: true'));
+  assert.ok(runner.includes('pulls'));
+  assert.ok(runner.includes('ادغام یا منتشر نمی‌شود'));
+  assert.ok(!runner.includes("mergePullRequest")&&!runner.includes("merge_method"));
+});
+
+test('agent workflow is scheduled, serial, and has no long-lived Supabase or OpenAI secrets',()=>{
+  assert.ok(workflow.includes("cron: '*/5 * * * *'"));
+  assert.ok(workflow.includes('cancel-in-progress: false'));
+  assert.ok(workflow.includes('actions: write'));
+  assert.ok(validateWorkflow.includes('workflow_dispatch:'));
+  assert.ok(runner.includes('/actions/workflows/validate-app.yml/dispatches'));
+  assert.ok(workflow.includes('GITHUB_TOKEN: ${{ github.token }}'));
+  assert.ok(!workflow.includes('SUPABASE_SERVICE_ROLE_KEY'));
+  assert.ok(!workflow.includes('OPENAI_API_KEY'));
+  assert.ok(ciWorkflow.includes('workflow_run:'));
+  assert.ok(ciWorkflow.includes("event == 'workflow_dispatch'"));
+  assert.ok(ciReporter.includes("run.event !== 'workflow_dispatch'"));
+  assert.ok(ciWorkflow.includes('id-token: write'));
+  assert.ok(ciWorkflow.includes('scripts/ai-center-agent-ci-report.mjs'));
+  assert.ok(ciReporter.includes("action: 'ci_result'"));
+  assert.ok(ciReporter.includes('run.conclusion'));
+  assert.ok(auditWorkflow.includes("cron: '17 3 * * *'"));
+  assert.ok(auditWorkflow.includes('id-token: write'));
+  assert.ok(auditWorkflow.includes('contents: read'));
+  assert.ok(!auditWorkflow.includes('contents: write'));
+  assert.ok(auditScript.includes("action: 'audit'"));
+  assert.ok(agent.includes('async function runScheduledAudit()'));
+  assert.ok(agent.includes('async function callOpenAIAudit('));
+});
+
+test('client shows a specific approval control only for awaiting-approval requests and excludes clarification requests',()=>{
+  assert.ok(client.includes("req.status === 'awaiting_approval'"));
+  assert.ok(client.includes('data-bb-ai-approve='));
+  assert.ok(client.includes('تا روشن‌شدن موارد بالا'));
+  assert.ok(client.includes("remoteCall({ action:'approve', requestId:approveId })"));
+});
+
+test('the main validation workflow type-checks and syntax-checks the new agent components',()=>{
+  assert.ok(validateWorkflow.includes('supabase/functions/ai-center-agent/index.ts'));
+  assert.ok(validateWorkflow.includes('scripts/ai-center-agent.mjs'));
+  assert.ok(validateWorkflow.includes('scripts/ai-center-agent-ci-report.mjs'));
+  assert.ok(validateWorkflow.includes('ai-center-agent-ci.yml'));
+  assert.ok(validateWorkflow.includes('ai-center-audit.yml'));
+  assert.ok(validateWorkflow.includes('scripts/ai-center-audit.mjs'));
+  assert.ok(validateWorkflow.includes('tests/ai-center-agent.test.cjs'));
+});

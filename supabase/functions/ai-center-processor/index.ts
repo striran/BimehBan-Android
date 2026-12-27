@@ -343,7 +343,10 @@ async function processOne(requestId?: string) {
     );
 
     if (finalStatus === "awaiting_approval") {
-      await addEvent(claimed.id, claimed.owner_uid, "approval_requested", finalStatus, "برنامه اولیه آماده است و پیش از هر تغییری به تأیید شما نیاز دارد.");
+      const approvalEventMessage = assessment.action === "clarification_required"
+        ? "clarification_required: ابتدا اطلاعات تکمیلی لازم است؛ اجرای درخواست تا دریافت پاسخ مجاز نیست."
+        : "approval_required: برنامه اولیه آماده است و پیش از هر تغییری به تأیید شما نیاز دارد.";
+      await addEvent(claimed.id, claimed.owner_uid, "approval_requested", finalStatus, approvalEventMessage);
     } else {
       await addEvent(claimed.id, claimed.owner_uid, "agent_note", finalStatus, "بررسی اطلاعاتی انجام شد؛ تغییری در کد یا داده‌های برنامه اعمال نشد.");
     }

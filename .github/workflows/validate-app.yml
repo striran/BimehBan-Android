@@ -1,19 +1,33 @@
 name: Validate app JavaScript and low-bandwidth sync
 
+concurrency:
+  group: validate-app-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'docs/index.html'
       - 'docs/service-worker.js'
       - 'docs/manifest.webmanifest'
       - 'docs/pwa-orientation.js'
       - 'docs/sync-v3-*.js'
+      - 'docs/ai-health-center.js'
+      - 'docs/ai-center-settings.js'
       - 'docs/performance-diagnostics.js'
       - 'docs/performance-diagnostics.md'
       - 'tests/**'
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
       - '.github/workflows/validate-app.yml'
+      - '.github/workflows/ai-center-agent.yml'
+      - 'scripts/ai-center-agent.mjs'
+      - '.github/workflows/ai-center-agent-ci.yml'
+      - 'scripts/ai-center-agent-ci-report.mjs'
+      - '.github/workflows/ai-center-audit.yml'
+      - 'scripts/ai-center-audit.mjs'
   pull_request:
     paths:
       - 'docs/index.html'
@@ -21,10 +35,18 @@ on:
       - 'docs/manifest.webmanifest'
       - 'docs/pwa-orientation.js'
       - 'docs/sync-v3-*.js'
+      - 'docs/ai-health-center.js'
+      - 'docs/ai-center-settings.js'
       - 'tests/**'
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
       - '.github/workflows/validate-app.yml'
+      - '.github/workflows/ai-center-agent.yml'
+      - 'scripts/ai-center-agent.mjs'
+      - '.github/workflows/ai-center-agent-ci.yml'
+      - 'scripts/ai-center-agent-ci-report.mjs'
+      - '.github/workflows/ai-center-audit.yml'
+      - 'scripts/ai-center-audit.mjs'
 
 jobs:
   edge-functions:
@@ -35,7 +57,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check AI center Edge Functions
-        run: deno check supabase/functions/ai-center-processor/index.ts supabase/functions/ai-center-requests/index.ts
+        run: deno check supabase/functions/ai-center-processor/index.ts supabase/functions/ai-center-requests/index.ts supabase/functions/ai-center-agent/index.ts
 
   syntax:
     runs-on: ubuntu-latest
@@ -65,9 +87,12 @@ jobs:
           NODE
       - name: Check standalone sync and service worker scripts
         run: |
-          for f in docs/sync-v3-*.js docs/service-worker.js docs/pwa-orientation.js docs/performance-diagnostics.js; do node --check "$f"; done
+          for f in docs/sync-v3-*.js docs/service-worker.js docs/pwa-orientation.js docs/performance-diagnostics.js docs/ai-health-center.js docs/ai-center-settings.js; do node --check "$f"; done
+          node --check scripts/ai-center-agent.mjs
+          node --check scripts/ai-center-agent-ci-report.mjs
+          node --check scripts/ai-center-audit.mjs
       - name: Test incremental sync core
-        run: node --test tests/pwa-portrait-orientation.test.cjs tests/about-runtime-metadata.test.cjs tests/feedback-motion.test.cjs tests/personalization.test.cjs tests/reminders-center-redesign.test.cjs tests/installments-center-redesign.test.cjs tests/claims-center-redesign.test.cjs tests/dashboard-enterprise-redesign.test.cjs tests/customer-workspace-redesign.test.cjs tests/mobile-performance.test.cjs tests/tools-reports-redesign.test.cjs tests/campaigns-redesign.test.cjs tests/jalali-date-inputs.test.cjs tests/inner-settings-design.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/device-usage-analytics.test.cjs tests/github-resource-analytics.test.cjs tests/sync-v2-timestamp-conflict.test.cjs tests/performance-diagnostics.test.cjs
+        run: node --test tests/pwa-portrait-orientation.test.cjs tests/about-runtime-metadata.test.cjs tests/feedback-motion.test.cjs tests/personalization.test.cjs tests/reminders-center-redesign.test.cjs tests/installments-center-redesign.test.cjs tests/claims-center-redesign.test.cjs tests/dashboard-enterprise-redesign.test.cjs tests/customer-workspace-redesign.test.cjs tests/mobile-performance.test.cjs tests/tools-reports-redesign.test.cjs tests/campaigns-redesign.test.cjs tests/jalali-date-inputs.test.cjs tests/inner-settings-design.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/device-usage-analytics.test.cjs tests/github-resource-analytics.test.cjs tests/sync-v2-timestamp-conflict.test.cjs tests/performance-diagnostics.test.cjs tests/ai-center-settings.test.cjs tests/ai-center-agent.test.cjs
 
   browser-smoke:
     runs-on: ubuntu-latest

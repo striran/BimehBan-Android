@@ -62,6 +62,20 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     page.on('pageerror',error=>errors.push(error.message));
     page.on('console',message=>{const line=message.text();if(line.includes('BB_CUSTOMER_DOSSIER_CLOSE_TRACE'))console.log('Customer dossier close trace:',line);});
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
+    if(process.env.BB_CUSTOMER_DOSSIER_ONLY!=='1'){
+      await page.waitForSelector('#bb-ai-center-settings-card',{timeout:8000});
+      const aiSettingsCard=await page.locator('#bb-ai-center-settings-card').evaluate(el=>({
+        visible:!!(el.getBoundingClientRect().width&&el.getBoundingClientRect().height),
+        title:el.querySelector('.bb-settings-copy b')?.textContent||'',
+        action:el.getAttribute('data-a')
+      }));
+      assert.equal(aiSettingsCard.visible,true,'AI Center settings card must be visible on the settings home');
+      assert.match(aiSettingsCard.title,/مرکز هوشمند/,'settings card must identify the AI Center');
+      assert.equal(aiSettingsCard.action,'bbaiopen','settings card must open the existing AI Center');
+      await page.locator('#bb-ai-center-settings-card').click();
+      await page.waitForSelector('#bb-ai-overlay.open',{timeout:3000});
+      await page.locator('#bb-ai-close').click();
+    }
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     const remoteUiSignatureProbe=await page.evaluate(()=>{
       const fingerprint=window.__BB_TEST_UI_REFRESH_FINGERPRINT__;

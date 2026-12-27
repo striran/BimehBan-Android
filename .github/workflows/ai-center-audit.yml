@@ -1,0 +1,31 @@
+name: Daily AI Center read-only source audit
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: bimehban-ai-center-readonly-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: github.repository == 'striran/BimehBan-Android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the trusted main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run read-only source audit
+        run: node scripts/ai-center-audit.mjs
