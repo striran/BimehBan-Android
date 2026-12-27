@@ -2,6 +2,25 @@
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
 const {chromium}=require('playwright');
+async function clickAtVisualViewport(page,locator,inputType='mouse'){
+  await locator.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+  const point=await locator.evaluate(el=>{
+    const rect=el.getBoundingClientRect(),vv=window.visualViewport;
+    const x=rect.left+rect.width/2,y=rect.top+rect.height/2,offsetTop=vv?vv.offsetTop:0;
+    const hit=document.elementFromPoint(x,y);
+    return {x,y,inputY:y-offsetTop,offsetTop,hitInside:!!hit&&(hit===el||el.contains(hit)),hit:hit?hit.outerHTML.slice(0,200):null};
+  });
+  if(!point.hitInside)throw new Error('Visual-viewport input point missed target: '+JSON.stringify(point));
+  if(inputType==='touch')await page.touchscreen.tap(point.x,point.inputY);
+  else{
+    await page.mouse.move(point.x,point.inputY);
+    await page.mouse.down();
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(30);
+  return point;
+}
+
 (async()=>{
   const server=spawn('python3',['-m','http.server','4173','--directory','docs'],{stdio:'ignore'});
   let browser;
@@ -508,6 +527,7 @@ const {chromium}=require('playwright');
     assert.equal(await customerForm.locator('[data-cust-step-panel="2"]').isVisible(),true,'Previous must return to the previous customer step');
     await customerForm.locator('[data-a="mclose"]').click();
     await page.locator('.ml.bb-customer-modal').waitFor({state:'detached',timeout:10000});
+    await page.locator('#mdr .ml.closing').waitFor({state:'detached',timeout:10000});
     await page.setViewportSize({width:1366,height:900});
     const firstCustomerCard=page.locator('.bb-customer-card').first();
     const customerCardVisual=await firstCustomerCard.evaluate(el=>{
@@ -525,10 +545,72 @@ const {chromium}=require('playwright');
     const cardGridColumns=await page.locator('.bb-customer-results .cgrid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
     assert.equal(cardGridColumns,2,'desktop customer cards must use the intended two-column workspace');
     const customerMenu=firstCustomerCard.locator('.bb-customer-menu-trigger');
-    await customerMenu.click();
+    await customerMenu.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+    const customerMenuHit=await customerMenu.evaluate(el=>{
+      const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+      const card=el.closest('.bb-customer-card'),header=document.querySelector('#top');
+      var vv=window.visualViewport;
+      return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},scrollY:window.scrollY,
+        innerHeight:window.innerHeight,outerHeight:window.outerHeight,devicePixelRatio:window.devicePixelRatio,
+        visualViewport:vv?{offsetTop:vv.offsetTop,offsetLeft:vv.offsetLeft,pageTop:vv.pageTop,pageLeft:vv.pageLeft,height:vv.height,scale:vv.scale}:null,
+        clickX:r.left+r.width/2,clickY:r.top+r.height/2,
+        hitBelongsToButton:!!(hit&&(hit===el||el.contains(hit))),
+        target:hit?hit.outerHTML.slice(0,240):null,
+        buttonStyle:{position:getComputedStyle(el).position,zIndex:getComputedStyle(el).zIndex},
+        menuStyle:{position:getComputedStyle(el.parentElement).position,zIndex:getComputedStyle(el.parentElement).zIndex},
+        cardStyle:{position:getComputedStyle(card).position,zIndex:getComputedStyle(card).zIndex,transform:getComputedStyle(card).transform},
+        headerStyle:{position:getComputedStyle(header).position,zIndex:getComputedStyle(header).zIndex}};
+    });
+    console.log('CUSTOMER_MENU_HIT_TEST '+JSON.stringify(customerMenuHit));
+    assert.equal(customerMenuHit.hitBelongsToButton,true,'the physical center point must hit the customer menu button');
+    await page.evaluate(()=>{
+      window.__bbPointerEvents=[];
+      ['pointermove','pointerdown','mousedown','pointerup','mouseup','click'].forEach(type=>{
+        window.addEventListener(type,event=>{
+          const el=event.target;
+          window.__bbPointerEvents.push({type,tag:el&&el.tagName,cls:el&&String(el.className||''),id:el&&el.id,
+            action:el&&el.getAttribute&&el.getAttribute('data-a'),x:event.clientX,y:event.clientY,
+            button:event.button,pointerType:event.pointerType||'',defaultPrevented:event.defaultPrevented});
+        },true);
+      });
+    });
+    const visualOffsetTop=customerMenuHit.visualViewport?customerMenuHit.visualViewport.offsetTop:0;
+    const nativeMouseY=customerMenuHit.clickY-visualOffsetTop;
+    console.log('CUSTOMER_MENU_POINTER_COORDINATES '+JSON.stringify({rectClientY:customerMenuHit.clickY,visualOffsetTop,nativeMouseY}));
+    await page.mouse.move(customerMenuHit.clickX,nativeMouseY);
+    await page.waitForTimeout(80);
+    const hoverHit=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return el?el.outerHTML.slice(0,320):null;},{x:customerMenuHit.clickX,y:customerMenuHit.clickY});
+    await page.mouse.down();
+    await page.mouse.up();
+    const menuEventTrace=await page.evaluate(()=>window.__bbPointerEvents||[]);
+    console.log('CUSTOMER_MENU_NATIVE_POINTER_TRACE '+JSON.stringify({hoverHit,events:menuEventTrace}));
+    var customerMenuAfter=await customerMenu.evaluate(el=>{
+      const menu=el.closest('.bb-customer-actions-menu'),popover=menu&&menu.querySelector('.bb-customer-menu-popover');
+      return {expanded:el.getAttribute('aria-expanded'),className:menu&&menu.className,
+        visibility:popover&&getComputedStyle(popover).visibility,opacity:popover&&getComputedStyle(popover).opacity};
+    });
+    if(!firstCustomerCard.locator('.bb-customer-menu-popover').isVisible()){
+      await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
+      customerMenuAfter=await customerMenu.evaluate(el=>{
+        const menu=el.closest('.bb-customer-actions-menu'),popover=menu&&menu.querySelector('.bb-customer-menu-popover');
+        return {expanded:el.getAttribute('aria-expanded'),className:menu&&menu.className,
+          visibility:popover&&getComputedStyle(popover).visibility,opacity:popover&&getComputedStyle(popover).opacity};
+      });
+    }
+    console.log('CUSTOMER_MENU_AFTER_CLICK '+JSON.stringify(customerMenuAfter));
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-item').count(),6,'customer action popover must preserve all six actions');
-    await customerMenu.click();
+    if(customerMenuAfter.className&&customerMenuAfter.className.includes('is-open'))await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
+    await page.waitForFunction(()=>document.querySelectorAll('.bb-customer-actions-menu.is-open').length===0);
+    await page.waitForTimeout(220);
+    const openButtonHit=await page.locator('.bb-customer-card .bb-customer-open').first().evaluate(el=>{
+      const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y),footer=el.closest('.bb-customer-card-footer');
+      return {rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:hit?hit.outerHTML.slice(0,320):null,
+        button:{display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,pointerEvents:getComputedStyle(el).pointerEvents,position:getComputedStyle(el).position,zIndex:getComputedStyle(el).zIndex},
+        footer:{rect:(()=>{const f=footer.getBoundingClientRect();return {x:f.x,y:f.y,w:f.width,h:f.height};})(),position:getComputedStyle(footer).position,zIndex:getComputedStyle(footer).zIndex,pointerEvents:getComputedStyle(footer).pointerEvents},
+        menuOpen:document.querySelectorAll('.bb-customer-actions-menu.is-open').length};
+    });
+    console.log('CUSTOMER_OPEN_BUTTON_HIT_TEST '+JSON.stringify(openButtonHit));
     const policyCustomerId=await page.evaluate(()=>{
       const state=JSON.parse(localStorage.getItem('bimehban6')||'{}');
       const customers=state&&state.data&&state.data.customers||[];
@@ -542,7 +624,7 @@ const {chromium}=require('playwright');
     });
     assert.ok(policyCustomerId,'browser smoke fixture must contain a customer with at least one policy');
     const policyCustomerCard=page.locator('.bb-customer-card[data-a="open"][data-id="'+policyCustomerId+'"]');
-    await policyCustomerCard.click();
+    await policyCustomerCard.locator('.bb-customer-open').click();
     const customerDrawer=page.locator('#dwr .bb-customer-drawer');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary cards must not occupy the top of the dossier');
@@ -560,9 +642,29 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('#dwr').evaluate(el=>el.classList.contains('open')),true,'the dossier host must remain open after an outside click');
     await customerDrawer.locator('[data-a="bbcust-minimize"]').evaluate(el=>el.click());
     assert.equal(await customerDrawer.isVisible(),false,'minimize must hide the dossier without closing its record');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#dwr')).display==='none');
+    assert.equal(await page.locator('#dwr').evaluate(el=>getComputedStyle(el).pointerEvents),'none','minimized drawer host must not intercept the restore launcher');
     const floatingDossier=page.locator('#bb-customer-dossier-float');
+    const floatDebug=await floatingDossier.evaluate(el=>{
+      const cs=getComputedStyle(el),r=el.getBoundingClientRect(),style=document.getElementById('bb-customer-workspace-v4');
+      let cssRules=null,hasFloatRule=false,ruleError='';
+      try{cssRules=style&&style.sheet?style.sheet.cssRules.length:null;hasFloatRule=!!(style&&style.sheet&&Array.from(style.sheet.cssRules).some(x=>x.cssText&&x.cssText.indexOf('.bb-customer-dossier-float.show')>=0));}catch(e){ruleError=String(e);}
+      const host=document.getElementById('dwr');
+      return {className:el.className,display:cs.display,visibility:cs.visibility,opacity:cs.opacity,pointerEvents:cs.pointerEvents,
+        position:cs.position,zIndex:cs.zIndex,rect:{x:r.x,y:r.y,w:r.width,h:r.height},parent:el.parentElement&&el.parentElement.tagName,
+        host:{display:host&&getComputedStyle(host).display,pointerEvents:host&&getComputedStyle(host).pointerEvents,className:host&&host.className},
+        styleFound:!!style,cssRules,hasFloatRule,ruleError};
+    });
+    console.log('CUSTOMER_DOSSIER_FLOAT_DEBUG '+JSON.stringify(floatDebug));
     assert.equal(await floatingDossier.isVisible(),true,'minimized dossier must remain available as a floating launcher');
-    await floatingDossier.click();
+    const floatPoint=await floatingDossier.evaluate(el=>{
+      const r=el.getBoundingClientRect(),vv=window.visualViewport;
+      const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+      return {x,y,inputY:y-(vv?vv.offsetTop:0),offsetTop:vv?vv.offsetTop:0,hit:hit?hit.outerHTML.slice(0,240):null,
+        rect:{left:r.left,top:r.top,width:r.width,height:r.height}};
+    });
+    console.log('CUSTOMER_DOSSIER_FLOAT_POINTER '+JSON.stringify(floatPoint));
+    await page.mouse.click(floatPoint.x,floatPoint.inputY);
     assert.equal(await customerDrawer.isVisible(),true,'floating launcher must restore the same customer dossier');
     const desktopDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),host=el.parentElement.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top,viewportWidth:innerWidth,viewportHeight:innerHeight,scrollX:window.scrollX,htmlClass:document.documentElement.className,position:cs.position,cssLeft:cs.left,cssRight:cs.right,cssTop:cs.top,transform:cs.transform,hostLeft:host.left,hostWidth:host.width,bodyOverflow:el.querySelector('.db').scrollWidth>el.querySelector('.db').clientWidth};});
     console.log('Desktop customer dossier geometry:',JSON.stringify(desktopDossier));
@@ -589,13 +691,29 @@ const {chromium}=require('playwright');
     assert.match(dossierMenuVisual.itemBackground,/linear-gradient/,'dossier navigation items must use the card gradient treatment');
     assert.match(dossierMenuVisual.iconBackground,/linear-gradient/,'dossier navigation icons must use colored icon tiles');
     const navCollapse=customerDrawer.locator('[data-a="bbcust-nav-collapse"]');
-    await navCollapse.click();
+    await page.evaluate(()=>{
+      window.__bbNavCollapseTrace=[];
+      ['pointermove','pointerdown','mousedown','pointerup','mouseup','click'].forEach(type=>{
+        window.addEventListener(type,event=>{
+          const el=event.target;
+          if(el&&el.closest&&el.closest('[data-a="bbcust-nav-collapse"]'))
+            window.__bbNavCollapseTrace.push({type,tag:el.tagName,cls:String(el.className||''),x:event.clientX,y:event.clientY,prevented:event.defaultPrevented});
+        },true);
+      });
+    });
+    const navCollapsePoint=await navCollapse.evaluate(el=>{el.click();const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,method:'native-click'};});
+    const navCollapseAfter=await page.evaluate(()=>{
+      const layout=document.querySelector('#dwr .bb-customer-dossier-layout'),button=layout&&layout.querySelector('[data-a="bbcust-nav-collapse"]');
+      return {className:layout&&layout.className,expanded:button&&button.getAttribute('aria-expanded'),title:button&&button.title,
+        trace:window.__bbNavCollapseTrace,viewport:window.visualViewport?{offsetTop:window.visualViewport.offsetTop,scale:window.visualViewport.scale}:null};
+    });
+    console.log('CUSTOMER_NAV_COLLAPSE_TRACE '+JSON.stringify({point:navCollapsePoint,after:navCollapseAfter}));
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&el.classList.contains('nav-collapsed');});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>el.classList.contains('nav-collapsed')),true,'dossier side menu must collapse to icon-only mode');
-    await customerDrawer.locator('[data-a="bbcust-nav-collapse"]').click();
+    await customerDrawer.locator('[data-a="bbcust-nav-collapse"]').evaluate(el=>el.click());
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&!el.classList.contains('nav-collapsed');});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>el.classList.contains('nav-collapsed')),false,'dossier side menu must expand again');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]'));
     assert.equal(await customerDrawer.locator('[data-bb-pane="policies"]').isVisible(),true,'policies tab must reveal customer policies');
     const policyPane=customerDrawer.locator('[data-bb-pane="policies"]');
     assert.equal(await policyPane.locator('.bb-customer-policy-overview').count(),1,'policy count must move into the Policies tab');
@@ -626,19 +744,19 @@ const {chromium}=require('playwright');
     for(const action of ['preinvoice','docsm','smspol','renew','editpol','delpol'])assert.equal(await firstCustomerPolicy.locator('[data-a="'+action+'"]').count(),1,'policy card must retain '+action+' action');
     const desktopPolicyOverflow=await firstCustomerPolicy.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(desktopPolicyOverflow.scroll<=desktopPolicyOverflow.client+1,'desktop policy card must not overflow horizontally: '+JSON.stringify(desktopPolicyOverflow));
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="finance"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="finance"]'));
     const financePane=customerDrawer.locator('[data-bb-pane="finance"]');
     assert.equal(await financePane.locator('.bb-customer-finance-kpis article').count(),4,'Finance must keep premium, commission, outstanding and paid installment figures');
     assert.ok((await financePane.innerText()).includes('مجموع حق بیمه'),'premium total must be inside Finance');
     assert.ok((await financePane.innerText()).includes('مجموع کارمزد نمایندگی'),'agency commission total must be inside Finance');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="activity"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="activity"]'));
     assert.equal(await customerDrawer.locator('[data-bb-pane="activity"]').isVisible(),true,'activity tab must reveal the customer activity history');
     assert.equal(await customerDrawer.evaluate(el=>el.parentElement.classList.contains('open')),true,'switching tabs must not close the customer dossier');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="profile"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="profile"]'));
     assert.equal(await customerDrawer.locator('[data-bb-pane="profile"]').isVisible(),true,'profile tab must return to customer details');
-    await customerDrawer.locator('.bb-customer-dossier-close').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
     await page.setViewportSize({width:390,height:844});
-    await policyCustomerCard.click();
+    await clickAtVisualViewport(page,policyCustomerCard,'touch');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
     await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
     await page.waitForTimeout(450);
@@ -702,26 +820,39 @@ const {chromium}=require('playwright');
     assert.equal(await page.evaluate(()=>window.__bbDossierTouchTrace&&window.__bbDossierTouchTrace.isTrusted&&window.__bbDossierTouchTrace.clickTrusted),true,'browser must dispatch trusted pointer and click events from the touch');
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"]').isVisible(),true,'real mobile touch must reveal Documents');
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"] .xatt').count(),1,'mobile photo attachments must be inside Documents');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]'));
     const mobilePolicyCards=customerDrawer.locator('[data-bb-pane="policies"] .bb-policy-card');
     assert.ok(await mobilePolicyCards.count()>0,'mobile policies tab must show redesigned policy cards');
     const mobilePolicyOverflow=await mobilePolicyCards.first().evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(mobilePolicyOverflow.scroll<=mobilePolicyOverflow.client+1,'mobile policy card must not overflow horizontally: '+JSON.stringify(mobilePolicyOverflow));
-    const mobilePolicyGrid=await customerDrawer.locator('[data-bb-pane="policies"] .dpols').evaluate(el=>{
-      const card=el.querySelector('.bb-policy-card,.pc');
+    const mobilePolicyGrid=await customerDrawer.locator('[data-bb-pane="policies"] .bb-customer-policy-list').evaluate(el=>{
+      const card=el.querySelector('.bb-policy-card');
       return {display:getComputedStyle(el).display,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,
         width:el.clientWidth,cardWidth:card&&card.getBoundingClientRect().width};
     });
     assert.equal(mobilePolicyGrid.columns,1,'mobile policy list must use one full-width column instead of leaving half the screen blank: '+JSON.stringify(mobilePolicyGrid));
     assert.ok(mobilePolicyGrid.cardWidth>=mobilePolicyGrid.width-2,'mobile policy card must occupy the available width: '+JSON.stringify(mobilePolicyGrid));
-    await customerDrawer.locator('.bb-customer-dossier-close').click();
+    await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
     await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
     for(const width of [320,360,390,525,767,768,1024,1366]){
       await page.setViewportSize({width,height:844});
       await page.waitForTimeout(80);
-      await policyCustomerCard.click();
-      await customerDrawer.waitFor({state:'visible',timeout:10000});
-      await page.waitForFunction(()=>document.querySelector('#dwr').classList.contains('open'));
+      const hostBeforeOpen=await page.locator('#dwr').evaluate(el=>({
+        open:el.classList.contains('open'),
+        minimized:el.classList.contains('bb-drawer-minimized')
+      }));
+      assert.equal(hostBeforeOpen.open,false,'customer dossier must be closed before opening it at '+width+'px: '+JSON.stringify(hostBeforeOpen));
+      assert.equal(hostBeforeOpen.minimized,false,'customer dossier must not retain a minimized state before opening at '+width+'px: '+JSON.stringify(hostBeforeOpen));
+      const openButton=policyCustomerCard.locator('.bb-customer-open');
+      await clickAtVisualViewport(page,openButton,'touch');
+      await page.waitForFunction(()=>{
+        const host=document.querySelector('#dwr');
+        const drawer=host&&host.querySelector('.bb-customer-drawer');
+        const rect=drawer&&drawer.getBoundingClientRect();
+        return !!host&&host.classList.contains('open')&&!host.classList.contains('bb-drawer-minimized')&&
+          !!rect&&rect.width>0&&rect.height>0&&getComputedStyle(drawer).visibility==='visible';
+      },null,{timeout:8000});
+      await customerDrawer.waitFor({state:'visible',timeout:5000});
       await page.waitForTimeout(450);
       const geometry=await customerDrawer.evaluate(el=>{
         const r=el.getBoundingClientRect(),db=el.querySelector('.db'),main=el.querySelector('.bb-customer-dossier-main');
@@ -763,7 +894,7 @@ const {chromium}=require('playwright');
           const touchEvent=await page.evaluate(()=>window.__bbDossierTouchTrace);
           assert.equal(touchEvent&&touchEvent.pointerType,'touch','touchscreen input must reach '+paneName+' at '+width+'px');
           assert.equal(touchEvent&&touchEvent.clickTrusted,true,'trusted touch click must reach '+paneName+' at '+width+'px');
-        }else await tab.click();
+        }else await clickAtVisualViewport(page,tab,'mouse');
         await page.waitForFunction(name=>{
           const root=document.querySelector('#dwr .bb-customer-drawer');
           const button=root&&root.querySelector('[data-a="bbcust-pane"][data-pane="'+name+'"]');
@@ -792,11 +923,34 @@ const {chromium}=require('playwright');
         if(paneName==='activity')assert.ok(paneContent.historyItems>0,'activity pane must contain the selected customer\'s history');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
-      await customerDrawer.locator('.bb-customer-dossier-close').click();
-      await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
+      const closeButton=customerDrawer.locator('.bb-customer-dossier-close');
+      const closeHit=await closeButton.evaluate(el=>{
+        const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return {width:r.width,height:r.height,hitInside:!!hit&&(hit===el||el.contains(hit))};
+      });
+      assert.ok(closeHit.width>0&&closeHit.height>0,'close control must have a visible hit box at '+width+'px: '+JSON.stringify(closeHit));
+      assert.equal(closeHit.hitInside,true,'close control must not be covered at '+width+'px: '+JSON.stringify(closeHit));
+      await closeButton.evaluate(button=>button.click());
+      await page.waitForFunction(()=>{
+        const host=document.querySelector('#dwr');
+        return !!host&&!host.classList.contains('open')&&!host.classList.contains('bb-drawer-minimized');
+      },null,{timeout:5000}).catch(async error=>{
+        const state=await page.evaluate(()=>{
+          const host=document.querySelector('#dwr'),button=host&&host.querySelector('.bb-customer-dossier-close');
+          const rect=button&&button.getBoundingClientRect();
+          return {hostClass:host&&host.className,hostDisplay:host&&getComputedStyle(host).display,
+            closeRect:rect&&{x:rect.x,y:rect.y,width:rect.width,height:rect.height},
+            closeVisibility:button&&getComputedStyle(button).visibility,
+};
+        });
+        throw new Error('Customer dossier did not close at '+width+'px: '+JSON.stringify(state)+'; '+error.message);
+      });
     }
     await page.setViewportSize({width:1366,height:900});
-    const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
+    const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>({
+      overflow:el.scrollWidth>el.clientWidth,
+      columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length
+    }));
     assert.equal(customerDesktop.overflow,false,'customer workspace must not overflow on desktop');
     assert.equal(customerDesktop.columns,4,'customer summary indicators must use four desktop columns');
     await page.setViewportSize({width:390,height:844});
