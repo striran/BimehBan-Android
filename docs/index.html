@@ -16194,7 +16194,15 @@ Object.defineProperties(window,{
 window.xstat=xstat;window.toast=toast;window.xl=xl;window.xs=xs;window.fbConfig=fbConfig;window.fbAuthSaved=fbAuthSaved;
 window.fbGetToken=fbGetToken;window.bbTrafficAdd=bbTrafficAdd;window.emptyD=emptyD;window.defS=defS;
 window.migrate=migrate;window.xrebuild=xrebuild;window._save=_save;window.apply=apply;
-window.xrender=xrender;window.render=render;
+window.xrender=xrender;
+var bbPerfMeasuredRender=render;
+render=function(){
+  var startedAt=(window.performance&&performance.now)?performance.now():Date.now();
+  try{return bbPerfMeasuredRender.apply(this,arguments);}
+  catch(error){var diag=window.BBPerfDiag;if(diag&&diag.recordRenderError)diag.recordRenderError(error);throw error;}
+  finally{var diag=window.BBPerfDiag;if(diag&&diag.recordRender){var endedAt=(window.performance&&performance.now)?performance.now():Date.now();diag.recordRender(endedAt-startedAt);}}
+};
+window.render=render;
 })();
 </script>
 
