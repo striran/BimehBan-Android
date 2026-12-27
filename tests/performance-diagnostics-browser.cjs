@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/receive-performance-report/index.ts'), 'utf8');
 assert.match(edgeFunctionSource, /const osInput = String\\(environment\\.platform \\?\\? ua\\)/, 'server must read OS family from the separate platform field');
+assert.match(edgeFunctionSource, /if \\(\\[\"Edge\", \"Firefox\", \"Chrome\", \"Safari\", \"Other\"\\]\\.includes\\(ua\\)\\) return ua;/, 'server must accept normalized browser-family enums');
 assert.match(edgeFunctionSource, /os: osFamily\\(osInput\\)/, 'server must persist the OS family derived from platform');
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.css':'text/css; charset=utf-8' };
 const server = http.createServer((req, res) => {
