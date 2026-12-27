@@ -287,7 +287,9 @@
     if (stopBtn) stopBtn.disabled = !active;
   }
   function mountPanel() {
-    if (mounted || !document.getElementById('app')) return;
+    if (!document.getElementById('app')) return;
+    if (mounted && panel && panel.isConnected) return;
+    mounted = false;
     var title = document.getElementById('ptitle');
     if (!title || !/تنظیمات/.test(title.textContent || '')) return;
     var host = document.getElementById('app');
