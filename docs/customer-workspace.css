@@ -241,6 +241,9 @@
 #dwr.open .drw.bb-customer-drawer .bb-customer-document-shortcut>span{display:grid;gap:2px}
 #dwr.open .drw.bb-customer-drawer .bb-customer-document-shortcut b{font-size:.73rem}
 #dwr.open .drw.bb-customer-drawer .bb-customer-document-shortcut small{font-size:.6rem;color:var(--tx3)}
+@media(min-width:768px){
+ #app .bb-customer-card{backdrop-filter:blur(7px) saturate(1.08);-webkit-backdrop-filter:blur(7px) saturate(1.08)}
+}
 @media(hover:hover) and (min-width:768px){
  #app .bb-customer-hero{backdrop-filter:blur(7px) saturate(1.12)}
  #app .bb-customer-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;backdrop-filter:blur(7px) saturate(1.08);-webkit-backdrop-filter:blur(7px) saturate(1.08)}
