@@ -385,7 +385,7 @@ async function callOpenAI(request: string, sourceContext: string) {
 async function markFailed(requestId: string, message: string) {
   try {
     await setStatus(requestId, "in_progress", "failed");
-    await addEvent(requestId, "agent_failed", "failed", message);
+    await addEvent(requestId, "status_changed", "failed", message);
     await addAssistantMessage(requestId, message);
   } catch {
     console.error("ai_center_agent_failure_persist_failed");
@@ -397,7 +397,7 @@ async function processNext(requestId?: string) {
   if (!claimed) return { ok: true, processed: false, reason: "no_approved_request" };
   const requestIdValue = String(claimed.id);
   try {
-    await addEvent(requestIdValue, "agent_started", "in_progress", "عامل اجرایی درخواست تأییدشده را دریافت کرد.");
+    await addEvent(requestIdValue, "status_changed", "in_progress", "عامل اجرایی درخواست تأییدشده را دریافت کرد.");
     const messages = await getUserMessages(requestIdValue);
     const latestUser = Array.isArray(messages)
       ? messages.filter((message: any) => message.role === "user").slice(-1)[0]
@@ -408,13 +408,13 @@ async function processNext(requestId?: string) {
     const assessment = await callOpenAI(userRequest, sourceContext);
     if (assessment.outcome === "no_change") {
       await setStatus(requestIdValue, "in_progress", "completed");
-      await addEvent(requestIdValue, "agent_no_change", "completed", assessment.summary);
+      await addEvent(requestIdValue, "agent_note", "completed", assessment.summary);
       await addAssistantMessage(requestIdValue, assessment.summary + "\n\nهیچ کدی تغییر نکرد.");
       return { ok: true, processed: true, requestId: requestIdValue, outcome: "no_change" };
     }
     if (assessment.outcome === "clarification_required") {
       await setStatus(requestIdValue, "in_progress", "failed");
-      await addEvent(requestIdValue, "agent_clarification", "failed", assessment.summary);
+      await addEvent(requestIdValue, "agent_note", "failed", assessment.summary);
       await addAssistantMessage(requestIdValue, assessment.summary + "\n\nبرای ادامه، اطلاعات بیشتری لازم است. هیچ کدی تغییر نکرد.");
       return { ok: true, processed: true, requestId: requestIdValue, outcome: "clarification_required" };
     }
@@ -445,7 +445,7 @@ async function reportResult(body: JsonRecord) {
   const message = typeof body.message === "string" ? body.message.slice(0, 1_500) : "گزارش عامل اجرایی دریافت شد.";
   const changed = await setStatus(requestId, "in_progress", status);
   if (!changed) return json({ ok: false, error: "request_not_in_progress" }, 409);
-  await addEvent(requestId, status === "testing" ? "agent_pr_created" : "agent_failed", status, message);
+  await addEvent(requestId, status === "testing" ? "agent_note" : "status_changed", status, message);
   await addAssistantMessage(requestId, message);
   return json({ ok: true, requestId, status });
 }
@@ -464,7 +464,7 @@ async function reportCiResult(body: JsonRecord) {
     : "آزمون‌های GitHub Actions ناموفق شدند. این Pull Request نباید ادغام یا منتشر شود تا علت شکست برطرف شود. " + runUrl;
   const changed = await setStatus(requestId, "testing", status);
   if (!changed) return json({ ok: false, error: "request_not_testing" }, 409);
-  await addEvent(requestId, succeeded ? "agent_ci_passed" : "agent_ci_failed", status, message);
+  await addEvent(requestId, succeeded ? "status_changed" : "status_changed", status, message);
   await addAssistantMessage(requestId, message);
   return json({ ok: true, requestId, status });
 }
@@ -498,6 +498,6 @@ Deno.serve(async (req: Request) => {
     return json(await processNext(requestId));
   } catch (error) {
     console.error("ai_center_agent_failed", error instanceof Error ? error.name : "unknown");
-    return json({ ok: false, error: "agent_failed" }, 500);
+    return json({ ok: false, error: "status_changed" }, 500);
   }
 });
