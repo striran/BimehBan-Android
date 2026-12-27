@@ -81,7 +81,19 @@
   function safeError(error) {
     if (!error) return 'Unknown error';
     var msg = error.message || error.reason || error;
-    return scrub(msg);
+    var clean = scrub(msg);
+    if (/^(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError)(?::|\\b)/i.test(clean) || /^(?:Cannot |Failed to fetch|NetworkError|Load failed|Script error|ResizeObserver loop|QuotaExceededError|SecurityError|AbortError)/i.test(clean)) return clean;
+    return '[متن خطا برای حفظ حریم خصوصی حذف شد]';
+  }
+  function safeResourceName(value) {
+    try {
+      var u = new URL(String(value));
+      var parts = u.pathname.split('/').map(function (part) {
+        if (part.length > 18 || /^[a-f0-9-]{16,}$/i.test(part) || /^\\d{5,}$/.test(part)) return '[id]';
+        return scrub(part).slice(0, 60);
+      });
+      return (u.origin + parts.join('/')).slice(0, 150);
+    } catch (_) { return '[resource]'; }
   }
   function safeStack(error) {
     try { return error && error.stack ? scrub(error.stack).slice(0, 900) : null; } catch (_) { return null; }
@@ -154,7 +166,7 @@
         resourceObserver = new PerformanceObserver(function (list) {
           list.getEntries().slice(-80).forEach(function (entry) {
             var name = '';
-            try { var u = new URL(entry.name); name = u.origin + u.pathname; } catch (_) { name = '[resource]'; }
+            try { name = safeResourceName(entry.name); } catch (_) { name = '[resource]'; }
             record('resource-timing', {
               resource: scrub(name).slice(0, 120),
               durationMs: Math.round(entry.duration),
@@ -378,12 +390,12 @@
   function onError(event) {
     if (event && event.target && event.target !== window) {
       var el = event.target, src = el.src || el.href || '';
-      record('resource-error', { tag: String(el.tagName || '').toLowerCase(), source: scrub(String(src).split('?')[0]).slice(-140) }, !active);
+      record('resource-error', { tag: String(el.tagName || '').toLowerCase(), source: safeResourceName(String(src).split('?')[0]) }, !active);
       return;
     }
     counts.errors++;
     record('javascript-error', {
-      message: scrub(event.message || 'Script error'),
+      message: safeError(event.error || event.message || 'Script error'),
       stack: safeStack(event.error),
       source: scrub((event.filename || '').split('?')[0]).slice(-140),
       line: event.lineno || null,
@@ -439,7 +451,7 @@
   if (typeof window.__err === 'function' && !window.__err.__bbpdWrapped) {
     var originalAppError = window.__err;
     var wrappedAppError = function (message) {
-      record('app-reported-error', { message: scrub(message) }, !active);
+      record('app-reported-error', { message: safeError(message) }, !active);
       return originalAppError.apply(this, arguments);
     };
     wrappedAppError.__bbpdWrapped = true;
