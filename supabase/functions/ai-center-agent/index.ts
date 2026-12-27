@@ -393,7 +393,7 @@ async function callOpenAI(request: string, sourceContext: string) {
       reasoning: { effort: "low" },
       max_output_tokens: 5_000,
       instructions,
-      input: "درخواست تأییدشده:\n" + request.slice(0, 4_000) + "\n\nکد منبع مرتبط:\n" + sourceContext,
+      input: "درخواست تأییدشده:\n" + request.slice(0, 6_000) + "\n\nکد منبع مرتبط:\n" + sourceContext,
       text: { format: { type: "json_schema", name: "bimehban_agent_patch", strict: true, schema: outputSchema } },
     }),
     signal: AbortSignal.timeout(45_000),
@@ -539,11 +539,16 @@ async function processNext(requestId?: string) {
   try {
     await addEvent(requestIdValue, "status_changed", "in_progress", "عامل اجرایی درخواست تأییدشده را دریافت کرد.");
     const messages = await getUserMessages(requestIdValue);
-    const latestUser = Array.isArray(messages)
-      ? messages.filter((message: any) => message.role === "user").slice(-1)[0]
-      : null;
-    const userRequest = String(latestUser?.content || "").trim();
-    if (!userRequest) throw new Error("approved_request_has_no_user_message");
+    const messageList = Array.isArray(messages) ? messages : [];
+    const latestUser = messageList.filter((message: any) => message.role === "user").slice(-1)[0];
+    const priorContext = messageList.slice(-5).map((message: any) =>
+      (message.role === "assistant" ? "پاسخ/تحلیل قبلی دستیار: " : "پیام قبلی کاربر: ") +
+      String(message.content || "").slice(0, 1_200)
+    ).join("\n\n");
+    const latestUserText = String(latestUser?.content || "").trim();
+    if (!latestUserText) throw new Error("approved_request_has_no_user_message");
+    const userRequest = ("درخواست اخیر کاربر:\n" + latestUserText +
+      (priorContext ? "\n\nزمینه مرتبط گفتگو:\n" + priorContext : "")).slice(0, 6_000);
     const sourceContext = await fetchSourceContext(userRequest);
     const assessment = await callOpenAI(userRequest, sourceContext);
     if (assessment.outcome === "no_change") {
