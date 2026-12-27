@@ -168,31 +168,113 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
     "خروجی را دقیقاً مطابق JSON Schema خواسته‌شده تولید کن.",
   ].join("\n");
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + OPENAI_API_KEY,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: OPENAI_MODEL,
-      store: false,
-      max_output_tokens: 900,
-      instructions,
-      input: conversation,
-      text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
-    }),
-    signal: AbortSignal.timeout(30_000),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    console.error("ai_center_openai_error", response.status);
-    throw new Error("ai_provider_request_failed");
+  let response: Response;
+  try {
+    response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + OPENAI_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: OPENAI_MODEL,
+        store: false,
+        max_output_tokens: 900,
+        instructions,
+        input: conversation,
+        text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : "unknown";
+    const timedOut = errorName === "TimeoutError";
+    console.error("ai_center_openai_transport_error", { error_name: errorName, timed_out: timedOut });
+    throw new Error(timedOut ? "ai_provider_timeout" : "ai_provider_network_error");
   }
-  if (!payload || payload.status !== "completed") throw new Error("ai_provider_incomplete");
-  const text = extractOutputText(payload);
-  if (!text) throw new Error("ai_provider_empty_output");
-  return validateAssessment(JSON.parse(text), conversation);
+
+  const providerRequestId = response.headers.get("x-request-id")?.slice(0, 100) ?? null;
+  const rawPayload = await response.text();
+  let payload: any = null;
+  try {
+    payload = rawPayload ? JSON.parse(rawPayload) : null;
+  } catch {
+    console.error("ai_center_openai_invalid_json", {
+      http_status: response.status,
+      response_length: rawPayload.length,
+      request_id: providerRequestId,
+    });
+    throw new Error("ai_provider_invalid_json_response");
+  }
+
+  if (!response.ok) {
+    const providerError = payload?.error ?? {};
+    console.error("ai_center_openai_error", {
+      http_status: response.status,
+      error_type: typeof providerError.type === "string" ? providerError.type.slice(0, 80) : null,
+      error_code: typeof providerError.code === "string" ? providerError.code.slice(0, 100) : null,
+      error_param: typeof providerError.param === "string" ? providerError.param.slice(0, 100) : null,
+      request_id: providerRequestId,
+    });
+    throw new Error("ai_provider_http_error");
+  }
+
+  const outputItems = Array.isArray(payload?.output) ? payload.output : [];
+  const contentParts = outputItems.flatMap((item: any) =>
+    Array.isArray(item?.content) ? item.content : []
+  );
+  const outputDiagnostics = {
+    output_item_types: outputItems.slice(0, 8).map((item: any) =>
+      typeof item?.type === "string" ? item.type.slice(0, 40) : "unknown"
+    ),
+    content_types: contentParts.slice(0, 12).map((part: any) =>
+      typeof part?.type === "string" ? part.type.slice(0, 40) : "unknown"
+    ),
+    has_refusal: contentParts.some((part: any) => part?.type === "refusal"),
+    output_tokens: Number.isFinite(payload?.usage?.output_tokens) ? payload.usage.output_tokens : null,
+    request_id: providerRequestId,
+  };
+
+  if (!payload || payload.status !== "completed") {
+    console.error("ai_center_openai_incomplete", {
+      response_status: typeof payload?.status === "string" ? payload.status : "missing",
+      incomplete_reason: typeof payload?.incomplete_details?.reason === "string"
+        ? payload.incomplete_details.reason.slice(0, 80)
+        : null,
+      ...outputDiagnostics,
+    });
+    throw new Error("ai_provider_incomplete");
+  }
+
+  const outputText = extractOutputText(payload);
+  if (!outputText) {
+    console.error("ai_center_openai_empty_output", outputDiagnostics);
+    throw new Error("ai_provider_empty_output");
+  }
+
+  let assessmentValue: any;
+  try {
+    assessmentValue = JSON.parse(outputText);
+  } catch {
+    console.error("ai_center_openai_invalid_output_json", {
+      output_length: outputText.length,
+      ...outputDiagnostics,
+    });
+    throw new Error("ai_provider_invalid_output_json");
+  }
+
+  try {
+    return validateAssessment(assessmentValue, conversation);
+  } catch (error) {
+    const validationCode = error instanceof Error && error.message === "invalid_assessment"
+      ? "invalid_assessment"
+      : "validation_error";
+    console.error("ai_center_assessment_validation_error", {
+      reason: validationCode,
+      ...outputDiagnostics,
+    });
+    throw new Error("ai_assessment_validation_failed");
+  }
 }
 
 async function addEvent(requestId: string, ownerUid: string, kind: string, status: string, message: string) {
@@ -264,7 +346,12 @@ async function processOne(requestId?: string) {
     await addEvent(claimed.id, claimed.owner_uid, "status_changed", finalStatus, "وضعیت درخواست به‌روزرسانی شد.");
     return { ok: true, processed: true, requestId: claimed.id, status: finalStatus };
   } catch (error) {
-    console.error("ai_center_processor_job_failed", error instanceof Error ? error.name : "unknown");
+    const errorName = error instanceof Error ? error.name : "unknown";
+    const rawCode = error instanceof Error ? error.message : "";
+    const errorCode = /^(ai_provider_[a-z0-9_]+|ai_assessment_[a-z0-9_]+|database_operation_failed)$/.test(rawCode)
+      ? rawCode
+      : "unexpected_error";
+    console.error("ai_center_processor_job_failed", { error_name: errorName, error_code: errorCode });
     await markFailed(claimed.id, claimed.owner_uid);
     return { ok: false, processed: true, requestId: claimed.id, status: "failed" };
   }
