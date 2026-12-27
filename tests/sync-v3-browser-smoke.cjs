@@ -115,6 +115,9 @@ const {chromium}=require('playwright');
         await page.waitForFunction(hash=>location.hash===hash,'#/'+destination);
       }
       await page.locator('#app').waitFor({state:'visible'});
+      // Let the route's own first-paint and queued navigation work settle before
+      // observing sync-driven mutations, so the counter measures only this burst.
+      await page.waitForTimeout(350);
       const probe=await page.evaluate(()=>{
         const root=document.getElementById('app');
         if(!root||typeof window.__BB_TEST_QUEUE_REMOTE_UI_REFRESH__!=='function')return {available:false};
