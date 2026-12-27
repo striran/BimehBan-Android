@@ -19,7 +19,7 @@ test('dedicated AI Center settings card is loaded and available offline',()=>{
 test('settings card is inserted only into the premium settings home and opens the existing AI Center',()=>{
   assert.ok(settings.includes('.bb-settings-view.bb-settings-home'));
   assert.ok(settings.includes('.bb-settings-grid'));
-  assert.ok(settings.includes('data-a', 'bbaiopen'));
+  assert.ok(settings.includes('data-a="bbaiopen"'));
   assert.ok(settings.includes('window.BBAIHealthCenter.open()'));
   assert.ok(settings.includes('bb-settings-category'),'card must reuse the existing premium settings card design');
   assert.ok(settings.includes('bb-ai-center-settings-card'),'card insertion must be idempotent');
