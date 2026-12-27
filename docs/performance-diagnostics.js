@@ -96,7 +96,11 @@
     } catch (_) { return '[resource]'; }
   }
   function safeStack(error) {
-    try { return error && error.stack ? scrub(error.stack).slice(0, 900) : null; } catch (_) { return null; }
+    try {
+      if (!error || !error.stack) return null;
+      var stack = scrub(error.stack).replace(/https?:\/\/[^\\s\"'<>]+/gi, function (url) { return safeResourceName(url); });
+      return stack.slice(0, 900);
+    } catch (_) { return null; }
   }
   function currentMetrics() {
     var nav = performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
