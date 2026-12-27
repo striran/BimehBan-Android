@@ -80,6 +80,40 @@ const {chromium}=require('playwright');
     assert.match(originalButtonStyles.backgroundImage,/linear-gradient/,'original danger button gradient must be restored');
     // Keep the floating PWA install prompt from intercepting unrelated form controls in this isolated browser test.
     await page.locator('#pwaInstallBtn').evaluate(el=>el.remove()).catch(()=>{});
+    const mobilePerfProbe=await page.evaluate(()=>{
+      const app=document.getElementById('app'),card=document.createElement('div');card.className='card';
+      card.style.cssText='position:absolute;left:-10000px;top:0;width:20px;height:20px';
+      app.appendChild(card);
+      const glass=getComputedStyle(card),blob=document.querySelector('.b1'),grain=document.querySelector('.grain'),dock=document.getElementById('bnav');
+      const result={blur:glass.backdropFilter||glass.webkitBackdropFilter,background:glass.backgroundImage,
+        borderRadius:glass.borderRadius,boxShadow:glass.boxShadow,blobMotion:getComputedStyle(blob).animationName,
+        grainDisplay:getComputedStyle(grain).display,dockBlur:getComputedStyle(dock).backdropFilter||getComputedStyle(dock).webkitBackdropFilter};
+      card.remove();return result;
+    });
+    assert.match(mobilePerfProbe.blur,/blur\(7px\)/,'mobile cards must keep a light glass blur');
+    assert.notEqual(mobilePerfProbe.blobMotion,'dr1','ambient background glow must not keep animating during phone scrolling');
+    assert.equal(mobilePerfProbe.grainDisplay,'none','the costly full-screen turbulence layer must be hidden only on mobile');
+    assert.match(mobilePerfProbe.dockBlur,/blur\(11px\)/,'mobile dock must keep a softened glass surface');
+    assert.ok(mobilePerfProbe.background&&mobilePerfProbe.background!=='none','original card background and gradients must remain');
+    assert.ok(mobilePerfProbe.borderRadius&&mobilePerfProbe.boxShadow!=='none','card shape and shadow must remain intact');
+    await page.setViewportSize({width:1366,height:900});
+    const desktopPerfProbe=await page.evaluate(()=>{
+      const app=document.getElementById('app'),card=document.createElement('div');card.className='card';
+      card.style.cssText='position:absolute;left:-10000px;top:0;width:20px;height:20px';app.appendChild(card);
+      const sidebar=document.getElementById('sidebar'),fold=document.querySelector('.sidebar-fold');
+      const result={blur:getComputedStyle(card).backdropFilter||getComputedStyle(card).webkitBackdropFilter,
+        blobMotion:getComputedStyle(document.querySelector('.b1')).animationName,
+        grainDisplay:getComputedStyle(document.querySelector('.grain')).display,
+        sidebarBlur:getComputedStyle(sidebar).backdropFilter||getComputedStyle(sidebar).webkitBackdropFilter,
+        foldBlur:getComputedStyle(fold).backdropFilter||getComputedStyle(fold).webkitBackdropFilter};
+      card.remove();return result;
+    });
+    assert.match(desktopPerfProbe.blur,/blur\(18px\)/,'desktop card glass blur must remain at the original strength');
+    assert.equal(desktopPerfProbe.blobMotion,'dr1','desktop ambient background motion must be unchanged');
+    assert.notEqual(desktopPerfProbe.grainDisplay,'none','desktop grain finish must remain available');
+    assert.match(desktopPerfProbe.sidebarBlur,/blur\(28px\)/,'desktop sidebar glass blur must remain unchanged');
+    assert.match(desktopPerfProbe.foldBlur,/blur\(18px\)/,'desktop sidebar-fold glass blur must remain unchanged');
+    await page.setViewportSize({width:390,height:844});
     // Verify all ten destinations live in one horizontally swipeable mobile dock.
     const expectedDockIds=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'];
     const initialDockIds=await page.locator('#bn > .bi[data-p]').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
