@@ -38,9 +38,9 @@ function isUuid(value: unknown): value is string {
 function cleanMessage(value: unknown): string {
   if (typeof value !== "string") return "";
   return value
-    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, "")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[ایمیل حذف شد]")
-    .replace(/(?:\\+?98|0098|0)?9[0-9۰-۹٠-٩]{9}/g, "[شماره تماس حذف شد]")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[ایمیل حذف شد]")
+    .replace(/(?:\+?98|0098|0)?9[0-9۰-۹٠-٩]{9}/g, "[شماره تماس حذف شد]")
     .trim()
     .slice(0, MAX_MESSAGE_CHARS);
 }
@@ -86,8 +86,7 @@ async function rest(path: string, method = "GET", body?: unknown, prefer?: strin
 async function preAuthRateLimit(req: Request): Promise<boolean> {
   const ip = req.headers.get("cf-connecting-ip")?.trim() || "unknown";
   const sourceHash = await sha256(ip + "|bimehban-ai-center-preauth-v1");
-  const result = await rest("rpc/allow_ai_center_request", "POST", {
-    p_owner_uid: "preauth:" + sourceHash.slice(0, 40),
+  const result = await rest("rpc/allow_ai_center_pre_auth", "POST", {
     p_source_hash: sourceHash,
   });
   return result === true;
