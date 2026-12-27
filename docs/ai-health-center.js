@@ -64,7 +64,8 @@
           var messages = {
             firebase_auth_required:'نشست Firebase معتبر نیست؛ دوباره اتصال امن را بررسی کنید.',
             rate_limited:'تعداد درخواست‌ها در این ساعت به سقف مجاز رسیده است؛ کمی بعد دوباره تلاش کنید.',
-            request_not_found:'این درخواست در تاریخچه مشترک پیدا نشد.'
+            request_not_found:'این درخواست در تاریخچه مشترک پیدا نشد.',
+            request_not_awaiting_approval:'این درخواست دیگر در انتظار تأیید نیست؛ تاریخچه را تازه کنید.'
           };
           throw new Error(messages[data && data.error] || 'ارتباط با سرور تاریخچه برقرار نشد.');
         }
