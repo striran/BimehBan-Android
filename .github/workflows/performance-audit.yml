@@ -40,6 +40,8 @@ jobs:
           BB_PERF_BUILD=pre-customer-redesign \
           BB_PERF_OUTPUT="$GITHUB_WORKSPACE/bb-scroll-baseline.json" \
           BB_PERF_PORT=4175 \
+          BB_PERF_DSF=3 \
+          BB_PERF_CPU_RATE=3 \
           node tests/performance-scroll-profile.cjs
 
       - name: Measure the current mobile experience and visual-effect experiments
@@ -48,6 +50,8 @@ jobs:
           BB_PERF_BUILD=current \
           BB_PERF_OUTPUT="$GITHUB_WORKSPACE/bb-scroll-current.json" \
           BB_PERF_PORT=4175 \
+          BB_PERF_DSF=3 \
+          BB_PERF_CPU_RATE=3 \
           node tests/performance-scroll-profile.cjs
 
       - name: Compare scroll results
@@ -61,23 +65,26 @@ jobs:
           const fmt = v => v == null ? '—' : String(v);
           const pct = (a, b) => a && b ? (((b - a) / a) * 100).toFixed(1) + '%' : '—';
           const rows = [];
-          rows.push('| سطح آزمایش | FPS مؤثر قدیم | FPS مؤثر فعلی | تغییر FPS | P95 فریم قدیم | P95 فریم فعلی | فریم‌های بالای 33ms (قدیم/فعلی) |');
-          rows.push('|---|---:|---:|---:|---:|---:|---:|');
+          rows.push('| سطح آزمایش | اسکرول معتبر | ورودی / رویدادها | FPS حین حرکت قدیم | FPS حین حرکت فعلی | P95 قدیم/فعلی | فریم بالای 33ms (قدیم/فعلی) |');
+          rows.push('|---|---|---|---:|---:|---:|---:|');
           for (const now of current.results.filter(r => (r.variant || 'default') === 'default')) {
             const old = oldMap.get(now.label + '|default');
             if (!old || !old.frames || !now.frames) continue;
-            rows.push('| ' + now.label + ' | ' + fmt(old.frames.effectiveFps) + ' | ' +
-              fmt(now.frames.effectiveFps) + ' | ' + pct(old.frames.effectiveFps, now.frames.effectiveFps) +
-              ' | ' + fmt(old.frames.p95FrameMs) + 'ms | ' + fmt(now.frames.p95FrameMs) +
-              'ms | ' + fmt(old.frames.framesOver33ms) + ' / ' + fmt(now.frames.framesOver33ms) + ' |');
+            const valid = old.validScroll && now.validScroll;
+            rows.push('| ' + now.label + ' | ' + (valid ? 'بله' : 'خیر') + ' | ' +
+              fmt(old.inputMethod) + ' / ' + fmt(old.scrollEvents) + ' → ' + fmt(now.inputMethod) + ' / ' + fmt(now.scrollEvents) +
+              ' | ' + fmt(old.frames.effectiveFps) + ' | ' + fmt(now.frames.effectiveFps) +
+              ' | ' + fmt(old.frames.p95FrameMs) + ' / ' + fmt(now.frames.p95FrameMs) + 'ms' +
+              ' | ' + fmt(old.frames.framesOver33ms) + ' / ' + fmt(now.frames.framesOver33ms) + ' |');
           }
           rows.push('');
           rows.push('**آزمایش‌های تشخیصی روی نسخه فعلی (فقط در مرورگر آزمایش؛ بدون تغییر دائمی):**');
           rows.push('');
-          rows.push('| حالت | FPS مؤثر | P95 فریم | فریم‌های بالای 33ms | مجموع زمان کارهای سنگین |');
-          rows.push('|---|---:|---:|---:|---:|');
+          rows.push('| حالت | اسکرول معتبر | FPS حین حرکت | نمونه فریم | P95 فریم | فریم‌های بالای 33ms | Long Task |');
+          rows.push('|---|---|---:|---|---:|---:|---:|');
           for (const now of current.results.filter(r => r.label === 'customers-list')) {
-            rows.push('| ' + now.variant + ' | ' + fmt(now.frames && now.frames.effectiveFps) +
+            rows.push('| ' + now.variant + ' | ' + (now.validScroll ? 'بله' : 'خیر') +
+              ' | ' + fmt(now.frames && now.frames.effectiveFps) + ' | ' + fmt(now.frameWindow) +
               ' | ' + fmt(now.frames && now.frames.p95FrameMs) + 'ms | ' +
               fmt(now.frames && now.frames.framesOver33ms) + ' | ' + fmt(now.longTaskTotalMs) + 'ms |');
           }
