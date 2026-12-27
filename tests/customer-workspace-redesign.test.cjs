@@ -11,7 +11,7 @@ function customerModule(){
   const start=html.lastIndexOf('(function',marker);
   const end=html.indexOf('\n})();\n\n})();',marker);
   assert.ok(marker>=0&&start>=0&&end>start,'the new customer workspace module must be present');
-  return html.slice(start,end+5);
+  return html.slice(start,end+6);
 }
 
 test('customer workspace keeps a dedicated premium management surface and all primary filters',()=>{
@@ -44,7 +44,7 @@ test('customer creation and editing preserve the three-step form and the origina
 
 test('customer dossier is rendered directly and no longer converts a legacy drawer DOM',()=>{
   const module=customerModule();
-  assert.ok(module.includes('function drawDrawer()'),'the new dossier must have its own renderer');
+  assert.ok(module.includes('drawDrawer=function()'),'the new dossier must have its own renderer');
   assert.ok(!module.includes('originalDrawDrawer'),'new dossier must not build the legacy drawer first');
   assert.ok(!module.includes('bbEnhanceCustomerDrawer'),'post-render DOM migration must be retired');
   for(const pane of ['profile','policies','communications','documents','finance','activity']){
