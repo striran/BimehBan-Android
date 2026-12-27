@@ -6,6 +6,9 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
+const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/receive-performance-report/index.ts'), 'utf8');
+assert.match(edgeFunctionSource, /const osInput = String\\(environment\\.platform \\?\\? ua\\)/, 'server must read OS family from the separate platform field');
+assert.match(edgeFunctionSource, /os: osFamily\\(osInput\\)/, 'server must persist the OS family derived from platform');
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.css':'text/css; charset=utf-8' };
 const server = http.createServer((req, res) => {
   let pathname;
@@ -65,6 +68,8 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => /با موفقیت/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.ok(uploadedPayload, 'secure upload button must POST a report after explicit confirmation');
       assert.equal(uploadedPayload.schemaVersion, 2);
+      assert.equal(uploadedPayload.environment.userAgent, 'Chrome', 'browser family must be sent as a bounded enum');
+      assert.equal(uploadedPayload.environment.platform, 'Linux', 'OS family must be sent separately from browser family');
       assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');
       assert.ok(!JSON.stringify(uploadedPayload).includes('synthetic diagnostic test error'), 'uploaded report must omit arbitrary error text');
       assert.ok(!JSON.stringify(uploadedPayload).includes('stack'), 'uploaded report must omit stack traces');
