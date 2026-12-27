@@ -25,6 +25,8 @@ assert.ok(aiCenterFunctionSource.includes('[ایمیل حذف شد]') && aiCente
 assert.ok(aiCenterFunctionSource.includes('0x06f0') && aiCenterFunctionSource.includes('0x0660'), 'AI center must normalize Persian and Arabic digits before phone redaction');
 assert.ok(aiCenterFunctionSource.includes('EdgeRuntime.waitUntil(task)'), 'queued AI requests must be handed to a non-blocking server task');
 assert.ok(aiCenterFunctionSource.includes('/functions/v1/ai-center-processor'), 'authenticated request intake must trigger the internal processor');
+assert.ok(aiCenterFunctionSource.includes('"apikey": SERVICE_KEY'), 'processor trigger must use the server secret key in the apikey header');
+assert.ok(!aiCenterFunctionSource.includes('"Authorization": "Bearer " + SERVICE_KEY'), 'processor trigger must not send a secret API key as a JWT bearer token');
 assert.ok(aiCenterProcessorFunctionSource.includes('OPENAI_API_KEY'), 'the processor must require a server-side OpenAI API key');
 assert.ok(aiCenterProcessorFunctionSource.includes('api.openai.com/v1/responses'), 'the processor must use the current Responses API');
 assert.ok(aiCenterProcessorFunctionSource.includes('"store": false') || aiCenterProcessorFunctionSource.includes('store: false'), 'provider responses must not be stored by default');
