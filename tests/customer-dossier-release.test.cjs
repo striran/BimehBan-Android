@@ -154,9 +154,9 @@ test('mobile drawer remains hidden until legacy close transition removes its old
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r14"),
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-global-render-stability-r15"),
     'PWA must install a fresh app-shell cache for the cleaned dossier release');
-  assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r3'"),
+  assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r4'"),
     'the existing sync engine app-shell assets must remain unchanged');
 });
 
