@@ -128,6 +128,10 @@
 #app .bb-customer-bulk-host .bulk{position:sticky;bottom:12px;z-index:25;margin-top:12px;justify-content:center;flex-wrap:wrap}
 .ml.bb-customer-modal .bb-customer-cancel{border:1px solid rgba(244,63,94,.28)!important;background-color:rgba(244,63,94,.14)!important;background-image:linear-gradient(135deg,rgba(251,113,133,.18),rgba(225,29,72,.1))!important;color:#be123c!important;box-shadow:0 6px 15px rgba(225,29,72,.12)!important}
 .ml.bb-customer-modal .bb-customer-cancel:hover{background-color:rgba(244,63,94,.22)!important;background-image:linear-gradient(135deg,rgba(251,113,133,.25),rgba(225,29,72,.18))!important}
+.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-next{box-sizing:border-box!important;min-height:54px!important;height:auto!important;padding-block:12px!important;line-height:1.55!important;align-items:center!important;white-space:normal!important}
+.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-prev,
+.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-save,
+.ml.bb-customer-modal .bb-customer-form-footer .bb-customer-cancel{box-sizing:border-box!important;min-height:50px!important;height:auto!important;line-height:1.5!important;align-items:center!important}
 #app .bb-customer-form .bb-customer-step-panel{min-width:0}
 #app .bb-customer-form .bb-customer-form-stepper{display:flex;gap:7px}
 #app .bb-customer-form .bb-customer-form-stepper>button{min-width:0}
