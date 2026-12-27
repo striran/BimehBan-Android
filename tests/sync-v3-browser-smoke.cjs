@@ -638,7 +638,14 @@ const {chromium}=require('playwright');
     });
     console.log('CUSTOMER_DOSSIER_FLOAT_DEBUG '+JSON.stringify(floatDebug));
     assert.equal(await floatingDossier.isVisible(),true,'minimized dossier must remain available as a floating launcher');
-    await floatingDossier.click();
+    const floatPoint=await floatingDossier.evaluate(el=>{
+      const r=el.getBoundingClientRect(),vv=window.visualViewport;
+      const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+      return {x,y,inputY:y-(vv?vv.offsetTop:0),offsetTop:vv?vv.offsetTop:0,hit:hit?hit.outerHTML.slice(0,240):null,
+        rect:{left:r.left,top:r.top,width:r.width,height:r.height}};
+    });
+    console.log('CUSTOMER_DOSSIER_FLOAT_POINTER '+JSON.stringify(floatPoint));
+    await page.mouse.click(floatPoint.x,floatPoint.inputY);
     assert.equal(await customerDrawer.isVisible(),true,'floating launcher must restore the same customer dossier');
     const desktopDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),host=el.parentElement.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top,viewportWidth:innerWidth,viewportHeight:innerHeight,scrollX:window.scrollX,htmlClass:document.documentElement.className,position:cs.position,cssLeft:cs.left,cssRight:cs.right,cssTop:cs.top,transform:cs.transform,hostLeft:host.left,hostWidth:host.width,bodyOverflow:el.querySelector('.db').scrollWidth>el.querySelector('.db').clientWidth};});
     console.log('Desktop customer dossier geometry:',JSON.stringify(desktopDossier));
