@@ -544,7 +544,7 @@ const {chromium}=require('playwright');
     await page.mouse.click(customerMenuHit.clickX,customerMenuHit.clickY);
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-item').count(),6,'customer action popover must preserve all six actions');
-    await customerMenu.click();
+    await page.mouse.click(customerMenuHit.clickX,customerMenuHit.clickY);
     const policyCustomerId=await page.evaluate(()=>{
       const state=JSON.parse(localStorage.getItem('bimehban6')||'{}');
       const customers=state&&state.data&&state.data.customers||[];
