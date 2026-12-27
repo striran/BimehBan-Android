@@ -41,7 +41,7 @@ test('agent patch generation blocks protected sync and business-data writes',()=
   assert.ok(agent.includes('authorizeSyncDeletes'));
   assert.ok(agent.includes('protected_code_change_blocked'));
   assert.ok(agent.includes('store: false'));
-  assert.ok(agent.includes('api.openai.com/v1/responses')===false,'agent provider endpoint must be explicit in the implementation');
+  assert.ok(agent.includes('https://api.openai.com/v1/responses'),'agent must use the Responses API');
 });
 
 test('runner applies only unique exact replacements, runs regression tests, and opens draft PRs only',()=>{
