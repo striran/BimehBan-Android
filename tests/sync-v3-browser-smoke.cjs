@@ -892,11 +892,20 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
           window.__bbDossierTraceObserver=true;
         }
         if(!window.__bbDossierTraceClickListener){
-          document.addEventListener('click',function(event){
+          window.addEventListener('pointerdown',function(event){
             var action=event.target&&event.target.closest?event.target.closest('[data-a]'):null;
             if(action)window.__bbDossierActionTrace.push({
-              action:action.getAttribute('data-a'),pane:action.getAttribute('data-pane'),
-              target:event.target&&event.target.tagName,hostClass:document.querySelector('#dwr')&&document.querySelector('#dwr').className
+              type:'pointerdown',action:action.getAttribute('data-a'),pane:action.getAttribute('data-pane'),
+              target:event.target&&event.target.tagName,x:event.clientX,y:event.clientY,pointerType:event.pointerType||'',
+              hostClass:document.querySelector('#dwr')&&document.querySelector('#dwr').className
+            });
+          },true);
+          window.addEventListener('click',function(event){
+            var action=event.target&&event.target.closest?event.target.closest('[data-a]'):null;
+            if(action)window.__bbDossierActionTrace.push({
+              type:'click',action:action.getAttribute('data-a'),pane:action.getAttribute('data-pane'),
+              target:event.target&&event.target.tagName,x:event.clientX,y:event.clientY,
+              hostClass:document.querySelector('#dwr')&&document.querySelector('#dwr').className
             });
           },true);
           window.__bbDossierTraceClickListener=true;
