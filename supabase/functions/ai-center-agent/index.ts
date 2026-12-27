@@ -507,6 +507,15 @@ function validateAuditScan(value: unknown) {
   };
 }
 
+function evidenceMatchesFile(sourceContext: string, filePath: string, evidence: string): boolean {
+  const marker = "FILE " + filePath + " [";
+  const start = sourceContext.indexOf(marker);
+  if (start < 0) return false;
+  const nextFile = sourceContext.indexOf("\nFILE ", start + marker.length);
+  const excerpt = sourceContext.slice(start, nextFile < 0 ? sourceContext.length : nextFile);
+  return excerpt.includes(evidence);
+}
+
 async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>, staticFindings: any[]) {
   const instructions = [
     "شما بازرس فقط‌خواندنی کل مخزن کد بیمه‌بان پرو هستید.",
@@ -556,7 +565,7 @@ async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>,
         typeof finding.issue !== "string" || typeof finding.evidence !== "string" ||
         typeof finding.recommendation !== "string" || !Number.isInteger(finding.line)) return false;
     const evidence = redactAuditText(finding.evidence);
-    return evidence.length >= 8 && sourceContext.includes(evidence);
+    return evidence.length >= 8 && evidenceMatchesFile(sourceContext, finding.path, evidence);
   }).map((finding: any) => ({
     severity: finding.severity,
     confidence: finding.confidence,
@@ -592,22 +601,27 @@ async function createAuditRecord(audit: any, scan: any) {
   }, "return=representation");
   const requestId = Array.isArray(rows) ? rows[0]?.id : null;
   if (!requestId) throw new Error("audit_record_creation_failed");
-  const findings = audit.findings.map((item: any, index: number) =>
-    (index + 1) + ". [" + item.severity + (item.protectedArea ? " · محافظت‌شده" : "") + "] " +
-    item.path + ":" + item.line + " · " + item.issue.slice(0, 115) +
-    " · شاهد: " + item.evidence.slice(0, 65) +
-    " · پیشنهاد: " + item.recommendation.slice(0, 95)
-  );
-  const message = [
+
+  const summaryMessage = [
     "ممیزی سراسری فقط‌خواندنی کد بیمه‌بان پرو تکمیل شد.",
     "Commit: " + scan.commitSha.slice(0, 12) + " · فایل‌های کد اسکن‌شده: " + scan.filesScanned +
       " · حجم منبع: " + Math.round(scan.sourceBytes / 1024) + " KB",
     "ماژول‌ها: " + Object.entries(scan.modules).map(([name, count]) => name + "=" + count).join("، "),
-    "خلاصه: " + audit.summary,
-    findings.length ? "یافته‌ها:\n" + findings.join("\n\n") : "یافتهٔ قطعی با شاهد کافی پیدا نشد.",
-    "کدهای sync-v3 و مسیرهای حساس فقط خوانده شدند؛ هیچ فایلی تغییر نکرد. شمارنده‌ها به‌تنهایی اثبات خطا نیستند و رفتار زنده دستگاه نیازمند آزمون جداگانه است."
+    "خلاصه: " + audit.summary.slice(0, 190),
+    "کدهای sync-v3 و مسیرهای حساس فقط خوانده شدند؛ هیچ فایلی تغییر نکرد."
   ].join("\n\n").slice(0, 1_780);
-  await addAssistantMessage(requestId, message);
+  await addAssistantMessage(requestId, summaryMessage);
+
+  const findingsMessage = audit.findings.length
+    ? "یافته‌های ممیزی:\n" + audit.findings.map((item: any, index: number) =>
+      (index + 1) + ". [" + item.severity + (item.protectedArea ? " · محافظت‌شده" : "") + "] " +
+      item.path.slice(0, 90) + ":" + item.line + "\n" +
+      item.issue.slice(0, 70) + " · شاهد: " + item.evidence.slice(0, 40) +
+      "\nاقدام پیشنهادی: " + item.recommendation.slice(0, 55)
+    ).join("\n\n")
+    : "یافتهٔ قطعی با شاهد کافی پیدا نشد. شمارنده‌های معماری به‌تنهایی اثبات خطا نیستند و رفتار زنده دستگاه نیازمند آزمون جداگانه است.";
+  await addAssistantMessage(requestId, findingsMessage);
+
   await addEvent(requestId, "agent_note", "completed",
     "ممیزی سراسری فقط‌خواندنی تکمیل شد؛ فایل‌های اسکن‌شده: " + scan.filesScanned + "؛ یافته‌ها: " + audit.findings.length + ".");
   return {
@@ -619,7 +633,6 @@ async function createAuditRecord(audit: any, scan: any) {
     commitSha: scan.commitSha
   };
 }
-
 async function runScheduledAudit(scanInput: unknown) {
   const scan = validateAuditScan(scanInput);
   const day = new Date().toISOString().slice(0, 10);
