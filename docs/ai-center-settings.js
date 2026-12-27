@@ -19,8 +19,8 @@
     card.innerHTML =
       '<span class="bb-settings-icon">' + icon() + '</span>' +
       '<span class="bb-settings-copy"><b>مرکز هوشمند مدیریت و توسعه</b>' +
-      '<small>عیب‌یابی، بررسی کیفیت، پیگیری درخواست‌ها و اجرای اصلاحات کنترل‌شده</small>' +
-      '<em>تحلیل هوشمند فعال · اجرای اصلاحات مرحله‌ای</em></span>' +
+      '<small>گفت‌وگو، پایش عملکرد، عیب‌یابی و اصلاحات کنترل‌شده</small>' +
+      '<em>پایش یکپارچه · اجرای اصلاحات با تأیید شما</em></span>' +
       '<span class="bb-settings-foot"><span>' +
       (status && status.remoteStatus === 'ready' ? 'تاریخچه متصل · ' + String(status.requestCount || 0) + ' درخواست' : 'مدیریت هوشمند برنامه') +
       '</span><b>←</b></span>';
