@@ -128,8 +128,8 @@ test('confirmed superseded customer renderers and the duplicate report-panel ren
     'the modern report workspace must remain available');
 });
 
-test('PWA shell is bumped to r18 without changing any sync-engine asset or module URL',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r19'),'a fresh r18 app shell cache must be installed');
+test('PWA shell is bumped to r20 for diagnostic cache invalidation without changing sync-engine assets',()=>{
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r20'),'a fresh r18 app shell cache must be installed');
   for(const asset of [
     "'./sync-v3-core.js'","'./sync-v3-transport.js'","'./sync-v3-engine.js'",
     "'./sync-v3-session.js'","'./sync-v3-bootstrap.js'",
