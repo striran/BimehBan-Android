@@ -179,7 +179,8 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
       body: JSON.stringify({
         model: OPENAI_MODEL,
         store: false,
-        max_output_tokens: 900,
+        reasoning: { effort: "low" },
+        max_output_tokens: 3000,
         instructions,
         input: conversation,
         text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
@@ -232,6 +233,9 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
     ),
     has_refusal: contentParts.some((part: any) => part?.type === "refusal"),
     output_tokens: Number.isFinite(payload?.usage?.output_tokens) ? payload.usage.output_tokens : null,
+    reasoning_tokens: Number.isFinite(payload?.usage?.output_tokens_details?.reasoning_tokens)
+      ? payload.usage.output_tokens_details.reasoning_tokens
+      : null,
     request_id: providerRequestId,
   };
 
