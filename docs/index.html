@@ -14000,25 +14000,6 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       }
       return;
     }
-    if(action==='bbcust-menu-toggle'){
-      event.preventDefault();event.stopImmediatePropagation();
-      var menu=target.closest('.bb-customer-actions-menu');
-      var open=menu&&!menu.classList.contains('is-open');
-      document.querySelectorAll('.bb-customer-actions-menu.is-open').forEach(function(item){
-        item.classList.remove('is-open');
-        var owner=item.closest('.bb-customer-card,.bb-customer-row');
-        if(owner)owner.classList.remove('bb-customer-menu-open');
-        var trigger=item.querySelector('.bb-customer-menu-trigger');
-        if(trigger)trigger.setAttribute('aria-expanded','false');
-      });
-      if(menu&&open){
-        menu.classList.add('is-open');
-        var activeOwner=menu.closest('.bb-customer-card,.bb-customer-row');
-        if(activeOwner)activeOwner.classList.add('bb-customer-menu-open');
-        target.setAttribute('aria-expanded','true');
-      }
-      return;
-    }
     if(action==='bbcust-minimize'){
       event.preventDefault();event.stopImmediatePropagation();
       var host=$('#dwr');if(host)host.classList.add('bb-drawer-minimized');
@@ -14042,6 +14023,32 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var first=form.querySelector('[data-cust-step-panel="'+destination+'"] input:not([type=hidden]),[data-cust-step-panel="'+destination+'"] textarea,[data-cust-step-panel="'+destination+'"] select');
     if(next&&first&&destination!==3)setTimeout(function(){try{first.focus();}catch(ignore){}},30);
   },true);
+
+  var bbOriginalClickRouter=onClick;
+  onClick=function(event){
+    var trigger=event&&event.target&&event.target.closest?event.target.closest('.bb-customer-menu-trigger'):null;
+    if(trigger){
+      event.preventDefault();
+      event.stopPropagation();
+      var menu=trigger.closest('.bb-customer-actions-menu');
+      var shouldOpen=!!menu&&!menu.classList.contains('is-open');
+      document.querySelectorAll('.bb-customer-actions-menu.is-open').forEach(function(item){
+        item.classList.remove('is-open');
+        var owner=item.closest('.bb-customer-card,.bb-customer-row');
+        if(owner)owner.classList.remove('bb-customer-menu-open');
+        var oldTrigger=item.querySelector('.bb-customer-menu-trigger');
+        if(oldTrigger)oldTrigger.setAttribute('aria-expanded','false');
+      });
+      if(menu&&shouldOpen){
+        menu.classList.add('is-open');
+        var owner=menu.closest('.bb-customer-card,.bb-customer-row');
+        if(owner)owner.classList.add('bb-customer-menu-open');
+        trigger.setAttribute('aria-expanded','true');
+      }
+      return;
+    }
+    return bbOriginalClickRouter(event);
+  };
 
   var workspaceStyle=document.getElementById('bb-customer-workspace-v4');
   if(!workspaceStyle){
