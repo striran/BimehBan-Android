@@ -1,0 +1,63 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.join(__dirname, '..');
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.css':'text/css; charset=utf-8' };
+const server = http.createServer((req, res) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname); } catch (_) { res.writeHead(400); return res.end(); }
+  const file = path.resolve(root, '.' + pathname);
+  if (!file.startsWith(root + path.sep) && file !== root) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, body) => {
+    if (err) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'content-type': mime[path.extname(file)] || 'application/octet-stream' });
+    res.end(body);
+  });
+});
+
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  const browser = await chromium.launch({ headless: true });
+  try {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+      const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on('pageerror', error => pageErrors.push(error.message));
+      await page.goto('http://127.0.0.1:' + port + '/docs/index.html#/settings', { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.BBPerfDiag && document.querySelector('#bbpd-panel'), { timeout: 20000 });
+      assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount in Settings');
+      await page.locator('[data-pd-start]').click();
+      await page.waitForFunction(() => window.BBPerfDiag.active);
+      await page.evaluate(() => {
+        window.__err(new Error('synthetic diagnostic test error'));
+        window.dispatchEvent(new ErrorEvent('error', { message: 'synthetic window error', filename: 'http://127.0.0.1/test.js', lineno: 7, colno: 2 }));
+        document.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
+      await page.locator('[data-pd-stop]').click();
+      const result = await page.evaluate(() => window.BBPerfDiag.report());
+      assert.ok(result.events.some(e => e.type === 'app-reported-error'), 'app-level errors must be captured');
+      assert.ok(result.events.some(e => e.type === 'javascript-error'), 'window errors must be captured');
+      assert.ok(result.events.some(e => e.type === 'session-start'), 'session start must be traced');
+      assert.ok(result.events.some(e => e.type === 'session-stop'), 'session stop must be traced');
+      assert.equal(result.privacy.fieldValuesCaptured, false);
+      assert.equal(result.privacy.customerOrPolicyDataCaptured, false);
+      assert.equal(result.upload.automaticUpload, undefined);
+      assert.equal(await page.locator('#bbpd-panel').count(), 1);
+      assert.deepEqual(pageErrors, [], 'diagnostics must not cause uncaught browser errors');
+      await context.close();
+    }
+    process.stdout.write('Performance diagnostics browser checks passed at phone and desktop viewports.\n');
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+})().catch(error => {
+  process.stderr.write((error && error.stack) || String(error));
+  process.exitCode = 1;
+});
