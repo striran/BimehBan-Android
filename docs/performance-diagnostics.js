@@ -89,6 +89,7 @@
     try {
       var u = new URL(String(value));
       var parts = u.pathname.split('/').map(function (part) {
+        if (/\.(?:js|css|svg|woff2?|json|html|png|jpe?g|webp)$/i.test(part)) return scrub(part).slice(0, 60);
         if (part.length > 18 || /^[a-f0-9-]{16,}$/i.test(part) || /^\d{5,}$/.test(part)) return '[id]';
         return scrub(part).slice(0, 60);
       });
