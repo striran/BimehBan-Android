@@ -63,10 +63,15 @@ test('runner applies only unique exact replacements, runs regression tests, and 
 test('agent workflow is scheduled, serial, and has no long-lived Supabase or OpenAI secrets',()=>{
   assert.ok(workflow.includes("cron: '*/5 * * * *'"));
   assert.ok(workflow.includes('cancel-in-progress: false'));
+  assert.ok(workflow.includes('actions: write'));
+  assert.ok(validateWorkflow.includes('workflow_dispatch:'));
+  assert.ok(runner.includes('/actions/workflows/validate-app.yml/dispatches'));
   assert.ok(workflow.includes('GITHUB_TOKEN: ${{ github.token }}'));
   assert.ok(!workflow.includes('SUPABASE_SERVICE_ROLE_KEY'));
   assert.ok(!workflow.includes('OPENAI_API_KEY'));
   assert.ok(ciWorkflow.includes('workflow_run:'));
+  assert.ok(ciWorkflow.includes("event == 'workflow_dispatch'"));
+  assert.ok(ciReporter.includes("run.event !== 'workflow_dispatch'"));
   assert.ok(ciWorkflow.includes('id-token: write'));
   assert.ok(ciWorkflow.includes('scripts/ai-center-agent-ci-report.mjs'));
   assert.ok(ciReporter.includes("action: 'ci_result'"));
