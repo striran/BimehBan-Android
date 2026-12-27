@@ -128,7 +128,7 @@ test('customer workspace uses a single static style layer and preserves premium 
   const module=customerModule();
   assert.ok(module.includes("workspaceStyle.id='bb-customer-workspace-v4'"),'new customer workspace must own a single stylesheet');
   assert.ok(module.includes('linear-gradient(145deg,var(--sf),var(--sf2))'),'customer cards must retain layered glass-like surfaces');
-  assert.ok(module.includes('backdrop-filter')===false,'the rewritten customer module must not add expensive backdrop-filter work to every card');
+  assert.ok(module.includes('backdrop-filter:blur(7px)'),'customer cards must retain a restrained frosted-glass treatment');
   for(const token of ['.bb-customer-drawer-tabs button.active','linear-gradient(145deg,rgba(var(--g1),.16),var(--sf2))',
     '.bb-policy-money:before','height:4px','border-radius:13px','@media(max-width:767px)'])
     assert.ok(module.includes(token),'premium customer visual system must include '+token);
