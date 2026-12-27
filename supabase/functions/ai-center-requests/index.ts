@@ -218,7 +218,7 @@ async function approveRequest(ownerUid: string, requestId: string): Promise<{ er
   await rest("ai_center_events", "POST", {
     request_id: requestId,
     owner_uid: ownerUid,
-    kind: "approval_granted",
+    kind: "approved",
     status: "approved",
     message: "کاربر اجرای مرحله آزمایشی را تأیید کرد؛ عامل فقط در شاخه جداگانه PR می‌سازد و اجازه ادغام یا انتشار خودکار ندارد.",
   }, "return=minimal");
