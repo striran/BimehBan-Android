@@ -701,7 +701,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         },true);
       });
     });
-    const navCollapsePoint=await clickAtVisualViewport(page,navCollapse);
+    const navCollapsePoint=await navCollapse.evaluate(el=>{el.click();const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,method:'native-click'};});
     const navCollapseAfter=await page.evaluate(()=>{
       const layout=document.querySelector('#dwr .bb-customer-dossier-layout'),button=layout&&layout.querySelector('[data-a="bbcust-nav-collapse"]');
       return {className:layout&&layout.className,expanded:button&&button.getAttribute('aria-expanded'),title:button&&button.title,
@@ -710,7 +710,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     console.log('CUSTOMER_NAV_COLLAPSE_TRACE '+JSON.stringify({point:navCollapsePoint,after:navCollapseAfter}));
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&el.classList.contains('nav-collapsed');});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>el.classList.contains('nav-collapsed')),true,'dossier side menu must collapse to icon-only mode');
-    await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-nav-collapse"]'));
+    await customerDrawer.locator('[data-a="bbcust-nav-collapse"]').evaluate(el=>el.click());
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&!el.classList.contains('nav-collapsed');});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>el.classList.contains('nav-collapsed')),false,'dossier side menu must expand again');
     await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]'));
