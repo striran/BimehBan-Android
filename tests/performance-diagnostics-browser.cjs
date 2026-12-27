@@ -25,6 +25,8 @@ assert.ok(aiCenterFunctionSource.includes('[ایمیل حذف شد]') && aiCente
 assert.ok(aiCenterFunctionSource.includes('0x06f0') && aiCenterFunctionSource.includes('0x0660'), 'AI center must normalize Persian and Arabic digits before phone redaction');
 assert.ok(aiCenterFunctionSource.includes('EdgeRuntime.waitUntil(task)'), 'queued AI requests must be handed to a non-blocking server task');
 assert.ok(aiCenterFunctionSource.includes('/functions/v1/ai-center-processor'), 'authenticated request intake must trigger the internal processor');
+assert.ok(aiCenterFunctionSource.includes('status: "in.(completed,awaiting_approval,failed)"'), 'follow-up messages must requeue eligible conversations for another AI response');
+assert.ok(aiCenterFunctionSource.includes('scheduleAiProcessor(body.requestId)'), 'follow-up messages must trigger a fresh analysis cycle');
 const aiCenterProcessorTriggerSource = aiCenterFunctionSource.slice(
   aiCenterFunctionSource.indexOf('function scheduleAiProcessor'),
   aiCenterFunctionSource.indexOf('async function listRequests')
