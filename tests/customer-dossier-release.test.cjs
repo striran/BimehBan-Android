@@ -91,7 +91,7 @@ test('mobile shell fills the viewport, keeps six tabs, and uses one native scrol
 });
 
 test('customer app shell is versioned independently from the unchanged synchronization scripts',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r22'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r23'));
   for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5'"])
     assert.ok(sw.includes(token),'sync asset reference must remain '+token);
 });

@@ -7,12 +7,23 @@ const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
 const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/receive-performance-report/index.ts'), 'utf8');
+const aiCenterFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/ai-center-requests/index.ts'), 'utf8');
+const aiCenterMigrationSource = fs.readFileSync(path.join(root, 'supabase/migrations/20261227161514_create_ai_center_requests_and_history.sql'), 'utf8');
+
 const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
+assert.ok(htmlSource.includes('ai-health-center.js?v=ui-2'), 'HTML must load the current AI center UI');
+assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-2'), 'service worker must precache the current AI center UI');
+assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
+assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
+assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
+assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
+assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
+
 assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-3'), 'HTML must request the bumped diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-3'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r22'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(serviceWorkerSource.includes('dossier-r23'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(htmlSource.includes('var bbPerfMeasuredRender=render;'), 'the app lexical render binding must be instrumented before it is exported');
@@ -52,15 +63,53 @@ const server = http.createServer((req, res) => {
       await page.waitForTimeout(150); // Let initial app and diagnostics-panel mount mutations settle before measuring.
       assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount in Settings');
       assert.equal(await page.locator('#bb-ai-launcher').count(), 1, 'AI health center launcher must be available on phone and desktop');
+      assert.equal(await page.evaluate(() => typeof window.fbGetToken === 'function' && typeof window.fbConfig === 'function'), true, 'the app Firebase auth helpers must be available to the isolated AI center');
+      await page.evaluate(() => {
+        window.fbGetToken = () => Promise.resolve('mock-firebase-id-token');
+        window.fbConfig = () => ({ apiKey:'AIzaSyMockFirebasePublicWebKeyForBrowserTests0000' });
+      });
+      const aiRequestId = '00000000-0000-4000-8000-000000000001';
+      const aiCreatedAt = new Date().toISOString();
+      const aiMessages = [];
+      const aiRequest = { id:aiRequestId, title:'درخواست تست تاریخچه مشترک', status:'queued', created_at:aiCreatedAt, updated_at:aiCreatedAt, latest_message_at:aiCreatedAt };
+      await page.route('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-requests', async route => {
+        const request = route.request();
+        if (request.method() === 'OPTIONS') {
+          return route.fulfill({ status:200, headers:{ 'access-control-allow-origin':'*', 'access-control-allow-headers':'authorization, apikey, content-type, x-client-info, x-firebase-api-key', 'access-control-allow-methods':'POST, OPTIONS' }, body:'ok' });
+        }
+        const payload = request.postDataJSON();
+        let data;
+        if (payload.action === 'create') {
+          aiMessages.push({ id:'mock-message-1', role:'user', content:payload.content, created_at:new Date().toISOString() });
+          data = { ok:true, request:aiRequest, messages:aiMessages.slice(), events:[] };
+        } else if (payload.action === 'list') {
+          data = { ok:true, requests:[aiRequest] };
+        } else if (payload.action === 'detail') {
+          data = { ok:true, request:aiRequest, messages:aiMessages.slice(), events:[] };
+        } else if (payload.action === 'message') {
+          aiMessages.push({ id:'mock-message-' + (aiMessages.length + 1), role:'user', content:payload.content, created_at:new Date().toISOString() });
+          data = { ok:true, request:aiRequest, message:aiMessages[aiMessages.length - 1], event:{} };
+        } else {
+          data = { ok:false, error:'unsupported_action' };
+        }
+        return route.fulfill({ status:payload.action === 'list' || payload.action === 'detail' ? 200 : 201, contentType:'application/json', headers:{ 'access-control-allow-origin':'*' }, body:JSON.stringify(data) });
+      });
       await page.locator('#bb-ai-launcher').click();
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'AI health center dialog must open');
       assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="chat"]').count(), 1, 'chat tab must be available');
-      await page.locator('#bb-ai-input').fill('لطفاً مشکل آزمایشی رابط را بررسی کن');
+      await page.locator('#bb-ai-input').fill('تست تاریخچه مشترک');
       await page.locator('#bb-ai-submit').click();
-      assert.ok(await page.locator('#bb-ai-body').innerText().then(text => text.includes('درخواست شما در حافظه همین دستگاه ثبت شد')), 'submitted prototype request must be shown honestly as local-only');
-      assert.equal(await page.evaluate(() => window.BBAIHealthCenter.getLocalHistory().length), 1, 'prototype request must persist in local history');
+      await page.waitForFunction(() => /در صف بررسی/.test(document.querySelector('#bb-ai-body')?.innerText || ''));
+      assert.equal(await page.evaluate(() => window.BBAIHealthCenter.getLocalHistory().length), 1, 'request must keep a local recovery copy');
+      assert.ok(await page.locator('#bb-ai-body').innerText().then(text => text.includes('درخواست شما')), 'created server request must render in the chat');
       await page.locator('#bb-ai-tabs [data-bb-ai-tab="history"]').click();
-      assert.equal(await page.locator('.bb-ai-history-item').count(), 1, 'history tab must show saved request');
+      await page.waitForFunction(() => document.querySelectorAll('.bb-ai-history-item').length === 1);
+      assert.ok(await page.locator('.bb-ai-history-item').innerText().then(text => text.includes('تاریخچه مشترک')), 'history must label the server-backed item');
+      await page.locator('.bb-ai-history-item').click();
+      await page.waitForFunction(() => document.querySelector('#bb-ai-body')?.innerText.includes('تست تاریخچه مشترک'));
+      await page.locator('#bb-ai-input').fill('پیام پیگیری آزمایشی');
+      await page.locator('#bb-ai-submit').click();
+      await page.waitForFunction(() => document.querySelector('#bb-ai-body')?.innerText.includes('پیام پیگیری آزمایشی'));
       await page.locator('#bb-ai-close').click();
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 0, 'dialog must close cleanly');
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the panel');
