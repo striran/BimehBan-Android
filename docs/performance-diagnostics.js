@@ -403,7 +403,7 @@
     record('javascript-error', {
       message: safeError(event.error || event.message || 'Script error'),
       stack: safeStack(event.error),
-      source: scrub((event.filename || '').split('?')[0]).slice(-140),
+      source: safeResourceName((event.filename || '').split('?')[0]),
       line: event.lineno || null,
       column: event.colno || null
     }, !active);
