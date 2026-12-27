@@ -45,6 +45,7 @@ const server = http.createServer((req, res) => {
       assert.ok(result.events.some(e => e.type === 'javascript-error'), 'window errors must be captured');
       assert.ok(result.events.some(e => e.type === 'session-start'), 'session start must be traced');
       assert.ok(result.events.some(e => e.type === 'session-stop'), 'session stop must be traced');
+      assert.ok(Array.isArray(result.diagnosis) && result.diagnosis.length > 0, 'report must include quick evidence-based diagnosis');
       assert.equal(result.privacy.fieldValuesCaptured, false);
       assert.equal(result.privacy.customerOrPolicyDataCaptured, false);
       assert.equal(result.privacy.automaticUpload, false);
