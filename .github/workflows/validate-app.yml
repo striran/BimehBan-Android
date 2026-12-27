@@ -68,6 +68,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Smoke test integrated app in Chromium
         run: node tests/sync-v3-browser-smoke.cjs
+      - name: Test performance diagnostics on phone and desktop
+        run: node tests/performance-diagnostics-browser.cjs
 
   customer-dossier:
     runs-on: ubuntu-latest
