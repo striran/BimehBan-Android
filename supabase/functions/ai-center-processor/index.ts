@@ -14,9 +14,9 @@ function json(data: unknown, status = 200) {
 }
 
 function serviceHeaders(extra: Record<string, string> = {}) {
+  // Supabase secret API keys are sent only via apikey, never as a Bearer JWT.
   return {
     apikey: SERVICE_KEY,
-    Authorization: "Bearer " + SERVICE_KEY,
     "Content-Type": "application/json",
     ...extra,
   };
@@ -84,8 +84,12 @@ function validateAssessment(value: any) {
   value.response = value.response.slice(0, 900);
   value.plan = value.plan.map((item: string) => item.slice(0, 180));
   value.questions = value.questions.map((item: string) => item.slice(0, 180));
-  if (value.risk !== "low" || value.category === "security" || value.category === "data_integrity") {
-    if (value.action === "no_change" && value.category !== "connection_test") value.action = "approval_required";
+  const changeCategories = ["performance", "bug", "ui", "security", "data_integrity", "compatibility", "feature"];
+  if (changeCategories.includes(value.category)) {
+    value.risk = "high";
+    value.action = "approval_required";
+  } else if (value.risk !== "low" && value.action === "no_change" && value.category !== "connection_test") {
+    value.action = "approval_required";
   }
   return value;
 }
@@ -217,8 +221,8 @@ async function processOne(requestId?: string) {
   const claimed = await claimNextQueued(requestId);
   if (!claimed) return { ok: true, processed: false, reason: "queue_empty_or_already_claimed" };
 
-  await addEvent(claimed.id, claimed.owner_uid, "status_changed", "reviewing", "درخواست وارد مرحله بررسی هوشمند شد.");
   try {
+    await addEvent(claimed.id, claimed.owner_uid, "status_changed", "reviewing", "درخواست وارد مرحله بررسی هوشمند شد.");
     const messages = await rest("ai_center_messages?" + new URLSearchParams({
       select: "role,content,created_at",
       request_id: "eq." + claimed.id,
@@ -263,8 +267,7 @@ Deno.serve(async (req: Request) => {
   if (!PROJECT_URL || !SERVICE_KEY) return json({ ok: false, error: "server_not_configured" }, 503);
 
   // Internal service-to-service authentication. The secret key is never sent to the browser.
-  const authorization = req.headers.get("authorization") ?? "";
-  if (req.headers.get("apikey") !== SERVICE_KEY || authorization !== "Bearer " + SERVICE_KEY) {
+  if (req.headers.get("apikey") !== SERVICE_KEY) {
     return json({ ok: false, error: "unauthorized" }, 401);
   }
   if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
