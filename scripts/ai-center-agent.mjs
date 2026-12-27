@@ -146,10 +146,13 @@ async function main() {
     const testFiles = fs.readdirSync('tests').filter(file => file.endsWith('.test.cjs')).sort().map(file => 'tests/' + file);
     if (!testFiles.length) throw new Error('No regression tests were found');
     run('node', ['--test', ...testFiles]);
+    run('git', ['config', 'user.name', 'github-actions[bot]']);
+    run('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
     run('git', ['add', '--', ...changedPaths]);
     run('git', ['commit', '-m', 'AI Agent: ' + String(task.title || 'approved request').slice(0, 60)]);
     run('git', ['push', '-u', 'origin', branch]);
     const pr = await createPullRequest(branch, requestId, task.title, task.summary, changedPaths);
+    await githubApi('/repos/' + REPOSITORY + '/actions/workflows/validate-app.yml/dispatches', 'POST', { ref: branch });
     const message = 'اصلاحات پیشنهادی در یک شاخه آزمایشی ساخته شد و آزمون‌های محلی موفق بودند. درخواست بازبینی و آزمون نهایی در GitHub ایجاد شد: ' + pr.html_url + '\n\nاین تغییر هنوز ادغام یا منتشر نشده است؛ ادغام نهایی به تأیید جداگانه شما نیاز دارد.';
     await report(requestId, 'testing', message);
     console.log('Draft pull request created: ' + pr.html_url);
