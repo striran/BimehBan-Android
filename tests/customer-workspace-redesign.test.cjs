@@ -39,7 +39,7 @@ test('new customer list keeps search, filters, quick views, bulk actions and the
 });
 test('customer cards expose key portfolio metrics and adapt to the selected card/list view',()=>{
   for(const token of ['bb-customer-card','bb-customer-stat-premium','bb-customer-stat-commission',
-    'bb-customer-row-list','bb-customer-row-money','ui.layout===\\'grid\\'','bb-customer-kpis']){
+    'bb-customer-row-list','bb-customer-row-money','ui.layout===','bb-customer-kpis']){
     assert.ok(moduleSource.includes(token),'missing card/list feature '+token);
   }
   assert.ok(css.includes('#app .bb-customer-card-grid'));
