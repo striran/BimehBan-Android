@@ -59,16 +59,21 @@ const server = http.createServer((req, res) => {
 
       assert.equal(result.privacy.automaticUpload, false);
       let uploadedPayload = null;
+      let uploadAttempt = 0;
       await page.route('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/receive-performance-report', async route => {
         if (route.request().method() === 'OPTIONS') {
           return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS' }, body: 'ok' });
         }
         uploadedPayload = route.request().postDataJSON();
-        return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, reportId: 'test-report-id', receivedAt: new Date().toISOString() }) });
+        uploadAttempt++;
+        const archiveResult = uploadAttempt === 1
+          ? { githubArchived: true, githubStatus: 'archived' }
+          : { githubArchived: false, githubStatus: 'not_configured' };
+        return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, reportId: 'test-report-id', receivedAt: new Date().toISOString(), ...archiveResult }) });
       });
       page.on('dialog', dialog => dialog.accept());
       await page.locator('[data-pd-send]').click();
-      await page.waitForFunction(() => /با موفقیت/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
+      await page.waitForFunction(() => /بایگانی شد/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.ok(uploadedPayload, 'secure upload button must POST a report after explicit confirmation');
       assert.equal(uploadedPayload.schemaVersion, 2);
       assert.equal(uploadedPayload.environment.userAgent, 'Chrome', 'browser family must be sent as a bounded enum');
@@ -76,6 +81,9 @@ const server = http.createServer((req, res) => {
       assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');
       assert.ok(!JSON.stringify(uploadedPayload).includes('synthetic diagnostic test error'), 'uploaded report must omit arbitrary error text');
       assert.ok(!JSON.stringify(uploadedPayload).includes('stack'), 'uploaded report must omit stack traces');
+      await page.locator('[data-pd-send]').click();
+      await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
+      assert.equal(uploadAttempt, 2, 'server response without GitHub token must be communicated honestly');
 
       assert.equal(await page.locator('#bbpd-panel').count(), 1);
       assert.deepEqual(pageErrors, [], 'diagnostics must not cause uncaught browser errors');
