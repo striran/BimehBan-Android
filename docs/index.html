@@ -13256,43 +13256,6 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   
   
   
-  // Remove overlapping drawer CSS left by earlier customer-workspace iterations.
-// Preserve the customer-card styling, but strip its retired drawer rules.
-  var legacyResponsiveStyle=document.getElementById('bb-customer-workspace-final-responsive');if(legacyResponsiveStyle)legacyResponsiveStyle.remove();
-  var customerCardStyle=document.getElementById('bb-customer-workspace-professional-shell');
-  var customerViewModeStyle=document.getElementById('bb-customer-view-mode-css');
-  function pruneDrawerRules(group){
-    for(var ri=group.cssRules.length-1;ri>=0;ri--){
-      var rule=group.cssRules[ri];
-      if(rule.type===CSSRule.MEDIA_RULE||rule.type===CSSRule.SUPPORTS_RULE){pruneDrawerRules(rule);continue;}
-      if(rule.selectorText&&/(#dwr|bb-customer-dossier|bb-customer-drawer)/.test(rule.selectorText))group.deleteRule(ri);
-    }
-  }
-  try{
-    if(customerCardStyle&&customerCardStyle.sheet)pruneDrawerRules(customerCardStyle.sheet);
-    if(customerViewModeStyle&&customerViewModeStyle.sheet)pruneDrawerRules(customerViewModeStyle.sheet);
-  }catch(cssPruneError){if(window.console&&console.warn)console.warn('Customer list styles retained; unified dossier rules will override old drawer rules.',cssPruneError);}
-  
-
-  function bbSplitCssSelectors(selectorText){
-    var parts=[],start=0,depth=0,brackets=0,quote='';
-    for(var i=0;i<selectorText.length;i++){
-      var ch=selectorText[i];
-      if(quote){if(ch===quote&&selectorText[i-1]!=='\\')quote='';continue;}
-      if(ch==='"'||ch==="'"){quote=ch;continue;}
-      if(ch==='(')depth++;else if(ch===')')depth=Math.max(0,depth-1);
-      else if(ch==='[')brackets++;else if(ch===']')brackets=Math.max(0,brackets-1);
-      else if(ch===','&&depth===0&&brackets===0){parts.push(selectorText.slice(start,i).trim());start=i+1;}
-    }
-    var last=selectorText.slice(start).trim();if(last)parts.push(last);return parts;
-  }
-  function bbIsDossierSelector(selector){
-    return /#dwr|\.bb-customer-drawer\b|\.bb-customer-dossier\b|\.bb-customer-pane\b|\.bb-customer-finance\b|\.bb-customer-communication\b|\.bb-customer-document\b|\.bb-customer-history\b|\.bb-customer-policy-overview\b|\.bb-policy(?:-|\b)|(?:^|[\s>])\.dstat\b|(?:^|[\s>])\.dsc\b/.test(selector);
-  }
-  function bbIsObsoleteDossierSelector(selector){
-    return /\.bb-customer-dossier-summary\b|\.bb-customer-dossier-actions\b|(?:^|[\s>])\.dstat\b|(?:^|[\s>])\.dsc\b/.test(selector);
-  }
-  
 })();
 
 })();
