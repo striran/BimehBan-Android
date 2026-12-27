@@ -340,6 +340,11 @@
     else if (target.hasAttribute('data-pd-copy')) copyReport();
   }
   function onError(event) {
+    if (event && event.target && event.target !== window) {
+      var el = event.target, src = el.src || el.href || '';
+      record('resource-error', { tag: String(el.tagName || '').toLowerCase(), source: scrub(String(src).split('?')[0]).slice(-140) }, !active);
+      return;
+    }
     counts.errors++;
     record('javascript-error', {
       message: scrub(event.message || 'Script error'),
@@ -391,7 +396,7 @@
         var duration = now() - startAt;
         counts.renders++;
         counts.renderTotalMs += duration;
-        if (duration > 50) record('slow-render', { durationMs: duration, page: pageName() }, false);
+        record(duration > 50 ? 'slow-render' : 'render', { durationMs: duration, page: pageName() }, false);
       }
     };
     wrappedRender.__bbpdWrapped = true;
@@ -401,7 +406,7 @@
   var appRoot = document.getElementById('app');
   if (appRoot && window.MutationObserver) {
     var panelObserver = new MutationObserver(function () {
-      if (!mounted) mountPanel();
+      mountPanel();
     });
     panelObserver.observe(appRoot, { childList: true });
   }
