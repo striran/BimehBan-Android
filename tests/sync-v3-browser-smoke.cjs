@@ -14,7 +14,17 @@ const {chromium}=require('playwright');
     assert.ok(ready,'local app server did not start');
     browser=await chromium.launch({headless:true});
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-    await page.addInitScript(()=>{window.__BB_TEST_MODE__=true;});
+    await page.addInitScript(()=>{
+      window.__BB_TEST_MODE__=true;window.__bbDossierTouchTrace=null;
+      document.addEventListener('pointerdown',e=>{
+        const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
+        if(tab)window.__bbDossierTouchTrace={pointerType:e.pointerType,isTrusted:e.isTrusted,phase:'pointerdown',pane:tab.getAttribute('data-pane')};
+      },true);
+      document.addEventListener('click',e=>{
+        const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
+        if(tab)window.__bbDossierTouchTrace=Object.assign({},window.__bbDossierTouchTrace||{},{clickTrusted:e.isTrusted,clickedPane:tab.getAttribute('data-pane')});
+      },true);
+    });
     // Keep the smoke test deterministic: the app still uses the real GitHub API
     // in production, while this isolated browser test supplies a stable public-repo
     // and artifact response instead of depending on rate limits or outbound access.
@@ -545,18 +555,7 @@ const {chromium}=require('playwright');
     const initialMobileNav=await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>({collapsed:el.classList.contains('nav-collapsed'),expanded:el.querySelector('[data-a="bbcust-nav-collapse"]').getAttribute('aria-expanded')}));
     assert.equal(initialMobileNav.collapsed,false,'mobile dossier must use the full-width section bar, not a collapsed desktop rail');
     assert.equal(initialMobileNav.expanded,'true','mobile section navigation accessibility state must start expanded');
-    await page.evaluate(()=>{
-      if(window.__bbDossierTouchTraceInstalled)return;
-      window.__bbDossierTouchTraceInstalled=true;window.__bbDossierTouchTrace=null;
-      document.addEventListener('pointerdown',e=>{
-        const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
-        if(tab)window.__bbDossierTouchTrace={pointerType:e.pointerType,isTrusted:e.isTrusted,phase:'pointerdown',pane:tab.getAttribute('data-pane')};
-      },true);
-      document.addEventListener('click',e=>{
-        const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
-        if(tab){window.__bbDossierTouchTrace=Object.assign({},window.__bbDossierTouchTrace||{},{clickTrusted:e.isTrusted,clickedPane:tab.getAttribute('data-pane')});}
-      },true);
-    });
+    await page.evaluate(()=>{window.__bbDossierTouchTrace=null;});
     const touchProbe=await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(button=>{
       const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
       return {visible:r.width>0&&r.height>0,hitInside:!!hit&&button.contains(hit),hitTag:hit&&hit.tagName};
