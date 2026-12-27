@@ -167,7 +167,7 @@
           '<small>' + (role === 'user' ? 'پیام شما' : 'پیام دستیار') + ' · ' + escapeHtml(formatDate(message.created_at)) + '</small></div>';
       });
       if (!(conversation.messages || []).some(function (m) { return m.role !== 'user'; })) {
-        html += '<div class="bb-ai-bubble assistant">درخواست شما با موفقیت در سرور امن ثبت شد و در صف بررسی قرار دارد. درخواست در صف پردازش هوشمند قرار دارد؛ پاسخ پس از تکمیل بررسی نمایش داده می‌شود. اجرای اصلاحات کد هنوز در دست توسعه است.<small>وضعیت: ' + escapeHtml(statusLabel(req.status)) + '</small></div>';
+        html += '<div class="bb-ai-bubble assistant">درخواست شما با موفقیت در سرور امن ثبت شد و در صف پردازش هوشمند قرار دارد؛ پاسخ پس از تکمیل بررسی نمایش داده می‌شود.<small>وضعیت: ' + escapeHtml(statusLabel(req.status)) + '</small></div>';
       }
       if (req.status === 'awaiting_approval') {
         var needsClarification = (conversation.messages || []).some(function (m) {
@@ -182,7 +182,7 @@
       if (remoteError) html += '<div class="bb-ai-bubble assistant">' + escapeHtml(remoteError) + '</div>';
       return html;
     }
-    if (!item) return '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('spark') + '</span><div><b>دستیار هوشمند بیمه‌بان</b><p>درخواست‌های جدید با حساب امن Firebase در تاریخچه مشترک سرور ثبت می‌شوند. اطلاعات نام، شماره تماس یا جزئیات واقعی مشتریان را در درخواست‌ها وارد نکنید.</p></div></div><div class="bb-ai-bubble assistant">سلام! درخواست اصلاح یا بررسی خود را به فارسی بنویسید. درخواست پس از ثبت در سرور خصوصی ذخیره می‌شود؛ درخواست پس از ثبت در سرور تحلیل می‌شود؛ اجرای خودکار اصلاحات هنوز در دست توسعه است.<small>اتصال امن و تاریخچه مشترک · مرحله آزمایشی</small></div>';
+    if (!item) return '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('spark') + '</span><div><b>دستیار هوشمند بیمه‌بان</b><p>درخواست‌های جدید با حساب امن Firebase در تاریخچه مشترک سرور ثبت می‌شوند. اطلاعات نام، شماره تماس یا جزئیات واقعی مشتریان را در درخواست‌ها وارد نکنید.</p></div></div><div class="bb-ai-bubble assistant">سلام! درخواست اصلاح یا بررسی خود را به فارسی بنویسید. پس از ثبت در سرور خصوصی، درخواست تحلیل می‌شود. برای اجرای اصلاحات کد تأیید جداگانه شما لازم است و انتشار خودکار انجام نمی‌شود.<small>اتصال امن و تاریخچه مشترک · مرحله آزمایشی</small></div>';
     var localState = item.serverId ? 'همگام با تاریخچه مشترک' : 'فقط روی همین دستگاه';
     var html = '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('message') + '</span><div><b>گفت‌وگوی درخواست</b><p>شناسه محلی: ' + escapeHtml(item.id.slice(-8)) + ' · ' + escapeHtml(formatDate(item.createdAt)) + '</p></div></div>';
     html += '<div class="bb-ai-bubble user">' + escapeHtml(item.request).replace(/\n/g, '<br>') + '<small>درخواست شما</small></div>';
@@ -219,8 +219,11 @@
     }
     var input = root.querySelector('#bb-ai-input');
     var compose = root.querySelector('#bb-ai-compose');
+    var currentRequest = activeServerId && activeConversation ? activeConversation.request : null;
+    var requestLocked = !!(currentRequest && ['approved','in_progress','testing'].indexOf(currentRequest.status) >= 0);
     if (compose) compose.style.display = activeTab === 'chat' ? '' : 'none';
-    updateSubmitState(busy, activeServerId ? 'ارسال پیام به همین درخواست' : 'ثبت درخواست');
+    if (input) input.disabled = busy || requestLocked;
+    updateSubmitState(busy || requestLocked, requestLocked ? 'در حال اجرای درخواست…' : (activeServerId ? 'ارسال پیام به همین درخواست' : 'ثبت درخواست'));
   }
   function openPanel() {
     if (!root) build();
