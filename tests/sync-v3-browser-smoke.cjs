@@ -526,6 +526,18 @@ const {chromium}=require('playwright');
     const cardGridColumns=await page.locator('.bb-customer-results .cgrid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
     assert.equal(cardGridColumns,2,'desktop customer cards must use the intended two-column workspace');
     const customerMenu=firstCustomerCard.locator('.bb-customer-menu-trigger');
+    await customerMenu.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+    const customerMenuHit=await customerMenu.evaluate(el=>{
+      const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+      const card=el.closest('.bb-customer-card'),header=document.querySelector('#top');
+      return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},scrollY:window.scrollY,
+        target:hit?hit.outerHTML.slice(0,240):null,
+        buttonStyle:{position:getComputedStyle(el).position,zIndex:getComputedStyle(el).zIndex},
+        menuStyle:{position:getComputedStyle(el.parentElement).position,zIndex:getComputedStyle(el.parentElement).zIndex},
+        cardStyle:{position:getComputedStyle(card).position,zIndex:getComputedStyle(card).zIndex,transform:getComputedStyle(card).transform},
+        headerStyle:{position:getComputedStyle(header).position,zIndex:getComputedStyle(header).zIndex}};
+    });
+    console.log('CUSTOMER_MENU_HIT_TEST '+JSON.stringify(customerMenuHit));
     await customerMenu.click();
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-item').count(),6,'customer action popover must preserve all six actions');
