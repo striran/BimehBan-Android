@@ -39,8 +39,10 @@ function cleanMessage(value: unknown): string {
   if (typeof value !== "string") return "";
   return value
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[ایمیل حذف شد]")
-    .replace(/(?:\+?98|0098|0)?9[0-9۰-۹٠-٩]{9}/g, "[شماره تماس حذف شد]")
+    .replace(/(?:\+?98|0098|0)?9[0-9]{9}/g, "[شماره تماس حذف شد]")
     .trim()
     .slice(0, MAX_MESSAGE_CHARS);
 }
