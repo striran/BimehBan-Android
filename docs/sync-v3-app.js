@@ -7,9 +7,52 @@
   var fbSync=root.fbSync,fbInitialConnectSync=root.fbInitialConnectSync,fbConnect=root.fbConnect,fbDisconnect=root.fbDisconnect;
   var fbApplyPayloadToDevice=root.fbApplyPayloadToDevice,fbReplaceCloudFromFile=root.fbReplaceCloudFromFile,save=root.save,xsync=root.xsync;
   if(!FB||!ST||typeof fbSync!=='function'||typeof save!=='function')throw new Error('The main SPA sync bridge is unavailable.');
-  var V3={bootstrap:null,session:null,clock:null,meta:null,metaStore:null,metaStorePromise:null,runtimePromise:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false,appAdapter:null};
+  var V3={bootstrap:null,session:null,clock:null,meta:null,metaStore:null,metaStorePromise:null,runtimePromise:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false,appAdapter:null,uiBeforeRemoteDataSignature:null,uiBeforeRemoteSettingsSignature:null,uiRefreshTimer:null};
   root.BB_SYNC_V3=V3;
   function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;renderConflicts();}
+  function uiRefreshFingerprint(value){
+    var serialized;
+    try{
+      serialized=JSON.stringify(value==null?null:value,function(key,item){
+        if(key&&(
+          key==='_u'||
+          /^_(?:sync|revision|rev|clock|meta|device)/i.test(key)||
+          /^(?:syncUpdatedAt|syncRevision|syncVersion|syncDevice|syncEtag|syncHash)$/i.test(key)
+        ))return undefined;
+        // Hash large inline media instead of copying the entire base64 payload into
+        // a comparison string; changes to a file/image must still change the fingerprint.
+        if(typeof item==='string'&&item.length>4096){
+          var longHash=2166136261;
+          for(var i=0;i<item.length;i++){longHash^=item.charCodeAt(i);longHash=Math.imul(longHash,16777619);}
+          return '__bb_large_text__:'+item.length+':'+(longHash>>>0);
+        }
+        return item;
+      })||'';
+    }catch(error){return 'unavailable:'+String(error&&error.message||error);}
+    var hash=2166136261;
+    for(var j=0;j<serialized.length;j++){hash^=serialized.charCodeAt(j);hash=Math.imul(hash,16777619);}
+    return serialized.length+':'+(hash>>>0).toString(16);
+  }
+  function remoteUiStateChanged(beforeData,beforeSettings,nextData,nextSettings){
+    return uiRefreshFingerprint(beforeData)!==uiRefreshFingerprint(nextData)||
+      uiRefreshFingerprint(beforeSettings)!==uiRefreshFingerprint(nextSettings);
+  }
+  function scheduleRemoteUiRefresh(){
+    if(V3.uiRefreshTimer!==null)root.clearTimeout(V3.uiRefreshTimer);
+    V3.uiRefreshTimer=root.setTimeout(function(){
+      V3.uiRefreshTimer=null;
+      // Do not replace a settings form while the user is working in it.
+      if(document.getElementById('xset'))return;
+      if(typeof root.bbSyncRefreshCustomerUi==='function')root.bbSyncRefreshCustomerUi();
+      else if(typeof xrender==='function')xrender();
+      else if(typeof render==='function')render();
+    },250);
+  }
+  if(root.__BB_TEST_MODE__===true){
+    root.__BB_TEST_UI_REFRESH_FINGERPRINT__=uiRefreshFingerprint;
+    root.__BB_TEST_REMOTE_UI_STATE_CHANGED__=remoteUiStateChanged;
+    root.__BB_TEST_QUEUE_REMOTE_UI_REFRESH__=scheduleRemoteUiRefresh;
+  }
   function renderConflicts(){
     var host=document.getElementById('bbv3conflicts');if(!host)return;
     var meta=V3.meta||{},items=Array.isArray(meta.conflicts)?meta.conflicts:[];
@@ -203,16 +246,32 @@
       V3.transport=BBSyncV3Transport.createTransport({databaseURL:base+'/v3',getToken:token,onTraffic:traffic});
       V3.appAdapter=BBSyncV3AppAdapter.createAppAdapter({
         getState:function(){return ST;},
-        setState:function(state){var deviceSettings=BBSyncV3Engine.mergeDeviceSettings(state.settings,ST.settings||{});ST.data=Object.assign(emptyD(),state.data);ST.settings=Object.assign(defS(),deviceSettings);},
+        setState:function(state){
+          // Capture the user-visible state before installing a peer snapshot.
+          // The sync engine may advance a journal/version without changing the app's visible data.
+          V3.uiBeforeRemoteDataSignature=uiRefreshFingerprint(ST.data||{});
+          V3.uiBeforeRemoteSettingsSignature=uiRefreshFingerprint(ST.settings||{});
+          var deviceSettings=BBSyncV3Engine.mergeDeviceSettings(state.settings,ST.settings||{});
+          ST.data=Object.assign(emptyD(),state.data);
+          ST.settings=Object.assign(defS(),deviceSettings);
+        },
         migrate:function(){migrate();},
         rebuildTracking:function(){xrebuild();},
         rawSave:function(){if(_save()===false)throw new Error('ذخیره محلی وضعیت همگام‌سازی ممکن نشد؛ تغییرات اعمال‌شده بازگردانی شد.');},
         applyUi:function(){
-          apply();
-          // Keep the live conflict-review controls mounted while Settings is visible.
-          // Sync status updates refresh the panel in place; other screens still rerender normally.
+          var beforeData=V3.uiBeforeRemoteDataSignature;
+          var beforeSettings=V3.uiBeforeRemoteSettingsSignature;
+          V3.uiBeforeRemoteDataSignature=null;
+          V3.uiBeforeRemoteSettingsSignature=null;
+          var dataChanged=beforeData===null||beforeData!==uiRefreshFingerprint(ST.data||{});
+          var settingsChanged=beforeSettings===null||beforeSettings!==uiRefreshFingerprint(ST.settings||{});
+          // Do not rebuild the SPA for sync clocks, journal revisions, or identical
+          // materialized snapshots. These were the source of repeated full-page flashes.
+          if(!dataChanged&&!settingsChanged)return;
+          if(settingsChanged)apply();
+          // Keep the live conflict-review controls and forms mounted while Settings is visible.
           if(document.getElementById('xset'))return;
-          if(typeof root.bbSyncRefreshCustomerUi==='function')root.bbSyncRefreshCustomerUi();else if(typeof xrender==='function')xrender();else render();
+          scheduleRemoteUiRefresh();
         }
       });
       V3.outbox=BBSyncV3Outbox.createOutbox(localStorage);
