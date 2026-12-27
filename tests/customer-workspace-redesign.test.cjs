@@ -15,7 +15,7 @@ test('customer workspace is an independently loaded module and replaces legacy p
   assert.ok(html.includes('window.bbInstallCustomerWorkspace=function(module)'),'the main app must expose a narrow UI-only bridge');
   assert.ok(html.includes('pCustomers=function(){return module.renderPage(api);}'),'the customer route must render through the new module');
   assert.ok(!html.includes('bb-customer-workspace-redesign-css'));
-  assert.ok(!html.includes('bb-customer-workspace-professional-shell'));
+  assert.ok(!html.includes('var customerCardStyle=document.getElementById'));
   assert.ok(!html.includes('bb-customer-view-mode-css'));
   assert.ok(!html.includes('bb-customer-workspace-unified-v2'));
   assert.ok(!html.includes('bb-customer-dossier-master-v3'));
@@ -30,8 +30,11 @@ test('new customer list keeps search, filters, quick views, bulk actions and the
     'data-a="layout"','data-a="btoggle"','data-a="newcust"','id="blegend"','id="vrow"',
     'id="cline"','id="cres"','data-a="open"','data-a="bsel"'
   ])assert.ok(moduleSource.includes(token),'missing customer UI contract: '+token);
-  for(const action of ['smscust','docsc','addpol','editcust','delcust','qclear','creset']){
-    assert.ok(html.includes('data-a="'+action+'"'),'legacy application action must remain supported: '+action);
+  for(const action of ['smscust','docsc','addpol','editcust','delcust']){
+    assert.ok(moduleSource.includes('data-a="'+action+'"')||html.includes("case '"+action+"'"),'customer action must remain supported: '+action);
+  }
+  for(const action of ['qclear','creset']){
+    assert.ok(moduleSource.includes('data-a="'+action+'"')||html.includes("case '"+action+"'"),'search/filter reset action must remain supported: '+action);
   }
   assert.ok(moduleSource.includes('api.filtered()'),'the existing query/filter business logic must be reused');
   assert.ok(moduleSource.includes('api.polsOf(c.id)'),'customer-policy ownership must remain unchanged');
@@ -66,7 +69,7 @@ test('new visual system keeps the glass design without reinstating old global st
   assert.ok(!css.includes('backdrop-filter:blur(40px)'),'the rebuilt dossier must avoid excessive blur layers');
 });
 test('service worker caches only the new UI assets and keeps the existing sync engine bundle',()=>{
-  assert.ok(sw.includes('bimehban-pro-customer-workspace-r1-2026-12-27'));
+  assert.ok(sw.includes("const ACTIVE_CACHE_NAME = CACHE_NAME + '-customer-workspace-r1-2026-12-27'"));
   assert.ok(sw.includes('./customer-workspace.js?v=customer-workspace-r1'));
   assert.ok(sw.includes('./customer-workspace.css?v=customer-workspace-r1'));
   for(const file of ['sync-v3-core.js','sync-v3-engine.js','sync-v3-bootstrap.js','sync-v3-app.js']){
