@@ -542,7 +542,15 @@ const {chromium}=require('playwright');
     console.log('CUSTOMER_MENU_HIT_TEST '+JSON.stringify(customerMenuHit));
     assert.equal(customerMenuHit.hitBelongsToButton,true,'the physical center point must hit the customer menu button');
     await page.evaluate(()=>{
-      window.__bbMenuWindowCapture=null;window.__bbMenuDocumentCapture=null;window.__bbMenuDocumentBubble=null;
+      window.__bbMenuWindowCapture=null;window.__bbMenuDocumentCapture=null;window.__bbMenuDocumentBubble=null;window.__bbMenuPointerTrace=[];
+      ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(type=>{
+        window.addEventListener(type,event=>{
+          const target=event.target&&event.target.closest?event.target.closest('[data-a]'):null;
+          const trigger=event.target&&event.target.closest?event.target.closest('.bb-customer-menu-trigger'):null;
+          if(trigger||target&&target.getAttribute('data-a')==='bbcust-menu-toggle')
+            window.__bbMenuPointerTrace.push({type:type,tag:event.target.tagName,action:target&&target.getAttribute('data-a'),button:event.button,pointerType:event.pointerType||'',defaultPrevented:event.defaultPrevented,x:event.clientX,y:event.clientY});
+        },true);
+      });
       window.addEventListener('click',event=>{
         const target=event.target&&event.target.closest?event.target.closest('[data-a]'):null;
         if(target&&target.getAttribute('data-a')==='bbcust-menu-toggle')window.__bbMenuWindowCapture={tag:event.target.tagName,action:target.getAttribute('data-a')};
@@ -557,7 +565,7 @@ const {chromium}=require('playwright');
       },false);
     });
     await page.mouse.click(customerMenuHit.clickX,customerMenuHit.clickY);
-    const menuEventTrace=await page.evaluate(()=>({window:window.__bbMenuWindowCapture,documentCapture:window.__bbMenuDocumentCapture,documentBubble:window.__bbMenuDocumentBubble}));
+    const menuEventTrace=await page.evaluate(()=>({window:window.__bbMenuWindowCapture,documentCapture:window.__bbMenuDocumentCapture,documentBubble:window.__bbMenuDocumentBubble,pointer:window.__bbMenuPointerTrace}));
     console.log('CUSTOMER_MENU_EVENT_TRACE '+JSON.stringify(menuEventTrace));
     const customerMenuAfter=await customerMenu.evaluate(el=>{
       const menu=el.closest('.bb-customer-actions-menu'),popover=menu&&menu.querySelector('.bb-customer-menu-popover');
