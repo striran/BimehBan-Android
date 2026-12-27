@@ -8,6 +8,8 @@ const agent=fs.readFileSync(path.join(root,'supabase/functions/ai-center-agent/i
 const requests=fs.readFileSync(path.join(root,'supabase/functions/ai-center-requests/index.ts'),'utf8');
 const runner=fs.readFileSync(path.join(root,'scripts/ai-center-agent.mjs'),'utf8');
 const workflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent.yml'),'utf8');
+const ciWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent-ci.yml'),'utf8');
+const ciReporter=fs.readFileSync(path.join(root,'scripts/ai-center-agent-ci-report.mjs'),'utf8');
 const client=fs.readFileSync(path.join(root,'docs/ai-health-center.js'),'utf8');
 const validateWorkflow=fs.readFileSync(path.join(root,'.github/workflows/validate-app.yml'),'utf8');
 
@@ -16,6 +18,8 @@ test('agent accepts only a signed GitHub Actions OIDC identity from the main-bra
     'https://token.actions.githubusercontent.com',
     'bimehban-ai-center-agent',
     'striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main',
+    'striran/BimehBan-Android/.github/workflows/ai-center-agent-ci.yml@refs/heads/main',
+    'eventName === "workflow_run"',
     'repo:striran/BimehBan-Android:ref:refs/heads/main',
     'RSASSA-PKCS1-v1_5',
     'claims.repository === EXPECTED_REPOSITORY',
@@ -62,6 +66,11 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(workflow.includes('GITHUB_TOKEN: ${{ github.token }}'));
   assert.ok(!workflow.includes('SUPABASE_SERVICE_ROLE_KEY'));
   assert.ok(!workflow.includes('OPENAI_API_KEY'));
+  assert.ok(ciWorkflow.includes('workflow_run:'));
+  assert.ok(ciWorkflow.includes('id-token: write'));
+  assert.ok(ciWorkflow.includes('scripts/ai-center-agent-ci-report.mjs'));
+  assert.ok(ciReporter.includes("action: 'ci_result'"));
+  assert.ok(ciReporter.includes('run.conclusion'));
 });
 
 test('client shows a specific approval control only for awaiting-approval requests and excludes clarification requests',()=>{
@@ -74,5 +83,7 @@ test('client shows a specific approval control only for awaiting-approval reques
 test('the main validation workflow type-checks and syntax-checks the new agent components',()=>{
   assert.ok(validateWorkflow.includes('supabase/functions/ai-center-agent/index.ts'));
   assert.ok(validateWorkflow.includes('scripts/ai-center-agent.mjs'));
+  assert.ok(validateWorkflow.includes('scripts/ai-center-agent-ci-report.mjs'));
+  assert.ok(validateWorkflow.includes('ai-center-agent-ci.yml'));
   assert.ok(validateWorkflow.includes('tests/ai-center-agent.test.cjs'));
 });
