@@ -82,14 +82,14 @@
     if (!error) return 'Unknown error';
     var msg = error.message || error.reason || error;
     var clean = scrub(msg);
-    if (/^(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError)(?::|\\b)/i.test(clean) || /^(?:Cannot |Failed to fetch|NetworkError|Load failed|Script error|ResizeObserver loop|QuotaExceededError|SecurityError|AbortError)/i.test(clean)) return clean;
+    if (/^(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError)(?::|\b)/i.test(clean) || /^(?:Cannot |Failed to fetch|NetworkError|Load failed|Script error|ResizeObserver loop|QuotaExceededError|SecurityError|AbortError)/i.test(clean)) return clean;
     return '[متن خطا برای حفظ حریم خصوصی حذف شد]';
   }
   function safeResourceName(value) {
     try {
       var u = new URL(String(value));
       var parts = u.pathname.split('/').map(function (part) {
-        if (part.length > 18 || /^[a-f0-9-]{16,}$/i.test(part) || /^\\d{5,}$/.test(part)) return '[id]';
+        if (part.length > 18 || /^[a-f0-9-]{16,}$/i.test(part) || /^\d{5,}$/.test(part)) return '[id]';
         return scrub(part).slice(0, 60);
       });
       return (u.origin + parts.join('/')).slice(0, 150);
