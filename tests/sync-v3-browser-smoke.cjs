@@ -531,6 +531,8 @@ const {chromium}=require('playwright');
       const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
       const card=el.closest('.bb-customer-card'),header=document.querySelector('#top');
       return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},scrollY:window.scrollY,
+        clickX:r.left+r.width/2,clickY:r.top+r.height/2,
+        hitBelongsToButton:!!(hit&&(hit===el||el.contains(hit))),
         target:hit?hit.outerHTML.slice(0,240):null,
         buttonStyle:{position:getComputedStyle(el).position,zIndex:getComputedStyle(el).zIndex},
         menuStyle:{position:getComputedStyle(el.parentElement).position,zIndex:getComputedStyle(el.parentElement).zIndex},
@@ -538,7 +540,8 @@ const {chromium}=require('playwright');
         headerStyle:{position:getComputedStyle(header).position,zIndex:getComputedStyle(header).zIndex}};
     });
     console.log('CUSTOMER_MENU_HIT_TEST '+JSON.stringify(customerMenuHit));
-    await customerMenu.click();
+    assert.equal(customerMenuHit.hitBelongsToButton,true,'the physical center point must hit the customer menu button');
+    await page.mouse.click(customerMenuHit.clickX,customerMenuHit.clickY);
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-item').count(),6,'customer action popover must preserve all six actions');
     await customerMenu.click();
