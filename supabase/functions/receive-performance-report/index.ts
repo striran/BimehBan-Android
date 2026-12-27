@@ -223,8 +223,8 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: error instanceof Error ? error.message : "invalid_report" }, 400);
   }
 
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const sourceHash = await sha256(forwarded + "|bimehban-performance-ingest-v1");
+  const clientIp = req.headers.get("cf-connecting-ip")?.trim() || "unknown";
+  const sourceHash = await sha256(clientIp + "|bimehban-performance-ingest-v1");
   const headers = {
     "apikey": SERVICE_KEY,
     "Authorization": "Bearer " + SERVICE_KEY,
