@@ -43,6 +43,8 @@ test('agent patch generation blocks protected sync and business-data writes',()=
   assert.ok(agent.includes('sync-v3'));
   assert.ok(agent.includes('BBSyncV3'));
   assert.ok(agent.includes('authorizeSyncDeletes'));
+  assert.ok(agent.includes('installments|campaigns|types|settings'));
+  assert.ok(runner.includes('installments|campaigns|types|settings'));
   assert.ok(agent.includes('protected_code_change_blocked'));
   assert.ok(agent.includes('store: false'));
   assert.ok(agent.includes('https://api.openai.com/v1/responses'),'agent must use the Responses API');
