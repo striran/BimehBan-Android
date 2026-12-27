@@ -11293,25 +11293,6 @@ function onClick(e) {
       else if (ui.page === 'claims') xclaimForm();
       else custForm();
       break;
-    case 'bbcust-menu-toggle': {
-      e.preventDefault();
-      var customerMenu=el.closest('.bb-customer-actions-menu');
-      var customerMenuShouldOpen=!!customerMenu&&!customerMenu.classList.contains('is-open');
-      document.querySelectorAll('.bb-customer-actions-menu.is-open').forEach(function(item){
-        item.classList.remove('is-open');
-        var owner=item.closest('.bb-customer-card,.bb-customer-row');
-        if(owner)owner.classList.remove('bb-customer-menu-open');
-        var previousTrigger=item.querySelector('.bb-customer-menu-trigger');
-        if(previousTrigger)previousTrigger.setAttribute('aria-expanded','false');
-      });
-      if(customerMenu&&customerMenuShouldOpen){
-        customerMenu.classList.add('is-open');
-        var customerOwner=customerMenu.closest('.bb-customer-card,.bb-customer-row');
-        if(customerOwner)customerOwner.classList.add('bb-customer-menu-open');
-        el.setAttribute('aria-expanded','true');
-      }
-      break;
-    }
     case 'newcust': custForm(); break;
     case 'ocrpick': { var of = $('#c-ocr-file'); if (of) of.click(); break; }
     case 'editcust': custForm(id); break;
@@ -14016,6 +13997,25 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
         var collapsed=layout.classList.toggle('nav-collapsed');
         target.setAttribute('aria-expanded',collapsed?'false':'true');
         target.setAttribute('title',collapsed?'باز کردن منو':'جمع کردن منو');
+      }
+      return;
+    }
+    if(action==='bbcust-menu-toggle'){
+      event.preventDefault();event.stopImmediatePropagation();
+      var menu=target.closest('.bb-customer-actions-menu');
+      var open=menu&&!menu.classList.contains('is-open');
+      document.querySelectorAll('.bb-customer-actions-menu.is-open').forEach(function(item){
+        item.classList.remove('is-open');
+        var owner=item.closest('.bb-customer-card,.bb-customer-row');
+        if(owner)owner.classList.remove('bb-customer-menu-open');
+        var trigger=item.querySelector('.bb-customer-menu-trigger');
+        if(trigger)trigger.setAttribute('aria-expanded','false');
+      });
+      if(menu&&open){
+        menu.classList.add('is-open');
+        var activeOwner=menu.closest('.bb-customer-card,.bb-customer-row');
+        if(activeOwner)activeOwner.classList.add('bb-customer-menu-open');
+        target.setAttribute('aria-expanded','true');
       }
       return;
     }
