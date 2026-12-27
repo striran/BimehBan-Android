@@ -90,7 +90,7 @@ function validateProtectedDiff() {
   ];
   if (blocked.some(pattern => pattern.test(addedLines))) throw new Error('Patch attempted to modify protected synchronization or business-data logic');
 }
-async function createPullRequest(branch, requestId, title, summary, paths) {
+async function createPullRequest(branch, backupBranch, requestId, title, summary, paths) {
   const existing = await githubApi('/repos/' + REPOSITORY + '/pulls?state=open&head=striran:' + encodeURIComponent(branch));
   if (Array.isArray(existing) && existing.length) return existing[0];
   return await githubApi('/repos/' + REPOSITORY + '/pulls', 'POST', {
@@ -104,6 +104,8 @@ async function createPullRequest(branch, requestId, title, summary, paths) {
       summary,
       '',
       'Request ID: ' + requestId,
+      'Pre-change backup branch: ' + backupBranch,
+      'Base commit SHA: ' + String(process.env.GITHUB_SHA || 'main'),
       '',
       'فایل‌های تغییرکرده:',
       ...paths.map(path => '- ' + path),
@@ -135,8 +137,12 @@ async function main() {
   }
 
   try {
-    const branch = 'ai-agent/request-' + requestId + '-' + String(process.env.GITHUB_RUN_ID || 'manual');
-    run('git', ['checkout', '-b', branch]);
+    const runId = String(process.env.GITHUB_RUN_ID || 'manual');
+    const branch = 'ai-agent/request-' + requestId + '-' + runId;
+    const backupBranch = 'backup/ai-agent-before-' + requestId.slice(0, 8) + '-' + runId;
+    run('git', ['branch', backupBranch, 'main']);
+    run('git', ['push', '-u', 'origin', backupBranch]);
+    run('git', ['checkout', '-b', branch, 'main']);
     const changedPaths = applyChanges(task.changes);
     validateProtectedDiff();
     run('git', ['diff', '--check']);
@@ -151,7 +157,7 @@ async function main() {
     run('git', ['add', '--', ...changedPaths]);
     run('git', ['commit', '-m', 'AI Agent: ' + String(task.title || 'approved request').slice(0, 60)]);
     run('git', ['push', '-u', 'origin', branch]);
-    const pr = await createPullRequest(branch, requestId, task.title, task.summary, changedPaths);
+    const pr = await createPullRequest(branch, backupBranch, requestId, task.title, task.summary, changedPaths);
     await githubApi('/repos/' + REPOSITORY + '/actions/workflows/validate-app.yml/dispatches', 'POST', { ref: branch });
     const message = 'اصلاحات پیشنهادی در یک شاخه آزمایشی ساخته شد و آزمون‌های محلی موفق بودند. درخواست بازبینی و آزمون نهایی در GitHub ایجاد شد: ' + pr.html_url + '\n\nاین تغییر هنوز ادغام یا منتشر نشده است؛ ادغام نهایی به تأیید جداگانه شما نیاز دارد.';
     await report(requestId, 'testing', message);
