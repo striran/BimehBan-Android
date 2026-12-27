@@ -44,6 +44,25 @@ const {chromium}=require('playwright');
     page.on('console',message=>{const line=message.text();if(line.includes('BB_CUSTOMER_DOSSIER_CLOSE_TRACE'))console.log('Customer dossier close trace:',line);});
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    const remoteUiSignatureProbe=await page.evaluate(()=>{
+      const fingerprint=window.__BB_TEST_UI_REFRESH_FINGERPRINT__;
+      const changed=window.__BB_TEST_REMOTE_UI_STATE_CHANGED__;
+      if(typeof fingerprint!=='function'||typeof changed!=='function')return {available:false};
+      const before={customers:[{id:'c1',name:'مشتری آزمایشی',_u:1,syncUpdatedAt:'2026-12-27T01:00:00Z'}],files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]};
+      const metadataOnly={customers:[{id:'c1',name:'مشتری آزمایشی',_u:8,syncUpdatedAt:'2026-12-27T02:00:00Z'}],files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]};
+      const businessChange={customers:[{id:'c1',name:'نام جدید',_u:8,syncUpdatedAt:'2026-12-27T02:00:00Z'}],files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]};
+      const mediaChange={customers:before.customers,files:[{id:'f1',name:'مدرک',img:'A'.repeat(4999)+'B'}]};
+      return {available:true,metadataIgnored:changed(before,{},metadataOnly,{})===false,
+        businessChangeDetected:changed(before,{},businessChange,{})===true,
+        largeMediaChangeDetected:changed(before,{},mediaChange,{})===true,
+        metadataFingerprintStable:fingerprint(before)===fingerprint(metadataOnly)};
+    });
+    assert.equal(remoteUiSignatureProbe.available,true,'sync UI fingerprint hooks must be available in the isolated browser test');
+    assert.equal(remoteUiSignatureProbe.metadataIgnored,true,'sync-only metadata changes must not trigger a screen redraw');
+    assert.equal(remoteUiSignatureProbe.metadataFingerprintStable,true,'sync-only metadata must preserve the rendered UI fingerprint');
+    assert.equal(remoteUiSignatureProbe.businessChangeDetected,true,'real business data changes must still trigger a UI refresh');
+    assert.equal(remoteUiSignatureProbe.largeMediaChangeDetected,true,'large document or image changes must remain detectable');
+
     assert.equal(await page.evaluate(()=>!!document.getElementById('bb-button-semantic-palette')),false,'semantic palette override must not be loaded');
     const originalButtonStyles=await page.evaluate(()=>{
       const el=document.createElement('button');el.className='btn btn-d';
@@ -89,6 +108,42 @@ const {chromium}=require('playwright');
     await page.locator('#bn [data-p="reminders"]').click();
     await page.waitForFunction(()=>location.hash==='#/reminders');
     await page.locator('#app .bb-reminders-page').waitFor({state:'visible',timeout:10000});
+    async function assertRemoteRefreshBurstCoalesced(destination){
+      const current=await page.evaluate(()=>location.hash);
+      if(current!=='#/'+destination){
+        await page.locator('#bn [data-p="'+destination+'"]').click();
+        await page.waitForFunction(hash=>location.hash===hash,'#/'+destination);
+      }
+      await page.locator('#app').waitFor({state:'visible'});
+      // Let the route's own first-paint and queued navigation work settle before
+      // observing sync-driven mutations, so the counter measures only this burst.
+      await page.waitForTimeout(350);
+      const probe=await page.evaluate(()=>{
+        const root=document.getElementById('app');
+        if(!root||typeof window.__BB_TEST_QUEUE_REMOTE_UI_REFRESH__!=='function')return {available:false};
+        if(window.__bbRemoteRootObserver)window.__bbRemoteRootObserver.disconnect();
+        window.__bbRemoteRootRenderCount=0;
+        window.__bbRemoteRootObserver=new MutationObserver(records=>{
+          window.__bbRemoteRootRenderCount+=records.filter(record=>record.target===root&&record.type==='childList').length;
+        });
+        window.__bbRemoteRootObserver.observe(root,{childList:true});
+        for(let i=0;i<6;i++)window.__BB_TEST_QUEUE_REMOTE_UI_REFRESH__();
+        return {available:true,settingsPanelPresent:!!document.getElementById('xset')};
+      });
+      assert.equal(probe.available,true,'debounced remote UI refresh hook must be available on '+destination);
+      assert.equal(probe.settingsPanelPresent,false,'test must run outside Settings so a normal page refresh can be observed');
+      await page.waitForTimeout(500);
+      const count=await page.evaluate(()=>{
+        if(window.__bbRemoteRootObserver)window.__bbRemoteRootObserver.disconnect();
+        window.__bbRemoteRootObserver=null;
+        return window.__bbRemoteRootRenderCount;
+      });
+      assert.equal(count,1,'six remote refresh requests in a burst must replace the '+destination+' page only once; actual root replacements: '+count);
+    }
+    await assertRemoteRefreshBurstCoalesced('dashboard');
+    await assertRemoteRefreshBurstCoalesced('claims');
+    await assertRemoteRefreshBurstCoalesced('reminders');
+
     // Probe the real dark-glass customer task card in both app themes and narrow mobile.
     await page.setViewportSize({width:1366,height:900});
     await page.setViewportSize({width:1366,height:900});
