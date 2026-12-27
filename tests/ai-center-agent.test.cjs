@@ -25,7 +25,7 @@ test('agent accepts only a signed GitHub Actions OIDC identity from the main-bra
     'striran/BimehBan-Android/.github/workflows/ai-center-agent-ci.yml@refs/heads/main',
     'striran/BimehBan-Android/.github/workflows/ai-center-audit.yml@refs/heads/main',
     'eventName === "workflow_run"',
-    'repo:striran/BimehBan-Android:ref:refs/heads/main',
+    'repo:striran@93731030/BimehBan-Android@1499757797:ref:refs/heads/main',
     'RSASSA-PKCS1-v1_5',
     'claims.repository === EXPECTED_REPOSITORY',
     'claims.ref === "refs/heads/main"'
