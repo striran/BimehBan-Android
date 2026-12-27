@@ -50,6 +50,18 @@ const server = http.createServer((req, res) => {
       await page.goto('http://127.0.0.1:' + port + '/docs/index.html#/settings', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.BBPerfDiag && document.querySelector('#bbpd-panel'), { timeout: 20000 });
       assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount in Settings');
+      assert.equal(await page.locator('#bb-ai-launcher').count(), 1, 'AI health center launcher must be available on phone and desktop');
+      await page.locator('#bb-ai-launcher').click();
+      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'AI health center dialog must open');
+      assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="chat"]').count(), 1, 'chat tab must be available');
+      await page.locator('#bb-ai-input').fill('لطفاً مشکل آزمایشی رابط را بررسی کن');
+      await page.locator('#bb-ai-submit').click();
+      assert.ok(await page.locator('#bb-ai-body').innerText().then(text => text.includes('درخواست شما در حافظه همین دستگاه ثبت شد')), 'submitted prototype request must be shown honestly as local-only');
+      assert.equal(await page.evaluate(() => window.BBAIHealthCenter.getLocalHistory().length), 1, 'prototype request must persist in local history');
+      await page.locator('#bb-ai-tabs [data-bb-ai-tab="history"]').click();
+      assert.equal(await page.locator('.bb-ai-history-item').count(), 1, 'history tab must show saved request');
+      await page.locator('#bb-ai-close').click();
+      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 0, 'dialog must close cleanly');
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
