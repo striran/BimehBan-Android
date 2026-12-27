@@ -196,7 +196,7 @@ async function getConversation(ownerUid: string, requestId: string) {
   return { request, messages: Array.isArray(messages) ? messages : [], events: Array.isArray(events) ? events : [] };
 }
 
-async function approveRequest(ownerUid: string, requestId: string) {
+async function approveRequest(ownerUid: string, requestId: string): Promise<{ error?: string; conversation?: any }> {
   const current = await getRequest(ownerUid, requestId);
   if (!current) return { error: "request_not_found" as const };
   if (current.status !== "awaiting_approval") return { error: "request_not_awaiting_approval" as const };
