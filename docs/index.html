@@ -6091,6 +6091,24 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
   }
 }
 </style>
+<style id="bb-customer-drawer-closed-state-guard">
+/* Keep the closed dossier visually and interactively out of the page hit-testing layer. */
+#dwr .drw.bb-customer-drawer{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .22s ease,transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s linear .24s;
+}
+#dwr.open .drw.bb-customer-drawer{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transition:opacity .22s ease,transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s;
+}
+@media(prefers-reduced-motion:reduce){
+  #dwr .drw.bb-customer-drawer{transition:none!important}
+}
+</style>
 </head>
 <body>
 <div id="err"></div>
