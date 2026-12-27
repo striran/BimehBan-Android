@@ -56,12 +56,14 @@ async function main() {
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 1,
+      deviceScaleFactor: Number(process.env.BB_PERF_DSF || 1),
       isMobile: true,
       hasTouch: true
     });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
+    const cpuThrottleRate = Number(process.env.BB_PERF_CPU_RATE || 1);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuThrottleRate });
 
     await page.addInitScript(() => {
       window.__BB_TEST_MODE__ = true;
@@ -184,11 +186,15 @@ async function main() {
         const state = {
           deltas: [], longTasks: [], scrollOffsets: [], stop: false,
           scrollEvents: 0, startedAt: performance.now(), lastFrame: 0,
+          scrollDeltas: [], scrollActiveUntil: 0, lastScrollAt: 0,
           startOffset: getOffset(), minOffset: getOffset(), maxOffset: getOffset(),
           mutationRecords: 0, observer: null, mutationObserver: null
         };
         const onScroll = () => {
           state.scrollEvents++;
+          const stamp = performance.now();
+          state.lastScrollAt = stamp;
+          state.scrollActiveUntil = stamp + 240;
           const y = getOffset();
           state.scrollOffsets.push(y);
           state.minOffset = Math.min(state.minOffset, y);
@@ -208,7 +214,11 @@ async function main() {
         }
         const frame = ts => {
           if (state.stop) return;
-          if (state.lastFrame) state.deltas.push(ts - state.lastFrame);
+          if (state.lastFrame) {
+            const delta = ts - state.lastFrame;
+            state.deltas.push(delta);
+            if (ts <= state.scrollActiveUntil) state.scrollDeltas.push(delta);
+          }
           state.lastFrame = ts;
           requestAnimationFrame(frame);
         };
@@ -243,10 +253,11 @@ async function main() {
       });
       if (progress.events < 2 || progress.range < 5) {
         inputMethod = 'mouse-wheel-fallback';
-        await page.mouse.wheel(0, 1050).catch(() => {});
-        await page.waitForTimeout(100);
-        await page.mouse.wheel(0, 650).catch(() => {});
-        await page.waitForTimeout(160);
+        for (let step = 0; step < 16; step++) {
+          await page.mouse.wheel(0, 95).catch(() => {});
+          await page.waitForTimeout(32);
+        }
+        await page.waitForTimeout(120);
         progress = await page.evaluate(() => {
           const s = window.__bbPerfCurrent && window.__bbPerfCurrent.state;
           return s ? { events: s.scrollEvents, range: s.maxOffset - s.minOffset } : { events: 0, range: 0 };
@@ -285,8 +296,10 @@ async function main() {
         probe.stop();
         probe.detach();
         const state = probe.state;
+        const frameWindow = state.scrollDeltas.length >= 3 ? 'scroll-active-window' : 'full-sample-fallback';
+        const frameSource = frameWindow === 'scroll-active-window' ? state.scrollDeltas : state.deltas;
         const frameStats = (function() {
-          const values = state.deltas.filter(n => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
+          const values = frameSource.filter(n => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
           const p = q => values.length ? Number(values[Math.min(values.length - 1, Math.floor((values.length - 1) * q))].toFixed(2)) : null;
           const elapsed = values.reduce((sum, n) => sum + n, 0);
           return {
@@ -301,7 +314,7 @@ async function main() {
         })();
         return {
           available: true, durationMs: Number((performance.now() - state.startedAt).toFixed(1)),
-          frames: frameStats, scrollEvents: state.scrollEvents,
+          frames: frameStats, frameWindow, allFrames: { samples: state.deltas.length }, scrollEvents: state.scrollEvents,
           scrollRangeObserved: Number((state.maxOffset - state.minOffset).toFixed(1)),
           validScroll: state.scrollEvents >= 2 && state.maxOffset - state.minOffset >= 5,
           startOffset: Number(state.startOffset.toFixed(1)), endOffset: Number(probe.offset().toFixed(1)),
@@ -379,7 +392,7 @@ async function main() {
     const report = {
       build,
       appDir,
-      viewport: { width: 390, height: 844, mobile: true, deviceScaleFactor: 1 },
+      viewport: { width: 390, height: 844, mobile: true, deviceScaleFactor: Number(process.env.BB_PERF_DSF || 1), cpuThrottleRate },
       generatedAt: new Date().toISOString(),
       results,
       pageErrors
