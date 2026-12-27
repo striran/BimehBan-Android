@@ -27,34 +27,25 @@ test('customer dossier removes the three legacy header metrics and keeps each am
   assert.equal((renderer.match(/data-bb-pane',\s*'(?:profile|policies|communications|documents|finance|activity)'/g)||[]).length,6,'all six independent dossier panes must remain');
 });
 
-test('customer dossier mobile layout is compact, full-screen and independently scrollable',()=>{
-  const cssStart=html.indexOf('function bbConsolidateCustomerDossierStyles()');
-  const cssEnd=html.indexOf('bbConsolidateCustomerDossierStyles();',cssStart);
-  assert.ok(cssStart>=0&&cssEnd>cssStart,'single dossier stylesheet consolidation must remain');
-  const css=html.slice(cssStart,cssEnd);
+test('customer dossier mobile layout uses an isolated full-screen low-motion template',()=>{
+  assert.ok(html.includes("style.id='bb-customer-dossier-mobile-r13'"),'dedicated r13 mobile stylesheet must be injected');
+  assert.ok(!html.includes('bbConsolidateCustomerDossierStyles();'),'runtime CSSOM extraction and rewrite must not execute');
   for(const token of [
-    'Customer dossier mobile full-width layout r7',
-    'inset:0!important','width:auto!important','height:auto!important',
+    'inset:0!important','width:100vw!important','height:100vh!important',
     'grid-template-columns:repeat(3,minmax(0,1fr))!important',
-    'grid-auto-rows:minmax(55px,auto)!important',
-    'overflow-y:auto!important','overscroll-behavior:contain!important',
-    '.bb-customer-drawer .bb-customer-dossier-main .bb-customer-pane.is-active{display:block!important',
-    '@media(max-width:767px)'
-  ])assert.ok(css.includes(token),'single mobile-first dossier layout must include '+token);
-  assert.ok(!css.includes('Customer dossier v3: one mobile-first layout'),'superseded v3 side-rail layout must be removed');
-  assert.ok(!css.includes('grid-template-columns:58px minmax(0,1fr)'),'obsolete icon-only mobile rail must not remain in the consolidated CSS');
+    'grid-template-rows:repeat(2,minmax(52px,auto))!important',
+    'overflow-y:auto!important','overscroll-behavior-y:contain!important',
+    '.bb-customer-pane.is-active:not([hidden]){display:block!important',
+    'transition:none!important','animation:none!important','@media(max-width:767px)'
+  ])assert.ok(html.includes(token),'isolated mobile dossier layout must include '+token);
 });
 
-test('dossier CSS startup work is scoped to the few stylesheets that contain dossier selectors',()=>{
-  const cssStart=html.indexOf('function bbConsolidateCustomerDossierStyles()');
-  const cssEnd=html.indexOf('bbConsolidateCustomerDossierStyles();',cssStart);
-  const css=html.slice(cssStart,cssEnd);
-  assert.ok(css.includes('allStyleTags.filter(function(tag)'), 'style tags must be filtered before CSSOM traversal');
-  assert.ok(css.includes('#dwr|\\.bb-customer-(?:drawer|dossier|pane|finance|communication|document|history|policy|attachments)'),
-    'only dossier selector families should trigger CSSOM parsing');
-  assert.ok(css.includes('durationMs:Math.round((cssFinishedAt-cssStartedAt)*100)/100'),
-    'stylesheet consolidation cost must be observable in browser smoke tests');
-  assert.ok(css.includes('scannedStyleTags:sourceTags.length'),'the number of CSSOM-scanned stylesheets must be measurable');
+test('mobile dossier uses static styles and does not perform runtime CSSOM rewriting',()=>{
+  assert.ok(html.includes('bb-customer-dossier-mobile-r13'),'the dedicated mobile style layer must exist');
+  assert.ok(!html.includes('bbConsolidateCustomerDossierStyles();'),'the CSSOM extractor must not be invoked during app startup');
+  assert.ok(html.includes("style.textContent="),'mobile stylesheet must be inserted as fixed source text');
+  assert.ok(html.includes("window.addEventListener('pointerup'"),'touch input must be handled before document click delegation');
+  assert.ok(html.includes("window.addEventListener('touchend'"),'older Android touchend input must be supported');
 });
 
 test('customer activity history builds reminders from this customer only, without expanding global reminders',()=>{
@@ -108,20 +99,27 @@ test('dossier refresh is incremental and does not rebuild the hidden customer li
     'the selected pane visibility and accessibility state must survive a customer data refresh');
 });
 
-test('mobile dossier tabs are activated by the document capture handler before the legacy click router',()=>{
-  const start=html.indexOf("document.addEventListener('click',function(e){\n    var tab=");
-  const end=html.indexOf("var css=document.createElement('style');css.id='bb-customer-workspace-redesign-css';",start);
-  assert.ok(start>=0&&end>start,'the single capture-phase dossier tab handler must exist');
-  const handler=html.slice(start,end);
+test('mobile dossier tabs share one pane activation helper for click, pointerup and touchend',()=>{
+  const helperStart=html.indexOf('function bbActivateCustomerPane(tab,resetScroll)');
+  const helperEnd=html.indexOf('function bbFindDossierTabFromInput(e)',helperStart);
+  assert.ok(helperStart>=0&&helperEnd>helperStart,'a single customer pane activation helper must exist');
+  const helper=html.slice(helperStart,helperEnd);
   for(const token of [
-    "var main=db.querySelector('.bb-customer-dossier-main')",
-    "b.setAttribute('aria-selected',active?'true':'false')",
-    "p.hidden=!active",
-    "p.style.setProperty('display',active?'block':'none','important')",
-    "p.setAttribute('aria-hidden',active?'false':'true')"
-  ])assert.ok(handler.includes(token),'mobile tab activation must include '+token);
-  assert.ok(!html.includes("nav.addEventListener('click',function(event)"),'do not register a descendant handler that is pre-empted by document capture');
-  assert.ok(handler.trimEnd().endsWith('},true);'),'the single dossier tab handler must run in capture phase before the legacy router');
+    "main=db.querySelector('.bb-customer-dossier-main')",
+    "button.setAttribute('aria-selected',active?'true':'false')",
+    "pane.hidden=!active",
+    "pane.style.setProperty('display',active?'block':'none','important')",
+    "pane.setAttribute('aria-hidden',active?'false':'true')"
+  ])assert.ok(helper.includes(token),'shared pane activation must include '+token);
+  assert.ok(html.includes("window.addEventListener('pointerup'"),'touch pointer release must activate tabs');
+  assert.ok(html.includes("window.addEventListener('touchend'"),'touchend fallback must activate tabs');
+  const start=html.indexOf("document.addEventListener('click',function(e){\n    var tab=");
+  const end=html.indexOf("var step= e.target",start);
+  assert.ok(start>=0&&end>start,'document capture handler must continue supporting normal click');
+  const handler=html.slice(start,end);
+  assert.ok(handler.includes('bbActivateCustomerPane(tab,true)'),'click handler must delegate to the shared pane helper');
+  assert.ok(!html.includes("nav.addEventListener('click',function(event)"),'do not register a descendant handler pre-empted by document capture');
+  assert.ok(html.includes("window.addEventListener('pointerup',function(e){"),'touch listener must be registered at window capture phase');
 });
 
 test('mobile dossier does not rebuild continuously for invisible customer sync revision changes',()=>{
@@ -146,9 +144,9 @@ test('mobile drawer remains hidden until legacy close transition removes its old
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r11"),
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r13"),
     'PWA must install a fresh app-shell cache for the cleaned dossier release');
-  assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r2'"),
+  assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r3'"),
     'the existing sync engine app-shell assets must remain unchanged');
 });
 

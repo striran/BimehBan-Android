@@ -13920,22 +13920,49 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   bbCustomerFloat.addEventListener('pointerup',function(){if(bbFloatDrag&&bbFloatDrag.moved)bbFloatSuppressClick=true;bbFloatDrag=null;});
   bbCustomerFloat.addEventListener('click',function(e){if(bbFloatSuppressClick){bbFloatSuppressClick=false;e.preventDefault();e.stopImmediatePropagation();}},true);
 
+  function bbActivateCustomerPane(tab,resetScroll){
+    var db=tab&&tab.closest?tab.closest('.db'):null;
+    if(!db||!db.closest('.bb-customer-drawer'))return false;
+    var name=tab.getAttribute('data-pane'),main=db.querySelector('.bb-customer-dossier-main');
+    if(!name||!db.querySelector('[data-bb-pane="'+name+'"]'))return false;
+    db.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(button){
+      var active=button.getAttribute('data-pane')===name;
+      button.classList.toggle('active',active);button.setAttribute('aria-selected',active?'true':'false');
+    });
+    db.querySelectorAll('[data-bb-pane]').forEach(function(pane){
+      var active=pane.getAttribute('data-bb-pane')===name;
+      pane.classList.toggle('is-active',active);pane.hidden=!active;
+      pane.style.setProperty('display',active?'block':'none','important');
+      pane.setAttribute('aria-hidden',active?'false':'true');
+    });
+    if(resetScroll!==false&&main)main.scrollTop=0;
+    return true;
+  }
+  function bbFindDossierTabFromInput(e){
+    var target=e&&e.target,tab=target&&target.closest?target.closest('[data-a="bbcust-pane"]'):null;
+    if(tab)return tab;
+    var touch=e&&e.changedTouches&&e.changedTouches.length?e.changedTouches[0]:null;
+    if(touch&&document.elementFromPoint){
+      var hit=document.elementFromPoint(touch.clientX,touch.clientY);
+      if(hit&&hit.closest)tab=hit.closest('[data-a="bbcust-pane"]');
+    }
+    return tab;
+  }
+  function bbHandleDossierTouch(e){
+    var tab=bbFindDossierTabFromInput(e);
+    if(tab)bbActivateCustomerPane(tab,true);
+  }
+  // Older Android builds sometimes deliver a touch without a dependable synthetic click.
+  // Handle the physical release before document-level delegated click handlers can intercept it.
+  window.addEventListener('pointerup',function(e){
+    if(e.pointerType==='touch'||e.pointerType==='pen')bbHandleDossierTouch(e);
+  },true);
+  window.addEventListener('touchend',bbHandleDossierTouch,{capture:true,passive:true});
   document.addEventListener('click',function(e){
     var tab=e.target&&e.target.closest?e.target.closest('[data-a="bbcust-pane"]'):null;
     if(tab){
       e.preventDefault();e.stopImmediatePropagation();
-      var db=tab.closest('.db'),name=tab.getAttribute('data-pane');if(!db||!db.closest('.bb-customer-drawer'))return;
-      var main=db.querySelector('.bb-customer-dossier-main');
-      db.querySelectorAll('.bb-customer-drawer-tabs [data-a="bbcust-pane"]').forEach(function(b){
-        var active=b===tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');
-      });
-      db.querySelectorAll('[data-bb-pane]').forEach(function(p){
-        var active=p.getAttribute('data-bb-pane')===name;
-        p.classList.toggle('is-active',active);p.hidden=!active;
-        p.style.setProperty('display',active?'block':'none','important');
-        p.setAttribute('aria-hidden',active?'false':'true');
-      });
-      if(main)main.scrollTop=0;
+      bbActivateCustomerPane(tab,true);
       return;
     }
     var step= e.target&&e.target.closest?e.target.closest('[data-a="bbcust-step"]'):null;
@@ -14516,7 +14543,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var cssFinishedAt=window.performance&&performance.now?performance.now():Date.now();
     window.__bbCustomerDossierCssAudit={extractedRules:extracted,removedLegacyRules:discarded,changedSheets:changedSheets,masterBytes:output.length,totalStyleTags:allStyleTags.length,scannedStyleTags:sourceTags.length,durationMs:Math.round((cssFinishedAt-cssStartedAt)*100)/100};
   }
-  bbConsolidateCustomerDossierStyles();
+  /* r13: keep source styles intact; avoid runtime CSSOM extraction/rewrite on mobile browsers. */
+(function(){var style=document.createElement('style');style.id='bb-customer-dossier-mobile-r13';style.textContent="\n/* BimehBan Pro r13 — isolated, low-motion mobile customer dossier.\n   Keep the app's other responsive page styles intact; this layer owns the dossier shell. */\n@media(max-width:767px){\n  #dwr.open .drw.bb-customer-drawer{\n    position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:0!important;\n    inset:0!important;width:100vw!important;max-width:none!important;min-width:0!important;\n    height:100vh!important;max-height:100vh!important;min-height:0!important;\n    margin:0!important;padding:0!important;border:0!important;border-radius:0!important;\n    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;\n    overflow:hidden!important;box-sizing:border-box!important;transform:none!important;\n    transition:none!important;animation:none!important;will-change:auto!important;z-index:72!important;\n  }\n  #dwr.open .dback{opacity:0!important;animation:none!important;transition:none!important;pointer-events:none!important}\n  #dwr.open .drw.bb-customer-drawer *,\n  #dwr.open .drw.bb-customer-drawer *:before,\n  #dwr.open .drw.bb-customer-drawer *:after{box-sizing:border-box}\n  #dwr.open .drw.bb-customer-drawer>.dh2{\n    display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:9px!important;\n    width:100%!important;min-width:0!important;min-height:64px!important;\n    padding:8px 11px!important;margin:0!important;border-radius:0!important;\n    position:relative!important;overflow:hidden!important;\n  }\n  #dwr.open .drw.bb-customer-drawer>.dh2 .brand{width:42px!important;height:42px!important;min-width:42px!important;flex:none!important;border-radius:12px!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-person{display:flex!important;flex:1 1 auto!important;align-items:center!important;min-width:0!important;gap:8px!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-identity{display:flex!important;flex-direction:column!important;gap:1px!important;min-width:0!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-eyebrow{font-size:.54rem!important;line-height:1.3!important}\n  #dwr.open .drw.bb-customer-drawer .dh2 h3{margin:0!important;font-size:.88rem!important;line-height:1.45!important;overflow-wrap:anywhere!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-meta{font-size:.56rem!important;line-height:1.45!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-close,\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-minimize{\n    display:grid!important;place-items:center!important;flex:none!important;width:37px!important;height:37px!important;\n    min-width:37px!important;margin:0!important;border-radius:11px!important;transition:none!important;\n  }\n  #dwr.open .drw.bb-customer-drawer>.db{\n    display:flex!important;flex:1 1 0!important;flex-direction:column!important;\n    width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;\n    height:auto!important;margin:0!important;padding:8px 9px 10px!important;\n    overflow:hidden!important;overscroll-behavior:none!important;box-sizing:border-box!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-layout{\n    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;\n    width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;\n    height:100%!important;margin:0!important;padding:0!important;gap:8px!important;\n    overflow:hidden!important;grid-template-columns:none!important;direction:rtl!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-side{\n    display:block!important;position:relative!important;flex:0 0 auto!important;\n    width:100%!important;max-width:100%!important;min-width:0!important;\n    min-height:0!important;height:auto!important;max-height:none!important;\n    margin:0!important;padding:7px!important;overflow:visible!important;border-radius:14px!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-nav-wrap{\n    display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;\n    margin:0!important;padding:0!important;gap:0!important;overflow:visible!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-nav-title,\n  #dwr.open .drw.bb-customer-drawer .bb-customer-nav-collapse{display:none!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-drawer-tabs{\n    display:grid!important;flex:0 0 auto!important;flex-direction:row!important;\n    grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(52px,auto))!important;\n    grid-auto-flow:row!important;gap:6px!important;\n    width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;\n    margin:0!important;padding:0!important;overflow:visible!important;border:0!important;background:transparent!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-drawer-tabs>button{\n    position:relative!important;isolation:isolate!important;display:flex!important;flex-direction:column!important;\n    align-items:center!important;justify-content:center!important;gap:4px!important;\n    width:100%!important;min-width:0!important;max-width:100%!important;min-height:52px!important;height:auto!important;\n    margin:0!important;padding:5px 3px!important;border-radius:12px!important;\n    font-size:.62rem!important;line-height:1.3!important;text-align:center!important;white-space:normal!important;\n    overflow:hidden!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important;\n    transition:none!important;animation:none!important;transform:none!important;cursor:pointer!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-drawer-tabs>button>svg{\n    display:block!important;flex:0 0 22px!important;width:22px!important;height:22px!important;min-width:22px!important;\n    padding:2px!important;margin:0!important;pointer-events:none!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-drawer-tabs>button>span{\n    display:block!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important;\n    font-size:.60rem!important;line-height:1.35!important;text-align:center!important;overflow-wrap:anywhere!important;\n    pointer-events:none!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-drawer-tabs>button>b{\n    position:absolute!important;top:2px!important;left:3px!important;min-width:15px!important;\n    padding:0 3px!important;font-size:.48rem!important;line-height:1.4!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-main{\n    display:block!important;flex:1 1 0!important;\n    width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;\n    height:auto!important;margin:0!important;padding:5px 2px 12px!important;\n    overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;\n    overscroll-behavior-y:contain!important;touch-action:pan-y!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-pane{\n    display:none!important;width:100%!important;max-width:100%!important;min-width:0!important;\n    height:auto!important;min-height:0!important;margin:0!important;padding:0!important;\n    overflow:visible!important;opacity:1!important;visibility:visible!important;\n    animation:none!important;transition:none!important;transform:none!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-pane.is-active:not([hidden]){display:block!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-pane[hidden]{display:none!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-pane>*{min-width:0!important;max-width:100%!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-pane .dinfo{\n    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;\n    width:100%!important;max-width:100%!important;min-width:0!important;gap:8px!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-pane .dinfo>*{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-finance-kpis{\n    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;\n    width:100%!important;max-width:100%!important;min-width:0!important;gap:7px!important;\n  }\n  #dwr.open .drw.bb-customer-drawer .bb-customer-finance-rows,\n  #dwr.open .drw.bb-customer-drawer .bb-customer-finance-row,\n  #dwr.open .drw.bb-customer-drawer .bb-customer-history-item,\n  #dwr.open .drw.bb-customer-drawer .bb-policy-card{width:100%!important;max-width:100%!important;min-width:0!important}\n  #dwr.open .drw.bb-customer-drawer .bb-policy-info-grid,\n  #dwr.open .drw.bb-customer-drawer .bb-policy-financial-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}\n  #dwr.open .drw.bb-customer-drawer .bb-customer-drawer-tabs>button:focus,\n  #dwr.open .drw.bb-customer-drawer .bb-customer-drawer-tabs>button:active{outline-offset:2px!important;transform:none!important}\n}\n@media(max-width:370px){\n  #dwr.open .drw.bb-customer-drawer .bb-customer-pane .dinfo,\n  #dwr.open .drw.bb-customer-drawer .bb-policy-info-grid{grid-template-columns:minmax(0,1fr)!important}\n}\n";(document.head||document.documentElement).appendChild(style);})();
 })();
 
 })();
