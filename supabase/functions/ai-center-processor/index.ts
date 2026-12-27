@@ -71,7 +71,7 @@ const outputSchema = {
   required: ["summary", "category", "risk", "action", "response", "plan", "questions"],
 };
 
-function validateAssessment(value: any) {
+function validateAssessment(value: any, conversationText: string) {
   const categories = ["connection_test", "performance", "bug", "ui", "security", "data_integrity", "compatibility", "feature", "other"];
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_assessment");
   if (typeof value.summary !== "string" || typeof value.response !== "string") throw new Error("invalid_assessment");
@@ -89,6 +89,14 @@ function validateAssessment(value: any) {
     value.risk = "high";
     value.action = "approval_required";
   } else if (value.risk !== "low" && value.action === "no_change" && value.category !== "connection_test") {
+    value.action = "approval_required";
+  }
+
+  // Server-side guard: do not trust the model's risk/category labels for requests
+  // that mention edits, publishing, authentication, sync, financial or customer data.
+  const mandatoryApproval = /(?:همگام.?سازی|sync(?:-v?3)?|firebase|احراز\s*هویت|ورود\s*امن|امنیت|مشتری|بیمه.?نامه|اقساط|پرداخت|مالی|حذف|پاک(?:سازی|کردن)|اصلاح|تغییر|ویرایش|اضافه|افزودن|ساخت|ایجاد|بازطراحی|انتشار|بهینه.?سازی|پیاده.?سازی|کد)/iu;
+  if (mandatoryApproval.test(conversationText)) {
+    value.risk = "high";
     value.action = "approval_required";
   }
   return value;
@@ -184,7 +192,7 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
   if (!payload || payload.status !== "completed") throw new Error("ai_provider_incomplete");
   const text = extractOutputText(payload);
   if (!text) throw new Error("ai_provider_empty_output");
-  return validateAssessment(JSON.parse(text));
+  return validateAssessment(JSON.parse(text), conversation);
 }
 
 async function addEvent(requestId: string, ownerUid: string, kind: string, status: string, message: string) {
