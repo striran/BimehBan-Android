@@ -46,7 +46,7 @@ test('mobile dossier uses static styles and does not perform runtime CSSOM rewri
   assert.ok(html.includes("style.textContent="),'mobile stylesheet must be inserted as fixed source text');
   assert.ok(html.includes("window.addEventListener('pointerup'"),'touch input must be handled before document click delegation');
   assert.ok(html.includes("window.addEventListener('touchend'"),'older Android touchend input must be supported');
-  assert.ok(html.includes('.bb-customer-pane[data-bb-pane="policies"] .dpols'),'mobile policies pane must explicitly target its legacy policy grid');
+  assert.ok(html.includes('.bb-customer-pane[data-bb-pane=\"policies\"] .dpols'),'mobile policies pane must explicitly target its legacy policy grid');
   assert.ok(html.includes('grid-template-columns:minmax(0,1fr)!important'),'mobile policy grid must use one full-width column');
   assert.ok(html.includes('bb-customer-drawer *:before'),'mobile drawer must disable inherited animations and transitions on nested UI elements');
 });
