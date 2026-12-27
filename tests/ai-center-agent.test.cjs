@@ -10,6 +10,8 @@ const runner=fs.readFileSync(path.join(root,'scripts/ai-center-agent.mjs'),'utf8
 const workflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent.yml'),'utf8');
 const ciWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent-ci.yml'),'utf8');
 const ciReporter=fs.readFileSync(path.join(root,'scripts/ai-center-agent-ci-report.mjs'),'utf8');
+const auditWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-audit.yml'),'utf8');
+const auditScript=fs.readFileSync(path.join(root,'scripts/ai-center-audit.mjs'),'utf8');
 const client=fs.readFileSync(path.join(root,'docs/ai-health-center.js'),'utf8');
 const validateWorkflow=fs.readFileSync(path.join(root,'.github/workflows/validate-app.yml'),'utf8');
 
@@ -19,6 +21,7 @@ test('agent accepts only a signed GitHub Actions OIDC identity from the main-bra
     'bimehban-ai-center-agent',
     'striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main',
     'striran/BimehBan-Android/.github/workflows/ai-center-agent-ci.yml@refs/heads/main',
+    'striran/BimehBan-Android/.github/workflows/ai-center-audit.yml@refs/heads/main',
     'eventName === "workflow_run"',
     'repo:striran/BimehBan-Android:ref:refs/heads/main',
     'RSASSA-PKCS1-v1_5',
@@ -78,6 +81,13 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(ciWorkflow.includes('scripts/ai-center-agent-ci-report.mjs'));
   assert.ok(ciReporter.includes("action: 'ci_result'"));
   assert.ok(ciReporter.includes('run.conclusion'));
+  assert.ok(auditWorkflow.includes("cron: '17 3 * * *'"));
+  assert.ok(auditWorkflow.includes('id-token: write'));
+  assert.ok(auditWorkflow.includes('contents: read'));
+  assert.ok(!auditWorkflow.includes('contents: write'));
+  assert.ok(auditScript.includes("action: 'audit'"));
+  assert.ok(agent.includes('async function runScheduledAudit()'));
+  assert.ok(agent.includes('async function callOpenAIAudit('));
 });
 
 test('client shows a specific approval control only for awaiting-approval requests and excludes clarification requests',()=>{
@@ -92,5 +102,7 @@ test('the main validation workflow type-checks and syntax-checks the new agent c
   assert.ok(validateWorkflow.includes('scripts/ai-center-agent.mjs'));
   assert.ok(validateWorkflow.includes('scripts/ai-center-agent-ci-report.mjs'));
   assert.ok(validateWorkflow.includes('ai-center-agent-ci.yml'));
+  assert.ok(validateWorkflow.includes('ai-center-audit.yml'));
+  assert.ok(validateWorkflow.includes('scripts/ai-center-audit.mjs'));
   assert.ok(validateWorkflow.includes('tests/ai-center-agent.test.cjs'));
 });
