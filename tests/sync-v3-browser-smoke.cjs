@@ -825,8 +825,8 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.ok(await mobilePolicyCards.count()>0,'mobile policies tab must show redesigned policy cards');
     const mobilePolicyOverflow=await mobilePolicyCards.first().evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(mobilePolicyOverflow.scroll<=mobilePolicyOverflow.client+1,'mobile policy card must not overflow horizontally: '+JSON.stringify(mobilePolicyOverflow));
-    const mobilePolicyGrid=await customerDrawer.locator('[data-bb-pane="policies"] .dpols').evaluate(el=>{
-      const card=el.querySelector('.bb-policy-card,.pc');
+    const mobilePolicyGrid=await customerDrawer.locator('[data-bb-pane="policies"] .bb-customer-policy-list').evaluate(el=>{
+      const card=el.querySelector('.bb-policy-card');
       return {display:getComputedStyle(el).display,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,
         width:el.clientWidth,cardWidth:card&&card.getBoundingClientRect().width};
     });
