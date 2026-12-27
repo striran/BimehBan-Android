@@ -38,11 +38,12 @@ function isUuid(value: unknown): value is string {
 function cleanMessage(value: unknown): string {
   if (typeof value !== "string") return "";
   return value
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, "")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[ایمیل حذف شد]")
+    .replace(/(?:\\+?98|0098|0)?9[0-9۰-۹٠-٩]{9}/g, "[شماره تماس حذف شد]")
     .trim()
     .slice(0, MAX_MESSAGE_CHARS);
 }
-
 function makeTitle(value: string): string {
   const firstLine = value.split(/\r?\n/)[0].trim();
   return (firstLine || "درخواست جدید").slice(0, 100);
@@ -80,6 +81,16 @@ async function rest(path: string, method = "GET", body?: unknown, prefer?: strin
     throw new Error("database_operation_failed");
   }
   return parsed;
+}
+
+async function preAuthRateLimit(req: Request): Promise<boolean> {
+  const ip = req.headers.get("cf-connecting-ip")?.trim() || "unknown";
+  const sourceHash = await sha256(ip + "|bimehban-ai-center-preauth-v1");
+  const result = await rest("rpc/allow_ai_center_request", "POST", {
+    p_owner_uid: "preauth:" + sourceHash.slice(0, 40),
+    p_source_hash: sourceHash,
+  });
+  return result === true;
 }
 
 async function verifyFirebaseUser(req: Request): Promise<string | null> {
@@ -166,6 +177,11 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("origin") !== ALLOWED_ORIGIN) return json({ ok: false, error: "origin_not_allowed" }, 403);
   if (!PROJECT_URL || !SERVICE_KEY || !PUBLISHABLE_KEY) return json({ ok: false, error: "server_not_configured" }, 503);
   if (req.headers.get("apikey") !== PUBLISHABLE_KEY) return json({ ok: false, error: "invalid_client_key" }, 401);
+  try {
+    if (!await preAuthRateLimit(req)) return json({ ok: false, error: "rate_limited" }, 429);
+  } catch {
+    return json({ ok: false, error: "rate_limit_unavailable" }, 503);
+  }
 
   const declaredLength = Number(req.headers.get("content-length") || "0");
   if (declaredLength > MAX_BODY_BYTES) return json({ ok: false, error: "payload_too_large" }, 413);
