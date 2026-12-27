@@ -329,7 +329,7 @@
     panel.innerHTML =
       '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p></div><span data-pd-status>ثبت غیرفعال</span></div>' +
       '<div class="bbpd-metrics" data-pd-metrics></div>' +
-      '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button></div>' +
+      '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
       '<div class="bbpd-note"><b>چه چیزهایی ثبت می‌شود؟</b><span>خطاهای JavaScript و Promise، زمان رندر، مکث فریم‌ها، تعاملات دکمه‌ها، اسکرول، تغییرات DOM، جابه‌جایی صفحه، وضعیت شبکه و زمان بارگذاری منابع.</span><b>حریم خصوصی</b><span>مقدار فیلدها، نام مشتری، شماره تماس، اطلاعات بیمه‌نامه، مبالغ، اسناد و رمزها ثبت نمی‌شوند. هیچ ارسال خودکاری انجام نمی‌شود.</span></div>' +
       '<div class="bbpd-foot">برای گزارش دقیق، هنگام بروز مشکل ثبت را شروع کنید و همان مسیر را دوباره انجام دهید. گزارش پس از توقف قابل دانلود یا کپی است.</div>';
     host.appendChild(panel);
