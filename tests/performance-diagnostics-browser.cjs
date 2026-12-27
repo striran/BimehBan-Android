@@ -53,6 +53,18 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
+      const panelMutationCount = await page.evaluate(() => window.BBPerfDiag.report().events.filter(e => e.type === 'dom-batch').length);
+      await page.evaluate(() => {
+        const metrics = document.querySelector('#bbpd-panel [data-pd-metrics]');
+        metrics.innerHTML = '<div>diagnostics-only-test</div>';
+      });
+      await page.waitForTimeout(80);
+      const panelMutationCountAfter = await page.evaluate(() => window.BBPerfDiag.report().events.filter(e => e.type === 'dom-batch').length);
+      assert.equal(panelMutationCountAfter, panelMutationCount, 'diagnostics panel mutations must not be counted as application DOM churn');
+      await page.evaluate(() => window.render());
+      await page.waitForTimeout(80);
+      const measuredRender = await page.evaluate(() => window.BBPerfDiag.report().events.some(e => e.type === 'render' || e.type === 'slow-render'));
+      assert.ok(measuredRender, 'actual app render calls must be measured through the lexical render binding');
       await page.evaluate(() => {
         window.__err(new Error('synthetic diagnostic test error'));
         window.dispatchEvent(new ErrorEvent('error', { message: 'synthetic window error', filename: 'http://127.0.0.1/test.js', lineno: 7, colno: 2 }));
