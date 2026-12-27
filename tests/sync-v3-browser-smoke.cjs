@@ -582,6 +582,16 @@ const {chromium}=require('playwright');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-item').count(),6,'customer action popover must preserve all six actions');
     if(customerMenuAfter.className&&customerMenuAfter.className.includes('is-open'))await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
+    await page.waitForFunction(()=>document.querySelectorAll('.bb-customer-actions-menu.is-open').length===0);
+    await page.waitForTimeout(220);
+    const openButtonHit=await page.locator('.bb-customer-card .bb-customer-open').first().evaluate(el=>{
+      const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y),footer=el.closest('.bb-customer-card-footer');
+      return {rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:hit?hit.outerHTML.slice(0,320):null,
+        button:{display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,pointerEvents:getComputedStyle(el).pointerEvents,position:getComputedStyle(el).position,zIndex:getComputedStyle(el).zIndex},
+        footer:{rect:(()=>{const f=footer.getBoundingClientRect();return {x:f.x,y:f.y,w:f.width,h:f.height};})(),position:getComputedStyle(footer).position,zIndex:getComputedStyle(footer).zIndex,pointerEvents:getComputedStyle(footer).pointerEvents},
+        menuOpen:document.querySelectorAll('.bb-customer-actions-menu.is-open').length};
+    });
+    console.log('CUSTOMER_OPEN_BUTTON_HIT_TEST '+JSON.stringify(openButtonHit));
     const policyCustomerId=await page.evaluate(()=>{
       const state=JSON.parse(localStorage.getItem('bimehban6')||'{}');
       const customers=state&&state.data&&state.data.customers||[];
