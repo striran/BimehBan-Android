@@ -257,12 +257,10 @@ function extractRelevantLines(source: string, terms: string[], maxChars: number)
 
 async function fetchSourceContext(request: string): Promise<string> {
   const terms = searchTerms(request);
-  const paths = [
-    "docs/ai-health-center.js",
-    "docs/ai-center-settings.js",
-    "docs/performance-diagnostics.js",
-    "docs/index.html",
-  ];
+  const uiFocus = /مشتری|پرونده|اسکرول|لگ|کندی|جستجو|داشبورد|ظاهر|صفحه|کارت/.test(request);
+  const paths = uiFocus
+    ? ["docs/index.html", "docs/ai-health-center.js", "docs/performance-diagnostics.js", "docs/ai-center-settings.js"]
+    : ["docs/ai-health-center.js", "docs/ai-center-settings.js", "docs/performance-diagnostics.js", "docs/index.html"];
   const pieces: string[] = [];
   for (const path of paths) {
     const response = await fetch("https://raw.githubusercontent.com/" + EXPECTED_REPOSITORY + "/main/" + path, {
