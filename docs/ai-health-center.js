@@ -171,7 +171,7 @@
       }
       if (req.status === 'awaiting_approval') {
         var needsClarification = (conversation.messages || []).some(function (m) {
-          return m.role !== 'user' && String(m.content || '').indexOf('تا روشن‌شدن موارد بالا') >= 0;
+          return m.role !== 'user' && (String(m.content || '').indexOf('تا روشن‌شدن موارد بالا') >= 0 || String(m.content || '').indexOf('موارد نیازمند پاسخ:') >= 0);
         });
         if (!needsClarification) {
           html += '<div class="bb-ai-approval"><b>برنامه بررسی آماده است</b><small>با تأیید شما، عامل فقط در شاخه آزمایشی اصلاحات را آماده می‌کند؛ انتشار خودکار انجام نمی‌شود.</small><button type="button" data-bb-ai-approve="' + escapeHtml(req.id || '') + '">تأیید اجرای اصلاحات آزمایشی</button></div>';
