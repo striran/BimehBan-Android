@@ -23,7 +23,7 @@ test('the six dossier sections are native panels produced by one renderer',()=>{
     assert.ok(module.includes('data-bb-pane="'+name+'"'),'missing independently rendered pane '+name);
     assert.ok(module.includes("bbCustomerPaneButton('"+name+"'"),'missing navigation item '+name);
   }
-  assert.ok(module.includes('bbActivateCustomerPane(tab,true)'),'tab activation must use one shared helper');
+  assert.ok(module.includes('bbActivateCustomerPane(target,true)'),'tab activation must use one shared helper');
 });
 
 test('policy and finance summaries remain inside the relevant dossier panes',()=>{
