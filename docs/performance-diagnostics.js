@@ -362,8 +362,17 @@
     }).then(function (response) {
       return response.json().then(function (data) {
         if (!response.ok || !data || !data.ok) throw new Error(data && data.error ? data.error : 'ارسال ناموفق بود');
-        if (status) status.textContent = 'گزارش با موفقیت و به‌صورت خصوصی دریافت شد. شناسه: ' + String(data.reportId || '').slice(0, 8);
-        toastMessage('گزارش تشخیصی با موفقیت ارسال شد.');
+        var reportShortId = String(data.reportId || '').slice(0, 8);
+        if (data.githubArchived) {
+          if (status) status.textContent = 'گزارش در Supabase دریافت و در مخزن خصوصی GitHub بایگانی شد. شناسه: ' + reportShortId;
+          toastMessage('گزارش دریافت و در مخزن خصوصی بایگانی شد.');
+        } else if (data.githubStatus === 'not_configured') {
+          if (status) status.textContent = 'گزارش در Supabase دریافت شد؛ بایگانی در مخزن خصوصی GitHub هنوز فعال نشده است. شناسه: ' + reportShortId;
+          toastMessage('گزارش در سرور دریافت شد؛ بایگانی GitHub هنوز فعال نیست.');
+        } else {
+          if (status) status.textContent = 'گزارش در Supabase دریافت شد، اما انتقال به مخزن خصوصی GitHub ناموفق بود. شناسه: ' + reportShortId;
+          toastMessage('گزارش دریافت شد، اما بایگانی GitHub ناموفق بود.');
+        }
       });
     }).catch(function (error) {
       if (status) status.textContent = 'ارسال انجام نشد: ' + String(error && error.message || 'خطای شبکه');
