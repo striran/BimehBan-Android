@@ -50,7 +50,25 @@ const server = http.createServer((req, res) => {
       assert.equal(result.privacy.fieldValuesCaptured, false);
       assert.ok(!JSON.stringify(result).includes('synthetic diagnostic test error'), 'arbitrary error text must be redacted');
       assert.equal(result.privacy.customerOrPolicyDataCaptured, false);
+
       assert.equal(result.privacy.automaticUpload, false);
+      let uploadedPayload = null;
+      await page.route('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/receive-performance-report', async route => {
+        if (route.request().method() === 'OPTIONS') {
+          return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': 'https://striran.github.io', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS' }, body: 'ok' });
+        }
+        uploadedPayload = route.request().postDataJSON();
+        return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://striran.github.io' }, body: JSON.stringify({ ok: true, reportId: 'test-report-id', receivedAt: new Date().toISOString() }) });
+      });
+      page.on('dialog', dialog => dialog.accept());
+      await page.locator('[data-pd-send]').click();
+      await page.waitForFunction(() => /با موفقیت/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
+      assert.ok(uploadedPayload, 'secure upload button must POST a report after explicit confirmation');
+      assert.equal(uploadedPayload.schemaVersion, 2);
+      assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');
+      assert.ok(!JSON.stringify(uploadedPayload).includes('synthetic diagnostic test error'), 'uploaded report must omit arbitrary error text');
+      assert.ok(!JSON.stringify(uploadedPayload).includes('stack'), 'uploaded report must omit stack traces');
+
       assert.equal(await page.locator('#bbpd-panel').count(), 1);
       assert.deepEqual(pageErrors, [], 'diagnostics must not cause uncaught browser errors');
       await context.close();
