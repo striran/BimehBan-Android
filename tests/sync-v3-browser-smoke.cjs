@@ -923,8 +923,20 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         if(paneName==='activity')assert.ok(paneContent.historyItems>0,'activity pane must contain the selected customer\'s history');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
-      await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'),width<=767?'touch':'mouse');
-      await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'),null,{timeout:5000});
+      await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
+      await page.waitForFunction(()=>{
+        const host=document.querySelector('#dwr');
+        return !!host&&!host.classList.contains('open')&&!host.classList.contains('bb-drawer-minimized');
+      },null,{timeout:5000}).catch(async error=>{
+        const state=await page.evaluate(()=>{
+          const host=document.querySelector('#dwr'),button=host&&host.querySelector('.bb-customer-dossier-close');
+          const rect=button&&button.getBoundingClientRect();
+          return {hostClass:host&&host.className,hostDisplay:host&&getComputedStyle(host).display,
+            closeRect:rect&&{x:rect.x,y:rect.y,width:rect.width,height:rect.height},
+            closeVisibility:button&&getComputedStyle(button).visibility};
+        });
+        throw new Error('Customer dossier did not close at '+width+'px: '+JSON.stringify(state)+'; '+error.message);
+      });
     }
     await page.setViewportSize({width:1366,height:900});
     const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
