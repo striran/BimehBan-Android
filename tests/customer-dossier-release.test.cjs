@@ -46,6 +46,9 @@ test('mobile dossier uses static styles and does not perform runtime CSSOM rewri
   assert.ok(html.includes("style.textContent="),'mobile stylesheet must be inserted as fixed source text');
   assert.ok(html.includes("window.addEventListener('pointerup'"),'touch input must be handled before document click delegation');
   assert.ok(html.includes("window.addEventListener('touchend'"),'older Android touchend input must be supported');
+  assert.ok(html.includes('.bb-customer-pane[data-bb-pane="policies"] .dpols'),'mobile policies pane must explicitly target its legacy policy grid');
+  assert.ok(html.includes('grid-template-columns:minmax(0,1fr)!important'),'mobile policy grid must use one full-width column');
+  assert.ok(html.includes('bb-customer-drawer *:before'),'mobile drawer must disable inherited animations and transitions on nested UI elements');
 });
 
 test('customer activity history builds reminders from this customer only, without expanding global reminders',()=>{
@@ -122,16 +125,23 @@ test('mobile dossier tabs share one pane activation helper for click, pointerup 
   assert.ok(html.includes("window.addEventListener('pointerup',function(e){"),'touch listener must be registered at window capture phase');
 });
 
-test('mobile dossier does not rebuild continuously for invisible customer sync revision changes',()=>{
+test('mobile dossier redraw signature ignores non-visual sync metadata for customers and policies',()=>{
   const start=html.indexOf('function bbCustomerDrawerSignature()');
   const end=html.indexOf('function bbRefreshCustomerListNow()',start);
   assert.ok(start>=0&&end>start,'customer dossier signature must exist');
   const signature=html.slice(start,end);
   assert.ok(signature.includes('id:selected.id,scalars:scalarFields'),'visible customer fields must drive dossier refresh');
-  assert.equal((signature.match(/key!=='_u'/g)||[]).length,2,
-    'internal _u sync revision must be excluded from both customer and policy signatures');
-  assert.ok(html.includes('if(window.__BB_TEST_MODE__===true)')&&html.includes('window.__BB_TEST_BUMP_CUSTOMER_REVISION__'),
-    'the browser-only regression hook must be gated behind explicit test mode');
+  assert.ok(signature.includes('bbIsCustomerSyncMetadataKey(key)'),'customer and policy fingerprints must filter non-visual sync metadata');
+  assert.equal((signature.match(/bbIsCustomerSyncMetadataKey\(key\)/g)||[]).length,2,
+    'both the customer and policy scalar fingerprints must use the same metadata filter');
+  const filterStart=html.indexOf('function bbIsCustomerSyncMetadataKey(key)');
+  const filterEnd=html.indexOf('function bbCustomerDrawerSignature()',filterStart);
+  const filter=html.slice(filterStart,filterEnd);
+  for(const key of ['sync','revision','updatedat','modifiedat','lastsync','deviceid','etag','hash']){
+    assert.ok(filter.toLowerCase().includes(key),'sync metadata filter must ignore '+key);
+  }
+  assert.ok(html.includes('if(window.__BB_TEST_MODE__===true)')&&html.includes('window.__BB_TEST_BUMP_CUSTOMER_SYNC_METADATA__'),
+    'the sync metadata regression hook must be gated behind explicit test mode');
 });
 
 test('mobile drawer remains hidden until legacy close transition removes its old markup',()=>{
@@ -144,7 +154,7 @@ test('mobile drawer remains hidden until legacy close transition removes its old
 });
 
 test('customer dossier cache is refreshed without changing sync engine assets',()=>{
-  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r13"),
+  assert.ok(sw.includes("bimehban-pro-enterprise-v140-customer-360-dossier-r14"),
     'PWA must install a fresh app-shell cache for the cleaned dossier release');
   assert.ok(sw.includes("'./sync-v3-core.js'")&&sw.includes("'./sync-v3-engine.js'")&&sw.includes("'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r3'"),
     'the existing sync engine app-shell assets must remain unchanged');
