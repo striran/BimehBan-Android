@@ -52,7 +52,7 @@ test('customer forms and the original add/edit/policy mutation paths are retaine
     'data-a="bbcust-next"','data-a="bbcust-prev"','data-bb-customer-save']){
     assert.ok(html.includes(token),'customer create/edit wizard must retain '+token);
   }
-  assert.ok(html.includes('guardForm(\\'fc\\''),'existing form validation and save protection must be preserved');
+  assert.ok(html.includes("guardForm('fc'"),'existing form validation and save protection must be preserved');
   assert.ok(html.includes('data-a="addpol"'),'customer-to-policy creation path must remain');
 });
 test('new visual system keeps the glass design without reinstating old global style layers',()=>{
