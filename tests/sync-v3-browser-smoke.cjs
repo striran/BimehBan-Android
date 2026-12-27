@@ -881,6 +881,27 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         assert.equal(geometry.navCollapsed,false,'tablet/desktop dossier must begin with its labelled side navigation at '+width+'px');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'all six sections must remain available at '+width+'px');
+      await page.evaluate(()=>{
+        window.__bbDossierClassTrace=[];
+        window.__bbDossierActionTrace=[];
+        var host=document.querySelector('#dwr');
+        if(host&&!window.__bbDossierTraceObserver){
+          new MutationObserver(function(){
+            window.__bbDossierClassTrace.push({className:host.className,display:getComputedStyle(host).display});
+          }).observe(host,{attributes:true,attributeFilter:['class']});
+          window.__bbDossierTraceObserver=true;
+        }
+        if(!window.__bbDossierTraceClickListener){
+          document.addEventListener('click',function(event){
+            var action=event.target&&event.target.closest?event.target.closest('[data-a]'):null;
+            if(action)window.__bbDossierActionTrace.push({
+              action:action.getAttribute('data-a'),pane:action.getAttribute('data-pane'),
+              target:event.target&&event.target.tagName,hostClass:document.querySelector('#dwr')&&document.querySelector('#dwr').className
+            });
+          },true);
+          window.__bbDossierTraceClickListener=true;
+        }
+      });
       for(const paneName of ['profile','policies','communications','documents','finance','activity']){
         const tab=customerDrawer.locator('[data-a="bbcust-pane"][data-pane="'+paneName+'"]');
         const touchHit=await tab.evaluate(button=>{
@@ -933,7 +954,9 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
           const rect=button&&button.getBoundingClientRect();
           return {hostClass:host&&host.className,hostDisplay:host&&getComputedStyle(host).display,
             closeRect:rect&&{x:rect.x,y:rect.y,width:rect.width,height:rect.height},
-            closeVisibility:button&&getComputedStyle(button).visibility};
+            closeVisibility:button&&getComputedStyle(button).visibility,
+            classTrace:(window.__bbDossierClassTrace||[]).slice(-12),
+            clickTrace:(window.__bbDossierActionTrace||[]).slice(-24)};
         });
         throw new Error('Customer dossier did not close at '+width+'px: '+JSON.stringify(state)+'; '+error.message);
       });
