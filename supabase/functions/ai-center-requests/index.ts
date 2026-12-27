@@ -272,6 +272,18 @@ Deno.serve(async (req: Request) => {
         p_request_id: body.requestId,
         p_content: content,
       });
+      // A follow-up starts a fresh analysis cycle, but never executes code or publishes.
+      await rest(
+        "ai_center_requests?" + new URLSearchParams({
+          id: "eq." + body.requestId,
+          owner_uid: "eq." + ownerUid,
+          status: "in.(completed,awaiting_approval,failed)",
+        }).toString(),
+        "PATCH",
+        { status: "queued", updated_at: new Date().toISOString() },
+        "return=minimal",
+      );
+      scheduleAiProcessor(body.requestId);
       return json({ ok: true, ...result }, 201);
     }
 
