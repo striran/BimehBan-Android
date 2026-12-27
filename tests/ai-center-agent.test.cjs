@@ -56,6 +56,15 @@ test('agent patch generation blocks protected sync and business-data writes',()=
   assert.ok(agent.includes('BBSyncV3'));
   assert.ok(agent.includes('authorizeSyncDeletes'));
   assert.ok(agent.includes('installments|campaigns|types|settings'));
+  const writeStart = agent.indexOf('const ALLOWED_PATHS = new Set([');
+  const writeEnd = agent.indexOf(']);', writeStart);
+  const writeBlock = writeStart >= 0 && writeEnd > writeStart ? agent.slice(writeStart, writeEnd) : '';
+  assert.equal((writeBlock.match(/"docs\//g) || []).length, 4, 'agent write allowlist must remain limited to the four existing UI files');
+  assert.ok(!writeBlock.includes('sync-v3'));
+  const runnerStart = runner.indexOf('const ALLOWED_PATHS = new Set([');
+  const runnerEnd = runner.indexOf(']);', runnerStart);
+  const runnerBlock = runnerStart >= 0 && runnerEnd > runnerStart ? runner.slice(runnerStart, runnerEnd) : '';
+  assert.equal((runnerBlock.match(/"docs\//g) || []).length, 4, 'patch runner write allowlist must remain unchanged');
   assert.ok(runner.includes('installments|campaigns|types|settings'));
   assert.ok(agent.includes('protected_code_change_blocked'));
   assert.ok(agent.includes('store: false'));
