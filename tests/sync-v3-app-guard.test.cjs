@@ -6,6 +6,60 @@ const path=require('node:path');
 const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../docs/sync-v3-app.js'),'utf8');
 
+test('remote UI fingerprint ignores synchronization metadata but preserves visible and large-media changes',()=>{
+  const start=source.indexOf('function uiRefreshFingerprint(value)');
+  const end=source.indexOf('function scheduleRemoteUiRefresh()',start);
+  assert.ok(start>=0&&end>start,'remote UI fingerprint helpers must exist');
+  const helperSource=source.slice(start,end);
+  const helpers=vm.runInNewContext('(function(){'+helperSource+';return {uiRefreshFingerprint,remoteUiStateChanged};})()');
+  const before={
+    customers:[{id:'c1',name:'مشتری آزمایشی',_u:1,syncUpdatedAt:'2026-12-27T01:00:00Z',_syncRevision:4}],
+    files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]
+  };
+  const metadataOnly={
+    customers:[{id:'c1',name:'مشتری آزمایشی',_u:9,syncUpdatedAt:'2026-12-27T02:00:00Z',_syncRevision:99}],
+    files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]
+  };
+  assert.equal(helpers.uiRefreshFingerprint(before),helpers.uiRefreshFingerprint(metadataOnly));
+  assert.equal(helpers.remoteUiStateChanged(before,{},metadataOnly,{}),false,
+    'journal clocks and sync-only revisions must not trigger a screen redraw');
+  const visibleChange=JSON.parse(JSON.stringify(metadataOnly));
+  visibleChange.customers[0].name='نام تغییر کرده';
+  assert.equal(helpers.remoteUiStateChanged(before,{},visibleChange,{}),true,
+    'real customer data changes must still refresh the visible app');
+  const mediaChange=JSON.parse(JSON.stringify(before));
+  mediaChange.files[0].img='A'.repeat(4999)+'B';
+  assert.equal(helpers.remoteUiStateChanged(before,{},mediaChange,{}),true,
+    'changed large attachment data must still be detected without serializing its full payload');
+});
+
+test('remote snapshots redraw only when visible data/settings change and debounce bursts',()=>{
+  const setStateStart=source.indexOf('setState:function(state){');
+  const setStateEnd=source.indexOf('migrate:function()',setStateStart);
+  assert.ok(setStateStart>=0&&setStateEnd>setStateStart,'remote state setter must exist');
+  const setter=source.slice(setStateStart,setStateEnd);
+  assert.ok(setter.indexOf('uiBeforeRemoteDataSignature=uiRefreshFingerprint(ST.data')<setter.indexOf('ST.data=Object.assign'),
+    'the previous visible data signature must be captured before the remote snapshot replaces local state');
+  assert.ok(setter.indexOf('uiBeforeRemoteSettingsSignature=uiRefreshFingerprint(ST.settings')<setter.indexOf('ST.settings=Object.assign'),
+    'the previous setting signature must be captured before remote setting merge');
+  const applyStart=source.indexOf('applyUi:function(){');
+  const applyEnd=source.indexOf('\n        }',applyStart);
+  const apply=source.slice(applyStart,applyEnd);
+  assert.ok(apply.includes('if(!dataChanged&&!settingsChanged)return;'),
+    'unchanged remote snapshots must exit before any UI work');
+  assert.ok(apply.includes('if(settingsChanged)apply();'),
+    'global appearance must only be re-applied when settings actually changed');
+  assert.ok(apply.includes('scheduleRemoteUiRefresh();'),
+    'visible remote changes must use the shared debounced refresh');
+  assert.doesNotMatch(apply,/apply\(\);\s*if\(document\.getElementById\('xset'\)\)return;\s*if\(typeof root\.bbSyncRefreshCustomerUi/,
+    'remote apply must not immediately replace the whole SPA on every journal event');
+  const schedStart=source.indexOf('function scheduleRemoteUiRefresh()');
+  const schedEnd=source.indexOf('if(root.__BB_TEST_MODE__===true)',schedStart);
+  const scheduler=source.slice(schedStart,schedEnd);
+  assert.ok(scheduler.includes('root.clearTimeout(V3.uiRefreshTimer)'),'a new peer event must cancel the pending redraw timer');
+  assert.ok(scheduler.includes('},250);'),'peer updates must be coalesced into one 250ms refresh window');
+});
+
 test('Firebase reconnect never starts v3 migration merely because legacy sync is paused',()=>{
   assert.match(source,/if\(FB\.v3Active\)return activate\(\)\.then\(function\(\)\{return result;\}\);/);
   assert.doesNotMatch(source,/if\(FB\.v3Active\s*\|\|\s*FB\.v3Paused\)return activate\(/);
