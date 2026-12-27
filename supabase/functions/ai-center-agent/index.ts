@@ -328,9 +328,14 @@ function validatePatch(value: any) {
         typeof change.replace !== "string" || change.replace.length > 8_000 ||
         change.expected_occurrences !== 1) throw new Error("invalid_agent_patch");
     for (const pattern of protectedTokens) {
-      const oldCount = (change.find.match(pattern) || []).length;
-      const newCount = (change.replace.match(pattern) || []).length;
-      if (oldCount !== newCount) throw new Error("protected_code_change_blocked");
+      pattern.lastIndex = 0;
+      const touchesProtectedCode = pattern.test(change.find);
+      pattern.lastIndex = 0;
+      const replacementTouchesProtectedCode = pattern.test(change.replace);
+      pattern.lastIndex = 0;
+      if (touchesProtectedCode || replacementTouchesProtectedCode) {
+        throw new Error("protected_code_change_blocked");
+      }
     }
   }
   value.summary = value.summary.slice(0, 700);
