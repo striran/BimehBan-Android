@@ -28,6 +28,9 @@ test('agent accepts only a signed GitHub Actions OIDC identity from the main-bra
     'claims.repository === EXPECTED_REPOSITORY',
     'claims.ref === "refs/heads/main"'
   ])assert.ok(agent.includes(token),'missing OIDC trust check '+token);
+  assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_WORKFLOW'));
+  assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_CI_WORKFLOW'));
+  assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_AUDIT_WORKFLOW'));
   assert.ok(workflow.includes('id-token: write'),'workflow must request short-lived OIDC tokens');
   assert.ok(workflow.includes("github.ref == 'refs/heads/main'"),'agent workflow must only run from main');
 });
