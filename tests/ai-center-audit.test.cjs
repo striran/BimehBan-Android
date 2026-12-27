@@ -23,11 +23,12 @@ test('audit manifest includes code paths across the repository but excludes back
 
 test('secret and personal-value redaction removes values before semantic review', () => {
   const fakeKey = ['sk-', 'x'.repeat(28)].join('');
-  const source = 'OPENAI_API_KEY="' + fakeKey + '"; phone="09123456789"; mail="person@example.com";';
+  const source = 'OPENAI_API_KEY="' + fakeKey + '"; OWNER_UID="abcdefghijklmnopqrstuvwx"; phone="09123456789"; mail="person@example.com";';
   const safe = scanner.redactSecrets(source);
   assert.equal(safe.includes(fakeKey), false);
   assert.equal(safe.includes('09123456789'), false);
   assert.equal(safe.includes('person@example.com'), false);
+  assert.equal(safe.includes('abcdefghijklmnopqrstuvwx'), false);
   assert.match(safe, /مقدار محرمانه حذف شد/);
 });
 
