@@ -541,18 +541,41 @@ const {chromium}=require('playwright');
     });
     console.log('CUSTOMER_MENU_HIT_TEST '+JSON.stringify(customerMenuHit));
     assert.equal(customerMenuHit.hitBelongsToButton,true,'the physical center point must hit the customer menu button');
-    await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
-    const customerMenuAfter=await customerMenu.evaluate(el=>{
+    await page.evaluate(()=>{
+      window.__bbPointerEvents=[];
+      ['pointermove','pointerdown','mousedown','pointerup','mouseup','click'].forEach(type=>{
+        window.addEventListener(type,event=>{
+          const el=event.target;
+          window.__bbPointerEvents.push({type,tag:el&&el.tagName,cls:el&&String(el.className||''),id:el&&el.id,
+            action:el&&el.getAttribute&&el.getAttribute('data-a'),x:event.clientX,y:event.clientY,
+            button:event.button,pointerType:event.pointerType||'',defaultPrevented:event.defaultPrevented});
+        },true);
+      });
+    });
+    await page.mouse.move(customerMenuHit.clickX,customerMenuHit.clickY);
+    await page.waitForTimeout(80);
+    const hoverHit=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return el?el.outerHTML.slice(0,320):null;},{x:customerMenuHit.clickX,y:customerMenuHit.clickY});
+    await page.mouse.down();
+    await page.mouse.up();
+    const menuEventTrace=await page.evaluate(()=>window.__bbPointerEvents||[]);
+    console.log('CUSTOMER_MENU_NATIVE_POINTER_TRACE '+JSON.stringify({hoverHit,events:menuEventTrace}));
+    var customerMenuAfter=await customerMenu.evaluate(el=>{
       const menu=el.closest('.bb-customer-actions-menu'),popover=menu&&menu.querySelector('.bb-customer-menu-popover');
       return {expanded:el.getAttribute('aria-expanded'),className:menu&&menu.className,
-        visibility:popover&&getComputedStyle(popover).visibility,
-        opacity:popover&&getComputedStyle(popover).opacity,
-        display:popover&&getComputedStyle(popover).display};
+        visibility:popover&&getComputedStyle(popover).visibility,opacity:popover&&getComputedStyle(popover).opacity};
     });
+    if(!firstCustomerCard.locator('.bb-customer-menu-popover').isVisible()){
+      await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
+      customerMenuAfter=await customerMenu.evaluate(el=>{
+        const menu=el.closest('.bb-customer-actions-menu'),popover=menu&&menu.querySelector('.bb-customer-menu-popover');
+        return {expanded:el.getAttribute('aria-expanded'),className:menu&&menu.className,
+          visibility:popover&&getComputedStyle(popover).visibility,opacity:popover&&getComputedStyle(popover).opacity};
+      });
+    }
     console.log('CUSTOMER_MENU_AFTER_CLICK '+JSON.stringify(customerMenuAfter));
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-item').count(),6,'customer action popover must preserve all six actions');
-    await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
+    if(customerMenuAfter.className&&customerMenuAfter.className.includes('is-open'))await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
     const policyCustomerId=await page.evaluate(()=>{
       const state=JSON.parse(localStorage.getItem('bimehban6')||'{}');
       const customers=state&&state.data&&state.data.customers||[];
