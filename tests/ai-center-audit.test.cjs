@@ -54,6 +54,7 @@ test('repository scan covers protected sync sources read-only and records a boun
   assert.equal(result.schemaVersion, 1);
   assert.ok(result.filesScanned > 50);
   assert.ok(result.files.some((item) => item.path === 'docs/sync-v3-core.js'));
+  assert.ok(result.files.some((item) => item.path === 'docs/index.html'), 'the main application source must be scanned');
   assert.ok(result.files.some((item) => item.path === 'supabase/functions/ai-center-agent/index.ts'));
   assert.ok(result.files.some((item) => item.path === 'app/src/main/java/ir/bimehban/pro/MainActivity.java'));
   assert.ok(result.files.some((item) => item.path === '.github/workflows/ai-center-audit.yml'));
