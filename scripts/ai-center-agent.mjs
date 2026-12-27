@@ -135,7 +135,7 @@ async function main() {
   }
 
   try {
-    const branch = 'ai-agent/request-' + requestId.slice(0, 8) + '-' + String(process.env.GITHUB_RUN_ID || 'manual');
+    const branch = 'ai-agent/request-' + requestId + '-' + String(process.env.GITHUB_RUN_ID || 'manual');
     run('git', ['checkout', '-b', branch]);
     const changedPaths = applyChanges(task.changes);
     validateProtectedDiff();
