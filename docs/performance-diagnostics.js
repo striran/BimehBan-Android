@@ -282,6 +282,105 @@
     };
     return result;
   }
+  function uploadSafeReport() {
+    var raw = report();
+    function pageCategory(value) {
+      var s = String(value || '');
+      if (/تنظیمات/.test(s)) return 'settings';
+      if (/داشبورد|مرکز فرماندهی/.test(s)) return 'dashboard';
+      if (/مشتری|پرونده/.test(s)) return 'customer-area';
+      if (/بیمه.?نامه/.test(s)) return 'policies';
+      if (/گزارش/.test(s)) return 'reports';
+      return 'other';
+    }
+    function browserFamily(ua) {
+      if (/Edg\//.test(ua)) return 'Edge';
+      if (/Firefox\//.test(ua)) return 'Firefox';
+      if (/Chrome\//.test(ua) && !/Chromium\//.test(ua)) return 'Chrome';
+      if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return 'Safari';
+      return 'Other';
+    }
+    function osFamily(ua) {
+      if (/Android/i.test(ua)) return 'Android';
+      if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
+      if (/Windows/i.test(ua)) return 'Windows';
+      if (/Mac OS/i.test(ua)) return 'macOS';
+      if (/Linux/i.test(ua)) return 'Linux';
+      return 'Other';
+    }
+    var numeric = ['durationMs','startMs','intervalMs','value','mutationRecords','addedNodes','removedNodes','transferBytes','responseStatus','scrollY','viewportHeight','width','height','line','column','interactionId'];
+    var enums = {
+      severity:['high','medium','low'],
+      tag:['button','a','input','textarea','select','div','span','form','section','nav','li','svg','path'],
+      kind:['script','css','img','link','xmlhttprequest','fetch','font','other','unknown'],
+      state:['visible','hidden','prerender','unloaded'],
+      target:['document','app','container'],
+      orientation:['portrait','landscape'],
+      inputType:['text','search','email','tel','number','password','checkbox','radio','date','select-one','unknown'],
+      format:['json'],
+      key:['Enter','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Delete']
+    };
+    var eventsSafe = (raw.events || []).slice(-1800).map(function (e) {
+      var detail = {};
+      Object.keys(e.detail || {}).forEach(function (key) {
+        var value = e.detail[key];
+        if (numeric.indexOf(key) >= 0 && typeof value === 'number' && isFinite(value)) detail[key] = Math.max(0, Math.min(10000000, value));
+        else if (['ctrl','alt','shift','valueCaptured'].indexOf(key) >= 0 && typeof value === 'boolean') detail[key] = value;
+        else if (enums[key] && enums[key].indexOf(value) >= 0) detail[key] = value;
+      });
+      return { t: e.t, at: e.at, type: e.type, page: pageCategory(e.page), detail: detail };
+    });
+    return {
+      schemaVersion: 2,
+      session: { id: raw.session.id, active: raw.session.active, startedAt: raw.session.startedAt, durationMs: raw.session.durationMs },
+      environment: {
+        userAgent: browserFamily(navigator.userAgent || ''),
+        platform: osFamily(navigator.userAgent || '')
+      },
+      metrics: raw.metrics,
+      summary: raw.summary,
+      events: eventsSafe
+    };
+  }
+  function sendReport() {
+    if (active) {
+      toastMessage('ابتدا ثبت را متوقف کنید و سپس گزارش را ارسال کنید.');
+      return;
+    }
+    if (!window.confirm('گزارش تشخیصیِ پالایش‌شده برای بررسی فنی به سرور خصوصی ارسال شود؟\\n\\nمقادیر فرم‌ها، نام و اطلاعات مشتری، بیمه‌نامه، مبالغ، متن خطا و مسیرهای خصوصی ارسال یا ذخیره نمی‌شوند.')) return;
+    var button = panel && panel.querySelector('[data-pd-send]');
+    var status = panel && panel.querySelector('[data-pd-upload-status]');
+    if (button) button.disabled = true;
+    if (status) status.textContent = 'در حال ارسال امن گزارش…';
+    fetch('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/receive-performance-report', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': 'sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA'
+      },
+      body: JSON.stringify(uploadSafeReport())
+    }).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok || !data || !data.ok) throw new Error(data && data.error ? data.error : 'ارسال ناموفق بود');
+        var reportShortId = String(data.reportId || '').slice(0, 8);
+        if (data.githubArchived) {
+          if (status) status.textContent = 'گزارش در Supabase دریافت و در مخزن خصوصی GitHub بایگانی شد. شناسه: ' + reportShortId;
+          toastMessage('گزارش دریافت و در مخزن خصوصی بایگانی شد.');
+        } else if (data.githubStatus === 'not_configured') {
+          if (status) status.textContent = 'گزارش در Supabase دریافت شد؛ بایگانی در مخزن خصوصی GitHub هنوز فعال نشده است. شناسه: ' + reportShortId;
+          toastMessage('گزارش در سرور دریافت شد؛ بایگانی GitHub هنوز فعال نیست.');
+        } else {
+          if (status) status.textContent = 'گزارش در Supabase دریافت شد، اما انتقال به مخزن خصوصی GitHub ناموفق بود. شناسه: ' + reportShortId;
+          toastMessage('گزارش دریافت شد، اما بایگانی GitHub ناموفق بود.');
+        }
+      });
+    }).catch(function (error) {
+      if (status) status.textContent = 'ارسال انجام نشد: ' + String(error && error.message || 'خطای شبکه');
+      toastMessage('ارسال گزارش ناموفق بود؛ اتصال اینترنت را بررسی کنید.');
+    }).finally(function () {
+      if (button) button.disabled = false;
+    });
+  }
   function downloadReport() {
     var blob = new Blob([JSON.stringify(report(), null, 2)], { type: 'application/json;charset=utf-8' });
     var url = URL.createObjectURL(blob);
@@ -348,9 +447,9 @@
       '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p></div><span data-pd-status>ثبت غیرفعال</span></div>' +
       '<div class="bbpd-metrics" data-pd-metrics></div>' +
       '<div class="bbpd-diagnosis"><b>برداشت اولیه از شواهد</b><div data-pd-diagnosis></div></div>' +
-      '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
+      '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-p" data-pd-send>ارسال امن گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
       '<div class="bbpd-note"><b>چه چیزهایی ثبت می‌شود؟</b><span>خطاهای JavaScript و Promise، زمان رندر، مکث فریم‌ها، تعاملات دکمه‌ها، اسکرول، تغییرات DOM، جابه‌جایی صفحه، وضعیت شبکه و زمان بارگذاری منابع.</span><b>حریم خصوصی</b><span>مقدار فیلدها، نام مشتری، شماره تماس، اطلاعات بیمه‌نامه، مبالغ، اسناد و رمزها ثبت نمی‌شوند. هیچ ارسال خودکاری انجام نمی‌شود.</span></div>' +
-      '<div class="bbpd-foot">برای گزارش دقیق، هنگام بروز مشکل ثبت را شروع کنید و همان مسیر را دوباره انجام دهید. گزارش پس از توقف قابل دانلود یا کپی است.</div>';
+      '<div class="bbpd-foot"><span data-pd-upload-status>گزارش فقط با فشردن دکمه ارسال و تأیید شما به مخزن خصوصی پایش فرستاده می‌شود. موتور همگام‌سازی Firebase مستقل است و تغییری نمی‌کند.</span><br>برای گزارش دقیق، هنگام بروز مشکل ثبت را شروع کنید و همان مسیر را دوباره انجام دهید؛ سپس توقف و ارسال امن را بزنید.</div>';
     host.appendChild(panel);
     mounted = true;
     refreshPanel();
@@ -386,12 +485,13 @@
     document.head.appendChild(style);
   }
   function onClick(e) {
-    var target = e.target && e.target.closest ? e.target.closest('[data-pd-start],[data-pd-stop],[data-pd-export],[data-pd-copy],[data-pd-repo]') : null;
+    var target = e.target && e.target.closest ? e.target.closest('[data-pd-start],[data-pd-stop],[data-pd-export],[data-pd-copy],[data-pd-send],[data-pd-repo]') : null;
     if (!target) return;
     if (target.hasAttribute('data-pd-start')) start();
     else if (target.hasAttribute('data-pd-stop')) stop();
     else if (target.hasAttribute('data-pd-export')) downloadReport();
     else if (target.hasAttribute('data-pd-copy')) copyReport();
+    else if (target.hasAttribute('data-pd-send')) sendReport();
     else if (target.hasAttribute('data-pd-repo')) window.open('https://github.com/striran/BimehBan-Performance-Logs/tree/main/reports', '_blank', 'noopener');
   }
   function onError(event) {

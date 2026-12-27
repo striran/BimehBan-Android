@@ -6,6 +6,16 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
+const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/receive-performance-report/index.ts'), 'utf8');
+const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
+assert.ok(edgeFunctionSource.includes('const osInput = String(environment.platform ?? ua).slice(0, 100);'), 'server must read OS family from the separate platform field');
+assert.ok(edgeFunctionSource.includes('if (["Edge", "Firefox", "Chrome", "Safari", "Other"].includes(ua)) return ua;'), 'server must accept normalized browser-family enums');
+assert.ok(edgeFunctionSource.includes('os: osFamily(osInput)'), 'server must persist the OS family derived from platform');
+assert.ok(edgeFunctionSource.includes('req.headers.get("cf-connecting-ip")'), 'rate limiting must use the Cloudflare-provided client IP header');
+assert.ok(!edgeFunctionSource.includes('x-forwarded-for') , 'rate limiting must not trust the spoofable leftmost X-Forwarded-For value');
+assert.ok(edgeFunctionSource.includes('Deno.env.get("GITHUB_REPORTS_TOKEN")'), 'GitHub token must be read only from server-side secrets');
+assert.ok(edgeFunctionSource.includes('api.github.com/repos/striran/BimehBan-Performance-Logs/contents/'), 'server must target the private report archive');
+assert.ok(!clientSource.includes('GITHUB_REPORTS_TOKEN'), 'GitHub token must never be embedded in the browser client');
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.css':'text/css; charset=utf-8' };
 const server = http.createServer((req, res) => {
   let pathname;
@@ -50,7 +60,35 @@ const server = http.createServer((req, res) => {
       assert.equal(result.privacy.fieldValuesCaptured, false);
       assert.ok(!JSON.stringify(result).includes('synthetic diagnostic test error'), 'arbitrary error text must be redacted');
       assert.equal(result.privacy.customerOrPolicyDataCaptured, false);
+
       assert.equal(result.privacy.automaticUpload, false);
+      let uploadedPayload = null;
+      let uploadAttempt = 0;
+      await page.route('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/receive-performance-report', async route => {
+        if (route.request().method() === 'OPTIONS') {
+          return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS' }, body: 'ok' });
+        }
+        uploadedPayload = route.request().postDataJSON();
+        uploadAttempt++;
+        const archiveResult = uploadAttempt === 1
+          ? { githubArchived: true, githubStatus: 'archived' }
+          : { githubArchived: false, githubStatus: 'not_configured' };
+        return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, reportId: 'test-report-id', receivedAt: new Date().toISOString(), ...archiveResult }) });
+      });
+      page.on('dialog', dialog => dialog.accept());
+      await page.locator('[data-pd-send]').click();
+      await page.waitForFunction(() => /بایگانی شد/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
+      assert.ok(uploadedPayload, 'secure upload button must POST a report after explicit confirmation');
+      assert.equal(uploadedPayload.schemaVersion, 2);
+      assert.equal(uploadedPayload.environment.userAgent, 'Chrome', 'browser family must be sent as a bounded enum');
+      assert.equal(uploadedPayload.environment.platform, 'Linux', 'OS family must be sent separately from browser family');
+      assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');
+      assert.ok(!JSON.stringify(uploadedPayload).includes('synthetic diagnostic test error'), 'uploaded report must omit arbitrary error text');
+      assert.ok(!JSON.stringify(uploadedPayload).includes('stack'), 'uploaded report must omit stack traces');
+      await page.locator('[data-pd-send]').click();
+      await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
+      assert.equal(uploadAttempt, 2, 'server response without GitHub token must be communicated honestly');
+
       assert.equal(await page.locator('#bbpd-panel').count(), 1);
       assert.deepEqual(pageErrors, [], 'diagnostics must not cause uncaught browser errors');
       await context.close();
