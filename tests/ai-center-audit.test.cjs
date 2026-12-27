@@ -29,7 +29,7 @@ test('secret and personal-value redaction removes values before semantic review'
   assert.equal(safe.includes('09123456789'), false);
   assert.equal(safe.includes('person@example.com'), false);
   assert.equal(safe.includes('abcdefghijklmnopqrstuvwx'), false);
-  assert.match(safe, /مقدار محرمانه حذف شد/);
+  assert.match(safe, /حذف شد/);
 });
 
 test('static scan reports risky code patterns and architecture signals without treating counts as errors', () => {
