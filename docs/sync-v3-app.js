@@ -380,9 +380,9 @@
               // Include any save queued while the IndexedDB write above was pending.
               while(true){var observed=trackLocalQueue;await observed;if(observed===trackLocalQueue)break;}
             },
-            applyRemoteState:async function(state){
+            applyRemoteState:async function(state,meta,changeContext){
               V3.applying=true;FB.applying=true;
-              try{V3.appAdapter.applyRemoteState(state);}
+              try{V3.appAdapter.applyRemoteState(state,changeContext);}
               finally{FB.applying=false;V3.applying=false;}
             },
             afterApply:async function(){if(FB.v3Active){try{await trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}},
