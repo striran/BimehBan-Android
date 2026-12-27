@@ -33,6 +33,7 @@ function safeEnum(value: unknown, allowed: string[], fallback = "unknown"): stri
 }
 
 function browserFamily(ua: string): string {
+  if (["Edge", "Firefox", "Chrome", "Safari", "Other"].includes(ua)) return ua;
   if (/Edg\//.test(ua)) return "Edge";
   if (/Firefox\//.test(ua)) return "Firefox";
   if (/Chrome\//.test(ua) && !/Chromium\//.test(ua)) return "Chrome";
