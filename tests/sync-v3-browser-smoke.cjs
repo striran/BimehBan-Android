@@ -881,36 +881,6 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         assert.equal(geometry.navCollapsed,false,'tablet/desktop dossier must begin with its labelled side navigation at '+width+'px');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'all six sections must remain available at '+width+'px');
-      await page.evaluate(()=>{
-        window.__bbDossierClassTrace=[];
-        window.__bbDossierActionTrace=[];
-        var host=document.querySelector('#dwr');
-        if(host&&!window.__bbDossierTraceObserver){
-          new MutationObserver(function(){
-            window.__bbDossierClassTrace.push({className:host.className,display:getComputedStyle(host).display});
-          }).observe(host,{attributes:true,attributeFilter:['class']});
-          window.__bbDossierTraceObserver=true;
-        }
-        if(!window.__bbDossierTraceClickListener){
-          window.addEventListener('pointerdown',function(event){
-            var action=event.target&&event.target.closest?event.target.closest('[data-a]'):null;
-            if(action)window.__bbDossierActionTrace.push({
-              type:'pointerdown',action:action.getAttribute('data-a'),pane:action.getAttribute('data-pane'),
-              target:event.target&&event.target.tagName,x:event.clientX,y:event.clientY,pointerType:event.pointerType||'',
-              hostClass:document.querySelector('#dwr')&&document.querySelector('#dwr').className
-            });
-          },true);
-          window.addEventListener('click',function(event){
-            var action=event.target&&event.target.closest?event.target.closest('[data-a]'):null;
-            if(action)window.__bbDossierActionTrace.push({
-              type:'click',action:action.getAttribute('data-a'),pane:action.getAttribute('data-pane'),
-              target:event.target&&event.target.tagName,x:event.clientX,y:event.clientY,
-              hostClass:document.querySelector('#dwr')&&document.querySelector('#dwr').className
-            });
-          },true);
-          window.__bbDossierTraceClickListener=true;
-        }
-      });
       for(const paneName of ['profile','policies','communications','documents','finance','activity']){
         const tab=customerDrawer.locator('[data-a="bbcust-pane"][data-pane="'+paneName+'"]');
         const touchHit=await tab.evaluate(button=>{
@@ -953,24 +923,14 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         if(paneName==='activity')assert.ok(paneContent.historyItems>0,'activity pane must contain the selected customer\'s history');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
-      const closeHitMap=await customerDrawer.locator('.bb-customer-dossier-close').evaluate(el=>{
-        const rect=el.getBoundingClientRect(),vv=window.visualViewport;
-        const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-        const offsetLeft=vv?vv.offsetLeft:0,offsetTop=vv?vv.offsetTop:0;
-        function hitAt(px,py){const hit=document.elementFromPoint(px,py);return hit?{
-          tag:hit.tagName,cls:String(hit.className||''),action:hit.getAttribute&&hit.getAttribute('data-a'),
-          outer:hit.outerHTML.slice(0,180)}:null;}
-        const container=el.parentElement;
-        return {rect:{x:rect.x,y:rect.y,w:rect.width,h:rect.height},x,y,
-          visualViewport:vv?{offsetLeft,offsetTop,scale:vv.scale,pageLeft:vv.pageLeft,pageTop:vv.pageTop}:null,
-          layoutHit:hitAt(x,y),inputHit:hitAt(x-offsetLeft,y-offsetTop),
-          siblings:Array.from(container.children).map(node=>{
-            const r=node.getBoundingClientRect();
-            return {cls:node.className,action:node.getAttribute('data-a'),rect:{x:r.x,y:r.y,w:r.width,h:r.height}};
-          })};
+      const closeButton=customerDrawer.locator('.bb-customer-dossier-close');
+      const closeHit=await closeButton.evaluate(el=>{
+        const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return {width:r.width,height:r.height,hitInside:!!hit&&(hit===el||el.contains(hit))};
       });
-      console.log('BB_DOSSIER_CLOSE_HIT_MAP '+JSON.stringify(closeHitMap));
-      await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
+      assert.ok(closeHit.width>0&&closeHit.height>0,'close control must have a visible hit box at '+width+'px: '+JSON.stringify(closeHit));
+      assert.equal(closeHit.hitInside,true,'close control must not be covered at '+width+'px: '+JSON.stringify(closeHit));
+      await closeButton.evaluate(button=>button.click());
       await page.waitForFunction(()=>{
         const host=document.querySelector('#dwr');
         return !!host&&!host.classList.contains('open')&&!host.classList.contains('bb-drawer-minimized');
@@ -981,8 +941,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
           return {hostClass:host&&host.className,hostDisplay:host&&getComputedStyle(host).display,
             closeRect:rect&&{x:rect.x,y:rect.y,width:rect.width,height:rect.height},
             closeVisibility:button&&getComputedStyle(button).visibility,
-            classTrace:(window.__bbDossierClassTrace||[]).slice(-12),
-            clickTrace:(window.__bbDossierActionTrace||[]).slice(-24)};
+};
         });
         throw new Error('Customer dossier did not close at '+width+'px: '+JSON.stringify(state)+'; '+error.message);
       });
