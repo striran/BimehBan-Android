@@ -53,12 +53,12 @@ async function getGithubJwks(force = false): Promise<JsonRecord[]> {
   return jwksCache.keys;
 }
 
-async function verifyGithubActionsIdentity(req: Request): Promise<boolean> {
+async function verifyGithubActionsIdentity(req: Request): Promise<JsonRecord | null> {
   const authorization = req.headers.get("authorization") ?? "";
   const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
-  if (!match || match[1].length > 12_000) return false;
+  if (!match || match[1].length > 12_000) return null;
   const parts = match[1].split(".");
-  if (parts.length !== 3) return false;
+  if (parts.length !== 3) return null;
 
   let header: JsonRecord;
   let claims: JsonRecord;
@@ -66,9 +66,9 @@ async function verifyGithubActionsIdentity(req: Request): Promise<boolean> {
     header = decodeJwtPart(parts[0]);
     claims = decodeJwtPart(parts[1]);
   } catch {
-    return false;
+    return null;
   }
-  if (header.alg !== "RS256" || typeof header.kid !== "string") return false;
+  if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
 
   let keys = await getGithubJwks();
   let jwk = keys.find((key) => key.kid === header.kid);
@@ -76,7 +76,7 @@ async function verifyGithubActionsIdentity(req: Request): Promise<boolean> {
     keys = await getGithubJwks(true);
     jwk = keys.find((key) => key.kid === header.kid);
   }
-  if (!jwk) return false;
+  if (!jwk) return null;
 
   let validSignature = false;
   try {
@@ -94,9 +94,9 @@ async function verifyGithubActionsIdentity(req: Request): Promise<boolean> {
       new TextEncoder().encode(parts[0] + "." + parts[1]),
     );
   } catch {
-    return false;
+    return null;
   }
-  if (!validSignature) return false;
+  if (!validSignature) return null;
 
   const now = Math.floor(Date.now() / 1000);
   const aud = claims.aud;
@@ -108,7 +108,7 @@ async function verifyGithubActionsIdentity(req: Request): Promise<boolean> {
     (workflowRef === EXPECTED_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName)) ||
     (workflowRef === EXPECTED_CI_WORKFLOW && eventName === "workflow_run") ||
     (workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName));
-  return claims.iss === OIDC_ISSUER &&
+  const validClaims = claims.iss === OIDC_ISSUER &&
     audienceMatches &&
     claims.sub === EXPECTED_SUBJECT &&
     claims.repository === EXPECTED_REPOSITORY &&
@@ -117,6 +117,7 @@ async function verifyGithubActionsIdentity(req: Request): Promise<boolean> {
     typeof claims.exp === "number" && claims.exp > now &&
     typeof claims.iat === "number" && claims.iat <= now + 60 &&
     (typeof claims.nbf !== "number" || claims.nbf <= now + 60);
+  return validClaims ? claims : null;
 }
 
 function serviceHeaders(extra: Record<string, string> = {}) {
@@ -599,9 +600,8 @@ async function reportCiResult(body: JsonRecord) {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
   if (!PROJECT_URL || !SERVICE_KEY) return json({ ok: false, error: "server_not_configured" }, 503);
-  if (!await verifyGithubActionsIdentity(req).catch(() => false)) {
-    return json({ ok: false, error: "github_workflow_auth_required" }, 401);
-  }
+  const identity = await verifyGithubActionsIdentity(req).catch(() => null);
+  if (!identity) return json({ ok: false, error: "github_workflow_auth_required" }, 401);
   let body: JsonRecord;
   try {
     const raw = await req.text();
@@ -614,6 +614,15 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    if (body.action === "report" || body.action === "process_next") {
+      if (identity.workflow_ref !== EXPECTED_WORKFLOW) return json({ ok: false, error: "workflow_action_not_allowed" }, 403);
+    }
+    if (body.action === "ci_result" && identity.workflow_ref !== EXPECTED_CI_WORKFLOW) {
+      return json({ ok: false, error: "workflow_action_not_allowed" }, 403);
+    }
+    if (body.action === "audit" && identity.workflow_ref !== EXPECTED_AUDIT_WORKFLOW) {
+      return json({ ok: false, error: "workflow_action_not_allowed" }, 403);
+    }
     if (body.action === "report") return await reportResult(body);
     if (body.action === "ci_result") return await reportCiResult(body);
     if (body.action === "audit") {
