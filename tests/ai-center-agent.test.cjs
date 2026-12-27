@@ -6,6 +6,7 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const agent=fs.readFileSync(path.join(root,'supabase/functions/ai-center-agent/index.ts'),'utf8');
 const requests=fs.readFileSync(path.join(root,'supabase/functions/ai-center-requests/index.ts'),'utf8');
+const processor=fs.readFileSync(path.join(root,'supabase/functions/ai-center-processor/index.ts'),'utf8');
 const runner=fs.readFileSync(path.join(root,'scripts/ai-center-agent.mjs'),'utf8');
 const workflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent.yml'),'utf8');
 const ciWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent-ci.yml'),'utf8');
@@ -39,6 +40,10 @@ test('only an explicitly approved request can be claimed by the code agent',()=>
   assert.ok(requests.includes('action === "approve"'));
   assert.ok(requests.includes('status: "eq.awaiting_approval"'));
   assert.ok(requests.includes('status: "approved"'));
+  assert.ok(requests.includes('request_needs_clarification'));
+  assert.ok(requests.includes('clarification_required:'));
+  assert.ok(processor.includes('clarification_required:'));
+  assert.ok(client.includes('request_needs_clarification'));
   assert.ok(agent.includes('status: "eq.approved"'));
   assert.ok(agent.includes('setStatus(candidate.id, "approved", "in_progress")'));
 });
