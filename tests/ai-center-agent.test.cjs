@@ -7,6 +7,7 @@ const root=path.join(__dirname,'..');
 const agent=fs.readFileSync(path.join(root,'supabase/functions/ai-center-agent/index.ts'),'utf8');
 const requests=fs.readFileSync(path.join(root,'supabase/functions/ai-center-requests/index.ts'),'utf8');
 const processor=fs.readFileSync(path.join(root,'supabase/functions/ai-center-processor/index.ts'),'utf8');
+const migration=fs.readFileSync(path.join(root,'supabase/migrations/20261227161514_create_ai_center_requests_and_history.sql'),'utf8');
 const runner=fs.readFileSync(path.join(root,'scripts/ai-center-agent.mjs'),'utf8');
 const workflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent.yml'),'utf8');
 const ciWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent-ci.yml'),'utf8');
@@ -59,6 +60,12 @@ test('agent patch generation blocks protected sync and business-data writes',()=
   assert.ok(agent.includes('protected_code_change_blocked'));
   assert.ok(agent.includes('store: false'));
   assert.ok(agent.includes('https://api.openai.com/v1/responses'),'agent must use the Responses API');
+});
+
+test('all AI agent event kinds comply with the existing database constraint',()=>{
+  for(const kind of ['approved','agent_note','status_changed','approval_requested']) {
+    assert.ok(migration.includes("'" + kind + "'"),'database constraint must allow event kind ' + kind);
+  }
 });
 
 test('runner applies only unique exact replacements, runs regression tests, and opens draft PRs only',()=>{
