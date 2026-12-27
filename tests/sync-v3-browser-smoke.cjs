@@ -20,6 +20,10 @@ const {chromium}=require('playwright');
         const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
         if(tab)window.__bbDossierTouchTrace={pointerType:e.pointerType,isTrusted:e.isTrusted,phase:'pointerdown',pane:tab.getAttribute('data-pane')};
       },true);
+      document.addEventListener('pointerup',e=>{
+        const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
+        if(tab)window.__bbDossierPointerUpTrace={pointerType:e.pointerType,isTrusted:e.isTrusted,pane:tab.getAttribute('data-pane')};
+      },true);
       document.addEventListener('click',e=>{
         const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
         if(tab)window.__bbDossierTouchTrace=Object.assign({},window.__bbDossierTouchTrace||{},{clickTrusted:e.isTrusted,clickedPane:tab.getAttribute('data-pane')});
@@ -549,13 +553,26 @@ const {chromium}=require('playwright');
     assert.equal(await page.evaluate(()=>window.__bbDossierLayoutBeforeRevision===document.querySelector('#dwr .bb-customer-dossier-layout')),true,
       'an internal _u sync revision change alone must not replace the open dossier DOM or cause visible flicker');
     const mobileDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};});
+
+    const mobileTemplate=await customerDrawer.evaluate(el=>{
+      const style=document.getElementById('bb-customer-dossier-mobile-r13');
+      const main=el.querySelector('.bb-customer-dossier-main');
+      return {stylePresent:!!style,cssomMasterPresent:!!document.getElementById('bb-customer-dossier-master-v3'),
+        transition:getComputedStyle(el).transitionProperty,display:getComputedStyle(el).display,
+        mainOverflow:main&&getComputedStyle(main).overflowY};
+    });
+    assert.equal(mobileTemplate.stylePresent,true,'isolated r13 mobile dossier stylesheet must be active');
+    assert.equal(mobileTemplate.cssomMasterPresent,false,'runtime CSSOM consolidation must be disabled');
+    assert.equal(mobileTemplate.transition,'none','mobile dossier shell must not run the old slide animation');
+    assert.equal(mobileTemplate.display,'flex','mobile dossier shell must use the dedicated flex layout');
+    assert.equal(mobileTemplate.mainOverflow,'auto','mobile dossier content must own its own vertical scrolling');
     assert.ok(mobileDossier.width>=mobileDossier.viewportWidth-1&&mobileDossier.left<=1&&mobileDossier.top<=1&&mobileDossier.bottom>=mobileDossier.viewportHeight-2,'mobile dossier must use the full phone viewport: '+JSON.stringify(mobileDossier));
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'mobile dossier must not waste vertical space on the legacy summary cards');
     assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'mobile dossier must keep all six sections reachable from the icon rail');
     const initialMobileNav=await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>({collapsed:el.classList.contains('nav-collapsed'),expanded:el.querySelector('[data-a="bbcust-nav-collapse"]').getAttribute('aria-expanded')}));
     assert.equal(initialMobileNav.collapsed,false,'mobile dossier must use the full-width section bar, not a collapsed desktop rail');
     assert.equal(initialMobileNav.expanded,'true','mobile section navigation accessibility state must start expanded');
-    await page.evaluate(()=>{window.__bbDossierTouchTrace=null;});
+    await page.evaluate(()=>{window.__bbDossierTouchTrace=null;window.__bbDossierPointerUpTrace=null;});
     const touchProbe=await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(button=>{
       const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
       return {visible:r.width>0&&r.height>0,hitInside:!!hit&&button.contains(hit),hitTag:hit&&hit.tagName};
@@ -563,6 +580,8 @@ const {chromium}=require('playwright');
     assert.equal(touchProbe.visible,true,'Documents tab must have a real touch-sized hit box on a phone');
     assert.equal(touchProbe.hitInside,true,'no transparent overlay may cover the Documents tab touch target: '+JSON.stringify(touchProbe));
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').tap();
+    assert.equal(await page.evaluate(()=>window.__bbDossierPointerUpTrace&&window.__bbDossierPointerUpTrace.pointerType),'touch','mobile dossier must handle the physical touch release before click');
+    assert.equal(await page.evaluate(()=>window.__bbDossierPointerUpTrace&&window.__bbDossierPointerUpTrace.isTrusted),true,'touch release must be a trusted browser event');
     assert.equal(await page.evaluate(()=>window.__bbDossierTouchTrace&&window.__bbDossierTouchTrace.pointerType),'touch','mobile regression must use a real touchscreen pointer, not a mouse click');
     assert.equal(await page.evaluate(()=>window.__bbDossierTouchTrace&&window.__bbDossierTouchTrace.isTrusted&&window.__bbDossierTouchTrace.clickTrusted),true,'browser must dispatch trusted pointer and click events from the touch');
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"]').isVisible(),true,'real mobile touch must reveal Documents');
