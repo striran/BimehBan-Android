@@ -165,18 +165,18 @@
           '<small>' + (role === 'user' ? 'پیام شما' : 'پیام دستیار') + ' · ' + escapeHtml(formatDate(message.created_at)) + '</small></div>';
       });
       if (!(conversation.messages || []).some(function (m) { return m.role !== 'user'; })) {
-        html += '<div class="bb-ai-bubble assistant">درخواست شما با موفقیت در سرور امن ثبت شد و در صف بررسی قرار دارد. موتور هوش مصنوعی و اجرای اصلاحات در مرحله بعد فعال می‌شوند.<small>وضعیت: ' + escapeHtml(statusLabel(req.status)) + '</small></div>';
+        html += '<div class="bb-ai-bubble assistant">درخواست شما با موفقیت در سرور امن ثبت شد و در صف بررسی قرار دارد. درخواست در صف پردازش هوشمند قرار دارد؛ پاسخ پس از تکمیل بررسی نمایش داده می‌شود. اجرای اصلاحات کد هنوز در دست توسعه است.<small>وضعیت: ' + escapeHtml(statusLabel(req.status)) + '</small></div>';
       }
       if (remoteError) html += '<div class="bb-ai-bubble assistant">' + escapeHtml(remoteError) + '</div>';
       return html;
     }
-    if (!item) return '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('spark') + '</span><div><b>دستیار هوشمند بیمه‌بان</b><p>درخواست‌های جدید با حساب امن Firebase در تاریخچه مشترک سرور ثبت می‌شوند. اطلاعات نام، شماره تماس یا جزئیات واقعی مشتریان را در درخواست‌ها وارد نکنید.</p></div></div><div class="bb-ai-bubble assistant">سلام! درخواست اصلاح یا بررسی خود را به فارسی بنویسید. درخواست پس از ثبت در سرور خصوصی ذخیره می‌شود؛ پاسخ هوش مصنوعی در مرحله بعد اضافه خواهد شد.<small>اتصال امن و تاریخچه مشترک · مرحله آزمایشی</small></div>';
+    if (!item) return '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('spark') + '</span><div><b>دستیار هوشمند بیمه‌بان</b><p>درخواست‌های جدید با حساب امن Firebase در تاریخچه مشترک سرور ثبت می‌شوند. اطلاعات نام، شماره تماس یا جزئیات واقعی مشتریان را در درخواست‌ها وارد نکنید.</p></div></div><div class="bb-ai-bubble assistant">سلام! درخواست اصلاح یا بررسی خود را به فارسی بنویسید. درخواست پس از ثبت در سرور خصوصی ذخیره می‌شود؛ درخواست پس از ثبت در سرور تحلیل می‌شود؛ اجرای خودکار اصلاحات هنوز در دست توسعه است.<small>اتصال امن و تاریخچه مشترک · مرحله آزمایشی</small></div>';
     var localState = item.serverId ? 'همگام با تاریخچه مشترک' : 'فقط روی همین دستگاه';
     var html = '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('message') + '</span><div><b>گفت‌وگوی درخواست</b><p>شناسه محلی: ' + escapeHtml(item.id.slice(-8)) + ' · ' + escapeHtml(formatDate(item.createdAt)) + '</p></div></div>';
     html += '<div class="bb-ai-bubble user">' + escapeHtml(item.request).replace(/\n/g, '<br>') + '<small>درخواست شما</small></div>';
     html += '<div class="bb-ai-bubble assistant">این درخواست ' + escapeHtml(localState) + ' است. ' +
       (item.serverId ? 'در صف بررسی سرور قرار دارد.' : 'برای ثبت مشترک، اتصال Firebase این دستگاه را بررسی کنید.') +
-      '<small>هوش مصنوعی هنوز به این بخش متصل نشده است.</small></div>';
+      '<small>موتور تحلیل متصل است؛ اجرای خودکار اصلاحات هنوز فعال نشده است.</small></div>';
     return html;
   }
   function renderHistory() {
@@ -345,9 +345,11 @@
   }
   start();
   window.BBAIHealthCenter = {
-    version:'ui-1',
+    version:'ui-2',
     open:openPanel,
     close:closePanel,
-    getLocalHistory:readItems
+    getLocalHistory:readItems,
+    getStatus:function(){return {remoteStatus:remoteStatus,requestCount:remoteRequests.length,busy:busy,version:'ui-2'};},
+    refreshHistory:refreshHistory
   };
 })();
