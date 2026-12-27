@@ -67,9 +67,9 @@ test('shared customer and policy indexes preserve strict IDs, the first duplicat
   assert.equal(index.policiesById[api.bbIndexKey('p1')].number,'اول',
     'policy lookup must preserve the first matching identifier');
   assert.equal(index.typesById[api.bbIndexKey('t1')].name,'اول');
-  assert.deepEqual(index.policiesByCustomer[api.bbIndexKey('c1')].map(x=>x.id),['p1','p3'],
+  assert.deepEqual(Array.from(index.policiesByCustomer[api.bbIndexKey('c1')],x=>x.id),['p1','p3'],
     'per-customer policy results must keep source ordering and strict customer ownership');
-  assert.deepEqual(index.policiesByCustomer[api.bbIndexKey('c2')].map(x=>x.id),['p2','p1']);
+  assert.deepEqual(Array.from(index.policiesByCustomer[api.bbIndexKey('c2')],x=>x.id),['p2','p1']);
 });
 
 test('render-scoped indexes and aggregate stats are invalidated on save and rebuilt on route render',()=>{
