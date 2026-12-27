@@ -1,5 +1,9 @@
 name: Validate app JavaScript and low-bandwidth sync
 
+concurrency:
+  group: validate-app-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
