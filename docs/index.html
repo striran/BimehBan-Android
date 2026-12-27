@@ -13536,7 +13536,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var last=(customer.interactions||[]).slice().sort(function(a,b){return (b.at||0)-(a.at||0);})[0];
     var status=metrics.followups?'نیازمند پیگیری':metrics.active?'مشتری فعال':'بدون بیمه فعال';
     var code=String(customer.customerCode||customer.code||customer.id||'').slice(-6).toUpperCase();
-    return '<article class="ccard bb-customer-card bb-cw-card'+(selected?' sel':'')+'" data-a="open" data-id="'+esc(customer.id)+'" data-st style="--btr:'+tintRgb(customer.platform)+';--i:'+Math.min(index||0,10)+'">'+
+    return '<article class="ccard bb-customer-card bb-cw-card'+(selected?' sel':'')+'" data-a="open" data-id="'+esc(customer.id)+'" style="--btr:'+tintRgb(customer.platform)+';--i:'+Math.min(index||0,10)+'">'+
       '<div class="bb-customer-card-head bb-cw-card-head">'+bbCustomerAvatar(customer)+
         '<div class="bb-customer-card-identity"><b>'+esc(customer.name)+'</b><small class="num">'+fa(customer.phone)+'</small><small>'+esc(customer.city||'شهر ثبت نشده')+'</small></div>'+
         '<span class="bb-customer-card-brand">'+brandLogo(customer.platform,34)+'</span></div>'+
@@ -13561,7 +13561,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   cRow=function(customer,index){
     var metrics=bbCustomerMetrics(customer),brand=brandOf(customer.platform),selected=!!ui.sel[customer.id];
     var drag=ui.sort==='manual'&&!factive()&&ui.layout==='list';
-    return '<article class="crow bb-customer-row bb-cw-row'+(selected?' sel':'')+'" data-a="open" data-id="'+esc(customer.id)+'" data-cid="'+esc(customer.id)+'" data-st style="--btr:'+tintRgb(customer.platform)+';--i:'+Math.min(index||0,10)+'">'+
+    return '<article class="crow bb-customer-row bb-cw-row'+(selected?' sel':'')+'" data-a="open" data-id="'+esc(customer.id)+'" data-cid="'+esc(customer.id)+'" style="--btr:'+tintRgb(customer.platform)+';--i:'+Math.min(index||0,10)+'">'+
       (ui.bulk?'<label class="ck bb-customer-select" data-a="bsel" data-id="'+esc(customer.id)+'"><input type="checkbox"'+(selected?' checked':'')+'></label>':'')+
       (drag?'<span class="grip" data-grip>'+ic('grip',16)+'</span><span class="mv"><button type="button" data-a="mup" data-id="'+esc(customer.id)+'">'+ic('cu',12)+'</button><button type="button" data-a="mdn" data-id="'+esc(customer.id)+'">'+ic('cd',12)+'</button></span>':'')+
       bbCustomerAvatar(customer)+
