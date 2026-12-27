@@ -474,7 +474,7 @@
   document.addEventListener('click', onClick, true);
   window.addEventListener('pagehide', function () {
     if (active) stop();
-    try { var saved = report(); sessionStorage.setItem('bbpd-last-report', JSON.stringify(saved)); } catch (_) {}
+    try { var saved = report(); saved.previousSession = null; sessionStorage.setItem('bbpd-last-report', JSON.stringify(saved)); } catch (_) {}
   });
   record('diagnostics-ready', { version: VERSION }, true);
 
