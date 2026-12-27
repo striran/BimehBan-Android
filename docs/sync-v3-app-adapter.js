@@ -29,25 +29,25 @@
       });
       return true;
     }
-    function applyRemoteState(state){
+    function applyRemoteState(state,changeContext){
       validateIncoming(state);
       if(applying)throw new Error('A remote state application is already in progress.');
       var previous=getLocalState(),error=null;
       applying=true;
       try{
-        options.setState(clone({data:state.data,settings:state.settings}));
+        options.setState(clone({data:state.data,settings:state.settings}),changeContext);
         options.migrate();
         options.rebuildTracking();
         options.rawSave();
-        options.applyUi();
+        options.applyUi(changeContext);
       }catch(err){
         error=err;
         try{
-          options.setState(previous);
+          options.setState(previous,changeContext);
           options.migrate();
           options.rebuildTracking();
           options.rawSave();
-          options.applyUi();
+          options.applyUi(changeContext);
         }catch(rollbackError){
           var fatal=new Error('Remote apply failed and local rollback also failed: '+rollbackError.message);
           fatal.cause=err;throw fatal;
