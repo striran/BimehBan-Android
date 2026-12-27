@@ -90,7 +90,7 @@ async function verifyGithubActionsIdentity(req: Request): Promise<JsonRecord | n
     validSignature = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
       publicKey,
-      decodeBase64Url(parts[2]),
+      new Uint8Array(decodeBase64Url(parts[2])).buffer as ArrayBuffer,
       new TextEncoder().encode(parts[0] + "." + parts[1]),
     );
   } catch {
