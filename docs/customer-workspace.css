@@ -248,6 +248,16 @@
 @media(min-width:768px){
  #app .bb-customer-card{backdrop-filter:blur(7px) saturate(1.08);-webkit-backdrop-filter:blur(7px) saturate(1.08)}
 }
+/* Keep the minimized dossier launcher behaviour while the customer UI is modularized. */
+#dwr.bb-drawer-minimized{pointer-events:none!important}
+#dwr.bb-drawer-minimized .dback,#dwr.bb-drawer-minimized .drw{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.bb-customer-dossier-float{position:fixed!important;z-index:120!important;left:22px!important;bottom:22px!important;display:none!important;align-items:center!important;gap:10px!important;min-width:210px!important;padding:10px 12px!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:16px!important;background:linear-gradient(120deg,#123455,#087f83)!important;color:#fff!important;box-shadow:0 16px 42px rgba(0,0,0,.28)!important;cursor:grab!important;touch-action:none!important;user-select:none!important}
+.bb-customer-dossier-float.show{display:flex!important}
+.bb-customer-float-mark{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border-radius:11px!important;background:rgba(255,255,255,.16)!important;color:#fff!important}
+.bb-customer-float-copy{display:flex!important;flex:1!important;flex-direction:column!important;gap:1px!important;text-align:right!important}
+.bb-customer-float-copy b{font-size:.72rem!important;font-weight:950!important}
+.bb-customer-float-copy small{font-size:.58rem!important;color:#c8e7ee!important}
+.bb-customer-float-close{display:grid!important;place-items:center!important;width:25px!important;height:25px!important;border-radius:8px!important;background:rgba(255,255,255,.13)!important;color:#fff!important}
 @media(hover:hover) and (min-width:768px){
  #app .bb-customer-hero{backdrop-filter:blur(7px) saturate(1.12)}
  #app .bb-customer-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;backdrop-filter:blur(7px) saturate(1.08);-webkit-backdrop-filter:blur(7px) saturate(1.08)}
@@ -265,6 +275,7 @@
  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-layout{grid-template-columns:205px minmax(0,1fr)}
 }
 @media(max-width:767px){
+ .bb-customer-dossier-float{left:10px!important;bottom:calc(env(safe-area-inset-bottom) + 12px)!important;min-width:186px!important;max-width:calc(100vw - 20px)!important}
  #app .bb-customer-workspace{gap:11px;padding-bottom:18px}
  #app .bb-customer-hero{align-items:flex-start;flex-direction:column;gap:13px;padding:16px;border-radius:19px}
  #app .bb-customer-hero h2{font-size:1.23rem}
