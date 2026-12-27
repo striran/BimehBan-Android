@@ -17,7 +17,9 @@
   var resourceObserver = null;
   var mutationObserver = null;
   var sessionId = '';
-  var counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0 };
+  var counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
+  var previousSession = null;
+  try { previousSession = JSON.parse(sessionStorage.getItem('bbpd-last-report') || 'null'); } catch (_) {}
   var lastScrollAt = 0;
   var lastClickAt = 0;
   var mounted = false;
@@ -44,7 +46,7 @@
   }
   function push(target, item) {
     target.push(item);
-    if (target.length > (target === passive ? MAX_PASSIVE : MAX_EVENTS)) target.shift();
+    if (target.length > (target === passive ? MAX_PASSIVE : MAX_EVENTS)) { target.shift(); if (target !== passive) counts.droppedEvents++; }
   }
   function record(type, detail, isPassive) {
     var item = {
@@ -94,6 +96,8 @@
       orientation: window.innerWidth > window.innerHeight ? 'landscape' : 'portrait',
       online: navigator.onLine,
       visibility: document.visibilityState,
+      deviceMemoryGB: navigator.deviceMemory || null,
+      hardwareConcurrency: navigator.hardwareConcurrency || null,
       memory: mem,
       navigation: nav ? {
         domContentLoadedMs: Math.round(nav.domContentLoadedEventEnd || 0),
@@ -152,7 +156,8 @@
               resource: scrub(name).slice(0, 120),
               durationMs: Math.round(entry.duration),
               transferBytes: entry.transferSize || null,
-              kind: entry.initiatorType || 'unknown'
+              kind: entry.initiatorType || 'unknown',
+              responseStatus: entry.responseStatus || null
             }, false);
           });
         });
@@ -209,6 +214,7 @@
       domMutationRecords: counts.mutations,
       clicks: counts.clicks,
       scrolls: counts.scrolls,
+      droppedEvents: counts.droppedEvents,
       frameStallP95Ms: p95
     };
   }
@@ -227,6 +233,7 @@
       summary: summary(),
       events: events.slice(),
       passiveEventsBeforeSession: passive.slice(),
+      previousSession: previousSession ? { session: previousSession.session || null, summary: previousSession.summary || null, events: (previousSession.events || []).slice(-500) } : null,
       privacy: {
         fieldValuesCaptured: false,
         customerOrPolicyDataCaptured: false,
@@ -370,6 +377,10 @@
     counts.clicks++;
     record('ui-click', targetInfo(t), !active);
   }, true);
+  document.addEventListener('submit', function (e) {
+    var t = e.target;
+    record('form-submit', { tag: t && t.tagName ? String(t.tagName).toLowerCase() : 'form' }, !active);
+  }, true);
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')) return;
@@ -415,7 +426,7 @@
   document.addEventListener('click', onClick, true);
   window.addEventListener('pagehide', function () {
     if (active) stop();
-    try { sessionStorage.setItem('bbpd-last-summary', JSON.stringify({ at: iso(), summary: summary() })); } catch (_) {}
+    try { var saved = report(); sessionStorage.setItem('bbpd-last-report', JSON.stringify(saved)); } catch (_) {}
   });
   record('diagnostics-ready', { version: VERSION }, true);
 
