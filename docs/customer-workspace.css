@@ -231,11 +231,14 @@
  #app .bb-customer-card:hover{transform:translateY(-2px);border-color:rgba(var(--g1),.42);box-shadow:0 15px 30px rgba(0,0,0,.09)}
  #app .bb-customer-row:hover{border-color:rgba(var(--g1),.38);background:linear-gradient(110deg,rgba(var(--g1),.07),var(--sf))}
 }
+@media(min-width:768px){
+ #app .bb-customer-toolbar>.bb-customer-select-filter{grid-row:2}
+ #app .bb-customer-view-actions{grid-row:3;grid-column:1/-1;justify-content:flex-start}
+}
 @media(min-width:768px) and (max-width:1100px){
  #app .bb-customer-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
- #app .bb-customer-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .bb-customer-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}
  #app .bb-customer-toolbar>.bb-customer-search{grid-column:1/-1}
- #app .bb-customer-view-actions{grid-column:1/-1;justify-content:flex-start}
  #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-layout{grid-template-columns:205px minmax(0,1fr)}
 }
 @media(max-width:767px){
