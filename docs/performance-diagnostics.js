@@ -83,6 +83,9 @@
     var msg = error.message || error.reason || error;
     return scrub(msg);
   }
+  function safeStack(error) {
+    try { return error && error.stack ? scrub(error.stack).slice(0, 900) : null; } catch (_) { return null; }
+  }
   function currentMetrics() {
     var nav = performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     var mem = performance && performance.memory ? {
@@ -355,6 +358,7 @@
     counts.errors++;
     record('javascript-error', {
       message: scrub(event.message || 'Script error'),
+      stack: safeStack(event.error),
       source: scrub((event.filename || '').split('?')[0]).slice(-140),
       line: event.lineno || null,
       column: event.colno || null
@@ -363,7 +367,7 @@
   window.addEventListener('error', onError, true);
   window.addEventListener('unhandledrejection', function (event) {
     counts.unhandled++;
-    record('unhandled-rejection', { message: safeError(event.reason) }, !active);
+    record('unhandled-rejection', { message: safeError(event.reason), stack: safeStack(event.reason) }, !active);
   });
   window.addEventListener('online', function () { record('network-online', {}, !active); });
   window.addEventListener('offline', function () { record('network-offline', {}, !active); });
@@ -381,6 +385,15 @@
     var t = e.target;
     record('form-submit', { tag: t && t.tagName ? String(t.tagName).toLowerCase() : 'form' }, !active);
   }, true);
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')) record('field-change', { tag: t.tagName.toLowerCase(), inputType: t.type || 'unknown', valueCaptured: false }, !active);
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (['Enter','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Delete'].indexOf(e.key) >= 0) {
+      record('keyboard-navigation', { key: e.key, ctrl: !!e.ctrlKey, alt: !!e.altKey, shift: !!e.shiftKey, target: targetInfo(e.target) }, !active);
+    }
+  }, true);
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')) return;
@@ -396,6 +409,16 @@
   }, { capture: true, passive: true });
   window.addEventListener('orientationchange', function () { record('orientation-change', currentMetrics(), !active); });
   window.addEventListener('resize', function () { record('viewport-resize', { width: window.innerWidth, height: window.innerHeight }, !active); }, { passive: true });
+
+  if (typeof window.__err === 'function' && !window.__err.__bbpdWrapped) {
+    var originalAppError = window.__err;
+    var wrappedAppError = function (message) {
+      record('app-reported-error', { message: scrub(message) }, !active);
+      return originalAppError.apply(this, arguments);
+    };
+    wrappedAppError.__bbpdWrapped = true;
+    window.__err = wrappedAppError;
+  }
 
   var originalRender = window.render;
   if (typeof originalRender === 'function' && !originalRender.__bbpdWrapped) {
