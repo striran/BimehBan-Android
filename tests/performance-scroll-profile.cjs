@@ -286,17 +286,18 @@ async function main() {
     }
 
     await openRoute('customers', '.bb-customer-workspace');
-    if (await page.locator('.bb-customer-workspace').count()) {
-      results.push(await measure('customers-list', null, 'default', null));
-      if (build === 'current') {
-        results.push(await measure('customers-list', null, 'no-backdrop-filter',
-          '* , *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }'));
-        results.push(await measure('customers-list', null, 'no-shadows',
-          '* , *::before, *::after { box-shadow: none !important; text-shadow: none !important; }'));
-        results.push(await measure('customers-list', null, 'no-motion',
-          '* , *::before, *::after { animation: none !important; transition: none !important; }'));
-      }
+    // Profile the customer route on both revisions even though their markup differs.
+    results.push(await measure('customers-list', null, 'default', null));
+    if (build === 'current') {
+      results.push(await measure('customers-list', null, 'no-backdrop-filter',
+        '* , *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }'));
+      results.push(await measure('customers-list', null, 'no-shadows',
+        '* , *::before, *::after { box-shadow: none !important; text-shadow: none !important; }'));
+      results.push(await measure('customers-list', null, 'no-motion',
+        '* , *::before, *::after { animation: none !important; transition: none !important; }'));
+    }
 
+    if (build === 'current' && await page.locator('.bb-customer-workspace').count()) {
       const directCard = page.locator('.bb-customer-card[data-a="open"][data-id]').first();
       const nestedOpen = page.locator('.bb-customer-card [data-a="open"][data-id]').first();
       let opened = false;
@@ -319,8 +320,8 @@ async function main() {
       } else {
         results.push({ label: 'customer-dossier', skipped: true, reason: 'No openable customer dossier was available in this fixture.' });
       }
-    } else {
-      results.push({ label: 'customers-list', skipped: true, reason: 'Customer workspace selector is unavailable on this revision.' });
+    } else if (build === 'current') {
+      results.push({ label: 'customer-dossier', skipped: true, reason: 'Customer workspace selector is unavailable on this revision.' });
     }
 
     await profileRoute('dashboard', '.bb-executive-dashboard');
