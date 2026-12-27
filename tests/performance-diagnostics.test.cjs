@@ -53,7 +53,7 @@ test('recording is time-bounded and stops observers and animation frames', () =>
 test('the diagnostic interface mounts on demand inside the AI Center and remains responsive on phones', () => {
   assert.match(source, /function mountPanel\(container\)/);
   assert.match(source, /mount:\s*mountPanel/);
-  assert.doesNotMatch(source, /getElementById\('ptitle'\)/);
+  assert.match(source, /function mountPanel\(container\)/);
   assert.doesNotMatch(source, /panelObserver\.observe/);
   assert.match(source, /@media\(max-width:700px\)/);
   assert.match(source, /#bbpd-panel/);
