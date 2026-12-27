@@ -143,8 +143,7 @@ const server = http.createServer((req, res) => {
       await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').click();
       await page.waitForFunction(() => document.querySelector('#bbpd-panel'), { timeout: 10000 });
       assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount inside the AI Center');
-      await page.locator('#bb-ai-close').click();
-      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 0, 'dialog must close cleanly');
+      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'diagnostics must be interactive while the AI Center is open');
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the integrated panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
@@ -204,6 +203,8 @@ const server = http.createServer((req, res) => {
       await page.locator('[data-pd-send]').click();
       await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.equal(uploadAttempt, 2, 'server response without GitHub token must be communicated honestly');
+      await page.locator('#bb-ai-close').click();
+      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 0, 'dialog must close cleanly');
 
       // A full navigation while recording must preserve and upload the just-finished
       // session from sessionStorage rather than sending a new empty page instance.
