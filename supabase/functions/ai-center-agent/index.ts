@@ -429,7 +429,7 @@ async function callOpenAIAudit(sourceContext: string) {
     "هیچ تغییری پیشنهاد نکن که نیازمند دست‌کاری موتور sync-v3، Firebase، احراز هویت، داده‌های واقعی مشتریان، بیمه‌نامه‌ها، اقساط یا امور مالی باشد.",
     "فقط مشکلاتی را گزارش کن که شاهد مستقیم و مشخص در کد ارائه‌شده دارند؛ حدس، توصیه عمومی و فرضیه را به‌عنوان مشکل قطعی ثبت نکن.",
     "مسیر فایل باید یکی از فایل‌های موجود در متن منبع باشد. evidence باید قطعه‌ای کوتاه و دقیق از کد ارائه‌شده باشد.",
-    "حداکثر پنج یافته بده. اگر مشکل مهمی با شواهد کافی پیدا نشد، findings را خالی بگذار و این را در summary بگو.",
+    "حداکثر سه یافته بده. اگر مشکل مهمی با شواهد کافی پیدا نشد، findings را خالی بگذار و این را در summary بگو.",
     "هیچ کدی را تغییر نده و هیچ patch تولید نکن. پاسخ فقط JSON مطابق schema باشد و به فارسی نوشته شود.",
   ].join("\n");
   const response = await fetch("https://api.openai.com/v1/responses", {
@@ -472,12 +472,12 @@ async function callOpenAIAudit(sourceContext: string) {
       finding.confidence = "low";
       finding.evidence = "شاهد متنی مستقیم در قطعه کد بازیابی‌شده تأیید نشد.";
     }
-    finding.issue = finding.issue.slice(0, 220);
-    finding.recommendation = finding.recommendation.slice(0, 220);
-    finding.evidence = finding.evidence.slice(0, 180);
+    finding.issue = finding.issue.slice(0, 150);
+    finding.recommendation = finding.recommendation.slice(0, 150);
+    finding.evidence = finding.evidence.slice(0, 100);
     return true;
-  });
-  result.summary = result.summary.slice(0, 350);
+  }).slice(0, 3);
+  result.summary = result.summary.slice(0, 250);
   return result;
 }
 
