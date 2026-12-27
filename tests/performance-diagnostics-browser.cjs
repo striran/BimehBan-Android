@@ -47,6 +47,7 @@ const server = http.createServer((req, res) => {
       assert.ok(result.events.some(e => e.type === 'session-stop'), 'session stop must be traced');
       assert.ok(Array.isArray(result.diagnosis) && result.diagnosis.length > 0, 'report must include quick evidence-based diagnosis');
       assert.equal(result.privacy.fieldValuesCaptured, false);
+      assert.ok(!JSON.stringify(result).includes('synthetic diagnostic test error'), 'arbitrary error text must be redacted');
       assert.equal(result.privacy.customerOrPolicyDataCaptured, false);
       assert.equal(result.privacy.automaticUpload, false);
       assert.equal(await page.locator('#bbpd-panel').count(), 1);
