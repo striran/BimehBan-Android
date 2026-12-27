@@ -86,7 +86,7 @@ function validateProtectedDiff() {
     /sync-v3/i,
     /BBSyncV3/,
     /fbGetToken|fbConfig|authorizeSyncDeletes/i,
-    /D\(\)\.(customers|policies|rem|claims|files)\s*=|D\(\)\.(customers|policies|rem|claims|files)\.(push|splice|pop|shift)\s*\(/i,
+    /D\(\)\.(customers|policies|rem|claims|files|installments|campaigns|types|settings)\s*=|D\(\)\.(customers|policies|rem|claims|files|installments|campaigns|types|settings)\.(push|splice|pop|shift)\s*\(/i,
   ];
   if (blocked.some(pattern => pattern.test(addedLines))) throw new Error('Patch attempted to modify protected synchronization or business-data logic');
 }
