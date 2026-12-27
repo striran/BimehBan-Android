@@ -11,7 +11,7 @@ const EXPECTED_REPOSITORY = "striran/BimehBan-Android";
 const EXPECTED_WORKFLOW = "striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main";
 const EXPECTED_CI_WORKFLOW = "striran/BimehBan-Android/.github/workflows/ai-center-agent-ci.yml@refs/heads/main";
 const EXPECTED_AUDIT_WORKFLOW = "striran/BimehBan-Android/.github/workflows/ai-center-audit.yml@refs/heads/main";
-const EXPECTED_SUBJECT = "repo:striran/BimehBan-Android:ref:refs/heads/main";
+const EXPECTED_SUBJECT = "repo:striran@93731030/BimehBan-Android@1499757797:ref:refs/heads/main";
 const OWNER_UID = "zmQxrCA4zYRpo70HfcmSrH9Gtpk2";
 const ALLOWED_PATHS = new Set([
   "docs/index.html",
