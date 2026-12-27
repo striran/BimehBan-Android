@@ -6778,7 +6778,7 @@ function save() {
     bbInvalidateRenderCaches();
     var snapshot=JSON.stringify(ST);
     bbStateFootprintCache={state:ST,data:ST.data,settings:ST.settings,kb:Math.ceil(snapshot.length/1024)};
-    localStorage.setItem(KEY,snapshot);
+    localStorage.setItem(KEY, snapshot);
     return localStorage.getItem(KEY)===snapshot;
   } catch(e) { return false; }
 }
