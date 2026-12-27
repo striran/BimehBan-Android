@@ -58,6 +58,9 @@ test('agent patch generation blocks protected sync and business-data writes',()=
 
 test('runner applies only unique exact replacements, runs regression tests, and opens draft PRs only',()=>{
   assert.ok(runner.includes('source.split(change.find).length - 1'));
+  assert.ok(runner.includes('backup/ai-agent-before-'));
+  assert.ok(runner.includes('Pre-change backup branch: '));
+  assert.ok(runner.indexOf("run('git', ['push', '-u', 'origin', backupBranch])") < runner.indexOf('const changedPaths = applyChanges(task.changes)'), 'backup branch must be pushed before any patch is applied');
   assert.ok(runner.includes('if (count !== 1)'));
   assert.ok(runner.includes("run('git', ['diff', '--check'])"));
   assert.ok(runner.includes("run('node', ['--check', path])"));
