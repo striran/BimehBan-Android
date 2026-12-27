@@ -209,6 +209,7 @@ function enhanceDrawer(api){
     // Avoid a second full-drawer selector and formatting pass.
   }
   
+var mobileStyle=document.createElement('style');mobileStyle.id='bb-customer-dossier-mobile-r13';mobileStyle.textContent='/* The dedicated mobile dossier rules are maintained in customer-workspace.css. */';(document.head||document.documentElement).appendChild(mobileStyle);
 w.BBCustomerWorkspace={renderPage:renderPage,refreshPage:refreshPage,enhanceDrawer:enhanceDrawer};
 if(typeof w.bbInstallCustomerWorkspace==='function')w.bbInstallCustomerWorkspace(w.BBCustomerWorkspace);
 else w.addEventListener('DOMContentLoaded',function(){if(typeof w.bbInstallCustomerWorkspace==='function')w.bbInstallCustomerWorkspace(w.BBCustomerWorkspace);},{once:true});
