@@ -7,11 +7,15 @@ const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
 const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/receive-performance-report/index.ts'), 'utf8');
+const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
 assert.ok(edgeFunctionSource.includes('const osInput = String(environment.platform ?? ua).slice(0, 100);'), 'server must read OS family from the separate platform field');
 assert.ok(edgeFunctionSource.includes('if (["Edge", "Firefox", "Chrome", "Safari", "Other"].includes(ua)) return ua;'), 'server must accept normalized browser-family enums');
 assert.ok(edgeFunctionSource.includes('os: osFamily(osInput)'), 'server must persist the OS family derived from platform');
 assert.ok(edgeFunctionSource.includes('req.headers.get("cf-connecting-ip")'), 'rate limiting must use the Cloudflare-provided client IP header');
 assert.ok(!edgeFunctionSource.includes('x-forwarded-for') , 'rate limiting must not trust the spoofable leftmost X-Forwarded-For value');
+assert.ok(edgeFunctionSource.includes('Deno.env.get("GITHUB_REPORTS_TOKEN")'), 'GitHub token must be read only from server-side secrets');
+assert.ok(edgeFunctionSource.includes('api.github.com/repos/striran/BimehBan-Performance-Logs/contents/'), 'server must target the private report archive');
+assert.ok(!clientSource.includes('GITHUB_REPORTS_TOKEN'), 'GitHub token must never be embedded in the browser client');
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.css':'text/css; charset=utf-8' };
 const server = http.createServer((req, res) => {
   let pathname;
