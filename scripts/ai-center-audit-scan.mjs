@@ -24,7 +24,8 @@ export function redactSecrets(input) {
     .replace(/((?:OPENAI_API_KEY|SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|FIREBASE_PRIVATE_KEY|PRIVATE_KEY)\s*[:=]\s*["'\x60])[^"'\x60]{8,}(["'\x60])/gi, "$1[مقدار محرمانه حذف شد]$2")
     .replace(/((?:authorization|bearer)\s*[:=]\s*["'\x60]?\s*Bearer\s+)[^"'\x60\s,;]+/gi, "$1[توکن حذف شد]")
     .replace(/((?:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*["'\x60])[^"'\x60]{12,}(["'\x60])/gi, "$1[مقدار حذف شد]$2")
-    .replace(/((?:phone|mobile|telephone|nationalCode|national_code|address|customerName|fullName)\s*[:=]\s*["'])([^"']*)(["'])/gi, "$1[داده شخصی حذف شد]$3")
+    .replace(/((?:phone|mobile|telephone|nationalCode|national_code|address|customerName|insuredName|firstName|lastName|fullName|ownerName)\s*[:=]\s*["'])([^"']*)(["'])/gi, "$1[داده شخصی حذف شد]$3")
+    .replace(/((?:OWNER_UID|EXPECTED_FIREBASE_UID|FIREBASE_USER_ID|FIREBASE_UID|SUPABASE_PUBLIC_KEY)\s*[:=]\s*["'])([^"']*)(["'])/gi, "$1[شناسه یا کلید حذف شد]$3")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[ایمیل حذف شد]")
     .replace(/(?:\+?98|0098|0)?9[0-9]{9}/g, "[شماره تماس حذف شد]")
     .replace(/\b\d{10,16}\b/g, "[شناسه عددی حذف شد]");
