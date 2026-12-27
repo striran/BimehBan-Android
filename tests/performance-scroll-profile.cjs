@@ -113,14 +113,17 @@ async function main() {
           };
         }
         if (!el) {
-          const root = document.scrollingElement || document.documentElement;
-          if (scrollable(root)) el = root;
-        }
-        if (!el) {
-          const candidates = Array.from(document.querySelectorAll('#app *'))
-            .filter(node => visible(node) && scrollable(node))
+          // Prefer the actual nested overflow container (when present) over
+          // document height. Several app layouts keep the body stationary.
+          const candidates = Array.from(document.querySelectorAll('body *'))
+            .filter(node => visible(node) && scrollable(node) &&
+              ['auto', 'scroll'].includes(getComputedStyle(node).overflowY))
             .sort((a, b) => (b.scrollHeight - b.clientHeight) - (a.scrollHeight - a.clientHeight));
           if (candidates.length) el = candidates[0];
+        }
+        if (!el) {
+          const root = document.scrollingElement || document.documentElement;
+          if (scrollable(root)) el = root;
         }
         if (!el) {
           return {
@@ -223,13 +226,56 @@ async function main() {
       }, target.selector);
 
       await page.waitForTimeout(120);
-      const gestures = [{ distance: -950, speed: 750 }, { distance: -700, speed: 700 }, { distance: 480, speed: 700 }];
+      let inputMethod = 'touch-cdp';
+      const gestures = [{ distance: 950, speed: 750 }, { distance: 700, speed: 700 }, { distance: -500, speed: 700 }];
       for (const gesture of gestures) {
         await cdp.send('Input.synthesizeScrollGesture', {
           x: Math.round(target.x), y: Math.round(target.y),
           yDistance: gesture.distance, speed: gesture.speed,
           gestureSourceType: 'touch'
         }).catch(() => {});
+      }
+      await page.waitForTimeout(180);
+
+      let progress = await page.evaluate(() => {
+        const s = window.__bbPerfCurrent && window.__bbPerfCurrent.state;
+        return s ? { events: s.scrollEvents, range: s.maxOffset - s.minOffset } : { events: 0, range: 0 };
+      });
+      if (progress.events < 2 || progress.range < 5) {
+        inputMethod = 'mouse-wheel-fallback';
+        await page.mouse.wheel(0, 1050).catch(() => {});
+        await page.waitForTimeout(100);
+        await page.mouse.wheel(0, 650).catch(() => {});
+        await page.waitForTimeout(160);
+        progress = await page.evaluate(() => {
+          const s = window.__bbPerfCurrent && window.__bbPerfCurrent.state;
+          return s ? { events: s.scrollEvents, range: s.maxOffset - s.minOffset } : { events: 0, range: 0 };
+        });
+      }
+      if (progress.events < 2 || progress.range < 5) {
+        inputMethod = 'raf-scroll-fallback';
+        await page.evaluate(selector => new Promise(resolve => {
+          const root = selector === 'window';
+          const el = root ? document.scrollingElement : document.querySelector(selector);
+          if (!el) { resolve(false); return; }
+          const getY = () => root ? window.scrollY : el.scrollTop;
+          const max = Math.max(0, el.scrollHeight - el.clientHeight);
+          const from = getY();
+          const to = Math.min(max, from + 1200);
+          if (to <= from + 3) { resolve(false); return; }
+          const start = performance.now();
+          const duration = 850;
+          const step = now => {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            const y = from + (to - from) * eased;
+            if (root) window.scrollTo(0, y);
+            else el.scrollTop = y;
+            if (p < 1) requestAnimationFrame(step);
+            else resolve(true);
+          };
+          requestAnimationFrame(step);
+        }), target.selector).catch(() => {});
       }
       await page.waitForTimeout(220);
 
@@ -257,6 +303,7 @@ async function main() {
           available: true, durationMs: Number((performance.now() - state.startedAt).toFixed(1)),
           frames: frameStats, scrollEvents: state.scrollEvents,
           scrollRangeObserved: Number((state.maxOffset - state.minOffset).toFixed(1)),
+          validScroll: state.scrollEvents >= 2 && state.maxOffset - state.minOffset >= 5,
           startOffset: Number(state.startOffset.toFixed(1)), endOffset: Number(probe.offset().toFixed(1)),
           longTaskCount: state.longTasks.length,
           longTaskTotalMs: Number(state.longTasks.reduce((sum, n) => sum + n, 0).toFixed(1)),
@@ -270,7 +317,7 @@ async function main() {
       }
       if (styleHandle) await styleHandle.evaluate(el => el.remove());
       return {
-        label, variant: variantName || 'default',
+        label, variant: variantName || 'default', inputMethod,
         surface: target.kind, scrollHeight: target.scrollHeight, clientHeight: target.clientHeight,
         overflowY: target.overflowY, domNodes: target.domNodes,
         backdropFilterElements: target.backdropFilterElements, filteredElements: target.filteredElements,
