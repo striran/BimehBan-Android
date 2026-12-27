@@ -556,20 +556,36 @@ const {chromium}=require('playwright');
     await page.waitForTimeout(80);
     assert.equal(await page.evaluate(()=>window.__bbDossierLayoutBeforeRevision===document.querySelector('#dwr .bb-customer-dossier-layout')),true,
       'an internal _u sync revision change alone must not replace the open dossier DOM or cause visible flicker');
+    const metadataRefreshProbe=await page.evaluate(customerId=>{
+      if(typeof window.__BB_TEST_BUMP_CUSTOMER_SYNC_METADATA__!=='function')return false;
+      return window.__BB_TEST_BUMP_CUSTOMER_SYNC_METADATA__(customerId);
+    },policyCustomerId);
+    assert.equal(metadataRefreshProbe,true,'browser fixture must expose the non-visual sync-metadata test hook');
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(()=>window.__bbDossierLayoutBeforeRevision===document.querySelector('#dwr .bb-customer-dossier-layout')),true,
+      'syncUpdatedAt metadata changes must not rebuild the dossier or cause a visible flash');
+    for(let i=0;i<5;i++)await page.evaluate(()=>window.bbSyncRefreshCustomerUi());
+    await page.waitForTimeout(120);
+    assert.equal(await page.evaluate(()=>window.__bbDossierLayoutBeforeRevision===document.querySelector('#dwr .bb-customer-dossier-layout')),true,
+      'repeated sync refresh notifications without visible data changes must not replace the dossier DOM');
     const mobileDossier=await customerDrawer.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};});
 
     const mobileTemplate=await customerDrawer.evaluate(el=>{
       const style=document.getElementById('bb-customer-dossier-mobile-r13');
       const main=el.querySelector('.bb-customer-dossier-main');
+      const card=el.querySelector('[data-bb-pane="policies"] .bb-policy-card');
       return {stylePresent:!!style,cssomMasterPresent:!!document.getElementById('bb-customer-dossier-master-v3'),
         transition:getComputedStyle(el).transitionProperty,display:getComputedStyle(el).display,
-        mainOverflow:main&&getComputedStyle(main).overflowY};
+        mainOverflow:main&&getComputedStyle(main).overflowY,
+        cardAnimation:card&&getComputedStyle(card).animationName,cardTransition:card&&getComputedStyle(card).transitionProperty};
     });
     assert.equal(mobileTemplate.stylePresent,true,'isolated r13 mobile dossier stylesheet must be active');
     assert.equal(mobileTemplate.cssomMasterPresent,false,'runtime CSSOM consolidation must be disabled');
     assert.equal(mobileTemplate.transition,'none','mobile dossier shell must not run the old slide animation');
     assert.equal(mobileTemplate.display,'flex','mobile dossier shell must use the dedicated flex layout');
     assert.equal(mobileTemplate.mainOverflow,'auto','mobile dossier content must own its own vertical scrolling');
+    assert.equal(mobileTemplate.cardAnimation,'none','nested customer/policy cards must not keep inherited entrance animations on mobile');
+    assert.equal(mobileTemplate.cardTransition,'none','nested customer/policy cards must not keep inherited hover transitions on mobile');
     assert.ok(mobileDossier.width>=mobileDossier.viewportWidth-1&&mobileDossier.left<=1&&mobileDossier.top<=1&&mobileDossier.bottom>=mobileDossier.viewportHeight-2,'mobile dossier must use the full phone viewport: '+JSON.stringify(mobileDossier));
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'mobile dossier must not waste vertical space on the legacy summary cards');
     assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'mobile dossier must keep all six sections reachable from the icon rail');
@@ -595,6 +611,13 @@ const {chromium}=require('playwright');
     assert.ok(await mobilePolicyCards.count()>0,'mobile policies tab must show redesigned policy cards');
     const mobilePolicyOverflow=await mobilePolicyCards.first().evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
     assert.ok(mobilePolicyOverflow.scroll<=mobilePolicyOverflow.client+1,'mobile policy card must not overflow horizontally: '+JSON.stringify(mobilePolicyOverflow));
+    const mobilePolicyGrid=await customerDrawer.locator('[data-bb-pane="policies"] .dpols').evaluate(el=>{
+      const card=el.querySelector('.bb-policy-card,.pc');
+      return {display:getComputedStyle(el).display,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,
+        width:el.clientWidth,cardWidth:card&&card.getBoundingClientRect().width};
+    });
+    assert.equal(mobilePolicyGrid.columns,1,'mobile policy list must use one full-width column instead of leaving half the screen blank: '+JSON.stringify(mobilePolicyGrid));
+    assert.ok(mobilePolicyGrid.cardWidth>=mobilePolicyGrid.width-2,'mobile policy card must occupy the available width: '+JSON.stringify(mobilePolicyGrid));
     await customerDrawer.locator('.bb-customer-dossier-close').click();
     await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
     for(const width of [320,360,390,525,767,768,1024,1366]){
