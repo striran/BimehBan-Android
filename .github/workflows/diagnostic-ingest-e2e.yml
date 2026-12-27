@@ -1,0 +1,73 @@
+name: Temporary diagnostic ingest end-to-end test
+
+on:
+  push:
+    branches:
+      - test/diagnostic-ingest-e2e-20261227
+    paths:
+      - .github/workflows/diagnostic-ingest-e2e.yml
+
+permissions:
+  contents: read
+
+jobs:
+  live-ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send a synthetic privacy-safe report to Supabase
+        shell: bash
+        run: |
+          cat > payload.json <<'JSON'
+          {
+            "schemaVersion": 2,
+            "session": {
+              "id": "pd-live-e2e-20261227-x1y2z3",
+              "startedAt": "2026-12-27T12:00:00.000Z",
+              "durationMs": 1200,
+              "active": false
+            },
+            "environment": {
+              "userAgent": "Chrome",
+              "platform": "Windows",
+              "language": "fa-IR"
+            },
+            "metrics": {
+              "domNodes": 0,
+              "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+              "orientation": "landscape",
+              "online": true,
+              "visibility": "visible",
+              "deviceMemoryGB": 8,
+              "hardwareConcurrency": 8
+            },
+            "summary": {
+              "errors": 0,
+              "unhandledRejections": 0,
+              "longTasks": 0,
+              "frameStallsOver50ms": 0,
+              "frameStallsOver100ms": 0,
+              "renderCalls": 0,
+              "renderTotalMs": 0,
+              "slowRenders": 0,
+              "resourceErrors": 0,
+              "layoutShifts": 0,
+              "domMutationRecords": 0,
+              "clicks": 0,
+              "scrolls": 0,
+              "droppedEvents": 0,
+              "frameStallP95Ms": 0
+            },
+            "events": []
+          }
+          JSON
+          http_code="$(curl -sS --max-time 30 -o response.json -w '%{http_code}' \
+            'https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/receive-performance-report' \
+            -H 'Origin: https://striran.github.io' \
+            -H 'apikey: sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA' \
+            -H 'Content-Type: application/json' \
+            --data-binary @payload.json)"
+          echo "HTTP status: $http_code"
+          cat response.json
+          test "$http_code" = "201"
+          jq -e '.ok == true and (.reportId | type == "string") and (.githubStatus == "not_configured" or .githubStatus == "archived")' response.json
