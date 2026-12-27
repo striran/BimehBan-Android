@@ -1,0 +1,99 @@
+name: Mobile scroll performance audit
+
+on:
+  push:
+    branches:
+      - audit/scroll-profile-2026-12-27
+    paths:
+      - 'tests/performance-scroll-profile.cjs'
+      - '.github/workflows/performance-audit.yml'
+      - 'docs/index.html'
+  workflow_dispatch:
+
+jobs:
+  scroll-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the audit branch and full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Prepare the pre-customer-redesign comparison build
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/bb-perf-baseline" 72655aef1afc03229eea089a86fecd464811d4b8
+
+      - name: Measure the pre-redesign mobile experience
+        run: |
+          BB_PERF_APP_DIR="$RUNNER_TEMP/bb-perf-baseline/docs" \
+          BB_PERF_BUILD=pre-customer-redesign \
+          BB_PERF_OUTPUT="$GITHUB_WORKSPACE/bb-scroll-baseline.json" \
+          BB_PERF_PORT=4175 \
+          node tests/performance-scroll-profile.cjs
+
+      - name: Measure the current mobile experience and visual-effect experiments
+        run: |
+          BB_PERF_APP_DIR="$GITHUB_WORKSPACE/docs" \
+          BB_PERF_BUILD=current \
+          BB_PERF_OUTPUT="$GITHUB_WORKSPACE/bb-scroll-current.json" \
+          BB_PERF_PORT=4175 \
+          node tests/performance-scroll-profile.cjs
+
+      - name: Compare scroll results
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const baseline = JSON.parse(fs.readFileSync('bb-scroll-baseline.json', 'utf8'));
+          const current = JSON.parse(fs.readFileSync('bb-scroll-current.json', 'utf8'));
+          const key = r => r.label + '|' + (r.variant || 'default');
+          const oldMap = new Map(baseline.results.map(r => [key(r), r]));
+          const fmt = v => v == null ? '—' : String(v);
+          const pct = (a, b) => a && b ? (((b - a) / a) * 100).toFixed(1) + '%' : '—';
+          const rows = [];
+          rows.push('| سطح آزمایش | FPS مؤثر قدیم | FPS مؤثر فعلی | تغییر FPS | P95 فریم قدیم | P95 فریم فعلی | فریم‌های بالای 33ms (قدیم/فعلی) |');
+          rows.push('|---|---:|---:|---:|---:|---:|---:|');
+          for (const now of current.results.filter(r => (r.variant || 'default') === 'default')) {
+            const old = oldMap.get(now.label + '|default');
+            if (!old || !old.frames || !now.frames) continue;
+            rows.push('| ' + now.label + ' | ' + fmt(old.frames.effectiveFps) + ' | ' +
+              fmt(now.frames.effectiveFps) + ' | ' + pct(old.frames.effectiveFps, now.frames.effectiveFps) +
+              ' | ' + fmt(old.frames.p95FrameMs) + 'ms | ' + fmt(now.frames.p95FrameMs) +
+              'ms | ' + fmt(old.frames.framesOver33ms) + ' / ' + fmt(now.frames.framesOver33ms) + ' |');
+          }
+          rows.push('');
+          rows.push('**آزمایش‌های تشخیصی روی نسخه فعلی (فقط در مرورگر آزمایش؛ بدون تغییر دائمی):**');
+          rows.push('');
+          rows.push('| حالت | FPS مؤثر | P95 فریم | فریم‌های بالای 33ms | مجموع زمان کارهای سنگین |');
+          rows.push('|---|---:|---:|---:|---:|');
+          for (const now of current.results.filter(r => r.label === 'customers-list')) {
+            rows.push('| ' + now.variant + ' | ' + fmt(now.frames && now.frames.effectiveFps) +
+              ' | ' + fmt(now.frames && now.frames.p95FrameMs) + 'ms | ' +
+              fmt(now.frames && now.frames.framesOver33ms) + ' | ' + fmt(now.longTaskTotalMs) + 'ms |');
+          }
+          rows.push('');
+          rows.push('مبنای مقایسه: کامیت پیش از بازطراحی مشتریان در برابر شاخه آزمایشی فعلی؛ مرورگر Chromium، پنجره موبایل 390×844 و همان runner.');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, rows.join('\n') + '\n');
+          console.log(rows.join('\n'));
+          NODE
+
+      - name: Upload raw profiling results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bimehban-mobile-scroll-profile
+          path: |
+            bb-scroll-baseline.json
+            bb-scroll-current.json
+          if-no-files-found: warn
+          retention-days: 7
