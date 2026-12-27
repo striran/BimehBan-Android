@@ -13,6 +13,9 @@ const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker
 assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-2'), 'HTML must request the bumped diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-2'), 'service worker app shell must precache the same diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('dossier-r20'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
+assert.ok(clientSource.includes('recordRender: function (durationMs)'), 'diagnostics API must accept measured lexical render timings');
+assert.ok(htmlSource.includes('var bbPerfMeasuredRender=render;'), 'the app lexical render binding must be instrumented before it is exported');
 assert.ok(edgeFunctionSource.includes('const osInput = String(environment.platform ?? ua).slice(0, 100);'), 'server must read OS family from the separate platform field');
 assert.ok(edgeFunctionSource.includes('if (["Edge", "Firefox", "Chrome", "Safari", "Other"].includes(ua)) return ua;'), 'server must accept normalized browser-family enums');
 assert.ok(edgeFunctionSource.includes('os: osFamily(osInput)'), 'server must persist the OS family derived from platform');
