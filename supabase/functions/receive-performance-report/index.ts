@@ -165,8 +165,10 @@ function sanitizeReport(input: unknown) {
   const session = r.session && typeof r.session === "object" ? r.session as Record<string, unknown> : {};
   const sessionId = typeof session.id === "string" && /^pd-[a-z0-9-]{8,80}$/i.test(session.id) ? session.id : "";
   if (!sessionId) throw new Error("invalid_session");
-  const ua = r.environment && typeof r.environment === "object"
-    ? String((r.environment as Record<string, unknown>).userAgent ?? "").slice(0, 300) : "";
+  const environment = r.environment && typeof r.environment === "object"
+    ? r.environment as Record<string, unknown> : {};
+  const ua = String(environment.userAgent ?? "").slice(0, 300);
+  const osInput = String(environment.platform ?? ua).slice(0, 100);
   const summary = sanitizeSummary(r.summary);
   const startedAt = typeof session.startedAt === "string" && !Number.isNaN(Date.parse(session.startedAt))
     ? new Date(session.startedAt).toISOString() : null;
@@ -182,7 +184,7 @@ function sanitizeReport(input: unknown) {
     app: { name: "BimehBan Pro", release: "r18" },
     environment: {
       browser: browserFamily(ua),
-      os: osFamily(ua),
+      os: osFamily(osInput),
       language: typeof (r.environment as Record<string, unknown> | undefined)?.language === "string"
         ? String((r.environment as Record<string, unknown>).language).slice(0, 12).replace(/[^a-zA-Z0-9-]/g, "") : null,
     },
@@ -191,7 +193,7 @@ function sanitizeReport(input: unknown) {
     events: sanitizeEvents(r.events),
     privacy: { fieldValuesCaptured: false, customerOrPolicyDataCaptured: false, credentialsCaptured: false, serverSanitized: true },
   };
-  return { report, sessionId, browser: browserFamily(ua), os: osFamily(ua), summary };
+  return { report, sessionId, browser: browserFamily(ua), os: osFamily(osInput), summary };
 }
 
 async function sha256(value: string): Promise<string> {
