@@ -23,6 +23,7 @@ test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.match(source, /SESSION_MS\s*=\s*180000/);
   assert.match(source, /window\.BBPerfDiag\s*=/);
   assert.match(source, /data-pd-start/);
+  assert.match(source, /data-pd-repo/);
   assert.match(source, /data-pd-stop/);
 });
 
