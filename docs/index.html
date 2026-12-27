@@ -13784,7 +13784,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     return true;
   }
 
-  function drawDrawer(){
+  drawDrawer=function(){
     var customer=cust(ui.drawer),root=$('#dwr');
     if(!customer||!root)return;
     var policies=polsOf(customer.id).slice().sort(function(a,b){return a.end<b.end?-1:1;});
@@ -13890,7 +13890,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       if(attachments&&photoSlot)photoSlot.appendChild(attachments);
     }catch(error){if(window.console&&console.warn)console.warn('Customer photo attachments:',error);}
     applyCurrencyLabels(root);
-  }
+  };
 
   function bbRefreshCustomerListNow(){
     if(ui.page!=='customers'||ui.drawer)return;
@@ -14146,7 +14146,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     document.head.appendChild(mobileStyle);
   }
 
-})();;
+})();
 
 })();
 
