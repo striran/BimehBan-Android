@@ -910,7 +910,28 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         if(paneName==='activity')assert.ok(paneContent.historyItems>0,'activity pane must contain the selected customer\'s history');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
+      await page.evaluate(()=>{
+        window.__bbDossierCloseTrace=[];
+        window.__bbDossierCloseCalls=0;
+        var original=window.closeDrawer;
+        if(typeof original==='function')window.closeDrawer=function(){window.__bbDossierCloseCalls++;return original.apply(this,arguments)};
+        document.addEventListener('click',function(event){
+          var button=event.target&&event.target.closest?event.target.closest('.bb-customer-dossier-close'):null;
+          if(button)window.__bbDossierCloseTrace.push({trusted:event.isTrusted,tag:event.target.tagName,hostClass:document.querySelector('#dwr')&&document.querySelector('#dwr').className});
+        },true);
+      });
       await clickAtVisualViewport(page,customerDrawer.locator('.bb-customer-dossier-close'));
+      await page.waitForTimeout(120);
+      const closeDiagnostic=await page.evaluate(()=>{
+        const host=document.querySelector('#dwr'),drawer=host&&host.querySelector('.bb-customer-drawer'),button=drawer&&drawer.querySelector('.bb-customer-dossier-close');
+        const style=drawer?getComputedStyle(drawer):null;
+        let uiDrawer=null;try{uiDrawer=window.ui&&window.ui.drawer;}catch(_){}
+        return {width:innerWidth,hostClass:host&&host.className,inlineVisibility:host&&host.style.visibility,
+          uiDrawer,closeCalls:window.__bbDossierCloseCalls,clicks:window.__bbDossierCloseTrace,
+          drawer:style?{visibility:style.visibility,opacity:style.opacity,pointerEvents:style.pointerEvents}:null,
+          button:button?{rect:(()=>{const r=button.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})(),display:getComputedStyle(button).display}:null};
+      });
+      console.log('BB_DOSSIER_CLOSE_DIAGNOSTIC '+JSON.stringify(closeDiagnostic));
       await page.waitForFunction(()=>!document.querySelector('#dwr').classList.contains('open'));
     }
     await page.setViewportSize({width:1366,height:900});
