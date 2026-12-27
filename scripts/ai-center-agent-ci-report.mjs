@@ -21,7 +21,8 @@ async function getOidcToken() {
 }
 
 async function main() {
-  if (run.event !== 'workflow_dispatch' || run.repository?.full_name !== 'striran/BimehBan-Android' || !match) {
+  const repository = event.repository?.full_name || run.head_repository?.full_name || '';
+  if (run.event !== 'workflow_dispatch' || repository !== 'striran/BimehBan-Android' || !match) {
     console.log('Workflow run is not an AI Agent pull request; no status update needed.');
     return;
   }
