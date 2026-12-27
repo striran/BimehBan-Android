@@ -204,22 +204,38 @@
     refreshPanel();
   }
   function summary() {
-    var sorted = events.filter(function (e) { return e.type === 'frame-stall'; }).map(function (e) { return e.detail.intervalMs || 0; }).sort(function (a,b) { return a-b; });
+    var ofType = function (type) { return events.filter(function (e) { return e.type === type; }); };
+    var sorted = ofType('frame-stall').map(function (e) { return e.detail.intervalMs || 0; }).sort(function (a,b) { return a-b; });
     var p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * .95))] : 0;
+    var renderEvents = ofType('render').concat(ofType('slow-render'));
     return {
-      errors: counts.errors,
-      unhandledRejections: counts.unhandled,
-      longTasks: counts.longTasks,
-      frameStallsOver50ms: counts.slowFrames,
-      frameStallsOver100ms: counts.verySlowFrames,
-      renderCalls: counts.renders,
-      renderTotalMs: Math.round(counts.renderTotalMs),
-      domMutationRecords: counts.mutations,
-      clicks: counts.clicks,
-      scrolls: counts.scrolls,
+      errors: ofType('javascript-error').length + ofType('app-reported-error').length,
+      unhandledRejections: ofType('unhandled-rejection').length,
+      longTasks: ofType('long-task').length,
+      frameStallsOver50ms: sorted.length,
+      frameStallsOver100ms: sorted.filter(function (n) { return n > 100; }).length,
+      renderCalls: renderEvents.length,
+      renderTotalMs: Math.round(renderEvents.reduce(function (sum, e) { return sum + (+e.detail.durationMs || 0); }, 0)),
+      slowRenders: ofType('slow-render').length,
+      resourceErrors: ofType('resource-error').length,
+      layoutShifts: ofType('layout-shift').length,
+      domMutationRecords: events.filter(function (e) { return e.type === 'dom-batch'; }).reduce(function (sum, e) { return sum + (+e.detail.mutationRecords || 0); }, 0),
+      clicks: ofType('ui-click').length,
+      scrolls: ofType('scroll').length,
       droppedEvents: counts.droppedEvents,
       frameStallP95Ms: p95
     };
+  }
+  function diagnosis() {
+    var m = summary(), out = [];
+    if (m.errors) out.push({ level: 'critical', title: 'خطای اجرایی JavaScript', evidence: m.errors + ' رخداد خطا؛ متن و محل خطا در جدول رویدادها ثبت شده است.' });
+    if (m.unhandledRejections) out.push({ level: 'critical', title: 'خطای Promise بدون مدیریت', evidence: m.unhandledRejections + ' رد شدن Promise ثبت شده است.' });
+    if (m.longTasks || m.frameStallsOver100ms) out.push({ level: 'warning', title: 'احتمال اشغال شدن رشته اصلی مرورگر', evidence: m.longTasks + ' کار طولانی و ' + m.frameStallsOver100ms + ' مکث فریم بالای ۱۰۰ میلی‌ثانیه.' });
+    if (m.slowRenders) out.push({ level: 'warning', title: 'رندر سنگین رابط کاربری', evidence: m.slowRenders + ' رندر بیش از ۵۰ میلی‌ثانیه طول کشیده است.' });
+    if (m.resourceErrors) out.push({ level: 'warning', title: 'خطا در بارگذاری منبع یا فایل', evidence: m.resourceErrors + ' خطای بارگذاری منبع ثبت شده است.' });
+    if (m.layoutShifts) out.push({ level: 'info', title: 'پرش یا جابه‌جایی چیدمان', evidence: m.layoutShifts + ' تغییر چیدمان بدون ورودی اخیر کاربر ثبت شده است.' });
+    if (!out.length) out.push({ level: 'info', title: active ? 'هنوز نشانه قطعی از خطا ثبت نشده' : 'برای تحلیل، ثبت را آغاز کنید', evidence: 'نبود خطای ثبت‌شده به معنی نبود مشکل نیست؛ سناریوی بروز مشکل را هنگام ثبت تکرار کنید.' });
+    return out;
   }
   function report() {
     var result = {
@@ -234,6 +250,7 @@
       },
       metrics: currentMetrics(),
       summary: summary(),
+      diagnosis: diagnosis(),
       events: events.slice(),
       passiveEventsBeforeSession: passive.slice(),
       previousSession: previousSession ? { session: previousSession.session || null, summary: previousSession.summary || null, events: (previousSession.events || []).slice(-500) } : null,
@@ -291,6 +308,8 @@
       '<div><b>' + sum.frameStallsOver100ms + '</b><small>مکث بالای ۱۰۰ms</small></div>' +
       '<div><b>' + sum.renderCalls + '</b><small>رندرهای ثبت‌شده</small></div>' +
       '<div><b>' + sum.domMutationRecords + '</b><small>تغییرات DOM</small></div>';
+    var diagnosisEl = panel.querySelector('[data-pd-diagnosis]');
+    if (diagnosisEl) diagnosisEl.innerHTML = diagnosis().slice(0, 4).map(function (item) { return '<div class="bbpd-hint ' + item.level + '"><b>' + item.title + '</b><small>' + item.evidence + '</small></div>'; }).join('');
     var startBtn = panel.querySelector('[data-pd-start]');
     var stopBtn = panel.querySelector('[data-pd-stop]');
     if (startBtn) startBtn.disabled = active;
@@ -332,6 +351,12 @@
       '#bbpd-panel .bbpd-metrics>div{padding:12px 8px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);text-align:center;min-width:0}' +
       '#bbpd-panel .bbpd-metrics b{display:block;font-size:1.15rem;color:var(--tx);font-variant-numeric:tabular-nums}' +
       '#bbpd-panel .bbpd-metrics small{display:block;margin-top:4px;font-size:.65rem;color:var(--tx2)}' +
+      '#bbpd-panel .bbpd-diagnosis{margin:0 0 15px;padding:12px;border:1px solid var(--ln);border-radius:14px;background:var(--sf2)}' +
+      '#bbpd-panel .bbpd-diagnosis> b{display:block;font-size:.78rem;color:var(--tx);margin-bottom:8px}' +
+      '#bbpd-panel .bbpd-hint{padding:8px 10px;border-radius:10px;margin-top:6px;background:rgba(127,160,190,.08)}' +
+      '#bbpd-panel .bbpd-hint b{display:block;font-size:.75rem;color:var(--tx)}' +
+      '#bbpd-panel .bbpd-hint small{display:block;font-size:.68rem;line-height:1.8;color:var(--tx2)}' +
+      '#bbpd-panel .bbpd-hint.critical{border-right:3px solid #fb7185}#bbpd-panel .bbpd-hint.warning{border-right:3px solid #fbbf24}#bbpd-panel .bbpd-hint.info{border-right:3px solid #38bdf8}' +
       '#bbpd-panel .bbpd-actions{display:flex;gap:8px;flex-wrap:wrap}' +
       '#bbpd-panel .bbpd-actions button{min-height:38px}' +
       '#bbpd-panel .bbpd-actions button:disabled{opacity:.42;cursor:not-allowed}' +
