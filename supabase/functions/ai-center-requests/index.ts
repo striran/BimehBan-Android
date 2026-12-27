@@ -279,7 +279,6 @@ Deno.serve(async (req: Request) => {
 
     if (action === "approve") {
       if (!isUuid(body.requestId)) return json({ ok: false, error: "invalid_request_id" }, 400);
-      if (!await allowRequest(ownerUid, req)) return json({ ok: false, error: "rate_limited" }, 429);
       const result = await approveRequest(ownerUid, body.requestId);
       if (result.error === "request_not_found") return json({ ok: false, error: "request_not_found" }, 404);
       if (result.error) return json({ ok: false, error: result.error }, 409);
