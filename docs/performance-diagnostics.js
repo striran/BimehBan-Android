@@ -367,12 +367,13 @@
     document.head.appendChild(style);
   }
   function onClick(e) {
-    var target = e.target && e.target.closest ? e.target.closest('[data-pd-start],[data-pd-stop],[data-pd-export],[data-pd-copy]') : null;
+    var target = e.target && e.target.closest ? e.target.closest('[data-pd-start],[data-pd-stop],[data-pd-export],[data-pd-copy],[data-pd-repo]') : null;
     if (!target) return;
     if (target.hasAttribute('data-pd-start')) start();
     else if (target.hasAttribute('data-pd-stop')) stop();
     else if (target.hasAttribute('data-pd-export')) downloadReport();
     else if (target.hasAttribute('data-pd-copy')) copyReport();
+    else if (target.hasAttribute('data-pd-repo')) window.open('https://github.com/striran/BimehBan-Performance-Logs/tree/main/reports', '_blank', 'noopener');
   }
   function onError(event) {
     if (event && event.target && event.target !== window) {
