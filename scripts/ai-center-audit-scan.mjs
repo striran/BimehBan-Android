@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 const ROOTS = ["docs/", "app/", "scripts/", "supabase/", "tests/", ".github/"];
 const EXTENSIONS = new Set([".html", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".java", ".kt", ".kts", ".gradle", ".xml", ".sql", ".yml", ".yaml", ".css", ".sh"]);
 const EXCLUDED = /(^|\/)(?:backups?|node_modules|dist|build|coverage|\.git)(\/|$)|^docs\/(?:backups?|docs\/icons)(\/|$)/i;
-const MAX_FILE_BYTES = 1500000;
+const MAX_FILE_BYTES = 2_000_000;
 const MAX_CONTEXT_CHARS = 24000;
 
 export function isSourcePath(input) {
