@@ -127,6 +127,7 @@
       send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
       history:'<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
       plus:'<path d="M12 5v14M5 12h14"/>',
+      activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
       message:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>'
     };
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.spark) + '</svg>';
@@ -144,7 +145,7 @@
       '#bb-ai-mark{display:grid;place-items:center;width:42px;height:42px;flex:none;border:1px solid rgba(45,212,191,.32);border-radius:14px;background:linear-gradient(145deg,rgba(45,212,191,.2),rgba(56,189,248,.12));color:#2dd4bf}',
       '#bb-ai-head-copy{min-width:0;flex:1}#bb-ai-head-copy b{display:block;font-size:14px;font-weight:900}#bb-ai-head-copy small{display:block;margin-top:3px;color:var(--tx2,#a9bdd6);font-size:10px}',
       '#bb-ai-close{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:11px;color:var(--tx2,#a9bdd6);cursor:pointer}',
-      '#bb-ai-tabs{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid var(--ln,rgba(150,192,235,.13))}#bb-ai-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 13px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:11px;color:var(--tx2,#a9bdd6);font:700 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}#bb-ai-tabs button.active{border-color:rgba(45,212,191,.38);background:rgba(45,212,191,.12);color:var(--v1,#2dd4bf)}',
+      '#bb-ai-tabs{display:flex;flex-wrap:wrap;gap:7px;padding:10px 14px;border-bottom:1px solid var(--ln,rgba(150,192,235,.13))}#bb-ai-tabs button{display:flex;flex:1 1 0;min-width:0;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 10px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:11px;color:var(--tx2,#a9bdd6);font:700 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}#bb-ai-tabs button.active{border-color:rgba(45,212,191,.38);background:rgba(45,212,191,.12);color:var(--v1,#2dd4bf)}',
       '#bb-ai-body{flex:1;min-height:0;overflow:auto;padding:17px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
       '.bb-ai-intro{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px;padding:14px;border:1px solid rgba(45,212,191,.2);border-radius:16px;background:linear-gradient(135deg,rgba(45,212,191,.09),rgba(56,189,248,.045))}.bb-ai-intro .bb-ai-intro-icon{color:#2dd4bf;flex:none}.bb-ai-intro b{display:block;font-size:12px}.bb-ai-intro p{margin-top:5px;color:var(--tx2,#a9bdd6);font-size:10px;line-height:1.9}',
       '.bb-ai-bubble{max-width:92%;margin:12px 0;padding:12px 14px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:16px;background:var(--sf, #101d2e);font-size:12px;line-height:1.95;overflow-wrap:anywhere}.bb-ai-bubble.user{margin-right:auto;border-color:rgba(45,212,191,.22);background:rgba(45,212,191,.09)}.bb-ai-bubble.assistant{margin-left:auto}.bb-ai-bubble small{display:block;margin-top:7px;color:var(--tx3,#8299b5);font-size:9px}',
@@ -152,7 +153,7 @@
       '#bb-ai-compose-foot{display:flex;align-items:center;gap:10px;margin-top:9px}#bb-ai-submit{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;font:800 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}#bb-ai-submit:disabled{opacity:.5;cursor:not-allowed}#bb-ai-compose-foot small{flex:1;color:var(--tx3,#8299b5);font-size:9px;line-height:1.7}',
       '.bb-ai-history-item{display:block;width:100%;margin:8px 0;padding:13px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:14px;background:var(--sf,#101d2e);color:var(--tx,#e9f1fa);text-align:right;cursor:pointer}.bb-ai-history-item b{display:block;font-size:11px;line-height:1.8}.bb-ai-history-item small{display:block;margin-top:5px;color:var(--tx3,#8299b5);font-size:9px}.bb-ai-status{display:inline-flex;margin-top:7px;padding:4px 8px;border-radius:99px;background:rgba(251,191,36,.12);color:#fbbf24;font-size:9px;font-weight:800}.bb-ai-empty{text-align:center;padding:35px 12px;color:var(--tx2,#a9bdd6);font-size:11px;line-height:2}.bb-ai-empty strong{display:block;margin-bottom:5px;color:var(--tx,#e9f1fa);font-size:13px}',
       '.bb-ai-approval{margin:14px 0;padding:14px;border:1px solid rgba(45,212,191,.32);border-radius:15px;background:linear-gradient(135deg,rgba(45,212,191,.1),rgba(56,189,248,.045))}.bb-ai-approval b{display:block;font-size:12px}.bb-ai-approval small{display:block;margin:6px 0 11px;color:var(--tx2,#a9bdd6);font-size:10px;line-height:1.8}.bb-ai-approval button{min-height:40px;padding:9px 14px;border:1px solid rgba(45,212,191,.42);border-radius:11px;background:linear-gradient(135deg,#0f766e,#0891b2);color:#fff;font:800 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}.bb-ai-approval button:disabled{opacity:.55;cursor:wait}',
-      '@media(max-width:600px){#bb-ai-launcher{left:12px;bottom:calc(76px + env(safe-area-inset-bottom));padding:10px 13px;font-size:11px}#bb-ai-overlay{padding:0;align-items:stretch}#bb-ai-window{width:100%;height:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}#bb-ai-head{padding:calc(12px + env(safe-area-inset-top)) 13px 12px}#bb-ai-body{padding:13px}#bb-ai-compose{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}',
+      '@media(max-width:600px){#bb-ai-launcher{left:12px;bottom:calc(76px + env(safe-area-inset-bottom));padding:10px 13px;font-size:11px}#bb-ai-overlay{padding:0;align-items:stretch}#bb-ai-window{width:100%;height:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}#bb-ai-head{padding:calc(12px + env(safe-area-inset-top)) 13px 12px}#bb-ai-tabs{gap:6px;padding:8px 10px}#bb-ai-tabs button{flex:1 1 calc(50% - 6px);min-width:calc(50% - 6px);padding:7px 8px;font-size:10px}#bb-ai-body{padding:13px}#bb-ai-compose{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}',
       '@media(prefers-reduced-motion:reduce){#bb-ai-launcher,#bb-ai-window *{transition:none!important;animation:none!important}}'
     ].join('');
     document.head.appendChild(style);
@@ -213,8 +214,22 @@
   function updateBody() {
     var body = root && root.querySelector('#bb-ai-body');
     if (!body) return;
-    if (activeTab === 'history') body.innerHTML = renderHistory();
-    else {
+    if (activeTab === 'history') {
+      body.innerHTML = renderHistory();
+    } else if (activeTab === 'diagnostics') {
+      var mount = body.querySelector('#bb-ai-diagnostics-mount');
+      if (!mount) {
+        body.innerHTML =
+          '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('activity') + '</span><div><b>پایش و عیب‌یابی برنامه</b><p>ثبت کنترل‌شده لگ اسکرول، مکث فریم‌ها، خطاهای اجرایی و زمان رندر؛ ارسال گزارش فقط با اقدام و تأیید شما انجام می‌شود.</p></div></div>' +
+          '<div id="bb-ai-diagnostics-mount"></div>';
+        mount = body.querySelector('#bb-ai-diagnostics-mount');
+      }
+      if (window.BBPerfDiag && typeof window.BBPerfDiag.mount === 'function') {
+        window.BBPerfDiag.mount(mount);
+      } else if (mount) {
+        mount.innerHTML = '<div class="bb-ai-empty">ماژول پایش در این نسخه بارگذاری نشده است. برنامه را تازه‌سازی کنید.</div>';
+      }
+    } else {
       var item = activeId ? localItem(activeId) : null;
       body.innerHTML = renderMessages(item);
     }
@@ -263,7 +278,7 @@
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', 'مرکز هوشمند بیمه‌بان پرو');
-    root.innerHTML = '<section id="bb-ai-window"><header id="bb-ai-head"><span id="bb-ai-mark">' + icon('spark') + '</span><div id="bb-ai-head-copy"><b>مرکز هوشمند بیمه‌بان پرو</b><small>درخواست اصلاحات · تاریخچه · پیگیری انتشار</small></div><button id="bb-ai-close" type="button" aria-label="بستن">' + icon('close') + '</button></header><nav id="bb-ai-tabs"><button type="button" class="active" data-bb-ai-tab="chat">' + icon('message') + ' گفت‌وگو</button><button type="button" data-bb-ai-tab="history">' + icon('history') + ' تاریخچه</button><button type="button" data-bb-ai-tab="new">' + icon('plus') + ' درخواست جدید</button></nav><main id="bb-ai-body"></main><form id="bb-ai-compose"><label for="bb-ai-input">درخواست خود را بنویسید</label><textarea id="bb-ai-input" maxlength="1800" placeholder="مثلاً: در گوشی، بخش مشتریان هنگام اسکرول مکث دارد؛ علت را بررسی و بدون تغییر ظاهر اصلاح کن…"></textarea><div id="bb-ai-compose-foot"><button id="bb-ai-submit" type="submit">' + icon('send') + ' ثبت درخواست</button><small>درخواست را بدون نام، شماره تماس یا اطلاعات واقعی مشتری بنویسید؛ برای تاریخچه مشترک، اتصال Firebase لازم است.</small></div></form></section>';
+    root.innerHTML = '<section id="bb-ai-window"><header id="bb-ai-head"><span id="bb-ai-mark">' + icon('spark') + '</span><div id="bb-ai-head-copy"><b>مرکز هوشمند بیمه‌بان پرو</b><small>گفت‌وگو · پایش عملکرد · تاریخچه · اصلاحات کنترل‌شده</small></div><button id="bb-ai-close" type="button" aria-label="بستن">' + icon('close') + '</button></header><nav id="bb-ai-tabs"><button type="button" class="active" data-bb-ai-tab="chat">' + icon('message') + ' گفت‌وگو</button><button type="button" data-bb-ai-tab="diagnostics">' + icon('activity') + ' پایش و عیب‌یابی</button><button type="button" data-bb-ai-tab="history">' + icon('history') + ' تاریخچه</button><button type="button" data-bb-ai-tab="new">' + icon('plus') + ' درخواست جدید</button></nav><main id="bb-ai-body"></main><form id="bb-ai-compose"><label for="bb-ai-input">درخواست خود را بنویسید</label><textarea id="bb-ai-input" maxlength="1800" placeholder="مثلاً: در گوشی، بخش مشتریان هنگام اسکرول مکث دارد؛ علت را بررسی و بدون تغییر ظاهر اصلاح کن…"></textarea><div id="bb-ai-compose-foot"><button id="bb-ai-submit" type="submit">' + icon('send') + ' ثبت درخواست</button><small>درخواست را بدون نام، شماره تماس یا اطلاعات واقعی مشتری بنویسید؛ برای تاریخچه مشترک، اتصال Firebase لازم است.</small></div></form></section>';
     document.body.appendChild(root);
     launcher.addEventListener('click', openPanel);
     root.addEventListener('click', function (event) {
