@@ -64,7 +64,7 @@ test('agent patch generation blocks protected sync and business-data writes',()=
   const runnerStart = runner.indexOf('const ALLOWED_PATHS = new Set([');
   const runnerEnd = runner.indexOf(']);', runnerStart);
   const runnerBlock = runnerStart >= 0 && runnerEnd > runnerStart ? runner.slice(runnerStart, runnerEnd) : '';
-  assert.equal((runnerBlock.match(/"docs\//g) || []).length, 4, 'patch runner write allowlist must remain unchanged');
+  assert.equal((runnerBlock.match(/'docs\//g) || []).length, 4, 'patch runner write allowlist must remain unchanged');
   assert.ok(runner.includes('installments|campaigns|types|settings'));
   assert.ok(agent.includes('protected_code_change_blocked'));
   assert.ok(agent.includes('store: false'));
