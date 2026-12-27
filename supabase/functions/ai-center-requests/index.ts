@@ -64,7 +64,7 @@ function serviceHeaders(extra: Record<string, string> = {}) {
 }
 
 async function rest(path: string, method = "GET", body?: unknown, prefer?: string): Promise<any> {
-  const headers = serviceHeaders();
+  const headers: Record<string, string> = serviceHeaders();
   if (prefer) headers["Prefer"] = prefer;
   const response = await fetch(PROJECT_URL + "/rest/v1/" + path, {
     method,
