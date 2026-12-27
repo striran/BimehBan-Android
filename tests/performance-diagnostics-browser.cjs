@@ -49,6 +49,7 @@ const server = http.createServer((req, res) => {
       page.on('pageerror', error => pageErrors.push(error.message));
       await page.goto('http://127.0.0.1:' + port + '/docs/index.html#/settings', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.BBPerfDiag && document.querySelector('#bbpd-panel'), { timeout: 20000 });
+      await page.waitForTimeout(150); // Let initial app and diagnostics-panel mount mutations settle before measuring.
       assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount in Settings');
       assert.equal(await page.locator('#bb-ai-launcher').count(), 1, 'AI health center launcher must be available on phone and desktop');
       await page.locator('#bb-ai-launcher').click();
@@ -65,6 +66,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
+      await page.waitForTimeout(120); // Exclude the click/start update from the DOM-mutation baseline.
       const panelMutationCount = await page.evaluate(() => window.BBPerfDiag.report().events.filter(e => e.type === 'dom-batch').length);
       await page.evaluate(() => {
         const metrics = document.querySelector('#bbpd-panel [data-pd-metrics]');
