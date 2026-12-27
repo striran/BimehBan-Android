@@ -226,6 +226,7 @@
 #dwr.open .drw.bb-customer-drawer .bb-customer-document-shortcut b{font-size:.73rem}
 #dwr.open .drw.bb-customer-drawer .bb-customer-document-shortcut small{font-size:.6rem;color:var(--tx3)}
 @media(hover:hover) and (min-width:768px){
+ #app .bb-customer-hero{backdrop-filter:blur(7px) saturate(1.12)}
  #app .bb-customer-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
  #app .bb-customer-card:hover{transform:translateY(-2px);border-color:rgba(var(--g1),.42);box-shadow:0 15px 30px rgba(0,0,0,.09)}
  #app .bb-customer-row:hover{border-color:rgba(var(--g1),.38);background:linear-gradient(110deg,rgba(var(--g1),.07),var(--sf))}
