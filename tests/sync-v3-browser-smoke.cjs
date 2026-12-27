@@ -530,7 +530,10 @@ const {chromium}=require('playwright');
     const customerMenuHit=await customerMenu.evaluate(el=>{
       const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
       const card=el.closest('.bb-customer-card'),header=document.querySelector('#top');
+      var vv=window.visualViewport;
       return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},scrollY:window.scrollY,
+        innerHeight:window.innerHeight,outerHeight:window.outerHeight,devicePixelRatio:window.devicePixelRatio,
+        visualViewport:vv?{offsetTop:vv.offsetTop,offsetLeft:vv.offsetLeft,pageTop:vv.pageTop,pageLeft:vv.pageLeft,height:vv.height,scale:vv.scale}:null,
         clickX:r.left+r.width/2,clickY:r.top+r.height/2,
         hitBelongsToButton:!!(hit&&(hit===el||el.contains(hit))),
         target:hit?hit.outerHTML.slice(0,240):null,
@@ -552,7 +555,10 @@ const {chromium}=require('playwright');
         },true);
       });
     });
-    await page.mouse.move(customerMenuHit.clickX,customerMenuHit.clickY);
+    const visualOffsetTop=customerMenuHit.visualViewport?customerMenuHit.visualViewport.offsetTop:0;
+    const nativeMouseY=customerMenuHit.clickY-visualOffsetTop;
+    console.log('CUSTOMER_MENU_POINTER_COORDINATES '+JSON.stringify({rectClientY:customerMenuHit.clickY,visualOffsetTop,nativeMouseY}));
+    await page.mouse.move(customerMenuHit.clickX,nativeMouseY);
     await page.waitForTimeout(80);
     const hoverHit=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return el?el.outerHTML.slice(0,320):null;},{x:customerMenuHit.clickX,y:customerMenuHit.clickY});
     await page.mouse.down();
