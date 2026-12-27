@@ -126,6 +126,8 @@
 #app .bb-customer-empty>small{color:var(--tx3);font-size:.68rem}
 #app .bb-customer-bulk-host:empty{display:none}
 #app .bb-customer-bulk-host .bulk{position:sticky;bottom:12px;z-index:25;margin-top:12px;justify-content:center;flex-wrap:wrap}
+#app .ml.bb-customer-modal .bb-customer-cancel{border:1px solid rgba(244,63,94,.28)!important;background:linear-gradient(135deg,#fda4af,#e11d48)!important;color:#fff!important;box-shadow:0 6px 15px rgba(225,29,72,.19)!important}
+#app .ml.bb-customer-modal .bb-customer-cancel:hover{background:linear-gradient(135deg,#fb7185,#be123c)!important}
 #app .bb-customer-form .bb-customer-step-panel{min-width:0}
 #app .bb-customer-form .bb-customer-form-stepper{display:flex;gap:7px}
 #app .bb-customer-form .bb-customer-form-stepper>button{min-width:0}
