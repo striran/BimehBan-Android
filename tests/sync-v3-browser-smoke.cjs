@@ -13,7 +13,7 @@ const {chromium}=require('playwright');
     }
     assert.ok(ready,'local app server did not start');
     browser=await chromium.launch({headless:true});
-    const page=await browser.newPage({viewport:{width:390,height:844}});
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     await page.addInitScript(()=>{window.__BB_TEST_MODE__=true;});
     // Keep the smoke test deterministic: the app still uses the real GitHub API
     // in production, while this isolated browser test supplies a stable public-repo
@@ -545,8 +545,28 @@ const {chromium}=require('playwright');
     const initialMobileNav=await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>({collapsed:el.classList.contains('nav-collapsed'),expanded:el.querySelector('[data-a="bbcust-nav-collapse"]').getAttribute('aria-expanded')}));
     assert.equal(initialMobileNav.collapsed,false,'mobile dossier must use the full-width section bar, not a collapsed desktop rail');
     assert.equal(initialMobileNav.expanded,'true','mobile section navigation accessibility state must start expanded');
-    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').click();
-    assert.equal(await customerDrawer.locator('[data-bb-pane="documents"]').isVisible(),true,'real mobile tap must reveal Documents');
+    await page.evaluate(()=>{
+      if(window.__bbDossierTouchTraceInstalled)return;
+      window.__bbDossierTouchTraceInstalled=true;window.__bbDossierTouchTrace=null;
+      document.addEventListener('pointerdown',e=>{
+        const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
+        if(tab)window.__bbDossierTouchTrace={pointerType:e.pointerType,isTrusted:e.isTrusted,phase:'pointerdown',pane:tab.getAttribute('data-pane')};
+      },true);
+      document.addEventListener('click',e=>{
+        const tab=e.target&&e.target.closest&&e.target.closest('[data-a="bbcust-pane"]');
+        if(tab){window.__bbDossierTouchTrace=Object.assign({},window.__bbDossierTouchTrace||{},{clickTrusted:e.isTrusted,clickedPane:tab.getAttribute('data-pane')});}
+      },true);
+    });
+    const touchProbe=await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').evaluate(button=>{
+      const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return {visible:r.width>0&&r.height>0,hitInside:!!hit&&button.contains(hit),hitTag:hit&&hit.tagName};
+    });
+    assert.equal(touchProbe.visible,true,'Documents tab must have a real touch-sized hit box on a phone');
+    assert.equal(touchProbe.hitInside,true,'no transparent overlay may cover the Documents tab touch target: '+JSON.stringify(touchProbe));
+    await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="documents"]').tap();
+    assert.equal(await page.evaluate(()=>window.__bbDossierTouchTrace&&window.__bbDossierTouchTrace.pointerType),'touch','mobile regression must use a real touchscreen pointer, not a mouse click');
+    assert.equal(await page.evaluate(()=>window.__bbDossierTouchTrace&&window.__bbDossierTouchTrace.isTrusted&&window.__bbDossierTouchTrace.clickTrusted),true,'browser must dispatch trusted pointer and click events from the touch');
+    assert.equal(await customerDrawer.locator('[data-bb-pane="documents"]').isVisible(),true,'real mobile touch must reveal Documents');
     assert.equal(await customerDrawer.locator('[data-bb-pane="documents"] .xatt').count(),1,'mobile photo attachments must be inside Documents');
     await customerDrawer.locator('[data-a="bbcust-pane"][data-pane="policies"]').click();
     const mobilePolicyCards=customerDrawer.locator('[data-bb-pane="policies"] .bb-policy-card');
@@ -591,7 +611,18 @@ const {chromium}=require('playwright');
       assert.equal(await customerDrawer.locator('.bb-customer-drawer-tabs button').count(),6,'all six sections must remain available at '+width+'px');
       for(const paneName of ['profile','policies','communications','documents','finance','activity']){
         const tab=customerDrawer.locator('[data-a="bbcust-pane"][data-pane="'+paneName+'"]');
-        await tab.click();
+        const touchHit=await tab.evaluate(button=>{
+          const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+          return {visible:r.width>0&&r.height>0,hitInside:!!hit&&button.contains(hit),rect:{left:r.left,top:r.top,width:r.width,height:r.height},hitTag:hit&&hit.tagName};
+        });
+        if(width<=767){
+          assert.equal(touchHit.visible,true,'touch tab must have a visible hit box for '+paneName+' at '+width+'px');
+          assert.equal(touchHit.hitInside,true,'touch target must not be covered for '+paneName+' at '+width+'px: '+JSON.stringify(touchHit));
+          await tab.tap();
+          const touchEvent=await page.evaluate(()=>window.__bbDossierTouchTrace);
+          assert.equal(touchEvent&&touchEvent.pointerType,'touch','touchscreen input must reach '+paneName+' at '+width+'px');
+          assert.equal(touchEvent&&touchEvent.clickTrusted,true,'trusted touch click must reach '+paneName+' at '+width+'px');
+        }else await tab.click();
         await page.waitForFunction(name=>{
           const root=document.querySelector('#dwr .bb-customer-drawer');
           const button=root&&root.querySelector('[data-a="bbcust-pane"][data-pane="'+name+'"]');
@@ -600,6 +631,24 @@ const {chromium}=require('playwright');
             pane.classList.contains('is-active')&&!pane.hidden&&getComputedStyle(pane).display!=='none'&&pane.getBoundingClientRect().height>0;
         },paneName,{timeout:3000});
         assert.equal(await customerDrawer.locator('[data-bb-pane]:visible').count(),1,'exactly one dossier pane must be visible after a real tap on '+paneName+' at '+width+'px');
+        const paneContent=await customerDrawer.locator('[data-bb-pane="'+paneName+'"]').evaluate(pane=>({
+          visible:pane.getBoundingClientRect().height>0,
+          text:(pane.innerText||'').trim().length,
+          profileFields:pane.querySelectorAll('.dinfo .dir').length,
+          policyCards:pane.querySelectorAll('.bb-policy-card').length,
+          communicationActions:pane.querySelectorAll('.bb-customer-communication-actions button,.bb-customer-communication-actions a').length,
+          documentFiles:pane.querySelectorAll('.xatt,.bb-customer-document-shortcut,.crm-panel').length,
+          financeCards:pane.querySelectorAll('.bb-customer-finance-kpis article').length,
+          historyItems:pane.querySelectorAll('.bb-customer-history-item').length
+        }));
+        assert.equal(paneContent.visible,true,'pane content must have visible geometry for '+paneName+' at '+width+'px');
+        assert.ok(paneContent.text>0,'pane must contain data or its legitimate empty-state message for '+paneName+' at '+width+'px');
+        if(paneName==='profile')assert.ok(paneContent.profileFields>0,'profile must be bound to customer fields');
+        if(paneName==='policies')assert.ok(paneContent.policyCards>0,'policies pane must contain this customer\'s policy data');
+        if(paneName==='communications')assert.ok(paneContent.communicationActions>0,'communications pane must contain actions bound to this customer');
+        if(paneName==='documents')assert.ok(paneContent.documentFiles>0,'documents pane must contain its document controls or attachments');
+        if(paneName==='finance')assert.equal(paneContent.financeCards,4,'finance pane must render the four customer-specific totals');
+        if(paneName==='activity')assert.ok(paneContent.historyItems>0,'activity pane must contain the selected customer\'s history');
       }
       assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary must remain absent at '+width+'px');
       await customerDrawer.locator('.bb-customer-dossier-close').click();
