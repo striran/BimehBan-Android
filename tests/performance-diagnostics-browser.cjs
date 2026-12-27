@@ -55,10 +55,10 @@ const server = http.createServer((req, res) => {
       let uploadedPayload = null;
       await page.route('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/receive-performance-report', async route => {
         if (route.request().method() === 'OPTIONS') {
-          return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': 'https://striran.github.io', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS' }, body: 'ok' });
+          return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS' }, body: 'ok' });
         }
         uploadedPayload = route.request().postDataJSON();
-        return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://striran.github.io' }, body: JSON.stringify({ ok: true, reportId: 'test-report-id', receivedAt: new Date().toISOString() }) });
+        return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, reportId: 'test-report-id', receivedAt: new Date().toISOString() }) });
       });
       page.on('dialog', dialog => dialog.accept());
       await page.locator('[data-pd-send]').click();
