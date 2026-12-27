@@ -47,7 +47,7 @@ const server = http.createServer((req, res) => {
       assert.ok(result.events.some(e => e.type === 'session-stop'), 'session stop must be traced');
       assert.equal(result.privacy.fieldValuesCaptured, false);
       assert.equal(result.privacy.customerOrPolicyDataCaptured, false);
-      assert.equal(result.upload.automaticUpload, undefined);
+      assert.equal(result.privacy.automaticUpload, false);
       assert.equal(await page.locator('#bbpd-panel').count(), 1);
       assert.deepEqual(pageErrors, [], 'diagnostics must not cause uncaught browser errors');
       await context.close();
