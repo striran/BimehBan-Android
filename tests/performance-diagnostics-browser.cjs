@@ -10,9 +10,12 @@ const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/r
 const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-2'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-2'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r20'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-3'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-3'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r22'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
+assert.ok(clientSource.includes('recordRender: function (durationMs)'), 'diagnostics API must accept measured lexical render timings');
+assert.ok(htmlSource.includes('var bbPerfMeasuredRender=render;'), 'the app lexical render binding must be instrumented before it is exported');
 assert.ok(edgeFunctionSource.includes('const osInput = String(environment.platform ?? ua).slice(0, 100);'), 'server must read OS family from the separate platform field');
 assert.ok(edgeFunctionSource.includes('if (["Edge", "Firefox", "Chrome", "Safari", "Other"].includes(ua)) return ua;'), 'server must accept normalized browser-family enums');
 assert.ok(edgeFunctionSource.includes('os: osFamily(osInput)'), 'server must persist the OS family derived from platform');
@@ -46,10 +49,36 @@ const server = http.createServer((req, res) => {
       page.on('pageerror', error => pageErrors.push(error.message));
       await page.goto('http://127.0.0.1:' + port + '/docs/index.html#/settings', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.BBPerfDiag && document.querySelector('#bbpd-panel'), { timeout: 20000 });
+      await page.waitForTimeout(150); // Let initial app and diagnostics-panel mount mutations settle before measuring.
       assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount in Settings');
+      assert.equal(await page.locator('#bb-ai-launcher').count(), 1, 'AI health center launcher must be available on phone and desktop');
+      await page.locator('#bb-ai-launcher').click();
+      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'AI health center dialog must open');
+      assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="chat"]').count(), 1, 'chat tab must be available');
+      await page.locator('#bb-ai-input').fill('لطفاً مشکل آزمایشی رابط را بررسی کن');
+      await page.locator('#bb-ai-submit').click();
+      assert.ok(await page.locator('#bb-ai-body').innerText().then(text => text.includes('درخواست شما در حافظه همین دستگاه ثبت شد')), 'submitted prototype request must be shown honestly as local-only');
+      assert.equal(await page.evaluate(() => window.BBAIHealthCenter.getLocalHistory().length), 1, 'prototype request must persist in local history');
+      await page.locator('#bb-ai-tabs [data-bb-ai-tab="history"]').click();
+      assert.equal(await page.locator('.bb-ai-history-item').count(), 1, 'history tab must show saved request');
+      await page.locator('#bb-ai-close').click();
+      assert.equal(await page.locator('#bb-ai-overlay.open').count(), 0, 'dialog must close cleanly');
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
+      await page.waitForTimeout(120); // Exclude the click/start update from the DOM-mutation baseline.
+      const panelMutationCount = await page.evaluate(() => window.BBPerfDiag.report().events.filter(e => e.type === 'dom-batch').length);
+      await page.evaluate(() => {
+        const metrics = document.querySelector('#bbpd-panel [data-pd-metrics]');
+        metrics.innerHTML = '<div>diagnostics-only-test</div>';
+      });
+      await page.waitForTimeout(80);
+      const panelMutationCountAfter = await page.evaluate(() => window.BBPerfDiag.report().events.filter(e => e.type === 'dom-batch').length);
+      assert.equal(panelMutationCountAfter, panelMutationCount, 'diagnostics panel mutations must not be counted as application DOM churn');
+      await page.evaluate(() => window.render());
+      await page.waitForTimeout(80);
+      const measuredRender = await page.evaluate(() => window.BBPerfDiag.report().events.some(e => e.type === 'render' || e.type === 'slow-render'));
+      assert.ok(measuredRender, 'actual app render calls must be measured through the lexical render binding');
       await page.evaluate(() => {
         window.__err(new Error('synthetic diagnostic test error'));
         window.dispatchEvent(new ErrorEvent('error', { message: 'synthetic window error', filename: 'http://127.0.0.1/test.js', lineno: 7, colno: 2 }));

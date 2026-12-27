@@ -16194,7 +16194,15 @@ Object.defineProperties(window,{
 window.xstat=xstat;window.toast=toast;window.xl=xl;window.xs=xs;window.fbConfig=fbConfig;window.fbAuthSaved=fbAuthSaved;
 window.fbGetToken=fbGetToken;window.bbTrafficAdd=bbTrafficAdd;window.emptyD=emptyD;window.defS=defS;
 window.migrate=migrate;window.xrebuild=xrebuild;window._save=_save;window.apply=apply;
-window.xrender=xrender;window.render=render;
+window.xrender=xrender;
+var bbPerfMeasuredRender=render;
+render=function(){
+  var startedAt=(window.performance&&performance.now)?performance.now():Date.now();
+  try{return bbPerfMeasuredRender.apply(this,arguments);}
+  catch(error){var diag=window.BBPerfDiag;if(diag&&diag.recordRenderError)diag.recordRenderError(error);throw error;}
+  finally{var diag=window.BBPerfDiag;if(diag&&diag.recordRender){var endedAt=(window.performance&&performance.now)?performance.now():Date.now();diag.recordRender(endedAt-startedAt);}}
+};
+window.render=render;
 })();
 </script>
 
@@ -16253,7 +16261,8 @@ window.xrender=xrender;window.render=render;
 <script src="./sync-v3-storage.js"></script>
 <script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5"></script>
 <script src="./sync-v3-event-log.js"></script>
-<script src="./performance-diagnostics.js?v=diag-2"></script>
+<script src="./performance-diagnostics.js?v=diag-3"></script>
+<script src="./ai-health-center.js?v=ui-1"></script>
 
 
 

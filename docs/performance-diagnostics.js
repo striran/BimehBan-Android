@@ -189,10 +189,27 @@
     if (app && window.MutationObserver) {
       try {
         mutationObserver = new MutationObserver(function (list) {
+          // Ignore mutations produced by this diagnostics panel itself. The panel
+          // lives inside #app, so observing it without this filter polluted the
+          // report with its own periodic metric refreshes.
+          function isPanelNode(node) {
+            if (!node) return false;
+            var element = node.nodeType === 1 ? node : node.parentElement;
+            return !!(element && (element.id === 'bbpd-panel' || (element.closest && element.closest('#bbpd-panel'))));
+          }
+          var relevant = list.filter(function (m) {
+            var target = m.target && m.target.nodeType === 1 ? m.target : (m.target && m.target.parentElement);
+            if (target && (target.id === 'bbpd-panel' || (target.closest && target.closest('#bbpd-panel')))) return false;
+            var changed = [];
+            if (m.addedNodes) Array.prototype.forEach.call(m.addedNodes, function (node) { changed.push(node); });
+            if (m.removedNodes) Array.prototype.forEach.call(m.removedNodes, function (node) { changed.push(node); });
+            return !changed.length || !changed.every(isPanelNode);
+          });
+          if (!relevant.length) return;
           var added = 0, removed = 0;
-          list.forEach(function (m) { added += m.addedNodes ? m.addedNodes.length : 0; removed += m.removedNodes ? m.removedNodes.length : 0; });
-          counts.mutations += list.length;
-          if (list.length) record('dom-batch', { mutationRecords: list.length, addedNodes: added, removedNodes: removed }, false);
+          relevant.forEach(function (m) { added += m.addedNodes ? m.addedNodes.length : 0; removed += m.removedNodes ? m.removedNodes.length : 0; });
+          counts.mutations += relevant.length;
+          record('dom-batch', { mutationRecords: relevant.length, addedNodes: added, removedNodes: removed }, false);
         });
         mutationObserver.observe(app, { childList: true, subtree: true });
       } catch (_) { mutationObserver = null; }
@@ -577,22 +594,8 @@
     window.__err = wrappedAppError;
   }
 
-  var originalRender = window.render;
-  if (typeof originalRender === 'function' && !originalRender.__bbpdWrapped) {
-    var wrappedRender = function () {
-      var startAt = now(), result;
-      try { result = originalRender.apply(this, arguments); return result; }
-      catch (error) { record('render-threw', { message: safeError(error) }, false); throw error; }
-      finally {
-        var duration = now() - startAt;
-        counts.renders++;
-        counts.renderTotalMs += duration;
-        record(duration > 50 ? 'slow-render' : 'render', { durationMs: duration, page: pageName() }, false);
-      }
-    };
-    wrappedRender.__bbpdWrapped = true;
-    window.render = wrappedRender;
-  }
+  // Render timing is instrumented at the app's lexical render binding in index.html.
+  // Wrapping window.render here would miss that binding and could be overwritten.
 
   var appRoot = document.getElementById('app');
   if (appRoot && window.MutationObserver) {
@@ -615,6 +618,16 @@
     start: start,
     stop: stop,
     report: report,
+    recordRender: function (durationMs) {
+      if (!active) return;
+      var duration = Math.max(0, Number(durationMs) || 0);
+      counts.renders++;
+      counts.renderTotalMs += duration;
+      record(duration > 50 ? 'slow-render' : 'render', { durationMs: Math.round(duration), page: pageName() }, false);
+    },
+    recordRenderError: function (error) {
+      if (active) record('render-threw', { message: safeError(error) }, false);
+    },
     get active() { return active; },
     get summary() { return summary(); }
   };
