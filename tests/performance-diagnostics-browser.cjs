@@ -21,6 +21,7 @@ assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center m
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
 assert.ok(aiCenterFunctionSource.includes('rpc/allow_ai_center_pre_auth'), 'pre-auth reads must use a separate higher rate limit from writes');
 assert.ok(aiCenterFunctionSource.includes('[ایمیل حذف شد]') && aiCenterFunctionSource.includes('[شماره تماس حذف شد]'), 'AI center must redact contact details before persistence');
+assert.ok(aiCenterFunctionSource.includes('0x06f0') && aiCenterFunctionSource.includes('0x0660'), 'AI center must normalize Persian and Arabic digits before phone redaction');
 assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-auth rate limit must allow normal history navigation while limiting abuse');
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
