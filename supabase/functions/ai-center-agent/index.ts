@@ -8,6 +8,7 @@ const OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 const OIDC_AUDIENCE = "bimehban-ai-center-agent";
 const EXPECTED_REPOSITORY = "striran/BimehBan-Android";
 const EXPECTED_WORKFLOW = "striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main";
+const EXPECTED_CI_WORKFLOW = "striran/BimehBan-Android/.github/workflows/ai-center-agent-ci.yml@refs/heads/main";
 const EXPECTED_SUBJECT = "repo:striran/BimehBan-Android:ref:refs/heads/main";
 const OWNER_UID = "zmQxrCA4zYRpo70HfcmSrH9Gtpk2";
 const ALLOWED_PATHS = new Set([
@@ -100,13 +101,17 @@ async function verifyGithubActionsIdentity(req: Request): Promise<boolean> {
   const aud = claims.aud;
   const audienceMatches = aud === OIDC_AUDIENCE ||
     (Array.isArray(aud) && aud.includes(OIDC_AUDIENCE));
+  const eventName = String(claims.event_name || "");
+  const workflowRef = String(claims.workflow_ref || "");
+  const trustedWorkflow =
+    (workflowRef === EXPECTED_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName)) ||
+    (workflowRef === EXPECTED_CI_WORKFLOW && eventName === "workflow_run");
   return claims.iss === OIDC_ISSUER &&
     audienceMatches &&
     claims.sub === EXPECTED_SUBJECT &&
     claims.repository === EXPECTED_REPOSITORY &&
     claims.ref === "refs/heads/main" &&
-    claims.workflow_ref === EXPECTED_WORKFLOW &&
-    ["schedule", "workflow_dispatch"].includes(String(claims.event_name || "")) &&
+    trustedWorkflow &&
     typeof claims.exp === "number" && claims.exp > now &&
     typeof claims.iat === "number" && claims.iat <= now + 60 &&
     (typeof claims.nbf !== "number" || claims.nbf <= now + 60);
@@ -445,6 +450,25 @@ async function reportResult(body: JsonRecord) {
   return json({ ok: true, requestId, status });
 }
 
+async function reportCiResult(body: JsonRecord) {
+  const requestId = typeof body.requestId === "string" ? body.requestId : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return json({ ok: false, error: "invalid_request_id" }, 400);
+  }
+  const succeeded = body.conclusion === "success";
+  const status = succeeded ? "completed" : "failed";
+  const runUrl = typeof body.runUrl === "string" && /^https:\/\/github\.com\/striran\/BimehBan-Android\/actions\/runs\//.test(body.runUrl)
+    ? body.runUrl.slice(0, 500) : "";
+  const message = succeeded
+    ? "آزمون‌های GitHub Actions برای Pull Request موفق شدند. تغییرات در شاخه آزمایشی آماده بازبینی هستند؛ هنوز ادغام یا منتشر نشده‌اند. " + runUrl
+    : "آزمون‌های GitHub Actions ناموفق شدند. این Pull Request نباید ادغام یا منتشر شود تا علت شکست برطرف شود. " + runUrl;
+  const changed = await setStatus(requestId, "testing", status);
+  if (!changed) return json({ ok: false, error: "request_not_testing" }, 409);
+  await addEvent(requestId, succeeded ? "agent_ci_passed" : "agent_ci_failed", status, message);
+  await addAssistantMessage(requestId, message);
+  return json({ ok: true, requestId, status });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
   if (!PROJECT_URL || !SERVICE_KEY) return json({ ok: false, error: "server_not_configured" }, 503);
@@ -464,6 +488,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (body.action === "report") return await reportResult(body);
+    if (body.action === "ci_result") return await reportCiResult(body);
     if (body.action !== "process_next") return json({ ok: false, error: "unsupported_action" }, 400);
     if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
     const requestId = typeof body.requestId === "string" ? body.requestId : undefined;
