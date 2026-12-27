@@ -7,8 +7,10 @@ const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
 const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/receive-performance-report/index.ts'), 'utf8');
-const aiCenterFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/ai-center-requests/index.ts'), 'utf8');
-const aiCenterMigrationSource = fs.readFileSync(path.join(root, 'supabase/migrations/20261227161514_create_ai_center_requests_and_history.sql'), 'utf8');
+
+const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
+const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
+const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-2'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-2'), 'service worker must precache the current AI center UI');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
@@ -17,9 +19,6 @@ assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must r
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
-const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
-const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-3'), 'HTML must request the bumped diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-3'), 'service worker app shell must precache the same diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('dossier-r23'), 'service worker cache name must be bumped to activate the updated app shell');
