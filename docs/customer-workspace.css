@@ -204,7 +204,7 @@
 #dwr.open .drw.bb-customer-drawer .bb-policy-progress{height:7px;overflow:hidden;border-radius:99px;background:var(--sf3)}
 #dwr.open .drw.bb-customer-drawer .bb-policy-progress>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2)))}
 #dwr.open .drw.bb-customer-drawer .bb-policy-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 14px}
-#dwr.open .drw.bb-customer-drawer .bb-policy-detail{display:grid;gap:3px;min-width:0;padding:10px;border:1px solid var(--ln);border-radius:12px;background:var(--sf)}
+#dwr.open .drw.bb-customer-drawer .bb-policy-detail{display:grid;gap:3px;min-width:0;padding:10px;border:1px solid var(--ln);border-radius:12px;background:linear-gradient(145deg,var(--sf2),var(--sf))}
 #dwr.open .drw.bb-customer-drawer .bb-policy-detail small{font-size:.58rem;color:var(--tx3)}
 #dwr.open .drw.bb-customer-drawer .bb-policy-detail b{font-size:.7rem;overflow-wrap:anywhere}
 #dwr.open .drw.bb-customer-drawer .bb-policy-financial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 14px}
