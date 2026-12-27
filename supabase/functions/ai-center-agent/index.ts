@@ -319,8 +319,8 @@ function validatePatch(value: any) {
   if (value.outcome === "patch_ready" && value.changes.length === 0) throw new Error("empty_agent_patch");
   const protectedTokens = [
     /sync-v3/gi, /BBSyncV3/gi, /fbGetToken/gi, /fbConfig/gi, /authorizeSyncDeletes/gi,
-    /D\(\)\.(?:customers|policies|rem|claims|files|installments|campaigns|types|settings)\s*=/gi,
-    /D\(\)\.(?:customers|policies|rem|claims|files|installments|campaigns|types|settings)\.(?:push|splice|pop|shift)\s*\(/gi,
+    /D\(\)\.(?:customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\s*(?:=|\+=|-=|\+\+|--)/gi,
+    /D\(\)\.(?:customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\.(?:push|splice|pop|shift|unshift|sort|reverse|fill|copyWithin)\s*\(/gi,
   ];
   for (const change of value.changes) {
     if (!ALLOWED_PATHS.has(change.path)) throw new Error("agent_path_not_allowed");
