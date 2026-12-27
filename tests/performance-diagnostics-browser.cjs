@@ -29,7 +29,9 @@ assert.ok(aiCenterProcessorFunctionSource.includes('OPENAI_API_KEY'), 'the proce
 assert.ok(aiCenterProcessorFunctionSource.includes('api.openai.com/v1/responses'), 'the processor must use the current Responses API');
 assert.ok(aiCenterProcessorFunctionSource.includes('"store": false') || aiCenterProcessorFunctionSource.includes('store: false'), 'provider responses must not be stored by default');
 assert.ok(aiCenterProcessorFunctionSource.includes('type: "json_schema"'), 'AI assessment must use structured JSON output');
-assert.ok(aiCenterProcessorFunctionSource.includes('Bearer " + SERVICE_KEY'), 'the processor must require internal server-side service authentication');
+assert.ok(aiCenterProcessorFunctionSource.includes('apikey: SERVICE_KEY'), 'the processor must authenticate internal calls with the server-side secret key');
+assert.ok(!aiCenterProcessorFunctionSource.includes('Authorization: "Bearer " + SERVICE_KEY'), 'the processor must not send the Supabase secret key as a JWT bearer token');
+assert.ok(aiCenterProcessorFunctionSource.includes('changeCategories.includes(value.category)'), 'all change-oriented categories must require explicit user approval regardless of model risk labels');
 assert.ok(aiCenterProcessorFunctionSource.includes('status: "eq.queued"') && aiCenterProcessorFunctionSource.includes('status: "reviewing"'), 'the worker must atomically claim only queued requests');
 assert.ok(aiCenterProcessorFunctionSource.includes('"approval_required"') && aiCenterProcessorFunctionSource.includes('هیچ تغییری هنوز اجرا نشده است'), 'the first AI stage must stop at an approval-gated plan');
 assert.ok(!aiCenterProcessorFunctionSource.includes('api.github.com'), 'the first AI stage must not create commits or publish code');
