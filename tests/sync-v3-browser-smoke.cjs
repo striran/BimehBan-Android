@@ -542,6 +542,13 @@ const {chromium}=require('playwright');
     console.log('CUSTOMER_MENU_HIT_TEST '+JSON.stringify(customerMenuHit));
     assert.equal(customerMenuHit.hitBelongsToButton,true,'the physical center point must hit the customer menu button');
     await page.mouse.click(customerMenuHit.clickX,customerMenuHit.clickY);
+    const customerMenuAfter=await customerMenu.evaluate(el=>{
+      const menu=el.closest('.bb-customer-actions-menu'),popover=menu&&menu.querySelector('.bb-customer-menu-popover');
+      return {expanded:el.getAttribute('aria-expanded'),className:menu&&menu.className,cardClass:el.closest('.bb-customer-card')&&el.closest('.bb-customer-card').className,
+        visibility:popover&&getComputedStyle(popover).visibility,opacity:popover&&getComputedStyle(popover).opacity,
+        display:popover&&getComputedStyle(popover).display,rect:popover&&(()=>{const r=popover.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()};
+    });
+    console.log('CUSTOMER_MENU_AFTER_CLICK '+JSON.stringify(customerMenuAfter));
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-item').count(),6,'customer action popover must preserve all six actions');
     await page.mouse.click(customerMenuHit.clickX,customerMenuHit.clickY);
