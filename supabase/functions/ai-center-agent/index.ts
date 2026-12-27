@@ -464,7 +464,7 @@ async function reportCiResult(body: JsonRecord) {
     : "آزمون‌های GitHub Actions ناموفق شدند. این Pull Request نباید ادغام یا منتشر شود تا علت شکست برطرف شود. " + runUrl;
   const changed = await setStatus(requestId, "testing", status);
   if (!changed) return json({ ok: false, error: "request_not_testing" }, 409);
-  await addEvent(requestId, succeeded ? "status_changed" : "status_changed", status, message);
+  await addEvent(requestId, "status_changed", status, message);
   await addAssistantMessage(requestId, message);
   return json({ ok: true, requestId, status });
 }
@@ -498,6 +498,6 @@ Deno.serve(async (req: Request) => {
     return json(await processNext(requestId));
   } catch (error) {
     console.error("ai_center_agent_failed", error instanceof Error ? error.name : "unknown");
-    return json({ ok: false, error: "status_changed" }, 500);
+    return json({ ok: false, error: "agent_failed" }, 500);
   }
 });
