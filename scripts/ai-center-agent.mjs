@@ -143,7 +143,9 @@ async function main() {
     for (const path of changedPaths) {
       if (path.endsWith('.js')) run('node', ['--check', path]);
     }
-    run('node', ['--test', 'tests/*.test.cjs']);
+    const testFiles = fs.readdirSync('tests').filter(file => file.endsWith('.test.cjs')).sort().map(file => 'tests/' + file);
+    if (!testFiles.length) throw new Error('No regression tests were found');
+    run('node', ['--test', ...testFiles]);
     run('git', ['add', '--', ...changedPaths]);
     run('git', ['commit', '-m', 'AI Agent: ' + String(task.title || 'approved request').slice(0, 60)]);
     run('git', ['push', '-u', 'origin', branch]);
