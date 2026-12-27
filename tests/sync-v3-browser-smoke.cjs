@@ -340,10 +340,14 @@ const {chromium}=require('playwright');
     // Verify the redesigned customer workspace, three-step form and tabbed customer dossier.
     await page.goto('http://127.0.0.1:4173/#/customers',{waitUntil:'domcontentloaded'});
     await page.locator('.bb-customer-workspace').waitFor({state:'visible',timeout:10000});
-    const dossierCssAudit=await page.evaluate(()=>window.__bbCustomerDossierCssAudit||null);
-    assert.ok(dossierCssAudit,'customer dossier stylesheet consolidation must finish during app startup');
-    assert.ok(dossierCssAudit.scannedStyleTags<=8,'only dossier-related CSS layers should be parsed: '+JSON.stringify(dossierCssAudit));
-    assert.ok(dossierCssAudit.durationMs<500,'customer dossier CSS cleanup must stay below 500ms: '+JSON.stringify(dossierCssAudit));
+    const mobileDossierCss=await page.evaluate(()=>({
+      active:!!document.getElementById('bb-customer-dossier-mobile-r13'),
+      legacyMaster:!!document.getElementById('bb-customer-dossier-master-v3'),
+      legacyConsolidatorCalled:typeof window.__bbCustomerDossierCssAudit!=='undefined'
+    }));
+    assert.equal(mobileDossierCss.active,true,'isolated r13 mobile dossier stylesheet must load during app startup');
+    assert.equal(mobileDossierCss.legacyMaster,false,'runtime CSSOM consolidation stylesheet must not be generated');
+    assert.equal(mobileDossierCss.legacyConsolidatorCalled,false,'runtime CSSOM extraction audit must no longer run');
     assert.equal(await page.locator('.bb-customer-kpi').count(),4,'customer workspace must show four live summary indicators');
     assert.ok(await page.locator('.bb-customer-card').count()>0,'customer cards must render in the grid view');
     await page.setViewportSize({width:1366,height:900});
