@@ -947,8 +947,28 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       });
     }
     await page.setViewportSize({width:1366,height:900});
-    const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
-    assert.equal(customerDesktop.overflow,false,'customer workspace must not overflow on desktop');
+    const customerDesktop=await page.locator('.bb-customer-workspace').evaluate(el=>{
+      const r=el.getBoundingClientRect(),style=getComputedStyle(el);
+      const descendants=Array.from(el.querySelectorAll('*')).map(node=>{
+        const box=node.getBoundingClientRect(),css=getComputedStyle(node);
+        return {tag:node.tagName,cls:typeof node.className==='string'?node.className:'',id:node.id,
+          rect:{left:Math.round(box.left*10)/10,right:Math.round(box.right*10)/10,width:Math.round(box.width*10)/10},
+          clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,cssWidth:css.width,minWidth:css.minWidth,
+          overflowX:css.overflowX,display:css.display};
+      }).filter(node=>node.scrollWidth>node.clientWidth+1||node.rect.right>r.right+1||node.rect.left<r.left-1).slice(0,30);
+      return {overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length,
+        viewport:{innerWidth:innerWidth,clientWidth:document.documentElement.clientWidth,bodyScrollWidth:document.body.scrollWidth,
+          visualViewport:window.visualViewport?{width:visualViewport.width,offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale}:null},
+        workspace:{rect:{left:r.left,right:r.right,width:r.width},clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,
+          cssWidth:style.width,minWidth:style.minWidth,overflowX:style.overflowX},
+        children:Array.from(el.children).map(node=>{
+          const box=node.getBoundingClientRect(),css=getComputedStyle(node);
+          return {tag:node.tagName,cls:typeof node.className==='string'?node.className:'',rect:{left:box.left,right:box.right,width:box.width},
+            clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,cssWidth:css.width,minWidth:css.minWidth,overflowX:css.overflowX};
+        }),offenders:descendants};
+    });
+    console.log('CUSTOMER_WORKSPACE_DESKTOP_LAYOUT '+JSON.stringify(customerDesktop));
+    assert.equal(customerDesktop.overflow,false,'customer workspace must not overflow on desktop: '+JSON.stringify(customerDesktop));
     assert.equal(customerDesktop.columns,4,'customer summary indicators must use four desktop columns');
     await page.setViewportSize({width:390,height:844});
     const customerMobile=await page.locator('.bb-customer-workspace').evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,columns:getComputedStyle(el.querySelector('.bb-customer-kpis')).gridTemplateColumns.split(' ').length}));
