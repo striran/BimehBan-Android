@@ -38,8 +38,6 @@ test('customer dossier mobile layout uses an isolated full-screen low-motion tem
     '.bb-customer-pane.is-active:not([hidden]){display:block!important',
     'transition:none!important','animation:none!important','@media(max-width:767px)'
   ])assert.ok(html.includes(token),'isolated mobile dossier layout must include '+token);
-  assert.ok(!html.includes('bb-customer-dossier-master-v3\';master.textContent'),
-    'mobile dossier must no longer create a CSSOM-consolidated stylesheet at runtime');
 });
 
 test('mobile dossier uses static styles and does not perform runtime CSSOM rewriting',()=>{
