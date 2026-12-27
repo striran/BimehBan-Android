@@ -250,7 +250,7 @@
 }
 /* Keep the minimized dossier launcher behaviour while the customer UI is modularized. */
 #dwr.bb-drawer-minimized{pointer-events:none!important}
-#dwr.bb-drawer-minimized .dback,#dwr.bb-drawer-minimized .drw{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#dwr.bb-drawer-minimized.open .dback,#dwr.bb-drawer-minimized.open .drw.bb-customer-drawer{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .bb-customer-dossier-float{position:fixed!important;z-index:120!important;left:22px!important;bottom:22px!important;display:none!important;align-items:center!important;gap:10px!important;min-width:210px!important;padding:10px 12px!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:16px!important;background:linear-gradient(120deg,#123455,#087f83)!important;color:#fff!important;box-shadow:0 16px 42px rgba(0,0,0,.28)!important;cursor:grab!important;touch-action:none!important;user-select:none!important}
 .bb-customer-dossier-float.show{display:flex!important}
 .bb-customer-float-mark{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border-radius:11px!important;background:rgba(255,255,255,.16)!important;color:#fff!important}
