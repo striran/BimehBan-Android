@@ -23,6 +23,18 @@ test('customer workspace keeps a dedicated premium management surface and all pr
   assert.ok(html.includes('function bbCustomerMetrics(customer)'),'customer metrics must be calculated from the selected customer and policies');
 });
 
+test('customer card and row entry does not create transform stacking contexts',()=>{
+  const module=customerModule();
+  const cardStart=module.indexOf('cCard=function(customer,index)');
+  const rowStart=module.indexOf('cRow=function(customer,index)',cardStart);
+  const pageStart=module.indexOf('pCustomers=function()',rowStart);
+  assert.ok(cardStart>=0&&rowStart>cardStart&&pageStart>rowStart,'customer card and row renderers must exist');
+  assert.ok(!module.slice(cardStart,rowStart).includes('data-st'),'customer cards must not use the global transform entrance animation');
+  assert.ok(!module.slice(rowStart,pageStart).includes('data-st'),'customer rows must not use the global transform entrance animation');
+  assert.ok(module.includes('#app.anim .bb-customer-card[data-st],#app.anim .bb-customer-row[data-st]{animation:none!important}'),
+    'the scoped defensive override must remain for any legacy card fragments');
+});
+
 test('customer cards and rows retain contact, document, policy, edit, delete and full-record actions',()=>{
   const module=customerModule();
   for(const token of ['bb-customer-card','bb-customer-row','data-a="smscust"','data-a="docsc"','data-a="addpol"','data-a="editcust"','data-a="delcust"','data-a="open"'])
