@@ -542,7 +542,7 @@ const {chromium}=require('playwright');
     });
     assert.ok(policyCustomerId,'browser smoke fixture must contain a customer with at least one policy');
     const policyCustomerCard=page.locator('.bb-customer-card[data-a="open"][data-id="'+policyCustomerId+'"]');
-    await policyCustomerCard.click();
+    await policyCustomerCard.locator('.bb-customer-open').click();
     const customerDrawer=page.locator('#dwr .bb-customer-drawer');
     await customerDrawer.waitFor({state:'visible',timeout:10000});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-summary').count(),0,'legacy summary cards must not occupy the top of the dossier');
