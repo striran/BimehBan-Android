@@ -30,6 +30,8 @@ test('diagnostics code parses and exposes a versioned, opt-in API', () => {
 test('privacy guards never serialize form field values or customer records', () => {
   assert.match(source, /valueCaptured:\s*false/);
   assert.match(source, /fieldValuesCaptured:\s*false/);
+  assert.match(source, /متن خطا برای حفظ حریم خصوصی حذف شد/);
+  assert.match(source, /safeResourceName/);
   assert.match(source, /customerOrPolicyDataCaptured:\s*false/);
   assert.doesNotMatch(source, /target\.value/);
   assert.doesNotMatch(source, /ST\.data/);
