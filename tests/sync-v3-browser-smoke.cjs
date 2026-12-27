@@ -541,7 +541,7 @@ const {chromium}=require('playwright');
     });
     console.log('CUSTOMER_MENU_HIT_TEST '+JSON.stringify(customerMenuHit));
     assert.equal(customerMenuHit.hitBelongsToButton,true,'the physical center point must hit the customer menu button');
-    await customerMenu.dispatchEvent('click');
+    await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
     const customerMenuAfter=await customerMenu.evaluate(el=>{
       const menu=el.closest('.bb-customer-actions-menu'),popover=menu&&menu.querySelector('.bb-customer-menu-popover');
       return {expanded:el.getAttribute('aria-expanded'),className:menu&&menu.className,
@@ -552,7 +552,7 @@ const {chromium}=require('playwright');
     console.log('CUSTOMER_MENU_AFTER_CLICK '+JSON.stringify(customerMenuAfter));
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-popover').isVisible(),true,'customer action popover must open from the three-dot trigger');
     assert.equal(await firstCustomerCard.locator('.bb-customer-menu-item').count(),6,'customer action popover must preserve all six actions');
-    await customerMenu.dispatchEvent('click');
+    await customerMenu.dispatchEvent('click',{bubbles:true,cancelable:true,composed:true});
     const policyCustomerId=await page.evaluate(()=>{
       const state=JSON.parse(localStorage.getItem('bimehban6')||'{}');
       const customers=state&&state.data&&state.data.customers||[];
