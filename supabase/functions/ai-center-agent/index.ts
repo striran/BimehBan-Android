@@ -513,11 +513,23 @@ async function createAuditRecord(audit: any) {
 }
 
 async function runScheduledAudit() {
+  const day = new Date().toISOString().slice(0, 10);
+  const title = "بازبینی خودکار کدهای رابط و عملکرد · " + day;
+  const existing = await rest("ai_center_requests?" + new URLSearchParams({
+    select: "id",
+    owner_uid: "eq." + OWNER_UID,
+    source_device: "eq.scheduled-agent",
+    title: "eq." + title,
+    limit: "1",
+  }).toString());
+  if (Array.isArray(existing) && existing[0]?.id) {
+    return { ok: true, alreadyRun: true, requestId: existing[0].id, findings: null };
+  }
   const auditRequest = "بازبینی سلامت کدهای رابط، عملکرد، رندر، جست‌وجو، اسکرول، پرونده مشتری و مرکز هوشمند؛ فقط‌خواندنی و بدون تغییر sync یا داده‌ها.";
   const sourceContext = await fetchSourceContext(auditRequest);
   const audit = await callOpenAIAudit(sourceContext);
   const record = await createAuditRecord(audit);
-  return { ok: true, ...record };
+  return { ok: true, alreadyRun: false, ...record };
 }
 
 async function processNext(requestId?: string) {
