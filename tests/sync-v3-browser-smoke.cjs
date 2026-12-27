@@ -691,7 +691,23 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.match(dossierMenuVisual.itemBackground,/linear-gradient/,'dossier navigation items must use the card gradient treatment');
     assert.match(dossierMenuVisual.iconBackground,/linear-gradient/,'dossier navigation icons must use colored icon tiles');
     const navCollapse=customerDrawer.locator('[data-a="bbcust-nav-collapse"]');
-    await clickAtVisualViewport(page,navCollapse);
+    await page.evaluate(()=>{
+      window.__bbNavCollapseTrace=[];
+      ['pointermove','pointerdown','mousedown','pointerup','mouseup','click'].forEach(type=>{
+        window.addEventListener(type,event=>{
+          const el=event.target;
+          if(el&&el.closest&&el.closest('[data-a="bbcust-nav-collapse"]'))
+            window.__bbNavCollapseTrace.push({type,tag:el.tagName,cls:String(el.className||''),x:event.clientX,y:event.clientY,prevented:event.defaultPrevented});
+        },true);
+      });
+    });
+    const navCollapsePoint=await clickAtVisualViewport(page,navCollapse);
+    const navCollapseAfter=await page.evaluate(()=>{
+      const layout=document.querySelector('#dwr .bb-customer-dossier-layout'),button=layout&&layout.querySelector('[data-a="bbcust-nav-collapse"]');
+      return {className:layout&&layout.className,expanded:button&&button.getAttribute('aria-expanded'),title:button&&button.title,
+        trace:window.__bbNavCollapseTrace,viewport:window.visualViewport?{offsetTop:window.visualViewport.offsetTop,scale:window.visualViewport.scale}:null};
+    });
+    console.log('CUSTOMER_NAV_COLLAPSE_TRACE '+JSON.stringify({point:navCollapsePoint,after:navCollapseAfter}));
     await page.waitForFunction(()=>{const el=document.querySelector('#dwr .bb-customer-dossier-layout');return !!el&&el.classList.contains('nav-collapsed');});
     assert.equal(await customerDrawer.locator('.bb-customer-dossier-layout').evaluate(el=>el.classList.contains('nav-collapsed')),true,'dossier side menu must collapse to icon-only mode');
     await clickAtVisualViewport(page,customerDrawer.locator('[data-a="bbcust-nav-collapse"]'));
