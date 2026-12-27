@@ -11,12 +11,12 @@ function customerModule(){
   const start=html.lastIndexOf('(function',marker);
   const end=html.indexOf('\n})();\n\n})();',marker);
   assert.ok(marker>=0&&start>=0&&end>start,'the single-file customer UI module must be present');
-  return html.slice(start,end+5);
+  return html.slice(start,end+6);
 }
 
 test('the six dossier sections are native panels produced by one renderer',()=>{
   const module=customerModule();
-  assert.ok(module.includes('function drawDrawer()'));
+  assert.ok(module.includes('drawDrawer=function()'));
   assert.ok(!module.includes('bbEnhanceCustomerDrawer'),'the former legacy DOM enhancer must be removed');
   assert.ok(!module.includes('originalDrawDrawer'),'the new drawer must not re-render and reparent legacy markup');
   for(const name of ['profile','policies','communications','documents','finance','activity']){
