@@ -10,6 +10,8 @@ const edgeFunctionSource = fs.readFileSync(path.join(root, 'supabase/functions/r
 assert.ok(edgeFunctionSource.includes('const osInput = String(environment.platform ?? ua).slice(0, 100);'), 'server must read OS family from the separate platform field');
 assert.ok(edgeFunctionSource.includes('if (["Edge", "Firefox", "Chrome", "Safari", "Other"].includes(ua)) return ua;'), 'server must accept normalized browser-family enums');
 assert.ok(edgeFunctionSource.includes('os: osFamily(osInput)'), 'server must persist the OS family derived from platform');
+assert.ok(edgeFunctionSource.includes('req.headers.get("cf-connecting-ip")'), 'rate limiting must use the Cloudflare-provided client IP header');
+assert.ok(!edgeFunctionSource.includes('x-forwarded-for') , 'rate limiting must not trust the spoofable leftmost X-Forwarded-For value');
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.css':'text/css; charset=utf-8' };
 const server = http.createServer((req, res) => {
   let pathname;
