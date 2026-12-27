@@ -104,8 +104,17 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(auditWorkflow.includes('contents: read'));
   assert.ok(!auditWorkflow.includes('contents: write'));
   assert.ok(auditScript.includes("action: 'audit'"));
-  assert.ok(agent.includes('async function runScheduledAudit()'));
+  assert.ok(agent.includes('async function runScheduledAudit(scanInput: unknown)'));
+  assert.ok(agent.includes('function validateAuditScan(value: unknown)'));
+  assert.ok(agent.includes('safeAuditPath'));
+  assert.ok(agent.includes('scan.reviewContext'));
+  assert.ok(agent.includes('allowedPaths.has(finding.path)'));
+  assert.ok(agent.includes('auditPathIsProtected'));
+  assert.ok(agent.includes('body.scan'));
+  assert.ok(agent.includes('48_000'));
   assert.ok(agent.includes('async function callOpenAIAudit('));
+  assert.ok(auditScript.includes("import { scanRepository } from \"./ai-center-audit-scan.mjs\""));
+  assert.ok(auditScript.includes('scanRepository(process.cwd(), commitSha)'));
 });
 
 test('client shows a specific approval control only for awaiting-approval requests and excludes clarification requests',()=>{
