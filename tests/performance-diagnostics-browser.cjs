@@ -73,7 +73,7 @@ const server = http.createServer((req, res) => {
       await page.route('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-requests', async route => {
         const request = route.request();
         if (request.method() === 'OPTIONS') {
-          return route.fulfill({ status:200, headers:{ 'access-control-allow-origin':'https://striran.github.io', 'access-control-allow-headers':'authorization, apikey, content-type, x-client-info, x-firebase-api-key', 'access-control-allow-methods':'POST, OPTIONS' }, body:'ok' });
+          return route.fulfill({ status:200, headers:{ 'access-control-allow-origin':'*', 'access-control-allow-headers':'authorization, apikey, content-type, x-client-info, x-firebase-api-key', 'access-control-allow-methods':'POST, OPTIONS' }, body:'ok' });
         }
         const payload = request.postDataJSON();
         let data;
@@ -90,7 +90,7 @@ const server = http.createServer((req, res) => {
         } else {
           data = { ok:false, error:'unsupported_action' };
         }
-        return route.fulfill({ status:payload.action === 'list' || payload.action === 'detail' ? 200 : 201, contentType:'application/json', headers:{ 'access-control-allow-origin':'https://striran.github.io' }, body:JSON.stringify(data) });
+        return route.fulfill({ status:payload.action === 'list' || payload.action === 'detail' ? 200 : 201, contentType:'application/json', headers:{ 'access-control-allow-origin':'*' }, body:JSON.stringify(data) });
       });
       await page.locator('#bb-ai-launcher').click();
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'AI health center dialog must open');
