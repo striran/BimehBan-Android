@@ -118,6 +118,8 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(agent.includes('safeAuditPath'));
   assert.ok(agent.includes('scan.reviewContext'));
   assert.ok(agent.includes('allowedPaths.has(finding.path)'));
+  assert.ok(agent.includes('function evidenceMatchesFile(sourceContext: string, filePath: string, evidence: string)'));
+  assert.ok(agent.includes('evidenceMatchesFile(sourceContext, finding.path, evidence)'));
   assert.ok(agent.includes('auditPathIsProtected'));
   assert.ok(agent.includes('body.scan'));
   assert.ok(agent.includes('48_000'));
