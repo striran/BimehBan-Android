@@ -9,6 +9,7 @@ const OIDC_AUDIENCE = "bimehban-ai-center-agent";
 const EXPECTED_REPOSITORY = "striran/BimehBan-Android";
 const EXPECTED_WORKFLOW = "striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main";
 const EXPECTED_CI_WORKFLOW = "striran/BimehBan-Android/.github/workflows/ai-center-agent-ci.yml@refs/heads/main";
+const EXPECTED_AUDIT_WORKFLOW = "striran/BimehBan-Android/.github/workflows/ai-center-audit.yml@refs/heads/main";
 const EXPECTED_SUBJECT = "repo:striran/BimehBan-Android:ref:refs/heads/main";
 const OWNER_UID = "zmQxrCA4zYRpo70HfcmSrH9Gtpk2";
 const ALLOWED_PATHS = new Set([
@@ -105,7 +106,8 @@ async function verifyGithubActionsIdentity(req: Request): Promise<boolean> {
   const workflowRef = String(claims.workflow_ref || "");
   const trustedWorkflow =
     (workflowRef === EXPECTED_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName)) ||
-    (workflowRef === EXPECTED_CI_WORKFLOW && eventName === "workflow_run");
+    (workflowRef === EXPECTED_CI_WORKFLOW && eventName === "workflow_run") ||
+    (workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName));
   return claims.iss === OIDC_ISSUER &&
     audienceMatches &&
     claims.sub === EXPECTED_SUBJECT &&
@@ -278,6 +280,31 @@ async function fetchSourceContext(request: string): Promise<string> {
   return pieces.join("\n\n").slice(0, 35_000);
 }
 
+const auditSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    summary: { type: "string" },
+    findings: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          severity: { type: "string", enum: ["high", "medium", "low"] },
+          confidence: { type: "string", enum: ["high", "medium", "low"] },
+          path: { type: "string" },
+          issue: { type: "string" },
+          evidence: { type: "string" },
+          recommendation: { type: "string" },
+        },
+        required: ["severity", "confidence", "path", "issue", "evidence", "recommendation"],
+      },
+    },
+  },
+  required: ["summary", "findings"],
+};
+
 const outputSchema = {
   type: "object",
   additionalProperties: false,
@@ -395,6 +422,103 @@ async function markFailed(requestId: string, message: string) {
   }
 }
 
+async function callOpenAIAudit(sourceContext: string) {
+  const instructions = [
+    "شما بازرس فقط‌خواندنی کد بیمه‌بان پرو هستید.",
+    "فقط کدهای منبع ارائه‌شده را بررسی کن؛ به هیچ سرویس یا داده مشتری دسترسی نداری.",
+    "هیچ تغییری پیشنهاد نکن که نیازمند دست‌کاری موتور sync-v3، Firebase، احراز هویت، داده‌های واقعی مشتریان، بیمه‌نامه‌ها، اقساط یا امور مالی باشد.",
+    "فقط مشکلاتی را گزارش کن که شاهد مستقیم و مشخص در کد ارائه‌شده دارند؛ حدس، توصیه عمومی و فرضیه را به‌عنوان مشکل قطعی ثبت نکن.",
+    "مسیر فایل باید یکی از فایل‌های موجود در متن منبع باشد. evidence باید قطعه‌ای کوتاه و دقیق از کد ارائه‌شده باشد.",
+    "حداکثر پنج یافته بده. اگر مشکل مهمی با شواهد کافی پیدا نشد، findings را خالی بگذار و این را در summary بگو.",
+    "هیچ کدی را تغییر نده و هیچ patch تولید نکن. پاسخ فقط JSON مطابق schema باشد و به فارسی نوشته شود.",
+  ].join("\n");
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + OPENAI_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      store: false,
+      reasoning: { effort: "low" },
+      max_output_tokens: 3_000,
+      instructions,
+      input: "کدهای منتخب برای بازبینی فقط‌خواندنی:\n" + sourceContext,
+      text: { format: { type: "json_schema", name: "bimehban_readonly_audit", strict: true, schema: auditSchema } },
+    }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload || payload.status !== "completed") {
+    console.error("ai_center_agent_audit_provider_failed", { status: response.status, provider_status: payload?.status });
+    throw new Error("agent_audit_provider_failed");
+  }
+  let output = "";
+  for (const item of payload.output || []) {
+    if (item?.type !== "message" || !Array.isArray(item.content)) continue;
+    const part = item.content.find((x: any) => x?.type === "output_text" && typeof x.text === "string");
+    if (part) { output = part.text; break; }
+  }
+  if (!output) throw new Error("agent_audit_empty_output");
+  const result = JSON.parse(output);
+  if (!result || typeof result.summary !== "string" || !Array.isArray(result.findings) || result.findings.length > 5) {
+    throw new Error("invalid_agent_audit_output");
+  }
+  const allowedPaths = new Set(["docs/index.html", "docs/ai-health-center.js", "docs/ai-center-settings.js", "docs/performance-diagnostics.js"]);
+  result.findings = result.findings.filter((finding: any) => {
+    if (!finding || !allowedPaths.has(finding.path) || !["high", "medium", "low"].includes(finding.severity) ||
+        !["high", "medium", "low"].includes(finding.confidence) ||
+        typeof finding.issue !== "string" || typeof finding.evidence !== "string" ||
+        typeof finding.recommendation !== "string") return false;
+    if (!sourceContext.includes(finding.evidence)) {
+      finding.confidence = "low";
+      finding.evidence = "شاهد متنی مستقیم در قطعه کد بازیابی‌شده تأیید نشد.";
+    }
+    finding.issue = finding.issue.slice(0, 220);
+    finding.recommendation = finding.recommendation.slice(0, 220);
+    finding.evidence = finding.evidence.slice(0, 180);
+    return true;
+  });
+  result.summary = result.summary.slice(0, 350);
+  return result;
+}
+
+async function createAuditRecord(audit: any) {
+  const now = new Date().toISOString();
+  const day = now.slice(0, 10);
+  const title = "بازبینی خودکار کدهای رابط و عملکرد · " + day;
+  const rows = await rest("ai_center_requests", "POST", {
+    owner_uid: OWNER_UID,
+    title,
+    status: "completed",
+    source_device: "scheduled-agent",
+    app_version: "14.0.66",
+    updated_at: now,
+    latest_message_at: now,
+  }, "return=representation");
+  const requestId = Array.isArray(rows) ? rows[0]?.id : null;
+  if (!requestId) throw new Error("audit_record_creation_failed");
+  const findings = audit.findings.map((item: any, index: number) =>
+    (index + 1) + ". [" + item.severity + " / اطمینان " + item.confidence + "] " +
+    item.path + "\n" + item.issue + "\nشاهد: " + item.evidence + "\nپیشنهاد: " + item.recommendation
+  );
+  const message = [
+    "بازبینی خودکار فقط‌خواندنی کدهای رابط، مرکز هوشمند و تشخیص عملکرد انجام شد.",
+    "خلاصه: " + audit.summary,
+    findings.length ? "یافته‌های نیازمند بازبینی:\n" + findings.join("\n\n") : "یافته مهمی با شواهد کافی در محدوده بررسی‌شده شناسایی نشد.",
+    "این گزارش کد را تغییر نداده است. بررسی کامل سایر فایل‌ها و رفتار واقعی دستگاه‌ها همچنان نیازمند آزمون‌های جداگانه است.",
+  ].join("\n\n").slice(0, 1_780);
+  await addAssistantMessage(requestId, message);
+  await addEvent(requestId, "agent_note", "completed", "بازبینی دوره‌ای فقط‌خواندنی تکمیل شد.");
+  return { requestId, title, summary: audit.summary, findings: audit.findings.length };
+}
+
+async function runScheduledAudit() {
+  const auditRequest = "بازبینی سلامت کدهای رابط، عملکرد، رندر، جست‌وجو، اسکرول، پرونده مشتری و مرکز هوشمند؛ فقط‌خواندنی و بدون تغییر sync یا داده‌ها.";
+  const sourceContext = await fetchSourceContext(auditRequest);
+  const audit = await callOpenAIAudit(sourceContext);
+  const record = await createAuditRecord(audit);
+  return { ok: true, ...record };
+}
+
 async function processNext(requestId?: string) {
   const claimed = await claimNextApproved(requestId);
   if (!claimed) return { ok: true, processed: false, reason: "no_approved_request" };
@@ -492,6 +616,10 @@ Deno.serve(async (req: Request) => {
   try {
     if (body.action === "report") return await reportResult(body);
     if (body.action === "ci_result") return await reportCiResult(body);
+    if (body.action === "audit") {
+      if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
+      return json(await runScheduledAudit());
+    }
     if (body.action !== "process_next") return json({ ok: false, error: "unsupported_action" }, 400);
     if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
     const requestId = typeof body.requestId === "string" ? body.requestId : undefined;
