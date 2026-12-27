@@ -47,14 +47,18 @@ const {chromium}=require('playwright');
     const remoteUiSignatureProbe=await page.evaluate(()=>{
       const fingerprint=window.__BB_TEST_UI_REFRESH_FINGERPRINT__;
       const changed=window.__BB_TEST_REMOTE_UI_STATE_CHANGED__;
-      if(typeof fingerprint!=='function'||typeof changed!=='function')return {available:false};
+      const target=window.__BB_TEST_UI_REMOTE_PATH_TARGET__;
+      if(typeof fingerprint!=='function'||typeof changed!=='function'||typeof target!=='function')return {available:false};
       const before={customers:[{id:'c1',name:'مشتری آزمایشی',_u:1,syncUpdatedAt:'2026-12-27T01:00:00Z'}],files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]};
       const metadataOnly={customers:[{id:'c1',name:'مشتری آزمایشی',_u:8,syncUpdatedAt:'2026-12-27T02:00:00Z'}],files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]};
       const businessChange={customers:[{id:'c1',name:'نام جدید',_u:8,syncUpdatedAt:'2026-12-27T02:00:00Z'}],files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]};
       const mediaChange={customers:before.customers,files:[{id:'f1',name:'مدرک',img:'A'.repeat(4999)+'B'}]};
-      return {available:true,metadataIgnored:changed(before,{},metadataOnly,{})===false,
-        businessChangeDetected:changed(before,{},businessChange,{})===true,
-        largeMediaChangeDetected:changed(before,{},mediaChange,{})===true,
+      const customerTarget=target(before,{},'records/customers/c1');
+      return {available:true,metadataIgnored:changed(before,{},metadataOnly,{},'records/customers/c1')===false,
+        businessChangeDetected:changed(before,{},businessChange,{},'records/customers/c1')===true,
+        largeMediaChangeDetected:changed(before,{},mediaChange,{},'records/files/f1')===true,
+        unrelatedMediaIgnored:changed(before,{},mediaChange,{},'records/customers/c1')===false,
+        customerTargetScoped:customerTarget.supported&&customerTarget.value.id==='c1'&&!Object.prototype.hasOwnProperty.call(customerTarget.value,'img'),
         metadataFingerprintStable:fingerprint(before)===fingerprint(metadataOnly)};
     });
     assert.equal(remoteUiSignatureProbe.available,true,'sync UI fingerprint hooks must be available in the isolated browser test');
@@ -62,6 +66,9 @@ const {chromium}=require('playwright');
     assert.equal(remoteUiSignatureProbe.metadataFingerprintStable,true,'sync-only metadata must preserve the rendered UI fingerprint');
     assert.equal(remoteUiSignatureProbe.businessChangeDetected,true,'real business data changes must still trigger a UI refresh');
     assert.equal(remoteUiSignatureProbe.largeMediaChangeDetected,true,'large document or image changes must remain detectable');
+    assert.equal(remoteUiSignatureProbe.unrelatedMediaIgnored,true,'a customer update must not fingerprint unrelated large document data');
+    assert.equal(remoteUiSignatureProbe.customerTargetScoped,true,'the browser UI comparison must select only the event-addressed customer');
+
 
     assert.equal(await page.evaluate(()=>!!document.getElementById('bb-button-semantic-palette')),false,'semantic palette override must not be loaded');
     const originalButtonStyles=await page.evaluate(()=>{

@@ -6,112 +6,77 @@ const path=require('node:path');
 const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../docs/sync-v3-app.js'),'utf8');
 
-test('remote UI fingerprint ignores synchronization metadata but preserves visible and large-media changes',()=>{
+test('remote journal UI comparison fingerprints only the touched record, setting, order or map key',()=>{
   const start=source.indexOf('function uiRefreshFingerprint(value)');
   const end=source.indexOf('function scheduleRemoteUiRefresh()',start);
   assert.ok(start>=0&&end>start,'remote UI fingerprint helpers must exist');
   const helperSource=source.slice(start,end);
-  const helpers=vm.runInNewContext('(function(){'+helperSource+';return {uiRefreshFingerprint,remoteUiStateChanged};})()');
-  const before={
-    customers:[{id:'c1',name:'مشتری آزمایشی',_u:1,syncUpdatedAt:'2026-12-27T01:00:00Z',_syncRevision:4}],
-    files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]
+  const helpers=vm.runInNewContext('(function(){'+helperSource+';return {uiRefreshFingerprint,uiRemotePathTarget,remoteUiStateChanged};})()');
+  const beforeData={
+    customers:[{id:'c1',name:'مشتری اول',_u:1,syncUpdatedAt:'2026-12-27T01:00:00Z'},{id:'c2',name:'مشتری دوم'}],
+    policies:[{id:'p1',customerId:'c1',number:'POL-1'}],
+    files:[{id:'f1',name:'مدرک',img:'A'.repeat(50000)}],
+    order:['c1','c2'],
+    logos:{brand1:'data:image/png;base64,OLD'}
   };
-  const metadataOnly={
-    customers:[{id:'c1',name:'مشتری آزمایشی',_u:9,syncUpdatedAt:'2026-12-27T02:00:00Z',_syncRevision:99}],
-    files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]
-  };
-  assert.equal(helpers.uiRefreshFingerprint(before),helpers.uiRefreshFingerprint(metadataOnly));
-  assert.equal(helpers.remoteUiStateChanged(before,{},metadataOnly,{}),false,
-    'journal clocks and sync-only revisions must not trigger a screen redraw');
-  const visibleChange=JSON.parse(JSON.stringify(metadataOnly));
-  visibleChange.customers[0].name='نام تغییر کرده';
-  assert.equal(helpers.remoteUiStateChanged(before,{},visibleChange,{}),true,
-    'real customer data changes must still refresh the visible app');
-  const mediaChange=JSON.parse(JSON.stringify(before));
-  mediaChange.files[0].img='A'.repeat(4999)+'B';
-  assert.equal(helpers.remoteUiStateChanged(before,{},mediaChange,{}),true,
-    'changed large attachment data must still be detected without serializing its full payload');
+  const metadataOnly=JSON.parse(JSON.stringify(beforeData));
+  metadataOnly.customers[0]._u=99;
+  metadataOnly.customers[0].syncUpdatedAt='2026-12-27T02:00:00Z';
+  metadataOnly.customers[1].name='تغییر همزمانِ خارج از مسیر رویداد';
+  assert.equal(helpers.remoteUiStateChanged(beforeData,{},metadataOnly,{},'records/customers/c1'),false,
+    'an event for one customer must not scan or react to unrelated records or sync-only metadata');
+  const customerTarget=helpers.uiRemotePathTarget(beforeData,{},'records/customers/c1');
+  assert.equal(customerTarget.supported,true);
+  assert.equal(customerTarget.value.id,'c1');
+  assert.equal(customerTarget.value.name,'مشتری اول');
+  assert.equal(Object.prototype.hasOwnProperty.call(customerTarget.value,'img'),false,
+    'a customer journal event must not traverse unrelated large document/image payloads');
+  const customerChange=JSON.parse(JSON.stringify(beforeData));
+  customerChange.customers[0].name='نام تغییر کرده';
+  assert.equal(helpers.remoteUiStateChanged(beforeData,{},customerChange,{},'records/customers/c1'),true,
+    'a real change to the addressed customer must still refresh the UI');
+  const mediaChange=JSON.parse(JSON.stringify(beforeData));
+  mediaChange.files[0].img='B'.repeat(50000);
+  assert.equal(helpers.remoteUiStateChanged(beforeData,{},mediaChange,{},'records/files/f1'),true,
+    'a large changed attachment must still be detected when that attachment is the touched record');
+  assert.equal(helpers.remoteUiStateChanged(beforeData,{},mediaChange,{},'records/customers/c1'),false,
+    'a customer event must not hash an unrelated large attachment');
+  const nextSettings={accent:'blue'};
+  assert.equal(helpers.remoteUiStateChanged(beforeData,{accent:'green'},beforeData,nextSettings,'settings/accent'),true,
+    'a changed shared setting must still trigger appearance/UI refresh');
+  assert.equal(helpers.remoteUiStateChanged(beforeData,{accent:'green'},beforeData,{accent:'green'},'settings/accent'),false);
+  assert.equal(helpers.remoteUiStateChanged(beforeData,{},Object.assign({},beforeData,{order:['c2','c1']}),{},'order/customerOrder'),true,
+    'customer order changes must remain visible');
+  assert.equal(helpers.remoteUiStateChanged(beforeData,{},Object.assign({},beforeData,{logos:{brand1:'data:image/png;base64,NEW'}}),{},'maps/logos/brand1'),true,
+    'a changed brand logo must remain detectable');
 });
 
-test('remote snapshots redraw only when visible data/settings change and debounce bursts',()=>{
-  const setStateStart=source.indexOf('setState:function(state){');
+test('remote apply uses path-scoped fingerprints and keeps the debounced refresh for real changes',()=>{
+  const setStateStart=source.indexOf('setState:function(state,changeContext){');
   const setStateEnd=source.indexOf('migrate:function()',setStateStart);
-  assert.ok(setStateStart>=0&&setStateEnd>setStateStart,'remote state setter must exist');
+  assert.ok(setStateStart>=0&&setStateEnd>setStateStart,'remote state setter must accept a changed-path context');
   const setter=source.slice(setStateStart,setStateEnd);
-  assert.ok(setter.indexOf('uiBeforeRemoteDataSignature=uiRefreshFingerprint(ST.data')<setter.indexOf('ST.data=Object.assign'),
-    'the previous visible data signature must be captured before the remote snapshot replaces local state');
-  assert.ok(setter.indexOf('uiBeforeRemoteSettingsSignature=uiRefreshFingerprint(ST.settings')<setter.indexOf('ST.settings=Object.assign'),
-    'the previous setting signature must be captured before remote setting merge');
+  assert.ok(setter.includes('uiRemotePathTarget(ST.data||{},ST.settings||{},path)'));
+  assert.ok(setter.includes("mode:'target'"));
+  assert.ok(setter.includes("mode:'full'"),'only unscoped/bootstrap operations may use a complete-state fallback');
+  assert.ok(setter.indexOf('if(target.supported)')<setter.indexOf("mode:'full'"),'known journal paths must bypass the full-state fallback');
   const applyStart=source.indexOf('applyUi:function(){');
   const applyEnd=source.indexOf('\n        }',applyStart);
   const apply=source.slice(applyStart,applyEnd);
-  assert.ok(apply.includes('if(!dataChanged&&!settingsChanged)return;'),
-    'unchanged remote snapshots must exit before any UI work');
-  assert.ok(apply.includes('if(settingsChanged)apply();'),
-    'global appearance must only be re-applied when settings actually changed');
-  assert.ok(apply.includes('scheduleRemoteUiRefresh();'),
-    'visible remote changes must use the shared debounced refresh');
-  assert.doesNotMatch(apply,/apply\(\);\s*if\(document\.getElementById\('xset'\)\)return;\s*if\(typeof root\.bbSyncRefreshCustomerUi/,
-    'remote apply must not immediately replace the whole SPA on every journal event');
+  assert.ok(apply.includes('uiRemotePathTarget(ST.data||{},ST.settings||{},previous.path)'));
+  assert.ok(apply.includes('if(!dataChanged&&!settingsChanged)return;'));
+  assert.ok(apply.includes('if(settingsChanged)apply();'));
+  assert.ok(apply.includes('scheduleRemoteUiRefresh();'));
   const schedStart=source.indexOf('function scheduleRemoteUiRefresh()');
   const schedEnd=source.indexOf('if(root.__BB_TEST_MODE__===true)',schedStart);
   const scheduler=source.slice(schedStart,schedEnd);
-  assert.ok(scheduler.includes('root.clearTimeout(V3.uiRefreshTimer)'),'a new peer event must cancel the pending redraw timer');
-  assert.ok(scheduler.includes('},250);'),'peer updates must be coalesced into one 250ms refresh window');
-});
-
-test('remote UI fingerprint ignores sync metadata while preserving visible and large-media changes',()=>{
-  const start=source.indexOf('function uiRefreshFingerprint(value)');
-  const end=source.indexOf('function scheduleRemoteUiRefresh()',start);
-  assert.ok(start>=0&&end>start,'remote UI fingerprint helpers must exist');
-  const helperSource=source.slice(start,end);
-  const helpers=vm.runInNewContext('(function(){'+helperSource+';return {uiRefreshFingerprint,remoteUiStateChanged};})()');
-  const before={
-    customers:[{id:'c1',name:'مشتری آزمایشی',_u:1,syncUpdatedAt:'2026-12-27T01:00:00Z',_syncRevision:4}],
-    files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]
-  };
-  const metadataOnly={
-    customers:[{id:'c1',name:'مشتری آزمایشی',_u:9,syncUpdatedAt:'2026-12-27T02:00:00Z',_syncRevision:99}],
-    files:[{id:'f1',name:'مدرک',img:'A'.repeat(5000)}]
-  };
-  assert.equal(helpers.uiRefreshFingerprint(before),helpers.uiRefreshFingerprint(metadataOnly));
-  assert.equal(helpers.remoteUiStateChanged(before,{},metadataOnly,{}),false,
-    'journal clocks and sync-only revisions must not trigger a screen redraw');
-  const visibleChange=JSON.parse(JSON.stringify(metadataOnly));
-  visibleChange.customers[0].name='نام تغییر کرده';
-  assert.equal(helpers.remoteUiStateChanged(before,{},visibleChange,{}),true,
-    'real customer data changes must still refresh the visible app');
-  const mediaChange=JSON.parse(JSON.stringify(before));
-  mediaChange.files[0].img='A'.repeat(4999)+'B';
-  assert.equal(helpers.remoteUiStateChanged(before,{},mediaChange,{}),true,
-    'changed large attachment data must still be detected without serializing its full payload');
-});
-
-test('remote snapshots redraw only when visible data/settings change and debounce bursts',()=>{
-  const setStateStart=source.indexOf('setState:function(state){');
-  const setStateEnd=source.indexOf('migrate:function()',setStateStart);
-  assert.ok(setStateStart>=0&&setStateEnd>setStateStart,'remote state setter must exist');
-  const setter=source.slice(setStateStart,setStateEnd);
-  assert.ok(setter.indexOf('uiBeforeRemoteDataSignature=uiRefreshFingerprint(ST.data')<setter.indexOf('ST.data=Object.assign'),
-    'the previous visible data signature must be captured before the remote snapshot replaces local state');
-  assert.ok(setter.indexOf('uiBeforeRemoteSettingsSignature=uiRefreshFingerprint(ST.settings')<setter.indexOf('ST.settings=Object.assign'),
-    'the previous setting signature must be captured before remote setting merge');
-  const applyStart=source.indexOf('applyUi:function(){');
-  const applyEnd=source.indexOf('\n        }',applyStart);
-  const apply=source.slice(applyStart,applyEnd);
-  assert.ok(apply.includes('if(!dataChanged&&!settingsChanged)return;'),
-    'unchanged remote snapshots must exit before any UI work');
-  assert.ok(apply.includes('if(settingsChanged)apply();'),
-    'global appearance must only be re-applied when settings actually changed');
-  assert.ok(apply.includes('scheduleRemoteUiRefresh();'),
-    'visible remote changes must use the shared debounced refresh');
-  assert.doesNotMatch(apply,/apply\(\);\s*if\(document\.getElementById\('xset'\)\)return;\s*if\(typeof root\.bbSyncRefreshCustomerUi/,
-    'remote apply must not immediately replace the whole SPA on every journal event');
-  const schedStart=source.indexOf('function scheduleRemoteUiRefresh()');
-  const schedEnd=source.indexOf('if(root.__BB_TEST_MODE__===true)',schedStart);
-  const scheduler=source.slice(schedStart,schedEnd);
-  assert.ok(scheduler.includes('root.clearTimeout(V3.uiRefreshTimer)'),'a new peer event must cancel the pending redraw timer');
-  assert.ok(scheduler.includes('},250);'),'peer updates must be coalesced into one 250ms refresh window');
+  assert.ok(scheduler.includes('root.clearTimeout(V3.uiRefreshTimer)'));
+  assert.ok(scheduler.includes('},250);'));
+  const session=fs.readFileSync(path.join(__dirname,'../docs/sync-v3-session.js'),'utf8');
+  assert.ok(session.includes("publish(applied.meta,{path:item.path,source:'peer-journal'})"),
+    'peer journal events must provide the exact changed path to the app');
+  assert.ok(session.includes("publish(applied.meta,{path:op.path,source:'sender-conflict'})"),
+    'sender conflict reconciliation must also provide the changed path');
 });
 
 test('Firebase reconnect never starts v3 migration merely because legacy sync is paused',()=>{
@@ -176,7 +141,7 @@ test('remote app rendering does not track local state before new metadata is com
   assert.ok(sessionStart>=0,'v3 session setup must exist');
   const section=source.slice(sessionStart,source.indexOf('return V3.session;',sessionStart));
   assert.match(section,/beforeRemoteApply:async function\(\)\{[\s\S]*?await trackLocal\(true\)[\s\S]*?observed=trackLocalQueue[\s\S]*?observed===trackLocalQueue/,'remote journal entries must wait for all queued local tracking');
-  const apply=section.match(/applyRemoteState:async function\(state\)\{([\s\S]*?)\n\s*\},/);
+  const apply=section.match(/applyRemoteState:async function\(state,meta,changeContext\)\{([\s\S]*?)\n\s*\},/);
   assert.ok(apply,'session remote apply callback must exist');
   assert.doesNotMatch(apply[1],/trackLocal\(/,'tracking must wait until the updated metadata has been saved');
   assert.match(section,/afterApply:async function\(\)\{if\(FB\.v3Active\)\{try\{await trackLocal\(\);\}/);

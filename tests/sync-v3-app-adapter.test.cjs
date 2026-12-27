@@ -12,16 +12,16 @@ function fixture(){
   }};
 }
 function makeAdapter(initial,fail){
-  let state=JSON.parse(JSON.stringify(initial)),calls=[];
+  let state=JSON.parse(JSON.stringify(initial)),calls=[],contexts=[];
   const adapter=adapterLib.createAppAdapter({
     getState:()=>state,
-    setState:s=>{state=s;calls.push('set');},
+    setState:(s,changeContext)=>{state=s;calls.push('set');contexts.push({hook:'set',changeContext:changeContext||null});},
     migrate:()=>calls.push('migrate'),
     rebuildTracking:()=>calls.push('rebuild'),
     rawSave:()=>calls.push('save'),
-    applyUi:()=>{calls.push('ui');if(fail&&calls.filter(x=>x==='ui').length===1)throw new Error('render failure');}
+    applyUi:changeContext=>{calls.push('ui');contexts.push({hook:'ui',changeContext:changeContext||null});if(fail&&calls.filter(x=>x==='ui').length===1)throw new Error('render failure');}
   });
-  return {adapter,get:()=>state,calls};
+  return {adapter,get:()=>state,calls,contexts};
 }
 test('local snapshot preserves all real app collections, maps, settings, nested fields and file data',()=>{
   const initial=fixture(),h=makeAdapter(initial),snapshot=h.adapter.getLocalState();
@@ -34,6 +34,27 @@ test('remote apply replaces complete state and runs migration, tracking, save an
   assert.equal(result.ok,true);assert.deepEqual(h.get(),next);
   assert.deepEqual(h.calls,['set','migrate','rebuild','save','ui']);
 });
+test('remote changed-path context reaches UI application and is preserved during rollback',()=>{
+  const context={path:'records/customers/c1',source:'peer-journal'};
+  const h=makeAdapter(fixture()),next=fixture();
+  next.data.customers[0].name='نام تازه';
+  h.adapter.applyRemoteState(next,context);
+  assert.deepEqual(h.contexts,[
+    {hook:'set',changeContext:context},
+    {hook:'ui',changeContext:context}
+  ]);
+  const rollback=makeAdapter(fixture(),true),bad=fixture();
+  bad.data.customers[0].name='مقدار نامعتبر';
+  assert.throws(()=>rollback.adapter.applyRemoteState(bad,context),/render failure/);
+  assert.deepEqual(rollback.get(),fixture());
+  assert.deepEqual(rollback.contexts,[
+    {hook:'set',changeContext:context},
+    {hook:'ui',changeContext:context},
+    {hook:'set',changeContext:context},
+    {hook:'ui',changeContext:context}
+  ]);
+});
+
 test('invalid or partial remote payload is rejected before any local mutation',()=>{
   const h=makeAdapter(fixture()),bad=fixture();delete bad.data.files;
   assert.throws(()=>h.adapter.applyRemoteState(bad),/Remote collection is invalid: files/);

@@ -7,7 +7,7 @@
   var fbSync=root.fbSync,fbInitialConnectSync=root.fbInitialConnectSync,fbConnect=root.fbConnect,fbDisconnect=root.fbDisconnect;
   var fbApplyPayloadToDevice=root.fbApplyPayloadToDevice,fbReplaceCloudFromFile=root.fbReplaceCloudFromFile,save=root.save,xsync=root.xsync;
   if(!FB||!ST||typeof fbSync!=='function'||typeof save!=='function')throw new Error('The main SPA sync bridge is unavailable.');
-  var V3={bootstrap:null,session:null,clock:null,meta:null,metaStore:null,metaStorePromise:null,runtimePromise:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false,appAdapter:null,uiBeforeRemoteDataSignature:null,uiBeforeRemoteSettingsSignature:null,uiRefreshTimer:null};
+  var V3={bootstrap:null,session:null,clock:null,meta:null,metaStore:null,metaStorePromise:null,runtimePromise:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false,appAdapter:null,uiBeforeRemoteSnapshot:null,uiRefreshTimer:null};
   root.BB_SYNC_V3=V3;
   function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;renderConflicts();}
   function uiRefreshFingerprint(value){
@@ -33,7 +33,51 @@
     for(var j=0;j<serialized.length;j++){hash^=serialized.charCodeAt(j);hash=Math.imul(hash,16777619);}
     return serialized.length+':'+(hash>>>0).toString(16);
   }
-  function remoteUiStateChanged(beforeData,beforeSettings,nextData,nextSettings){
+  function uiRemotePathTarget(data,settings,path){
+    var parts=String(path||'').split('/').filter(Boolean);
+    if(!parts.length)return {supported:false};
+    try{parts=parts.map(function(part){return decodeURIComponent(part);});}catch(_){return {supported:false};}
+    if(parts[0]==='records'){
+      var collection=parts[1];
+      if(!collection||!Array.isArray(data&&data[collection]))return {supported:false};
+      if(parts.length===2)return {supported:true,kind:'data',value:data[collection]};
+      if(parts.length===3){
+        var id=parts[2],rows=data[collection],row=null;
+        for(var i=0;i<rows.length;i++)if(rows[i]&&rows[i].id===id){row=rows[i];break;}
+        return {supported:true,kind:'data',value:row};
+      }
+    }
+    if(parts[0]==='settings'){
+      if(parts.length===1)return {supported:true,kind:'settings',value:settings||{}};
+      if(parts.length===2){
+        var settingKey=parts[1];
+        return {supported:true,kind:'settings',value:Object.prototype.hasOwnProperty.call(settings||{},settingKey)?settings[settingKey]:undefined};
+      }
+    }
+    if(parts[0]==='order'&&parts.length===2){
+      var orderKey=parts[1];
+      if(orderKey==='customerOrder')return {supported:true,kind:'data',value:data&&data.order||[]};
+      if(Array.isArray(data&&data[orderKey]))
+        return {supported:true,kind:'data',value:data[orderKey].map(function(row){return row&&row.id;})};
+    }
+    if(parts[0]==='maps'&&parts.length>=2){
+      var mapName=parts[1],map=data&&data[mapName];
+      if(!map||typeof map!=='object'||Array.isArray(map))return {supported:false};
+      if(parts.length===2)return {supported:true,kind:'data',value:map};
+      if(parts.length===3){
+        var mapKey=parts[2];
+        return {supported:true,kind:'data',value:Object.prototype.hasOwnProperty.call(map,mapKey)?map[mapKey]:undefined};
+      }
+    }
+    return {supported:false};
+  }
+  function remoteUiStateChanged(beforeData,beforeSettings,nextData,nextSettings,path){
+    if(path){
+      var beforeTarget=uiRemotePathTarget(beforeData,beforeSettings,path);
+      var nextTarget=uiRemotePathTarget(nextData,nextSettings,path);
+      if(beforeTarget.supported&&nextTarget.supported&&beforeTarget.kind===nextTarget.kind)
+        return uiRefreshFingerprint(beforeTarget.value)!==uiRefreshFingerprint(nextTarget.value);
+    }
     return uiRefreshFingerprint(beforeData)!==uiRefreshFingerprint(nextData)||
       uiRefreshFingerprint(beforeSettings)!==uiRefreshFingerprint(nextSettings);
   }
@@ -51,6 +95,7 @@
   if(root.__BB_TEST_MODE__===true){
     root.__BB_TEST_UI_REFRESH_FINGERPRINT__=uiRefreshFingerprint;
     root.__BB_TEST_REMOTE_UI_STATE_CHANGED__=remoteUiStateChanged;
+    root.__BB_TEST_UI_REMOTE_PATH_TARGET__=uiRemotePathTarget;
     root.__BB_TEST_QUEUE_REMOTE_UI_REFRESH__=scheduleRemoteUiRefresh;
   }
   function renderConflicts(){
@@ -246,11 +291,17 @@
       V3.transport=BBSyncV3Transport.createTransport({databaseURL:base+'/v3',getToken:token,onTraffic:traffic});
       V3.appAdapter=BBSyncV3AppAdapter.createAppAdapter({
         getState:function(){return ST;},
-        setState:function(state){
-          // Capture the user-visible state before installing a peer snapshot.
-          // The sync engine may advance a journal/version without changing the app's visible data.
-          V3.uiBeforeRemoteDataSignature=uiRefreshFingerprint(ST.data||{});
-          V3.uiBeforeRemoteSettingsSignature=uiRefreshFingerprint(ST.settings||{});
+        setState:function(state,changeContext){
+          // Normal journal events identify one touched record/key. Compare only that
+          // small UI target; use a complete snapshot only for first-time bootstrap
+          // or uncommon unscoped restore operations.
+          var path=changeContext&&changeContext.path;
+          var target=path?uiRemotePathTarget(ST.data||{},ST.settings||{},path):{supported:false};
+          if(target.supported){
+            V3.uiBeforeRemoteSnapshot={mode:'target',path:path,kind:target.kind,signature:uiRefreshFingerprint(target.value)};
+          }else{
+            V3.uiBeforeRemoteSnapshot={mode:'full',data:uiRefreshFingerprint(ST.data||{}),settings:uiRefreshFingerprint(ST.settings||{})};
+          }
           var deviceSettings=BBSyncV3Engine.mergeDeviceSettings(state.settings,ST.settings||{});
           ST.data=Object.assign(emptyD(),state.data);
           ST.settings=Object.assign(defS(),deviceSettings);
@@ -259,17 +310,29 @@
         rebuildTracking:function(){xrebuild();},
         rawSave:function(){if(_save()===false)throw new Error('ذخیره محلی وضعیت همگام‌سازی ممکن نشد؛ تغییرات اعمال‌شده بازگردانی شد.');},
         applyUi:function(){
-          var beforeData=V3.uiBeforeRemoteDataSignature;
-          var beforeSettings=V3.uiBeforeRemoteSettingsSignature;
-          V3.uiBeforeRemoteDataSignature=null;
-          V3.uiBeforeRemoteSettingsSignature=null;
-          var dataChanged=beforeData===null||beforeData!==uiRefreshFingerprint(ST.data||{});
-          var settingsChanged=beforeSettings===null||beforeSettings!==uiRefreshFingerprint(ST.settings||{});
-          // Do not rebuild the SPA for sync clocks, journal revisions, or identical
-          // materialized snapshots. These were the source of repeated full-page flashes.
+          var previous=V3.uiBeforeRemoteSnapshot;
+          V3.uiBeforeRemoteSnapshot=null;
+          var dataChanged=false,settingsChanged=false;
+          if(previous&&previous.mode==='target'){
+            var current=uiRemotePathTarget(ST.data||{},ST.settings||{},previous.path);
+            if(current.supported&&current.kind===previous.kind){
+              var changed=previous.signature!==uiRefreshFingerprint(current.value);
+              if(previous.kind==='settings')settingsChanged=changed;else dataChanged=changed;
+            }else{
+              // Unknown or structurally changed target: refresh safely rather than
+              // silently leaving stale content on the screen.
+              dataChanged=true;settingsChanged=true;
+            }
+          }else if(previous&&previous.mode==='full'){
+            dataChanged=previous.data!==uiRefreshFingerprint(ST.data||{});
+            settingsChanged=previous.settings!==uiRefreshFingerprint(ST.settings||{});
+          }else{
+            dataChanged=true;settingsChanged=true;
+          }
+          // Journal updates now compare only their changed record/key, not every
+          // customer, policy, reminder, document and embedded image on every event.
           if(!dataChanged&&!settingsChanged)return;
           if(settingsChanged)apply();
-          // Keep the live conflict-review controls and forms mounted while Settings is visible.
           if(document.getElementById('xset'))return;
           scheduleRemoteUiRefresh();
         }
@@ -317,9 +380,9 @@
               // Include any save queued while the IndexedDB write above was pending.
               while(true){var observed=trackLocalQueue;await observed;if(observed===trackLocalQueue)break;}
             },
-            applyRemoteState:async function(state){
+            applyRemoteState:async function(state,meta,changeContext){
               V3.applying=true;FB.applying=true;
-              try{V3.appAdapter.applyRemoteState(state);}
+              try{V3.appAdapter.applyRemoteState(state,changeContext);}
               finally{FB.applying=false;V3.applying=false;}
             },
             afterApply:async function(){if(FB.v3Active){try{await trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}},

@@ -133,9 +133,9 @@
       var delay=Math.min(300000,(Number(options.flushRetryBaseDelay)||4000)*Math.pow(2,flushRetryAttempt-1));
       flushRetryTimer=scheduleTimer(function(){flushRetryTimer=null;if(!stopped)flush();},delay);
     }
-    async function publish(meta){
+    async function publish(meta,changeContext){
       var state=engine.materializeData(meta,core);
-      await options.applyRemoteState(state,meta);
+      await options.applyRemoteState(state,meta,changeContext);
       await options.setMeta(meta);
       if(typeof options.afterApply==='function')await options.afterApply(meta);
     }
@@ -182,7 +182,7 @@
       if(typeof options.beforeRemoteApply==='function')await options.beforeRemoteApply(item.path,envelope,item);
       var encodedPath='/'+item.path.split('/').map(encodeURIComponent).join('/');
       var applied=engine.applyRemoteV3Event(options.getMeta(),{event:'put',data:{path:encodedPath,data:envelope}},core,events,keyed,outbox);
-      if(applied.remoteApplied||applied.conflicts.length)await publish(applied.meta);else await options.setMeta(applied.meta);
+      if(applied.remoteApplied||applied.conflicts.length)await publish(applied.meta,{path:item.path,source:'peer-journal'});else await options.setMeta(applied.meta);
       if(applied.conflicts.length&&options.onConflict)options.onConflict(applied.meta.conflicts);
       if(applied.operations.length)flush();
     }
@@ -311,7 +311,7 @@
       if(typeof options.observeRemote==='function')options.observeRemote(result.remote);
       var path='/'+op.path.split('/').map(encodeURIComponent).join('/');
       var event={event:'put',data:{path:path,data:result.remote}},applied=engine.applyRemoteV3Event(options.getMeta(),event,core,events,keyed,outbox);
-      await publish(applied.meta);
+      await publish(applied.meta,{path:op.path,source:'sender-conflict'});
       if(applied.conflicts.length&&options.onConflict)options.onConflict(applied.meta.conflicts);
       if(applied.operations.length)flushAgain=true;
     }

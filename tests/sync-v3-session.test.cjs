@@ -30,14 +30,14 @@ function setup(extra){
   },superviseStream:(path,handlers,opts)=>{const s={path,handlers,opts,stopped:false,reconnectDelay:null,reconnectNowCount:0,stop(){this.stopped=true;},reconnectNow(){this.reconnectNowCount++;},reconnectAfter(delay){this.reconnectDelay=delay;}};streams.push(s);return s;}};
   const sent=[];
   const sender={send:async(path,e)=>{sent.push(path);return extra&&typeof extra.send==='function'?extra.send(path,e):{ok:true};}};
-  let current=meta,appliedState=null;
+  let current=meta,appliedState=null,appliedChangeContext=null;
   const sessionOptions={transport,core,engine,events,keyedEvents:keyed,outbox,sender,deviceId:sources[0],sources,cursorStore:storage,
-    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:s=>{appliedState=s;},onError:e=>errors.push(String(e&&e.message||e))};
+    getMeta:()=>current,setMeta:m=>{current=m;},applyRemoteState:(s,m,changeContext)=>{appliedState=s;appliedChangeContext=changeContext||null;},onError:e=>errors.push(String(e&&e.message||e))};
   ['journalPollFirstDelay','journalPollInterval','flushRetryBaseDelay','setTimeout','clearTimeout'].forEach(key=>{if(extra&&extra[key]!==undefined)sessionOptions[key]=extra[key];});
   if(extra&&typeof extra.beforeRemoteApply==='function')sessionOptions.beforeRemoteApply=extra.beforeRemoteApply;
   if(extra&&typeof extra.observeRemote==='function')sessionOptions.observeRemote=extra.observeRemote;
   const session=sessionLib.createSession(sessionOptions);
-  return {session,streams,sent,errors,outbox,requestCalls,getMeta:()=>current,setMeta:m=>{current=m;},getState:()=>appliedState,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
+  return {session,streams,sent,errors,outbox,requestCalls,getMeta:()=>current,setMeta:m=>{current=m;},getState:()=>appliedState,getChangeContext:()=>appliedChangeContext,getFetchCount:()=>fetchCount,setRemote:e=>{remoteEnvelope=e;}};
 }
 test('session subscribes only to the two peer journals and stops every stream',()=>{
   const x=setup();x.session.start();x.session.start();
@@ -61,6 +61,7 @@ test('session applies remote customer changes to state without local re-upload',
   stream.handlers.onData({event:'put',data:{path:'/',data:{[sessionLib.eventKey(19)]:{path:'records/customers/c1',version:earlier.version},[key]:{path:'records/customers/c1',version:remote.version}}}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(x.getState().data.customers[0].name,'Remote');
+  assert.deepEqual(x.getChangeContext(),{path:'records/customers/c1',source:'peer-journal'},'the UI receives the exact touched record path, not a request to rescan every collection');
   assert.equal(x.session.getCursors()['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'],20);
   assert.equal(x.getFetchCount(),1);
   assert.equal(x.sent.length,0);
