@@ -116,6 +116,20 @@ test('the phone scroll handler only toggles the sticky state when it crosses the
 });
 
 
+
+test('settings landing page does not build the hidden legacy settings workspace',()=>{
+  const renderer=section('var bbSettingsBaseRenderer=pSettings;','function bbRevealActiveSettingsCategory()');
+  const homeReturn=renderer.indexOf('if(!c)return');
+  const legacyBuild=renderer.indexOf('var old=bbSettingsBaseRenderer();');
+  assert.ok(homeReturn>=0&&legacyBuild>homeReturn,
+    'the complete settings renderer must run only after a real category is selected');
+  const homeBranch=renderer.slice(homeReturn,legacyBuild);
+  assert.ok(!homeBranch.includes('bbSettingsBaseRenderer()'),
+    'the hidden legacy settings HTML must not be generated for the landing page');
+  assert.ok(homeBranch.includes('<div id="bb-security-center" class="bb-security-center" data-st></div>'),
+    'the lightweight sync/settings host must remain present for existing runtime hooks');
+});
+
 test('settings panel decoration runs on the live DOM without detached HTML parse/serialize',()=>{
   const decorator=section('function bbApplySettingsPanelEnhancements(root)', 'var bbDeepStyle=document.createElement');
   assert.ok(decorator.includes("root.querySelector('.bb-settings-view[data-category]')"));
