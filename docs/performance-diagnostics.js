@@ -141,7 +141,7 @@
         var location = line.match(/:([0-9]+):[0-9]+\)?\s*$/);
         if (!location) return '';
         var fn = line.match(/\bat\s+([^ (]+)/);
-        var name = (fn ? fn[1] : 'anonymous').replace(/[^A-Za-z0-9_$<>.:-]/g, '').slice(0, 42);
+        var name = (fn ? fn[1] : 'anonymous').replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 42);
         return (name || 'anonymous') + '@L' + location[1];
       }).filter(Boolean).join('>');
     } catch (_) { return ''; }
