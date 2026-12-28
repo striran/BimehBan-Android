@@ -156,11 +156,14 @@ test('settings panel decoration runs on the live DOM without detached HTML parse
     'the settings DOM must be decorated before the nested layout is applied in the owning scope');
   assert.equal((postRender.match(/bbNestedApply\(\);/g)||[]).length,1,
     'nested settings DOM must be processed once per render');
-  const listenerStart=postRender.indexOf("document.addEventListener('click',function(e){");
-  const clickHandlers=listenerStart>=0?postRender.slice(listenerStart):'';
-  assert.ok(listenerStart>=0,'the settings category click listener must remain present');
-  assert.equal((clickHandlers.match(/bbNestedApply\\(\\);/g)||[]).length,0,
-    'category and subcategory click handlers must not repeat post-render DOM processing');
+  const categoryToken="var category=e.target&&e.target.closest?e.target.closest('[data-a=\"bbsettingscat\"]'):null;";
+  const categoryAt=html.indexOf(categoryToken);
+  const clickStart=categoryAt>=0?html.lastIndexOf("document.addEventListener('click',function(e){",categoryAt):-1;
+  const clickEnd=clickStart>=0?html.indexOf('var bbNestedSettingsCss=document.createElement',clickStart):-1;
+  const categoryHandler=clickStart>=0&&clickEnd>clickStart?html.slice(clickStart,clickEnd):'';
+  assert.ok(categoryHandler,'the settings category click listener must remain present');
+  assert.ok(!categoryHandler.includes('bbNestedApply();'),
+    'category and subcategory click handlers must rely on the single post-render DOM pass');
 });
 
 test('confirmed superseded customer renderers and the duplicate report-panel render pass are removed',()=>{
