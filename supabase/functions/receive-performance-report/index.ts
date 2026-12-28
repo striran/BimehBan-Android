@@ -254,70 +254,111 @@ Deno.serve(async (req: Request) => {
     "Content-Type": "application/json",
   };
 
-  const limitResponse = await fetch(PROJECT_URL + "/rest/v1/rpc/allow_performance_diagnostic_ingest", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ p_source_hash: sourceHash }),
-  });
-  if (!limitResponse.ok) return json({ ok: false, error: "rate_limit_check_failed" }, 503);
-  const allowed = await limitResponse.json();
-  if (allowed !== true) return json({ ok: false, error: "rate_limited" }, 429);
-
-  const insertResponse = await fetch(PROJECT_URL + "/rest/v1/performance_diagnostic_reports", {
-    method: "POST",
-    headers: { ...headers, "Prefer": "return=representation" },
-    body: JSON.stringify({
-      session_id: clean.sessionId,
-      browser_family: clean.browser,
-      os_family: clean.os,
-      summary: clean.summary,
-      report: clean.report,
-      source_hash: sourceHash,
-    }),
-  });
-  if (!insertResponse.ok) {
-    const detail = await insertResponse.text();
-    console.error("report_insert_failed", insertResponse.status, detail.slice(0, 300));
-    return json({ ok: false, error: "report_store_failed" }, 503);
+  // Make retries idempotent by the diagnostic session ID. This is a read-before-insert
+  // guard; the browser also blocks repeat clicks while a request is pending or already
+  // acknowledged. No database schema or existing report rows are modified.
+  const lookupResponse = await fetch(
+    PROJECT_URL + "/rest/v1/performance_diagnostic_reports?session_id=eq." +
+      encodeURIComponent(clean.sessionId) + "&select=id,received_at&order=received_at.asc&limit=1",
+    { method: "GET", headers },
+  );
+  if (!lookupResponse.ok) {
+    console.error("report_lookup_failed", lookupResponse.status);
+    return json({ ok: false, error: "report_lookup_failed" }, 503);
   }
-  const rows = await insertResponse.json();
-  const reportId = rows?.[0]?.id ?? null;
-  const receivedAt = rows?.[0]?.received_at ?? new Date().toISOString();
+  const lookupRows = await lookupResponse.json();
+  const isDuplicate = Array.isArray(lookupRows) && lookupRows.length > 0;
+  let savedRow: Record<string, unknown> | null = isDuplicate ? lookupRows[0] : null;
+
+  if (!isDuplicate) {
+    const limitResponse = await fetch(PROJECT_URL + "/rest/v1/rpc/allow_performance_diagnostic_ingest", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ p_source_hash: sourceHash }),
+    });
+    if (!limitResponse.ok) return json({ ok: false, error: "rate_limit_check_failed" }, 503);
+    const allowed = await limitResponse.json();
+    if (allowed !== true) return json({ ok: false, error: "rate_limited" }, 429);
+
+    const insertResponse = await fetch(PROJECT_URL + "/rest/v1/performance_diagnostic_reports", {
+      method: "POST",
+      headers: { ...headers, "Prefer": "return=representation" },
+      body: JSON.stringify({
+        session_id: clean.sessionId,
+        browser_family: clean.browser,
+        os_family: clean.os,
+        summary: clean.summary,
+        report: clean.report,
+        source_hash: sourceHash,
+      }),
+    });
+    if (!insertResponse.ok) {
+      const detail = await insertResponse.text();
+      console.error("report_insert_failed", insertResponse.status, detail.slice(0, 300));
+      return json({ ok: false, error: "report_store_failed" }, 503);
+    }
+    const insertedRows = await insertResponse.json();
+    if (!Array.isArray(insertedRows) || !insertedRows[0]) {
+      console.error("report_insert_missing_row");
+      return json({ ok: false, error: "report_store_failed" }, 503);
+    }
+    savedRow = insertedRows[0];
+  }
+
+  const reportId = savedRow?.id ?? null;
+  const receivedAt = typeof savedRow?.received_at === "string"
+    ? savedRow.received_at : new Date().toISOString();
 
   let githubArchived = false;
   let githubStatus = GITHUB_REPORTS_TOKEN ? "failed" : "not_configured";
   let githubUrl: string | null = null;
   if (GITHUB_REPORTS_TOKEN) {
     const datePath = new Date(receivedAt).toISOString().slice(0, 10).replace(/-/g, "/");
-    const reportPath = `reports/${datePath}/${clean.sessionId}.json`;
+    const reportPath = "reports/" + datePath + "/" + clean.sessionId + ".json";
+    const archiveApiUrl = "https://api.github.com/repos/striran/BimehBan-Performance-Logs/contents/" + reportPath;
+    const archiveHeaders = {
+      "Authorization": "Bearer " + GITHUB_REPORTS_TOKEN,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json",
+    };
     try {
-      const archiveResponse = await fetch(`https://api.github.com/repos/striran/BimehBan-Performance-Logs/contents/${reportPath}`, {
-        method: "PUT",
-        headers: {
-          "Authorization": "Bearer " + GITHUB_REPORTS_TOKEN,
-          "Accept": "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: "Add sanitized performance report " + clean.sessionId,
-          branch: "main",
-          content: base64Utf8(JSON.stringify(clean.report, null, 2)),
-        }),
+      const existingArchiveResponse = await fetch(archiveApiUrl + "?ref=main", {
+        method: "GET",
+        headers: archiveHeaders,
         signal: AbortSignal.timeout(12_000),
       });
-      if (archiveResponse.ok) {
-        const archive = await archiveResponse.json();
+      if (existingArchiveResponse.ok) {
+        const archive = await existingArchiveResponse.json();
         githubArchived = true;
         githubStatus = "archived";
-        githubUrl = typeof archive?.content?.html_url === "string" ? archive.content.html_url : null;
+        githubUrl = typeof archive?.html_url === "string" ? archive.html_url : null;
+      } else if (existingArchiveResponse.status === 404) {
+        const archiveResponse = await fetch(archiveApiUrl, {
+          method: "PUT",
+          headers: archiveHeaders,
+          body: JSON.stringify({
+            message: "Add sanitized performance report " + clean.sessionId,
+            branch: "main",
+            content: base64Utf8(JSON.stringify(clean.report, null, 2)),
+          }),
+          signal: AbortSignal.timeout(12_000),
+        });
+        if (archiveResponse.ok) {
+          const archive = await archiveResponse.json();
+          githubArchived = true;
+          githubStatus = "archived";
+          githubUrl = typeof archive?.content?.html_url === "string" ? archive.content.html_url : null;
+        } else {
+          console.error("github_archive_failed", archiveResponse.status);
+        }
       } else {
-        console.error("github_archive_failed", archiveResponse.status);
+        console.error("github_archive_lookup_failed", existingArchiveResponse.status);
       }
     } catch (error) {
       console.error("github_archive_failed", error instanceof Error ? error.name : "unknown");
     }
   }
 
-  return json({ ok: true, reportId, receivedAt, githubArchived, githubStatus, githubUrl }, 201);
+  return json({ ok: true, reportId, receivedAt, duplicate: isDuplicate, githubArchived, githubStatus, githubUrl }, isDuplicate ? 200 : 201);
 });
