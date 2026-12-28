@@ -597,7 +597,7 @@ async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>,
       reasoning: { effort: "high" },
       max_output_tokens: 5_000,
       instructions,
-      input: "کد و نتایج ممیزی فقط‌خواندنی:\n" + sourceContext,
+      input: "کد و نتایج ممیزی فقط‌خواندنی:\n" + sourceContext + "\n\n" + runtimeEvidence,
       text: { format: { type: "json_schema", name: "bimehban_readonly_full_repository_audit", strict: true, schema: auditSchema } }
     }),
     signal: AbortSignal.timeout(45_000)
@@ -797,7 +797,7 @@ async function runScheduledAudit(scanInput: unknown) {
     return { ok: true, alreadyRun: true, requestId: existing[0].id, findings: null, filesScanned: scan.filesScanned };
   }
   const allowedPaths = new Set<string>(scan.files.map((item: any) => item.path));
-  const runtimeEvidence = await fetchLatestPerformanceEvidence();
+  const runtimeEvidence = await fetchLatestPerformanceEvidence().catch(() => "گزارش عملکرد واقعی دستگاه: واکشی گزارش انجام نشد؛ ممیزی کد بدون این داده ادامه می‌یابد.");
   const audit = await callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence);
   const record = await createAuditRecord(audit, scan);
   return { ok: true, alreadyRun: false, ...record };
