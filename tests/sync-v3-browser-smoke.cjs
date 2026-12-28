@@ -465,7 +465,8 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         primaryRenderTrace:window.__bbSettingsPrimaryRenderTrace||null,
         categoryClickTrace:window.__bbSettingsCategoryClickTrace||null,
         enhancementError:window.__bbSettingsEnhancementError||null,
-        enhancementTrace:window.__bbSettingsEnhancementTrace||null};
+        enhancementTrace:window.__bbSettingsEnhancementTrace||null,
+        decoratorExported:typeof window.BBApplySettingsPanelEnhancements==='function'};
     });
     assert.ok(nestedAppearanceProbe.subgrid&&nestedAppearanceProbe.sectionIds.includes('appearance-advanced'),
       'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
@@ -1824,6 +1825,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     console.log('APPEARANCE_RENDER_DIAGNOSTIC '+JSON.stringify(appearanceRenderDiagnostic));
     assert.equal(await page.locator('#s1>.bb-settings-panel-head').isVisible(),false,'the old Appearance title card must not require a second click');
     assert.equal(await page.locator('#s1').evaluate(el=>el.classList.contains('is-collapsed')),false,'the selected Appearance panel must open directly even when its old collapse preference was set');
+    assert.equal(await page.evaluate(()=>typeof window.BBApplySettingsPanelEnhancements==='function'),true,'settings live decorator must be accessible to the main render scope');
     assert.equal(await page.locator('#s1>.bb-control-tile').count(),5,'Theme, accent, view mode, currency and text size must each be a direct control card');
     assert.equal(await page.locator('#s1>.bb-preview-tile').count(),1,'live preview must be the sixth direct card');
     assert.equal(await page.locator('#s1>.bb-control-tile[data-appearance-control]').count(),5,'all five Appearance controls must be individually tagged');
