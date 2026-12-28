@@ -194,3 +194,19 @@ test('shared audit report persists transparent architecture and calculation sign
   assert.ok(agent.includes('نشانه‌های متنی نمودار و محاسبات'));
   assert.ok(agent.includes('formatAuditSignals(scan.signals)'));
 });
+
+
+test('OpenAI provider errors are classified safely and temporary throttles use bounded retries',()=>{
+  assert.ok(agent.includes('function openAIRetryDelayMs(response: Response, attempt: number): number | null'));
+  assert.ok(agent.includes('async function requestOpenAIResponses(body: Record<string, unknown>, operation: string): Promise<any>'));
+  assert.ok(agent.includes('["rate_limit_exceeded", "slow_down"].includes(code)'));
+  assert.ok(agent.includes('code === "server_is_overloaded"'));
+  assert.ok(agent.includes('response.headers.get("retry-after-ms")'));
+  assert.ok(agent.includes('response.headers.get("retry-after")'));
+  assert.ok(agent.includes('response.headers.get("x-should-retry")?.toLowerCase() === "false"'));
+  assert.ok(agent.includes('attempt < 3'), 'retry count must be bounded');
+  assert.ok(agent.includes('delayMs > 10_000'), 'long Retry-After delays must be deferred, not bypassed');
+  assert.ok(agent.includes('operation, status: response.status, code, type, model: OPENAI_MODEL'));
+  assert.ok(agent.includes('request_id: requestId'));
+  assert.ok(agent.includes('requestOpenAIResponses({'));
+});
