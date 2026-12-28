@@ -6061,6 +6061,7 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 .bb-about-release-status{display:flex;align-items:flex-start;gap:8px;margin:8px 0 10px;padding:11px 12px;border:1px solid var(--ln2);border-radius:13px;background:var(--sf2);color:var(--tx2);font-size:.68rem;font-weight:850;line-height:1.9}
 .bb-about-release-status[data-state="current"]{border-color:color-mix(in srgb,var(--v1) 38%,var(--ln));background:color-mix(in srgb,var(--v1) 8%,var(--sf2))}
 .bb-about-release-status[data-state="update"]{border-color:color-mix(in srgb,var(--v3) 42%,var(--ln));background:color-mix(in srgb,var(--v3) 9%,var(--sf2))}
+.bb-about-release-status-text{flex:1;min-width:0}
 .bb-about-release-check{display:inline-flex;align-items:center;gap:6px;margin-inline-start:8px;padding:5px 9px;border:1px solid var(--ln);border-radius:9px;background:var(--sf);color:var(--tx);font:inherit;font-size:.65rem;font-weight:900;cursor:pointer}
 .bb-about-release-check:disabled{opacity:.6;cursor:wait}
 @media(max-width:620px){.bb-about-runtime-grid{grid-template-columns:1fr;gap:7px}.bb-about-runtime-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:10px 12px}.bb-about-runtime-label{grid-column:1;grid-row:1}.bb-about-runtime-card strong{grid-column:2;grid-row:1;text-align:left}.bb-about-runtime-card>small{grid-column:1/-1}.bb-about-runtime-card>.bb-about-runtime-code{grid-column:1/-1}}
@@ -14371,7 +14372,7 @@ try {
         if(!cacheName)throw new Error('Published cache identity is missing');
         var cacheVersion=(cacheName.match(/-dossier-(r\d+)$/)||[])[1]||cacheName;
         return bbAboutFingerprint(files[0]).then(function(fingerprint){
-          var data={runId:run.id,runNumber:run.run_number,createdAt:run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion,indexFingerprint:fingerprint};
+          var data={runId:run.id,runNumber:run.run_number,createdAt:run.updated_at||run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion,indexFingerprint:fingerprint};
           window.__bbAboutPublishedBuildCache={checkedAt:Date.now(),data:data};
           return data;
         });
