@@ -42,6 +42,24 @@ test('static scan reports risky code patterns and architecture signals without t
   assert.equal(result.signals.chartAndCalculationReferences, 0);
 });
 
+test('intentional test fixtures do not create production security findings', () => {
+  const fixtures = [
+    'new Function("return 1")',
+    'document.write("test fixture")',
+    'AIzaSyMockFirebasePublicWebKeyForBrowserTests0000'
+  ].join('; ');
+  const result = scanner.scanText('tests/security-fixtures.test.cjs', fixtures);
+  assert.equal(result.findings.length, 0);
+  assert.ok(result.signals.networkCalls >= 0);
+});
+
+test('document.write in production source is a low-priority review finding', () => {
+  const result = scanner.scanText('docs/print-preview.js', 'document.write("<p>safe preview</p>");');
+  const finding = result.findings.find((item) => item.issue.includes('document.write'));
+  assert.ok(finding);
+  assert.equal(finding.severity, 'low');
+});
+
 test('static HTML scan detects duplicate fixed IDs', () => {
   const html = '<main><div id="same"></div><section id="same"></section></main>';
   const result = scanner.scanText('docs/example.html', html);
