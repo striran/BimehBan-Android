@@ -145,6 +145,12 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(agent.includes('فراخواننده‌های پرتکرار رندر'));
   assert.ok(agent.includes('callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence)'));
   assert.ok(agent.includes('شاخص‌های گزارش‌شده اندازه‌گیری واقعی هستند اما به‌تنهایی علت را اثبات نمی‌کنند'));
+  assert.ok(agent.includes('function isReadOnlyPerformanceDiagnosisRequest(request: string): boolean'));
+  assert.ok(agent.includes('async function saveQuickPerformanceDiagnosis(requestId: string, audit: any)'));
+  assert.ok(agent.includes('outcome: "diagnostic_only"'));
+  assert.ok(agent.includes('callOpenAIAudit(sourceContext, diagnosticPaths, [], runtimeEvidence)'));
+  assert.ok(agent.includes('pieces.push("FILE " + path + " [runtime repair context]'));
+  assert.ok(agent.includes('هیچ فایلی تغییر نکرد و هیچ PR یا انتشار جدیدی ساخته نشد'));
   assert.ok(agent.includes('async function callOpenAIAudit('));
   assert.ok(auditScript.includes("import { scanRepository } from \"./ai-center-audit-scan.mjs\""));
   assert.ok(auditScript.includes('scanRepository(process.cwd(), commitSha)'));
