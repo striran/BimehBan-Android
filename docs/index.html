@@ -10896,14 +10896,6 @@ function render() {
   root.className = (an && !RM ? 'anim ' : '') + (comp ? 'compact mobile-home' : '');
   root.innerHTML = PF[ui.page]();
   if (window.__BB_TEST_MODE__) window.__bbSettingsPrimaryRenderTrace={page:ui.page,category:ui.settingsCategory||null,renderedCategory:(root.querySelector('.bb-settings-view[data-category]')||{}).getAttribute&&root.querySelector('.bb-settings-view[data-category]').getAttribute('data-category')||null};
-  if (ui.page === 'settings' && typeof window.BBApplySettingsPanelEnhancements === 'function') {
-    try { window.BBApplySettingsPanelEnhancements(root); }
-    catch (enhancementError) {
-      if (window.__BB_TEST_MODE__) window.__bbSettingsEnhancementError={message:String(enhancementError&&enhancementError.message||enhancementError),stack:String(enhancementError&&enhancementError.stack||'').slice(0,1200)};
-      if (window.console) console.warn('Settings live decoration skipped:', enhancementError);
-    }
-  }
-  if (window.__BB_TEST_MODE__) window.__bbSettingsPrimaryRenderTrace.afterNested=window.__bbNestedApplyTrace||null;
   applyCurrencyLabels(root);
   refreshMoneyWords(root);
   bbApplyDashboardLayout(root);
@@ -15292,7 +15284,7 @@ try {
     else setTimeout(bbRevealActiveSettingsCategory,0);
   }
   var bbSPrevClick=onClick;
-  onClick=function(e){var a=e.target.closest&&e.target.closest('[data-a]');if(a&&a.getAttribute('data-a')==='bbsettingscat'){e.preventDefault();ui.page='settings';ui.settingsCategory=a.getAttribute('data-cat');ui.settingsSection=null;window.scrollTo(0,0);render();try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}bbScheduleSettingsCategoryReveal();return;}if(a&&a.getAttribute('data-a')==='bbsettingsback'){e.preventDefault();ui.page='settings';ui.settingsCategory=null;ui.settingsSection=null;window.scrollTo(0,0);render();try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}return;}if(a&&a.getAttribute('data-a')==='nav'&&a.getAttribute('data-p')==='settings')ui.settingsCategory=null;bbSPrevClick(e);};
+  onClick=function(e){var a=e.target.closest&&e.target.closest('[data-a]');if(a&&a.getAttribute('data-a')==='bbsettingscat'){e.preventDefault();ui.page='settings';ui.settingsCategory=a.getAttribute('data-cat');ui.settingsSection=null;window.scrollTo(0,0);render();bbScheduleSettingsCategoryReveal();return;}if(a&&a.getAttribute('data-a')==='bbsettingsback'){e.preventDefault();ui.page='settings';ui.settingsCategory=null;ui.settingsSection=null;window.scrollTo(0,0);render();return;}if(a&&a.getAttribute('data-a')==='nav'&&a.getAttribute('data-p')==='settings')ui.settingsCategory=null;bbSPrevClick(e);};
   var bbSStyle=document.createElement('style');bbSStyle.id='bb-premium-settings-style';
   bbSStyle.textContent = `
    #app .bb-settings-view{max-width:1500px;margin:auto;padding:2px 0 24px;min-width:0}
@@ -15529,7 +15521,6 @@ try {
     });
     if(window.__BB_TEST_MODE__&&window.__bbSettingsEnhancementTrace){var appearancePanelAfter=view.querySelector('#s1');window.__bbSettingsEnhancementTrace.appearanceTilesAfter=appearancePanelAfter?appearancePanelAfter.querySelectorAll(':scope > .bb-control-tile').length:0;window.__bbSettingsEnhancementTrace.appearanceChildren=appearancePanelAfter?Array.from(appearancePanelAfter.children).map(function(el){return el.className;}):[];}
   }
-  window.BBApplySettingsPanelEnhancements=bbApplySettingsPanelEnhancements;
   var bbDeepStyle=document.createElement('style');
   bbDeepStyle.id='bb-deep-settings-style';
   bbDeepStyle.textContent=`
@@ -15899,7 +15890,19 @@ try {
     }
   }
   var bbNestedPreviousRender=render;
-  render=function(){bbNestedPreviousRender();try{bbNestedApply();}catch(e){if(window.console)console.warn('Nested settings layout skipped:',e);}};
+  render=function(){
+    bbNestedPreviousRender();
+    if(ui.page!=='settings')return;
+    if(window.__BB_TEST_MODE__)window.__bbSettingsEnhancementError=null;
+    try{bbApplySettingsPanelEnhancements(document.getElementById('app'));}
+    catch(enhancementError){
+      if(window.__BB_TEST_MODE__)window.__bbSettingsEnhancementError={message:String(enhancementError&&enhancementError.message||enhancementError),stack:String(enhancementError&&enhancementError.stack||'').slice(0,1200)};
+      if(window.console)console.warn('Settings live decoration skipped:',enhancementError);
+    }
+    try{bbNestedApply();}
+    catch(nestedError){if(window.console)console.warn('Nested settings layout skipped:',nestedError);}
+    if(window.__BB_TEST_MODE__&&window.__bbSettingsPrimaryRenderTrace)window.__bbSettingsPrimaryRenderTrace.afterNested=window.__bbNestedApplyTrace||null;
+  };
   document.addEventListener('click',function(e){
     var category=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingscat"]'):null;
     if(category){
@@ -15911,7 +15914,6 @@ try {
       window.scrollTo(0,0);
       render();
       if(window.__BB_TEST_MODE__)window.__bbSettingsCategoryClickTrace.after={page:ui.page,category:ui.settingsCategory,view:(document.querySelector('#app .bb-settings-view[data-category]')||{}).getAttribute&&document.querySelector('#app .bb-settings-view[data-category]').getAttribute('data-category')||null};
-      try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
       bbScheduleSettingsCategoryReveal();
       return;
     }
@@ -15923,7 +15925,6 @@ try {
       ui.settingsSection=null;
       window.scrollTo(0,0);
       render();
-      try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
       return;
     }
     var section=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingssection"]'):null;
@@ -15933,7 +15934,6 @@ try {
       ui.settingsSection=section.getAttribute('data-section');
       window.scrollTo(0,0);
       render();
-      try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
       bbScheduleSettingsCategoryReveal();
       return;
     }
@@ -15944,7 +15944,6 @@ try {
       ui.settingsSection=null;
       window.scrollTo(0,0);
       render();
-      try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
       bbScheduleSettingsCategoryReveal();
       return;
     }
