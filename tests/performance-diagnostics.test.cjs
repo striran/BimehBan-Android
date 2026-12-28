@@ -57,7 +57,7 @@ test('privacy guards never serialize form field values or customer records', () 
 });
 
 test('performance probes cover long tasks, slow frames, layout shifts and render duration', () => {
-  for (const token of ['longtask','layout-shift','frame-stall','slow-render','resource-timing','dom-batch','unhandled-rejection','app-reported-error','keyboard-navigation','form-submit','previousSession','function diagnosis()','data-pd-diagnosis']) {
+  for (const token of ['longtask','layout-shift','frame-stall','slow-render','resource-timing','dom-batch','unhandled-rejection','app-reported-error','keyboard-navigation','form-submit','previousSession','function diagnosis(existingSummary)','data-pd-diagnosis']) {
     assert.ok(source.includes(token), 'missing diagnostic signal: ' + token);
   }
 });
