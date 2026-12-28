@@ -83,6 +83,8 @@ test('repository scan covers protected sync sources read-only and records a boun
   assert.ok(result.reviewContext.includes('ردیابی عمیق مسیرهای رندر'));
   assert.ok(result.reviewContext.includes('شواهد آزمون و قراردادهای رگرسیون'));
   assert.ok(result.reviewContext.includes('ارجاع‌های متنی در سراسر مخزن'));
+  assert.ok(result.reviewContext.includes('FILE docs/index.html ['));
+  assert.ok(result.reviewContext.includes('FILE tests/mobile-performance.test.cjs ['));
 });
 
 
