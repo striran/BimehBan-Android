@@ -279,7 +279,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
         { label: "wrapperها و بازنویسی تابع render", regex: /(?:var|let|const)\s+\w*(?:Render|render)\w*\s*=|render\s*=\s*function|window\.render\s*=/g, maxHits: 12, before: 4, after: 8 },
         { label: "چرخه‌های observer و timer و frame", regex: /\b(?:new\s+MutationObserver|requestAnimationFrame|setInterval|setTimeout)\s*\(/g, maxHits: 14, before: 3, after: 5 },
         { label: "بازسازی DOM و رویدادهای اسکرول", regex: /(?:innerHTML\s*=|addEventListener\s*\(\s*['"]scroll|scrollIntoView\s*\()/g, maxHits: 14, before: 3, after: 5 }
-      undefined
+      ], 18_000), 18_000);
   }
 
   const diagnostics = byPath.get("docs/performance-diagnostics.js");
@@ -290,7 +290,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
         { label: "شروع و توقف و ثبت رخداد", regex: /\bfunction\s+(?:record|start|stop|diagnosis)\s*\(/g, maxHits: 9, before: 4, after: 10 },
         { label: "observer و frame و long task", regex: /(?:new\s+MutationObserver|requestAnimationFrame|PerformanceObserver|setTimeout)\s*\(/g, maxHits: 10, before: 3, after: 6 },
         { label: "بازسازی محتوای پنل", regex: /(?:innerHTML\s*=|textContent\s*=|replaceChildren\s*\()/g, maxHits: 8, before: 3, after: 5 }
-      undefined
+      ], 10_000), 10_000);
   }
 
   const testPaths = [
@@ -306,7 +306,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
     add("FILE " + path + " [" + file.category + ", " + file.lines + " lines] · شواهد آزمون و قراردادهای رگرسیون",
       collectCodeWindows(file, [
         { label: "render/scroll/performance/settings", regex: /render|scroll|performance|MutationObserver|innerHTML|decorateMoney|settings/gi, maxHits: 8, before: 2, after: 3 }
-      undefined
+      ], 1_800), 1_800);
   }
 
   for (const path of ["docs/ai-health-center.js", "docs/ai-center-settings.js"]) {
@@ -316,7 +316,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
       collectCodeWindows(file, [
         { label: "render و refresh و اتصال رویداد", regex: /\b(?:render|refresh|mount|diagnostic|addEventListener|BBPerfDiag)\b/g, maxHits: 8, before: 2, after: 4 },
         { label: "timer و observer", regex: /(?:MutationObserver|requestAnimationFrame|setInterval|setTimeout)\b/g, maxHits: 5, before: 2, after: 4 }
-      undefined
+      ], 2_500), 2_500);
   }
 
   const extraFiles = files.filter((file) =>
@@ -327,7 +327,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
     add("FILE " + file.path + " [" + file.category + ", " + file.lines + " lines] · نمونه معماری و کنترل‌های ایمنی",
       collectCodeWindows(file, [
         { label: "performance/audit/test/permission controls", regex: /performance|audit|read_only|allowlist|protected|test|workflow|approval|OIDC/gi, maxHits: 4, before: 2, after: 3 }
-      undefined
+      ], 900), 900);
   }
   const focusedPaths = new Set([
     "docs/index.html", "docs/performance-diagnostics.js",
@@ -344,7 +344,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
         { label: "رابط، چیدمان و واکنش‌گرایی", regex: /@media|grid-template|display\s*:\s*(?:flex|grid)|overflow|position\s*:\s*(?:fixed|sticky)|viewport|direction\s*:\s*rtl/gi, maxHits: 1, before: 2, after: 3 },
         { label: "نمودار، آمار و محاسبات", regex: /chart|series|dataset|percent|commission|installment|total|sum|reduce\s*\(/gi, maxHits: 1, before: 2, after: 3 },
         { label: "امنیت، ورودی و حفاظت داده", regex: /Authorization|Bearer|token|crypto|security definer|row level security|escape|document\.write|eval\s*\(|new Function/gi, maxHits: 1, before: 2, after: 3 }
-      undefined
+      ], 1_200), 1_200);
   }
   return (prefix + "\n\n" + sections.join("\n\n")).slice(0, MAX_CONTEXT_CHARS);
 }
