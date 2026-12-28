@@ -56,7 +56,7 @@ test('About panel verifies the cached HTML shell itself, not only a manually mai
   assert.ok(index.includes('published.indexFingerprint'));
   assert.ok(index.includes('localIndexFingerprint===published.indexFingerprint'));
   assert.ok(index.includes("run.head_sha+'/docs/'"));
-  assert.match(serviceWorker,/dossier-r276/);
+  assert.match(serviceWorker,/dossier-r277/);
 });
 
 test('About panel shows recent successful GitHub Pages builds as a real release history',()=>{
@@ -64,4 +64,15 @@ test('About panel shows recent successful GitHub Pages builds as a real release 
   assert.ok(index.includes('bb-about-build-history-list'));
   assert.ok(index.includes('runs.slice(0,5)'));
   assert.ok(index.includes('document.createElement(\'div\')'));
+});
+
+test('About panel keeps version digits together and reads the local dossier cache suffix correctly',()=>{
+  assert.match(index,/\.bb-about-version\\{[^}]*direction:ltr;[^}]*white-space:nowrap/);
+  assert.match(index,/\.bb-about-runtime-card strong\\{[^}]*direction:ltr;unicode-bidi:isolate;white-space:nowrap;word-break:keep-all/);
+  assert.ok(index.includes("localCacheVersion=(localCacheName.match(/-dossier-(r\\\\d+)$/)||[])[1]||'نامشخص'"));
+});
+
+test('About panel explains whether the local cache or cached HTML differs from the published release',()=>{
+  assert.ok(index.includes('کش این دستگاه '+"+(localCacheVersion||'نامشخص')+"+' است، اما آخرین انتشار GitHub Pages از کش '));
+  assert.ok(index.includes('شناسه کش با انتشار فعلی یکسان است، اما محتوای فایل برنامه متفاوت است.'));
 });
