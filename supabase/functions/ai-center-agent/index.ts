@@ -554,7 +554,7 @@ async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>,
     body: JSON.stringify({
       model: OPENAI_MODEL,
       store: false,
-      reasoning: { effort: "low" },
+      reasoning: { effort: "high" },
       max_output_tokens: 5_000,
       instructions,
       input: "کد و نتایج ممیزی فقط‌خواندنی:\n" + sourceContext,
