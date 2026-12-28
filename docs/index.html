@@ -10896,6 +10896,7 @@ function render() {
   root.className = (an && !RM ? 'anim ' : '') + (comp ? 'compact mobile-home' : '');
   root.innerHTML = PF[ui.page]();
   if (ui.page === 'settings') bbApplySettingsPanelEnhancements(root);
+  if (typeof bbNestedApply === 'function') { try { bbNestedApply(); } catch (nestedError) { if (window.console) console.warn('Nested settings render integration skipped:', nestedError); } }
   applyCurrencyLabels(root);
   refreshMoneyWords(root);
   bbApplyDashboardLayout(root);
