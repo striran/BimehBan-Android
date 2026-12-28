@@ -394,6 +394,50 @@ function validatePatch(value: any) {
   return value;
 }
 
+function openAIRetryDelayMs(response: Response, attempt: number): number | null {
+  if (response.headers.get("x-should-retry")?.toLowerCase() === "false") return null;
+  const retryMs = Number(response.headers.get("retry-after-ms"));
+  if (Number.isFinite(retryMs) && retryMs >= 0) return Math.ceil(retryMs);
+  const retryAfter = response.headers.get("retry-after");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1_000);
+    const dateDelay = Date.parse(retryAfter) - Date.now();
+    if (Number.isFinite(dateDelay) && dateDelay >= 0) return Math.ceil(dateDelay);
+  }
+  return Math.min(1_000 * (2 ** attempt), 4_000) + Math.floor(Math.random() * 250);
+}
+
+async function requestOpenAIResponses(body: Record<string, unknown>, operation: string): Promise<any> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(45_000),
+    });
+    const payload = await response.json().catch(() => null);
+    if (response.ok && payload) return payload;
+
+    const providerError = payload?.error ?? {};
+    const code = typeof providerError.code === "string" ? providerError.code : "unknown";
+    const type = typeof providerError.type === "string" ? providerError.type : "unknown";
+    const requestId = response.headers.get("x-request-id") || response.headers.get("openai-request-id") || "unavailable";
+    const retryable = (response.status === 429 && ["rate_limit_exceeded", "slow_down"].includes(code)) ||
+      (response.status === 503 && code === "server_is_overloaded");
+    const delayMs = retryable ? openAIRetryDelayMs(response, attempt) : null;
+    console.error("ai_center_openai_request_failed", {
+      operation, status: response.status, code, type, model: OPENAI_MODEL,
+      request_id: requestId, attempt: attempt + 1, retryable, retry_after_ms: delayMs,
+    });
+    if (!retryable || delayMs === null || attempt >= 2 || delayMs > 10_000) {
+      throw new Error("openai_http_" + response.status + "_" + code);
+    }
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  throw new Error("openai_retry_exhausted");
+}
+
 async function callOpenAI(request: string, sourceContext: string) {
   const instructions = [
     "شما عامل توسعه کنترل‌شده نرم‌افزار بیمه‌بان پرو هستید.",
@@ -408,24 +452,18 @@ async function callOpenAI(request: string, sourceContext: string) {
     "اگر تغییر امن و ضروری نیست، outcome=no_change بده. اگر اطلاعات کافی نیست، clarification_required بده.",
     "پاسخ را به فارسی بنویس و فقط JSON مطابق schema برگردان.",
   ].join("\n");
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + OPENAI_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: OPENAI_MODEL,
-      store: false,
-      reasoning: { effort: "high" },
-      max_output_tokens: 5_000,
-      instructions,
-      input: "درخواست تأییدشده:\n" + request.slice(0, 6_000) + "\n\nکد منبع مرتبط:\n" + sourceContext,
-      text: { format: { type: "json_schema", name: "bimehban_agent_patch", strict: true, schema: outputSchema } },
-    }),
-    signal: AbortSignal.timeout(45_000),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || !payload || payload.status !== "completed") {
-    console.error("ai_center_agent_openai_failed", { status: response.status, provider_status: payload?.status });
-    throw new Error("agent_provider_failed");
+  const payload = await requestOpenAIResponses({
+    model: OPENAI_MODEL,
+    store: false,
+    reasoning: { effort: "high" },
+    max_output_tokens: 5_000,
+    instructions,
+    input: "درخواست تأییدشده:\n" + request.slice(0, 6_000) + "\n\nکد منبع مرتبط:\n" + sourceContext,
+    text: { format: { type: "json_schema", name: "bimehban_agent_patch", strict: true, schema: outputSchema } },
+  }, "agent_patch");
+  if (!payload || payload.status !== "completed") {
+    console.error("ai_center_agent_openai_incomplete", { provider_status: payload?.status, model: OPENAI_MODEL });
+    throw new Error("agent_provider_incomplete");
   }
   let output = "";
   for (const item of payload.output || []) {
@@ -588,24 +626,18 @@ async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>,
     "از گزارش عملکرد واقعی دستگاه برای هم‌بستگی رخدادها با کد استفاده کن؛ شاخص‌های گزارش‌شده اندازه‌گیری واقعی هستند اما به‌تنهایی علت را اثبات نمی‌کنند. یافته‌ها را به سه دسته علت اثبات‌شده، عامل محتمل و نیازمند اندازه‌گیری تقسیم کن و تناقض میان کد، گزارش دستگاه و آزمون را مشخص کن.",
     "حداکثر سه یافته معنایی تازه بده. خروجی را به فارسی و دقیقاً مطابق JSON Schema ارائه کن."
   ].join("\n");
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + OPENAI_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: OPENAI_MODEL,
-      store: false,
-      reasoning: { effort: "high" },
-      max_output_tokens: 5_000,
-      instructions,
-      input: "کد و نتایج ممیزی فقط‌خواندنی:\n" + sourceContext + "\n\n" + runtimeEvidence,
-      text: { format: { type: "json_schema", name: "bimehban_readonly_full_repository_audit", strict: true, schema: auditSchema } }
-    }),
-    signal: AbortSignal.timeout(45_000)
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || !payload || payload.status !== "completed") {
-    console.error("ai_center_agent_audit_provider_failed", { status: response.status, provider_status: payload?.status });
-    throw new Error("agent_audit_provider_failed");
+  const payload = await requestOpenAIResponses({
+    model: OPENAI_MODEL,
+    store: false,
+    reasoning: { effort: "high" },
+    max_output_tokens: 5_000,
+    instructions,
+    input: "کد و نتایج ممیزی فقط‌خواندنی:\n" + sourceContext + "\n\n" + runtimeEvidence,
+    text: { format: { type: "json_schema", name: "bimehban_readonly_full_repository_audit", strict: true, schema: auditSchema } }
+  }, "readonly_audit");
+  if (!payload || payload.status !== "completed") {
+    console.error("ai_center_agent_audit_incomplete", { provider_status: payload?.status, model: OPENAI_MODEL });
+    throw new Error("agent_audit_incomplete");
   }
   let output = "";
   for (const item of payload.output || []) {
