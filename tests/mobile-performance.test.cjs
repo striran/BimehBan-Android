@@ -146,10 +146,19 @@ test('settings panel decoration runs on the live DOM without detached HTML parse
     'pSettings must return its original markup without a temporary detached DOM round-trip');
   const render=section('function render() {','function apply() {');
   const insertion=render.indexOf('root.innerHTML = PF[ui.page]();');
-  const decoration=render.indexOf('bbApplySettingsPanelEnhancements(root);');
-  const currency=render.indexOf('applyCurrencyLabels(root);');
-  assert.ok(insertion>=0&&decoration>insertion&&currency>decoration,
-    'settings decoration must run synchronously after the single app insertion and before post-render work');
+  assert.ok(insertion>=0,'the main renderer must keep one app HTML insertion');
+  assert.ok(!render.includes('bbApplySettingsPanelEnhancements')&&!render.includes('bbNestedApply()'),
+    'settings-only helpers must not be called from the outer renderer scope');
+  const postRender=section('var bbNestedPreviousRender=render;', 'document.addEventListener(\'click\',function(e){');
+  const decoration=postRender.indexOf('bbApplySettingsPanelEnhancements(document.getElementById(\'app\'))');
+  const nested=postRender.indexOf('bbNestedApply();');
+  assert.ok(decoration>=0&&nested>decoration,
+    'the settings DOM must be decorated before the nested layout is applied in the owning scope');
+  assert.equal((postRender.match(/bbNestedApply\(\);/g)||[]).length,1,
+    'nested settings DOM must be processed once per render');
+  const clickHandlers=section('document.addEventListener(\'click\',function(e){', 'var bbNestedSettingsCss=document.createElement');
+  assert.equal((clickHandlers.match(/bbNestedApply\(\);/g)||[]).length,0,
+    'category and subcategory click handlers must not repeat post-render DOM processing');
 });
 
 test('confirmed superseded customer renderers and the duplicate report-panel render pass are removed',()=>{
