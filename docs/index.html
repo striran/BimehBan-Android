@@ -14341,6 +14341,14 @@ try {
       '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: '+fa(BB_APP_VERSION)+'</small><small class="hint">نسخه برنامه، کش آفلاین و موتور همگام‌سازی</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
+  function bbAboutFingerprint(value){
+    if(window.crypto&&window.crypto.subtle&&window.TextEncoder){
+      return window.crypto.subtle.digest('SHA-256',new window.TextEncoder().encode(value)).then(function(hash){
+        return Array.from(new Uint8Array(hash)).map(function(byte){return byte.toString(16).padStart(2,'0');}).join('');
+      });
+    }
+    return Promise.resolve(value);
+  }
   function bbAboutGetPublishedBuild(force){
     var cached=window.__bbAboutPublishedBuildCache;
     if(!force&&cached&&Date.now()-cached.checkedAt<300000)return Promise.resolve(cached.data);
@@ -14362,9 +14370,11 @@ try {
         var cacheName=(files[1].match(/const\s+CACHE_NAME\s*=\s*'([^']+)'/)||[])[1]||'';
         if(!cacheName)throw new Error('Published cache identity is missing');
         var cacheVersion=(cacheName.match(/-dossier-(r\d+)$/)||[])[1]||cacheName;
-        var data={runId:run.id,runNumber:run.run_number,createdAt:run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion};
-        window.__bbAboutPublishedBuildCache={checkedAt:Date.now(),data:data};
-        return data;
+        return bbAboutFingerprint(files[0]).then(function(fingerprint){
+          var data={runId:run.id,runNumber:run.run_number,createdAt:run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion,indexFingerprint:fingerprint};
+          window.__bbAboutPublishedBuildCache={checkedAt:Date.now(),data:data};
+          return data;
+        });
       });
     });
   }
@@ -14380,6 +14390,8 @@ try {
     var releaseStatus=document.getElementById('bb-about-release-status');
     var releaseStatusText=document.getElementById('bb-about-release-status-text');
     var localCacheName='';
+    var localIndexFingerprint='';
+    var localAppVersion='';
     if(syncValue){
       var syncVersion=window.BBSyncV3Bootstrap&&window.BBSyncV3Bootstrap.VERSION||'';
       var syncShort=syncVersion.match(/r\d+$/);
@@ -14398,8 +14410,17 @@ try {
         var version=localCacheName.match(/-dossier-(r\d+)$/);
         if(cacheValue)cacheValue.textContent=version?version[1]:(localCacheName?'شناسه موجود':'کش فعال پیدا نشد');
         if(cacheDetail)cacheDetail.textContent=localCacheName||'Service Worker هنوز کش برنامه را ثبت نکرده است';
-        if(deviceBuildValue)deviceBuildValue.textContent=version?version[1]:(localCacheName?'فعال':'نامشخص');
+        if(deviceBuildValue)deviceBuildValue.textContent=(version?version[1]:(localCacheName?'فعال':'نامشخص'))+(localAppVersion?' • '+localAppVersion:'');
         if(deviceBuildDetail)deviceBuildDetail.textContent=localCacheName||'شناسه ساخت محلی در دسترس نیست';
+        if(!localCacheName)return null;
+        return window.caches.open(localCacheName).then(function(cache){
+          return cache.match('./index.html');
+        }).then(function(response){
+          return response?response.text():'';
+        }).then(function(source){
+          localAppVersion=(source.match(/var\\s+BB_APP_VERSION\\s*=\\s*'([^']+)'/)||[])[1]||'';
+          return bbAboutFingerprint(source).then(function(fingerprint){localIndexFingerprint=fingerprint;});
+        });
       }).catch(function(){
         if(cacheValue)cacheValue.textContent='قابل خواندن نیست';
         if(cacheDetail)cacheDetail.textContent='دسترسی به اطلاعات کش توسط مرورگر محدود شده است';
@@ -14416,7 +14437,7 @@ try {
         if(publishedBuildValue)publishedBuildValue.textContent='Build #'+published.runNumber+' • '+published.appVersion;
         if(publishedBuildDetail)publishedBuildDetail.textContent='commit '+published.sha.slice(0,7)+' • '+new Date(published.createdAt).toLocaleString('fa-IR');
         if(releaseStatus){
-          var current=!!localCacheName&&localCacheName===published.cacheName;
+          var current=!!localCacheName&&localCacheName===published.cacheName&&!!localIndexFingerprint&&localIndexFingerprint===published.indexFingerprint;
           releaseStatus.dataset.state=current?'current':'update';
           if(releaseStatusText)releaseStatusText.textContent=current
             ?'این دستگاه از نظر کش آفلاین با آخرین انتشار موفق GitHub Pages هماهنگ است.'
