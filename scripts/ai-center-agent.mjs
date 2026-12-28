@@ -62,6 +62,13 @@ async function githubApi(path, method, body) {
   if (!response.ok) throw new Error('GitHub API request failed: ' + response.status + ' ' + (payload.message || 'unknown'));
   return payload;
 }
+const PROTECTED_SYNC_PATTERNS = [
+  /sync-v3/i,
+  /BBSyncV3|BBSync/i,
+  /fbGetToken|fbConfig|authorizeSyncDeletes/i,
+  /\\b(?:sync|firebase|fbSync|xsync|databaseURL|onDisconnect|syncCustomerFollow)\\b|همگام.?سازی/i,
+  /D\(\)\.(customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\s*(?:=|\+=|-=|\+\+|--)|D\(\)\.(customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\.(push|splice|pop|shift|unshift|sort|reverse|fill|copyWithin)\s*\(/i,
+];
 function applyChanges(changes) {
   if (!Array.isArray(changes) || !changes.length || changes.length > 6) throw new Error('Agent returned no usable patch');
   const changedPaths = [];
@@ -70,6 +77,9 @@ function applyChanges(changes) {
     if (typeof change.find !== 'string' || change.find.length < 24 ||
         typeof change.replace !== 'string' || change.expected_occurrences !== 1) {
       throw new Error('Patch format is invalid');
+    }
+    if (PROTECTED_SYNC_PATTERNS.some(pattern => pattern.test(change.find) || pattern.test(change.replace))) {
+      throw new Error('Patch attempted to touch protected synchronization code');
     }
     const source = fs.readFileSync(change.path, 'utf8');
     const count = source.split(change.find).length - 1;
@@ -82,13 +92,8 @@ function applyChanges(changes) {
 function validateProtectedDiff() {
   const diff = execFileSync('git', ['diff', '--', 'docs/index.html', 'docs/ai-health-center.js', 'docs/ai-center-settings.js', 'docs/performance-diagnostics.js'], { encoding: 'utf8' });
   const addedLines = diff.split('\n').filter(line => line.startsWith('+') && !line.startsWith('+++')).join('\n');
-  const blocked = [
-    /sync-v3/i,
-    /BBSyncV3/,
-    /fbGetToken|fbConfig|authorizeSyncDeletes/i,
-    /D\(\)\.(customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\s*(?:=|\+=|-=|\+\+|--)|D\(\)\.(customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\.(push|splice|pop|shift|unshift|sort|reverse|fill|copyWithin)\s*\(/i,
-  ];
-  if (blocked.some(pattern => pattern.test(addedLines))) throw new Error('Patch attempted to modify protected synchronization or business-data logic');
+  const changedLines = diff.split('\n').filter(line => (line.startsWith('+') && !line.startsWith('+++')) || (line.startsWith('-') && !line.startsWith('---'))).join('\n');
+  if (PROTECTED_SYNC_PATTERNS.some(pattern => pattern.test(changedLines))) throw new Error('Patch attempted to modify protected synchronization or business-data logic');
 }
 async function createPullRequest(branch, backupBranch, requestId, title, summary, paths) {
   const existing = await githubApi('/repos/' + REPOSITORY + '/pulls?state=open&head=striran:' + encodeURIComponent(branch));
