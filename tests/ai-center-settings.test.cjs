@@ -10,7 +10,7 @@ const center=fs.readFileSync(path.join(root,'docs/ai-health-center.js'),'utf8');
 const settings=fs.readFileSync(path.join(root,'docs/ai-center-settings.js'),'utf8');
 
 test('dedicated AI Center settings card is loaded and available offline',()=>{
-  assert.ok(html.includes('ai-health-center.js?v=ui-3'),'AI Center runtime must load before its settings extension');
+  assert.ok(html.includes('ai-health-center.js?v=ui-4'),'AI Center runtime must load before its settings extension');
   assert.ok(html.includes('ai-center-settings.js?v=1'),'settings extension must load in the app');
   assert.ok(serviceWorker.includes('ai-center-settings.js?v=1'),'settings extension must be included in the offline app shell');
   assert.ok(serviceWorker.includes('dossier-r27'),'service worker cache must be bumped for the new app shell');
