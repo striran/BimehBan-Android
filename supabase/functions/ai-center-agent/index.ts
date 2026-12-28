@@ -296,7 +296,7 @@ async function fetchSourceContext(request: string): Promise<string> {
     const excerpt = source.length <= 24_000
       ? source
       : extractRelevantLines(source, terms, path === "docs/index.html" ? 22_000 : path.startsWith("tests/") ? 8_000 : 12_000);
-    pieces.push("FILE: " + path + "\n" + excerpt);
+    pieces.push("FILE " + path + " [runtime repair context]\n" + excerpt);
     if (pieces.join("\n\n").length > 60_000) break;
   }
   return pieces.join("\n\n").slice(0, 60_000);
