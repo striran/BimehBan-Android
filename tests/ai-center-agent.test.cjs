@@ -96,6 +96,8 @@ test('runner applies only unique exact replacements, runs regression tests, and 
   assert.ok(runner.includes("run('git', ['diff', '--check'])"));
   assert.ok(runner.includes("run('node', ['--check', path])"));
   assert.ok(runner.includes("run('node', ['--test', ...testFiles])"));
+  assert.ok(runner.includes("task.outcome === 'diagnostic_only'"));
+  assert.ok(runner.indexOf("task.outcome === 'diagnostic_only'") < runner.indexOf('const changedPaths = applyChanges(task.changes)'), 'diagnostic-only results must exit before any patch application');
   assert.ok(runner.includes('draft: true'));
   assert.ok(runner.includes('pulls'));
   assert.ok(runner.includes('ادغام یا منتشر نمی‌شود'));
