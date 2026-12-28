@@ -25,7 +25,8 @@
   var lastScrollAt = 0;
   var lastClickAt = 0;
   var panel = null;
-  var stateLabel = null;
+  var sendInFlight = false;
+  var lastSentSessionId = '';
 
   function now() { return Math.round((window.performance && performance.now) ? performance.now() : Date.now()); }
   function iso() { return new Date().toISOString(); }
@@ -292,6 +293,7 @@
     active = true;
     startedAt = Date.now();
     sessionId = id();
+    lastSentSessionId = '';
     counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
     slowEventGroups = Object.create(null);
     slowEventGroupOrder = [];
@@ -455,44 +457,69 @@
   }
   function sendReport() {
     if (active) {
+      setUploadStatus('ابتدا ثبت را متوقف کنید و سپس گزارش را ارسال کنید.', 'warning');
       toastMessage('ابتدا ثبت را متوقف کنید و سپس گزارش را ارسال کنید.');
       return;
     }
+    if (sendInFlight) {
+      setUploadStatus('ارسال همین گزارش در حال انجام است؛ لطفاً دوباره دکمه را نزنید.', 'pending');
+      return;
+    }
+
+    var safePayload = uploadSafeReport();
+    var reportSessionId = safePayload && safePayload.session ? String(safePayload.session.id || '') : '';
+    var sentKey = reportSessionId ? 'bbpd-sent-report:' + reportSessionId : '';
+    var wasSent = !!(reportSessionId && lastSentSessionId === reportSessionId);
+    if (sentKey) {
+      try { wasSent = wasSent || sessionStorage.getItem(sentKey) === '1'; } catch (_) {}
+    }
+    if (wasSent) {
+      setUploadStatus('این گزارش قبلاً از همین نشست ارسال شده و دوباره ارسال نمی‌شود. شناسه نشست: ' + reportSessionId.slice(0, 12), 'success');
+      return;
+    }
+
     if (!window.confirm('گزارش تشخیصیِ پالایش‌شده برای بررسی فنی به سرور خصوصی ارسال شود؟\\n\\nمقادیر فرم‌ها، نام و اطلاعات مشتری، بیمه‌نامه، مبالغ، متن خطا و مسیرهای خصوصی ارسال یا ذخیره نمی‌شوند.')) return;
     var button = panel && panel.querySelector('[data-pd-send]');
-    var status = panel && panel.querySelector('[data-pd-upload-status]');
+    sendInFlight = true;
     if (button) button.disabled = true;
-    if (status) status.textContent = 'در حال ارسال امن گزارش…';
+    setUploadStatus('در حال ارسال امن گزارش به سرور…', 'pending');
+
     fetch('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/receive-performance-report', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'apikey': 'sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA'
       },
-      body: JSON.stringify(uploadSafeReport())
+      body: JSON.stringify(safePayload)
     }).then(function (response) {
       return response.json().then(function (data) {
         if (!response.ok || !data || !data.ok) throw new Error(data && data.error ? data.error : 'ارسال ناموفق بود');
-        // Keep a recovered recording until the server confirms receipt; then prevent
-        // accidental duplicate uploads on a later visit to Settings.
+        if (reportSessionId) {
+          lastSentSessionId = reportSessionId;
+          try { sessionStorage.setItem(sentKey, '1'); } catch (_) {}
+        }
         try { sessionStorage.removeItem('bbpd-last-report'); } catch (_) {}
         previousSession = null;
         var reportShortId = String(data.reportId || '').slice(0, 8);
+        var receiptPrefix = data.duplicate
+          ? 'این نشست قبلاً در سرور دریافت شده بود؛ از ایجاد رکورد تکراری جلوگیری شد.'
+          : 'گزارش جدید با موفقیت در سرور دریافت شد.';
         if (data.githubArchived) {
-          if (status) status.textContent = 'گزارش در Supabase دریافت و در مخزن خصوصی GitHub بایگانی شد. شناسه: ' + reportShortId;
+          setUploadStatus(receiptPrefix + ' نسخه در مخزن خصوصی GitHub نیز بایگانی شده است. شناسه: ' + reportShortId, 'success');
           toastMessage('گزارش دریافت و در مخزن خصوصی بایگانی شد.');
         } else if (data.githubStatus === 'not_configured') {
-          if (status) status.textContent = 'گزارش در Supabase دریافت شد؛ بایگانی در مخزن خصوصی GitHub هنوز فعال نشده است. شناسه: ' + reportShortId;
+          setUploadStatus(receiptPrefix + ' بایگانی مخزن خصوصی GitHub هنوز پیکربندی نشده است. شناسه: ' + reportShortId, 'warning');
           toastMessage('گزارش در سرور دریافت شد؛ بایگانی GitHub هنوز فعال نیست.');
         } else {
-          if (status) status.textContent = 'گزارش در Supabase دریافت شد، اما انتقال به مخزن خصوصی GitHub ناموفق بود. شناسه: ' + reportShortId;
+          setUploadStatus(receiptPrefix + ' بایگانی مخزن خصوصی GitHub ناموفق بود. شناسه: ' + reportShortId, 'warning');
           toastMessage('گزارش دریافت شد، اما بایگانی GitHub ناموفق بود.');
         }
       });
     }).catch(function (error) {
-      if (status) status.textContent = 'ارسال انجام نشد: ' + String(error && error.message || 'خطای شبکه');
+      setUploadStatus('سرور دریافت گزارش را تأیید نکرد: ' + String(error && error.message || 'خطای شبکه') + '؛ پس از بررسی اتصال می‌توانید دوباره تلاش کنید.', 'error');
       toastMessage('ارسال گزارش ناموفق بود؛ اتصال اینترنت را بررسی کنید.');
     }).finally(function () {
+      sendInFlight = false;
       if (button) button.disabled = false;
     });
   }
@@ -523,9 +550,15 @@
     catch (_) { toastMessage('کپی خودکار ممکن نشد؛ گزارش را دانلود کنید.'); }
     ta.remove();
   }
+  function setUploadStatus(message, state) {
+    var status = panel && panel.querySelector('[data-pd-upload-status]');
+    if (!status) return;
+    status.textContent = message;
+    status.setAttribute('data-state', state || 'info');
+  }
   function toastMessage(message) {
     if (typeof window.toast === 'function') window.toast(message, { type: 'info', dur: 4500 });
-    else if (stateLabel) stateLabel.textContent = message;
+    else setUploadStatus(message, 'info');
   }
   function refreshPanel() {
     if (!panel || !panel.isConnected) return;
@@ -558,8 +591,9 @@
         '<div class="bbpd-metrics" data-pd-metrics></div>' +
         '<div class="bbpd-diagnosis"><b>برداشت اولیه از شواهد</b><div data-pd-diagnosis></div></div>' +
         '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-p" data-pd-send>ارسال امن گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
+        '<div class="bbpd-upload-status" data-pd-upload-status data-state="info" role="status" aria-live="polite" aria-atomic="true">وضعیت ارسال: هنوز گزارشی ارسال نشده است.</div>' +
         '<div class="bbpd-note"><b>چه چیزهایی ثبت می‌شود؟</b><span>خطاهای JavaScript و Promise، زمان رندر، مکث فریم‌ها، تعاملات دکمه‌ها، اسکرول، تغییرات DOM، جابه‌جایی صفحه، وضعیت شبکه و زمان بارگذاری منابع.</span><b>حریم خصوصی</b><span>مقدار فیلدها، نام مشتری، شماره تماس، اطلاعات بیمه‌نامه، مبالغ، اسناد و رمزها ثبت نمی‌شوند. هیچ ارسال خودکاری انجام نمی‌شود.</span></div>' +
-        '<div class="bbpd-foot"><span data-pd-upload-status>گزارش فقط با فشردن دکمه ارسال و تأیید شما به مخزن خصوصی پایش فرستاده می‌شود. موتور همگام‌سازی Firebase مستقل است و تغییری نمی‌کند.</span><br>برای گزارش دقیق، هنگام بروز مشکل ثبت را شروع کنید و همان مسیر را دوباره انجام دهید؛ سپس توقف و ارسال امن را بزنید.</div>';
+        '<div class="bbpd-foot">گزارش فقط با فشردن دکمه ارسال و تأیید شما به مخزن خصوصی پایش فرستاده می‌شود. موتور همگام‌سازی Firebase مستقل است و تغییری نمی‌کند.<br>برای گزارش دقیق، هنگام بروز مشکل ثبت را شروع کنید و همان مسیر را دوباره انجام دهید؛ سپس توقف و ارسال امن را بزنید.</div>';
     }
     if (panel.parentNode !== container) container.appendChild(panel);
     refreshPanel();
@@ -589,6 +623,10 @@
       '#bbpd-panel .bbpd-actions{display:flex;gap:8px;flex-wrap:wrap}' +
       '#bbpd-panel .bbpd-actions button{min-height:38px}' +
       '#bbpd-panel .bbpd-actions button:disabled{opacity:.42;cursor:not-allowed}' +
+      '#bbpd-panel .bbpd-upload-status{margin-top:11px;padding:11px 13px;border:1px solid var(--ln);border-radius:12px;background:var(--sf2);font-size:.78rem;line-height:1.9;color:var(--tx2);overflow-wrap:anywhere}' +
+      '#bbpd-panel .bbpd-upload-status[data-state="success"]{border-color:rgba(45,212,191,.45);color:var(--b1)}' +
+      '#bbpd-panel .bbpd-upload-status[data-state="error"]{border-color:rgba(251,113,133,.45);color:#fb7185}' +
+      '#bbpd-panel .bbpd-upload-status[data-state="pending"]{border-color:rgba(251,191,36,.4);color:var(--tx)}' +
       '#bbpd-panel .bbpd-note{display:grid;grid-template-columns:120px 1fr;gap:7px 12px;margin-top:16px;padding:13px;border-radius:13px;background:rgba(127,160,190,.07)}' +
       '#bbpd-panel .bbpd-note b{font-size:.75rem;color:var(--tx);align-self:start}' +
       '#bbpd-panel .bbpd-foot{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}' +
