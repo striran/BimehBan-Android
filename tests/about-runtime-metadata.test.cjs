@@ -58,3 +58,10 @@ test('About panel verifies the cached HTML shell itself, not only a manually mai
   assert.ok(index.includes("run.head_sha+'/docs/'"));
   assert.match(serviceWorker,/dossier-r276/);
 });
+
+test('About panel shows recent successful GitHub Pages builds as a real release history',()=>{
+  assert.ok(index.includes('تاریخچه ۵ ساخت اخیر GitHub Pages'));
+  assert.ok(index.includes('bb-about-build-history-list'));
+  assert.ok(index.includes('runs.slice(0,5)'));
+  assert.ok(index.includes('document.createElement(\'div\')'));
+});
