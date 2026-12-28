@@ -91,7 +91,8 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       }));
       assert.deepEqual(aboutBuildProbe,{device:true,published:true,status:true,history:true,recheck:true},
         'About panel must expose the real device build, published Pages build and status check');
-      await page.locator('.ml:not(.closing) [data-a="mclose"]').last().click();
+      await page.locator('.ml:not(.closing) [data-a="mclose"]').last().evaluate(el=>el.click());
+      await page.waitForTimeout(220);
     }
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     const remoteUiSignatureProbe=await page.evaluate(()=>{
