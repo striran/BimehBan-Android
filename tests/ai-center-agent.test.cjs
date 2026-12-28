@@ -138,6 +138,13 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(agent.includes('tests/mobile-performance.test.cjs'));
   assert.ok(agent.includes('tests/performance-diagnostics-browser.cjs'));
   assert.ok(agent.includes('تست‌های رگرسیون را به‌صورت بین‌فایلی دنبال کن'));
+  assert.ok(agent.includes('async function fetchLatestPerformanceEvidence(): Promise<string>'));
+  assert.ok(agent.includes('performance_diagnostic_reports?'));
+  assert.ok(agent.includes('slowInteractionSamples'));
+  assert.ok(agent.includes('frameStallsOver100ms'));
+  assert.ok(agent.includes('فراخواننده‌های پرتکرار رندر'));
+  assert.ok(agent.includes('callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence)'));
+  assert.ok(agent.includes('شاخص‌های گزارش‌شده اندازه‌گیری واقعی هستند اما به‌تنهایی علت را اثبات نمی‌کنند'));
   assert.ok(agent.includes('async function callOpenAIAudit('));
   assert.ok(auditScript.includes("import { scanRepository } from \"./ai-center-audit-scan.mjs\""));
   assert.ok(auditScript.includes('scanRepository(process.cwd(), commitSha)'));
