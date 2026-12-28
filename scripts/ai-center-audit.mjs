@@ -1,5 +1,6 @@
 'use strict';
 import { scanRepository } from "./ai-center-audit-scan.mjs";
+import { spawnSync } from "node:child_process";
 
 const FUNCTION_URL = 'https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-agent';
 const OIDC_AUDIENCE = 'bimehban-ai-center-agent';
@@ -21,6 +22,49 @@ async function getOidcToken() {
   return payload.value;
 }
 
+function runFinancialVerification() {
+  const result = spawnSync(process.execPath, [
+    "--test", "--test-reporter=tap", "tests/financial-calculations.test.cjs"
+  ], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+    timeout: 45000,
+    maxBuffer: 2 * 1024 * 1024
+  });
+  const output = [result.stdout, result.stderr].filter(Boolean).join("\\n");
+  const readCount = (label) => {
+    const match = output.match(new RegExp("^# " + label + " (\\d+)$", "m"));
+    return match ? Number(match[1]) : 0;
+  };
+  const tests = readCount("tests");
+  const passed = readCount("pass");
+  const failed = result.error || result.status !== 0 ? Math.max(1, readCount("fail")) : readCount("fail");
+  const failedTests = Array.from(output.matchAll(/^not ok \\d+ - (.+)$/gm), (match) => match[1]).slice(0, 10);
+  return {
+    status: !result.error && result.status === 0 && failed === 0 ? "passed" : "failed",
+    tests: tests,
+    passed: passed,
+    failed: failed,
+    failedTests: failedTests
+  };
+}
+
+function addFinancialVerification(scan, verification) {
+  scan.signals.financialTestsTotal = verification.tests;
+  scan.signals.financialTestsPassed = verification.passed;
+  scan.signals.financialTestsFailed = verification.failed;
+  const block = [
+    "=== آزمون محاسبات مالی با داده‌های کاملاً ساختگی ===",
+    "Status: " + verification.status,
+    "Tests: " + verification.tests + " · Passed: " + verification.passed + " · Failed: " + verification.failed,
+    "Scope: installment split and reconciliation; monthly premium and commission aggregation; collection and overdue totals; net finance and fixed/variable costs; campaign progress; portfolio category totals; installment workspace totals; commission calculator; dashboard trend chart coordinates.",
+    verification.failedTests.length ? "Failed tests: " + verification.failedTests.join(" | ") : "No failed test names.",
+    "Only synthetic fixtures were used. No live customer, policy, payment, financial, or sync data was read or changed."
+  ].join("\\n");
+  scan.reviewContext = scan.reviewContext.slice(0, Math.max(0, 24000 - block.length - 2)) + "\\n\\n" + block;
+  return scan;
+}
+
 function preparePayload(scan) {
   let payload = { action: 'audit', scan: scan };
   let encoded = JSON.stringify(payload);
@@ -40,6 +84,9 @@ async function main() {
   const commitSha = process.env.GITHUB_SHA || 'local';
   const scan = scanRepository(process.cwd(), commitSha);
   if (!scan.filesScanned) throw new Error('No tracked source files were found for audit');
+  const financialVerification = runFinancialVerification();
+  addFinancialVerification(scan, financialVerification);
+  console.log('Synthetic financial verification: ' + financialVerification.status + ' · ' + financialVerification.passed + '/' + financialVerification.tests + ' passed');
 
   const token = await getOidcToken();
   const response = await fetch(FUNCTION_URL, {
