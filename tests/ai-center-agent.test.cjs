@@ -240,5 +240,7 @@ test('OpenAI provider errors are classified safely and temporary throttles use b
   assert.ok(agent.includes('requestOpenAIResponsesDirect(body, operation)'), 'OpenAI Responses API remains directly supported');
   assert.ok(!agent.includes('if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }'));
   assert.ok(agent.includes('openai/gpt-oss-120b'));
+  assert.ok(agent.includes('@cf/meta/llama-3.3-70b-instruct-fp8-fast'), 'Cloudflare default must use an active model supported for JSON mode');
+  assert.ok(!agent.includes('@cf/qwen/qwen3-30b-a3b-fp8'), 'deprecated Cloudflare model must not remain in the router');
   assert.ok(!agent.includes('openrouter/free'));
 });
