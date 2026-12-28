@@ -468,7 +468,7 @@ Deno.serve(async (req: Request) => {
       if (!isUuid(body.findingId)) return json({ ok: false, error: "invalid_finding_id" }, 400);
       const nextStatus = body.status === "archived" ? "archived" : body.status === "deferred" ? "deferred" : "";
       if (!nextStatus) return json({ ok: false, error: "finding_status_invalid" }, 400);
-      const allowedFrom = nextStatus === "deferred" ? "in.(detected,deferred)" : "in.(detected,deferred,repair_requested,failed)";
+      const allowedFrom = nextStatus === "deferred" ? "in.(detected,deferred,failed)" : "in.(detected,deferred,repair_requested,failed)";
       const updated = await rest("ai_center_findings?" + new URLSearchParams({
         id: "eq." + body.findingId,
         owner_uid: "eq." + ownerUid,
