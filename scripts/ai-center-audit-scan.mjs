@@ -272,7 +272,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
 
   const mainHtml = byPath.get("docs/index.html");
   if (mainHtml) {
-    add("ردیابی عمیق مسیرهای رندر و تعامل در docs/index.html",
+    add("FILE docs/index.html [" + mainHtml.category + ", " + mainHtml.lines + " lines] · ردیابی عمیق مسیرهای رندر و تعامل",
       collectCodeWindows(mainHtml, [
         { label: "تعریف render/go/nav و رندرهای جایگزین", regex: /\bfunction\s+(?:render|go|nav)\s*\(/g, maxHits: 10, before: 4, after: 10 },
         { label: "تعریف و فراخوانی decorateMoney و تزئینات تنظیمات", regex: /\b(?:decorateMoney|bbNestedApply|bbApplySettingsPanelEnhancements|bbInvalidateRenderCaches)\s*(?:=|\()/g, maxHits: 16, before: 3, after: 6 },
@@ -284,7 +284,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
 
   const diagnostics = byPath.get("docs/performance-diagnostics.js");
   if (diagnostics) {
-    add("کد ابزار پایش عملکرد؛ refresh/record/start/stop و observerها",
+    add("FILE docs/performance-diagnostics.js [" + diagnostics.category + ", " + diagnostics.lines + " lines] · ابزار پایش عملکرد و observerها",
       collectCodeWindows(diagnostics, [
         { label: "پنل و به‌روزرسانی آمار", regex: /\bfunction\s+(?:refreshPanel|summary|report|mountPanel)\s*\(/g, maxHits: 8, before: 4, after: 10 },
         { label: "شروع و توقف و ثبت رخداد", regex: /\bfunction\s+(?:record|start|stop|diagnosis)\s*\(/g, maxHits: 9, before: 4, after: 10 },
@@ -303,7 +303,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
   for (const path of testPaths) {
     const file = byPath.get(path);
     if (!file) continue;
-    add("شواهد آزمون و قراردادهای رگرسیون: " + path,
+    add("FILE " + path + " [" + file.category + ", " + file.lines + " lines] · شواهد آزمون و قراردادهای رگرسیون",
       collectCodeWindows(file, [
         { label: "render/scroll/performance/settings", regex: /render|scroll|performance|MutationObserver|innerHTML|decorateMoney|settings/gi, maxHits: 8, before: 2, after: 3 }
       ], 1_250), 1_250);
@@ -312,7 +312,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
   for (const path of ["docs/ai-health-center.js", "docs/ai-center-settings.js"]) {
     const file = byPath.get(path);
     if (!file) continue;
-    add("کد " + path + " و مسیر اتصال دستیار/پنل",
+    add("FILE " + path + " [" + file.category + ", " + file.lines + " lines] · مسیر اتصال دستیار/پنل",
       collectCodeWindows(file, [
         { label: "render و refresh و اتصال رویداد", regex: /\b(?:render|refresh|mount|diagnostic|addEventListener|BBPerfDiag)\b/g, maxHits: 8, before: 2, after: 4 },
         { label: "timer و observer", regex: /(?:MutationObserver|requestAnimationFrame|setInterval|setTimeout)\b/g, maxHits: 5, before: 2, after: 4 }
@@ -324,7 +324,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
     !testPaths.includes(file.path)
   ).sort((a, b) => filePriority(b.path) - filePriority(a.path)).slice(0, 5);
   for (const file of extraFiles) {
-    add("نمونه معماری و کنترل‌های ایمنی: " + file.path,
+    add("FILE " + file.path + " [" + file.category + ", " + file.lines + " lines] · نمونه معماری و کنترل‌های ایمنی",
       collectCodeWindows(file, [
         { label: "performance/audit/test/permission controls", regex: /performance|audit|read_only|allowlist|protected|test|workflow|approval|OIDC/gi, maxHits: 4, before: 2, after: 3 }
       ], 650), 650);
