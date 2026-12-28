@@ -69,6 +69,11 @@ test('agent patch generation blocks protected sync and business-data writes',()=
   assert.equal((runnerBlock.match(/'docs\//g) || []).length, 4, 'patch runner write allowlist must remain unchanged');
   assert.ok(runner.includes('installments|campaigns|types|settings'));
   assert.ok(agent.includes('protected_code_change_blocked'));
+  assert.ok(agent.includes('firebase|fbSync|xsync|databaseURL|onDisconnect|syncCustomerFollow'));
+  assert.ok(runner.includes('const PROTECTED_SYNC_PATTERNS = ['));
+  assert.ok(runner.includes('PROTECTED_SYNC_PATTERNS.some(pattern => pattern.test(change.find) || pattern.test(change.replace))'));
+  assert.ok(runner.includes('changedLines'), 'runner must inspect both removed and added diff lines');
+  assert.ok(agent.includes('همگام.?سازی'));
   assert.ok(agent.includes('store: false'));
   assert.ok(agent.includes('https://api.openai.com/v1/responses'),'agent must use the Responses API');
 });
