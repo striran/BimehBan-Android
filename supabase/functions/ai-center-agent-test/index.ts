@@ -206,7 +206,7 @@ async function claimNextApproved(requestId?: string) {
     order: "updated_at.asc",
     limit: "1",
   });
-  if (requestId) params.set("id", "eq." + requestId);
+  if (requestId) params.set("id", /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(requestId) ? "eq." + requestId : "like.*" + requestId);
   const rows = await rest("ai_center_requests?" + params.toString());
   const candidate = Array.isArray(rows) ? rows[0] : null;
   if (!candidate?.id) return null;
@@ -1138,7 +1138,7 @@ Deno.serve(async (req: Request) => {
     if (body.action !== "process_next") return json({ ok: false, error: "unsupported_action" }, 400);
     if (!hasConfiguredAiProvider()) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
     const requestId = typeof body.requestId === "string" ? body.requestId : undefined;
-    if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    if (requestId && !(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || /^[0-9a-f]{8}$/i.test(requestId))) {
       return json({ ok: false, error: "invalid_request_id" }, 400);
     }
     return json(await processNext(requestId));
