@@ -272,3 +272,18 @@ test('primary AI request processor uses Cloudflare then Groq then OpenAI with se
     'the queue processor must run when any provider is configured');
   assert.ok(!processor.includes('if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }'));
 });
+
+test('AI request submission schedules the processor when any provider is configured',()=>{
+  const availability = requests.indexOf('function hasConfiguredAiProvider(): boolean');
+  const schedule = requests.indexOf('function scheduleAiProcessor(requestId?: string)');
+  assert.ok(availability >= 0 && schedule > availability);
+  const guard = requests.slice(availability, requests.indexOf('async function listRequests', availability));
+  assert.ok(guard.includes('Deno.env.get("CLOUDFLARE_ACCOUNT_ID")'));
+  assert.ok(guard.includes('Deno.env.get("CLOUDFLARE_API_TOKEN")'));
+  assert.ok(guard.includes('Deno.env.get("GROQ_API_KEY")'));
+  assert.ok(guard.includes('Deno.env.get("OPENAI_API_KEY")'));
+  const trigger = requests.slice(schedule, requests.indexOf('async function listRequests', schedule));
+  assert.ok(trigger.includes('if (!hasConfiguredAiProvider() || !PROJECT_URL || !SERVICE_KEY) return;'));
+  assert.ok(!trigger.includes('if (!Deno.env.get("OPENAI_API_KEY")'),
+    'the queue trigger must not require OpenAI when Cloudflare or Groq is configured');
+});
