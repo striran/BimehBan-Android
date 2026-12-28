@@ -86,9 +86,10 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         device:!!document.getElementById('bb-about-device-build-value'),
         published:!!document.getElementById('bb-about-published-build-value'),
         status:!!document.getElementById('bb-about-release-status-text'),
+        history:!!document.getElementById('bb-about-build-history-list'),
         recheck:!!document.querySelector('[data-a="bbaboutcheck"]')
       }));
-      assert.deepEqual(aboutBuildProbe,{device:true,published:true,status:true,recheck:true},
+      assert.deepEqual(aboutBuildProbe,{device:true,published:true,status:true,history:true,recheck:true},
         'About panel must expose the real device build, published Pages build and status check');
       await page.locator('.ml:not(.closing) [data-a="mclose"]').last().click();
     }
