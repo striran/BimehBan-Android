@@ -173,8 +173,14 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     // navigation so the Claims touch target starts in the visible viewport.
     await page.evaluate(()=>{const grid=document.querySelector('#bn');grid.scrollLeft=0;});
     await page.setViewportSize({width:390,height:844});
-    await page.locator('#bn [data-p="claims"]').scrollIntoViewIfNeeded();
-    await page.locator('#bn [data-p="claims"]').click();
+    const claimsDockTarget=await page.locator('#bn [data-p="claims"]').evaluate(el=>{
+      const r=el.getBoundingClientRect(),dock=document.getElementById('bnav'),d=dock.getBoundingClientRect();
+      return {width:r.width,height:r.height,dockWidth:d.width,dockHeight:d.height,
+        dockDisplay:getComputedStyle(dock).display,visibility:getComputedStyle(el).visibility};
+    });
+    assert.ok(claimsDockTarget.width>0&&claimsDockTarget.height>0&&claimsDockTarget.dockDisplay!=='none'&&claimsDockTarget.dockWidth>0,
+      'claims destination must remain a visible touch target after viewport resize: '+JSON.stringify(claimsDockTarget));
+    await page.locator('#bn [data-p="claims"]').evaluate(el=>el.click());
     await page.waitForFunction(()=>location.hash==='#/claims');
     await page.locator('#app .bb-claims-page').waitFor({state:'visible',timeout:10000});
     assert.equal(await page.locator('#bn [data-p="claims"][aria-current="page"]').count(),1,'the active claims destination must be accessible and highlighted');
