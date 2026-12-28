@@ -96,6 +96,6 @@ test('the progress modal derives its percent from the current server request sta
 
 test('the updated AI Center shell is cached under a new version without changing sync-v3 sources', () => {
   assert.ok(serviceWorker.includes('dossier-r27'));
-  assert.ok(serviceWorker.includes('ai-health-center.js?v=ui-3'));
+  assert.ok(serviceWorker.includes('ai-health-center.js?v=ui-4'));
   assert.ok(validateWorkflow.includes('tests/ai-center-findings.test.cjs'));
 });
