@@ -132,8 +132,8 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(agent.includes('evidenceMatchesFile(sourceContext, finding.path, evidence)'));
   assert.ok(agent.includes('auditPathIsProtected'));
   assert.ok(agent.includes('body.scan'));
-  assert.ok(agent.includes('80_000'));
-  assert.ok(agent.includes('36_000'));
+  assert.ok(agent.includes('140_000'));
+  assert.ok(agent.includes('64_000'));
   assert.equal((agent.match(/reasoning: \{ effort: "high" \}/g) || []).length, 2, 'both approved repair analysis and read-only audits must use deeper reasoning');
   assert.ok(agent.includes('tests/mobile-performance.test.cjs'));
   assert.ok(agent.includes('tests/performance-diagnostics-browser.cjs'));
