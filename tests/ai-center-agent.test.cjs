@@ -160,7 +160,7 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(agent.includes('slowInteractionSamples'));
   assert.ok(agent.includes('frameStallsOver100ms'));
   assert.ok(agent.includes('فراخواننده‌های پرتکرار رندر'));
-  assert.ok(agent.includes('callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence, scan.auditDepth)'));
+  assert.ok(agent.includes('scan.auditDepth === "deep" ? "deep" : "standard"'));
   assert.ok(agent.includes('شاخص‌های گزارش‌شده اندازه‌گیری واقعی هستند اما به‌تنهایی علت را اثبات نمی‌کنند'));
   assert.ok(agent.includes('function isReadOnlyPerformanceDiagnosisRequest(request: string): boolean'));
   assert.ok(agent.includes('async function saveQuickPerformanceDiagnosis(requestId: string, audit: any)'));
