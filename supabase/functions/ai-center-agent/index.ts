@@ -651,6 +651,27 @@ function formatAuditSignals(signals: Record<string, unknown> | null | undefined)
   }).join(" · ");
 }
 
+function formatFinancialVerification(signals: Record<string, unknown> | null | undefined): string {
+  const total = Number(signals?.financialTestsTotal);
+  const passed = Number(signals?.financialTestsPassed);
+  const failed = Number(signals?.financialTestsFailed);
+  const values = [total, passed, failed];
+  if (!values.every((value) => Number.isInteger(value) && value >= 0 && value <= 1_000_000)) {
+    return "آزمون محاسبات مالی با داده ساختگی: نتیجه ثبت نشده است.";
+  }
+  if (total === 0) return "آزمون محاسبات مالی با داده ساختگی: اجرا نشده است.";
+  const consistent = passed + failed === total;
+  const status = !consistent
+    ? "نتیجه ناسازگار"
+    : failed > 0
+    ? "ناموفق؛ نیازمند بررسی"
+    : passed === total
+    ? "موفق"
+    : "ناقص";
+  return "آزمون محاسبات مالی با داده ساختگی: " + passed + "/" + total +
+    " موفق، " + failed + " ناموفق · وضعیت: " + status + ".";
+}
+
 async function createAuditRecord(audit: any, scan: any) {
   const now = new Date().toISOString();
   const day = now.slice(0, 10);
@@ -676,6 +697,7 @@ async function createAuditRecord(audit: any, scan: any) {
       " · حجم منبع: " + Math.round(scan.sourceBytes / 1024) + " KB",
     "ماژول‌ها: " + Object.entries(scan.modules).map(([name, count]) => name + "=" + count).join("، "),
     "نشانه‌های ساختاری (تعداد رخداد؛ به‌تنهایی اثبات خطا نیستند): " + formatAuditSignals(scan.signals),
+    formatFinancialVerification(scan.signals),
     "خلاصه: " + audit.summary.slice(0, 190),
     "کدهای sync-v3 و مسیرهای حساس فقط خوانده شدند؛ هیچ فایلی تغییر نکرد."
   ].join("\n\n").slice(0, 1_780);
@@ -709,7 +731,8 @@ async function createAuditRecord(audit: any, scan: any) {
   }
 
   await addEvent(requestId, "agent_note", "completed",
-    "ممیزی سراسری فقط‌خواندنی تکمیل شد؛ فایل‌های اسکن‌شده: " + scan.filesScanned + "؛ یافته‌ها: " + audit.findings.length + ".");
+    "ممیزی سراسری فقط‌خواندنی تکمیل شد؛ فایل‌های اسکن‌شده: " + scan.filesScanned +
+      "؛ یافته‌ها: " + audit.findings.length + ". " + formatFinancialVerification(scan.signals));
   return {
     requestId,
     title,
