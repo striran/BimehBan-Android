@@ -633,6 +633,24 @@ async function ensureAuditFolder(): Promise<string> {
   throw new Error("audit_folder_unavailable");
 }
 
+function formatAuditSignals(signals: Record<string, unknown> | null | undefined): string {
+  const labels: Array<[string, string]> = [
+    ["mutationObservers", "MutationObserver"],
+    ["intervals", "setInterval"],
+    ["timeouts", "setTimeout"],
+    ["frameCallbacks", "requestAnimationFrame"],
+    ["eventListeners", "addEventListener"],
+    ["innerHtmlWrites", "innerHTML"],
+    ["networkCalls", "fetch"],
+    ["chartAndCalculationReferences", "نشانه‌های متنی نمودار و محاسبات"],
+  ];
+  return labels.map(([key, label]) => {
+    const raw = Number(signals?.[key] ?? 0);
+    const count = Number.isFinite(raw) ? Math.max(0, Math.min(1_000_000, Math.round(raw))) : 0;
+    return label + "=" + count;
+  }).join(" · ");
+}
+
 async function createAuditRecord(audit: any, scan: any) {
   const now = new Date().toISOString();
   const day = now.slice(0, 10);
@@ -657,6 +675,7 @@ async function createAuditRecord(audit: any, scan: any) {
     "Commit: " + scan.commitSha.slice(0, 12) + " · فایل‌های کد اسکن‌شده: " + scan.filesScanned +
       " · حجم منبع: " + Math.round(scan.sourceBytes / 1024) + " KB",
     "ماژول‌ها: " + Object.entries(scan.modules).map(([name, count]) => name + "=" + count).join("، "),
+    "نشانه‌های ساختاری (تعداد رخداد؛ به‌تنهایی اثبات خطا نیستند): " + formatAuditSignals(scan.signals),
     "خلاصه: " + audit.summary.slice(0, 190),
     "کدهای sync-v3 و مسیرهای حساس فقط خوانده شدند؛ هیچ فایلی تغییر نکرد."
   ].join("\n\n").slice(0, 1_780);
