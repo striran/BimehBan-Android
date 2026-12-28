@@ -23,3 +23,5 @@ Working branch: performance/settings-render-opt-r1
 - Restore the listed original file blobs or reset the branch to the base commit to roll back.
 
 | tests/performance-diagnostics.test.cjs | 2d54b00f6c27729bc6f19799016521a327972fe5 |
+
+| tests/sync-v3-browser-smoke.cjs | 845503e8153578f885b1ae2f04370b2fc77bc8c0 |
