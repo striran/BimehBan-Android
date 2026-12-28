@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r27-perfdiag-r1';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r271';
 const APP_SHELL = [
   './',
   './index.html',
