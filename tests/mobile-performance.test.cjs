@@ -115,6 +115,29 @@ test('the phone scroll handler only toggles the sticky state when it crosses the
   assert.ok(handler.includes('{ passive: true }'));
 });
 
+
+test('settings panel decoration runs on the live DOM without detached HTML parse/serialize',()=>{
+  const decorator=section('function bbApplySettingsPanelEnhancements(root)', 'var bbDeepStyle=document.createElement');
+  assert.ok(decorator.includes("root.querySelector('.bb-settings-view[data-category]')"));
+  assert.ok(decorator.includes("view.getAttribute('data-category')==='home'"), 
+    'the hidden legacy settings panels on the landing page must skip unnecessary decoration');
+  assert.ok(decorator.includes("view.querySelectorAll('.card.sec')"));
+  assert.ok(decorator.includes("tile.className='bb-control-tile'"));
+  assert.ok(!decorator.includes('innerHTML')&&!decorator.includes('document.createElement(\'div\')')===false,
+    'live DOM decoration may create the control wrapper elements but must not parse/serialize a detached HTML tree');
+  const wrapper=section('var bbDeepSettingsBase=pSettings;', 'function bbApplySettingsPanelEnhancements(root)');
+  assert.ok(wrapper.includes('pSettings=function(){ return bbDeepSettingsBase(); };'));
+  assert.ok(!wrapper.includes('host.innerHTML')&&!wrapper.includes('return host.innerHTML'),
+    'pSettings must return its original markup without a temporary detached DOM round-trip');
+  const render=section('function render() {','function apply() {');
+  const insertion=render.indexOf('root.innerHTML = PF[ui.page]();');
+  const decoration=render.indexOf('bbApplySettingsPanelEnhancements(root);');
+  const currency=render.indexOf('applyCurrencyLabels(root);');
+  assert.ok(insertion>=0&&decoration>insertion&&currency>decoration,
+    'settings decoration must run synchronously after the single app insertion and before post-render work');
+  assert.ok(html.includes('root.querySelector'), 'the active page DOM must remain the only decoration target');
+});
+
 test('confirmed superseded customer renderers and the duplicate report-panel render pass are removed',()=>{
   assert.ok(!html.includes('function custForm(id) {'),'the pre-wizard customer form must not remain as a second template');
   assert.ok(!html.includes('function pCustomers() {'),'the old customer list renderer must not remain beside the premium workspace');
