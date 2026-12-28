@@ -58,7 +58,13 @@ function pageCategory(value: unknown): string {
   if (/داشبورد|مرکز فرماندهی/.test(s)) return "dashboard";
   if (/مشتری|پرونده/.test(s)) return "customer-area";
   if (/بیمه.?نامه/.test(s)) return "policies";
-  if (/گزارش/.test(s)) return "reports";
+  if (/اقساط/.test(s)) return "installments";
+  if (/یادآوری/.test(s)) return "reminders";
+  if (/خسارت/.test(s)) return "claims";
+  if (/ابزار|گزارش/.test(s)) return "tools-reports";
+  if (/کمپین/.test(s)) return "campaigns";
+  if (/مدارک/.test(s)) return "documents";
+  if (/انواع بیمه/.test(s)) return "insurance-types";
   return "other";
 }
 
