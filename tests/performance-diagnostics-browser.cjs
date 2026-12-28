@@ -116,8 +116,7 @@ const server = http.createServer((req, res) => {
         return {
           decoratedPanels: view ? view.querySelectorAll('.bb-settings-panel').length : 0,
           decoratedControls: view ? view.querySelectorAll('.bb-control-tile').length : 0,
-          headingRole: panel && panel.querySelector(':scope > .bb-settings-panel-head')?.getAttribute('role'),
-          themeControl: !!(panel && panel.querySelector('[data-appearance-control="theme"]'))
+          headingRole: panel && panel.querySelector(':scope > .bb-settings-panel-head')?.getAttribute('role')
         };
       });
       assert.ok(categorySettingsProbe.decoratedPanels >= 8, 'category view must still decorate all existing settings panels');
