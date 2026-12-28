@@ -133,6 +133,7 @@ test('settings landing page does not build the hidden legacy settings workspace'
 test('settings panel decoration runs on the live DOM without detached HTML parse/serialize',()=>{
   const decorator=section('function bbApplySettingsPanelEnhancements(root)', 'var bbDeepStyle=document.createElement');
   assert.ok(decorator.includes("root.querySelector('.bb-settings-view[data-category]')"));
+  assert.ok(html.includes('window.BBApplySettingsPanelEnhancements=bbApplySettingsPanelEnhancements;'), 'the live DOM decorator must be exported to the primary render scope');
   assert.ok(decorator.includes("view.getAttribute('data-category')==='home'"), 
     'the hidden legacy settings panels on the landing page must skip unnecessary decoration');
   assert.ok(decorator.includes("view.querySelectorAll('.card.sec')"));
