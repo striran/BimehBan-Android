@@ -210,8 +210,8 @@ const server = http.createServer((req, res) => {
       assert.ok(uploadedPayload.events.some(e => e.detail && typeof e.detail.caller === 'string'), 'uploaded render events must retain only sanitized caller labels');
       assert.ok(uploadedPayload.events.every(e => !e.detail || !e.detail.roots || /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(e.detail.roots)), 'uploaded DOM roots must remain structural and bounded');
       await page.locator('[data-pd-send]').click();
-      await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
-      assert.equal(uploadAttempt, 2, 'server response without GitHub token must be communicated honestly');
+      await page.waitForFunction(() => /قبلاً از همین نشست ارسال شده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
+      assert.equal(uploadAttempt, 1, 'a successful session must not be uploaded twice from the same page');
       await page.locator('#bb-ai-close').click();
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 0, 'dialog must close cleanly');
 
@@ -232,8 +232,8 @@ const server = http.createServer((req, res) => {
       await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').click();
       await page.waitForFunction(() => document.querySelector('#bbpd-panel'), { timeout: 10000 });
       await page.locator('[data-pd-send]').click();
-      await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
-      assert.equal(uploadAttempt, 3, 'recovered session must be uploaded after a page reload');
+      await page.waitForFunction(() => /بایگانی مخزن خصوصی GitHub هنوز پیکربندی نشده است/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
+      assert.equal(uploadAttempt, 2, 'a newly recovered session must be uploaded after a page reload');
       assert.ok(uploadedPayload.session.startedAt, 'recovered session must retain its original start time');
       assert.ok(uploadedPayload.session.durationMs > 0, 'recovered session must retain its elapsed duration');
       assert.ok(uploadedPayload.events.some(e => e.type === 'session-start'), 'recovered upload must include session-start');
