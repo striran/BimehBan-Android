@@ -6,7 +6,7 @@ const ROOTS = ["docs/", "app/", "scripts/", "supabase/", "tests/", ".github/"];
 const EXTENSIONS = new Set([".html", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".java", ".kt", ".kts", ".gradle", ".xml", ".sql", ".yml", ".yaml", ".css", ".sh"]);
 const EXCLUDED = /(^|\/)(?:backups?|node_modules|dist|build|coverage|\.git)(\/|$)|^docs\/(?:backups?|docs\/icons)(\/|$)/i;
 const MAX_FILE_BYTES = 2_000_000;
-const MAX_CONTEXT_CHARS = 24000;
+const MAX_CONTEXT_CHARS = 36000;
 
 export function isSourcePath(input) {
   const value = String(input || "").replace(/\\/g, "/");
@@ -154,62 +154,159 @@ function filePriority(file) {
   return file.startsWith("docs/") ? 65 : 50;
 }
 
-export function makeReviewContext(files, staticFindings, totals, commitSha) {
-  const list = files.map((file) => file.path + " [" + file.category + "]").join("\n");
-  const selected = files.filter((file) => !file.path.startsWith("tests/"))
-    .sort((a, b) => filePriority(b.path) - filePriority(a.path) || a.path.localeCompare(b.path))
-    .slice(0, 26);
-  const groups = [
-    {
-      key: "performance",
-      label: "عملکرد، اسکرول و چرخه رندر",
-      regex: /\b(?:MutationObserver|requestAnimationFrame|setInterval|setTimeout|addEventListener|removeEventListener|innerHTML|scroll|render)\b/i
-    },
-    {
-      key: "layout",
-      label: "رابط، چیدمان و واکنش‌گرایی",
-      regex: /@media|grid-template|display\s*:\s*(?:flex|grid)|overflow|position\s*:\s*(?:fixed|sticky)|z-index|safe-area|viewport|transform|direction\s*:\s*rtl/i
-    },
-    {
-      key: "calculations",
-      label: "نمودار، آمار و محاسبات",
-      regex: /\b(?:chart|series|dataset|percent(?:age)?|commission|installment|premium|reduce\s*\(|Math\.(?:round|floor|ceil)|total|sum|average|calculate)\b/i
-    },
-    {
-      key: "security",
-      label: "امنیت، ورودی و حفاظت داده",
-      regex: /\b(?:Authorization|Bearer|token|crypto|security definer|row level security|enable row level security|escape|esc\s*\(|document\.write|eval\s*\(|new Function)\b/i
-    }
-  ];
-  const fragments = [];
-  for (const file of selected) {
-    const lines = file.content.split("\n");
-    const chosen = [];
-    const used = new Set();
-    for (const group of groups) {
-      let matchIndex = -1;
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].length >= 700 || !group.regex.test(lines[i])) continue;
-        group.regex.lastIndex = 0;
-        if (used.has(i)) continue;
-        matchIndex = i;
-        break;
+function collectCodeWindows(file, rules, maxChars) {
+  const lines = file.content.split("\n");
+  const windows = [];
+  const seen = new Set();
+  for (const rule of rules) {
+    const regex = rule.regex;
+    regex.lastIndex = 0;
+    let match;
+    let accepted = 0;
+    while ((match = regex.exec(file.content)) && accepted < rule.maxHits) {
+      const line = lineAt(file.content, match.index) - 1;
+      const start = Math.max(0, line - (rule.before ?? 3));
+      const end = Math.min(lines.length, line + (rule.after ?? 5) + 1);
+      const key = start + ":" + end;
+      if (!seen.has(key)) {
+        seen.add(key);
+        windows.push({ start, end, label: rule.label });
       }
-      group.regex.lastIndex = 0;
-      if (matchIndex < 0) continue;
-      const start = Math.max(0, matchIndex - 2);
-      const end = Math.min(lines.length, matchIndex + 4);
-      used.add(matchIndex);
-      const excerpt = lines.slice(start, end).map((line, offset) =>
-        (start + offset + 1) + ": " + redactSecrets(line).slice(0, 420)
-      ).join("\n");
-      chosen.push("گروه: " + group.label + "\n" + excerpt);
+      accepted++;
+      if (match[0].length === 0) regex.lastIndex++;
     }
-    if (chosen.length) {
-      fragments.push("FILE " + file.path + " [" + file.category + ", " + file.lines + " lines]\n" +
-        chosen.join("\n...\n"));
+    regex.lastIndex = 0;
+  }
+  windows.sort((a, b) => a.start - b.start);
+  const merged = [];
+  for (const item of windows) {
+    const last = merged[merged.length - 1];
+    if (last && item.start <= last.end + 2) {
+      last.end = Math.max(last.end, item.end);
+      last.labels.add(item.label);
+    } else {
+      merged.push({ start: item.start, end: item.end, labels: new Set([item.label]) });
     }
   }
+  let output = "";
+  for (const item of merged) {
+    const block = "LINES " + (item.start + 1) + "-" + item.end +
+      " [" + Array.from(item.labels).join("، ") + "]\n" +
+      lines.slice(item.start, item.end).map((line, index) =>
+        (item.start + index + 1) + ": " + redactSecrets(line).slice(0, 520)
+      ).join("\n") + "\n";
+    if (output.length + block.length > maxChars) break;
+    output += block;
+  }
+  return output;
+}
+
+function buildReferenceIndex(files) {
+  const names = [
+    "render", "go", "nav", "decorateMoney", "bbNestedApply",
+    "bbApplySettingsPanelEnhancements", "bbInvalidateRenderCaches",
+    "pSettings", "pCustomers", "custResults", "drawDrawer",
+    "refreshPanel", "recordRender", "BBPerfDiag"
+  ];
+  const output = [];
+  for (const name of names) {
+    const escaped = name.replace(/[.*+?^$|(){}[\]\\]/g, "\\$&");
+    const definition = new RegExp("\\bfunction\\s+" + escaped + "\\s*\\(|\\b(?:var|let|const)\\s+" + escaped + "\\s*=", "g");
+    const reference = new RegExp("\\b" + escaped + "\\b", "g");
+    const hits = [];
+    let definitions = 0;
+    let references = 0;
+    for (const file of files) {
+      definition.lastIndex = 0;
+      reference.lastIndex = 0;
+      let match;
+      while ((match = definition.exec(file.content))) definitions++;
+      while ((match = reference.exec(file.content))) {
+        references++;
+        if (hits.length < 5) hits.push(file.path + ":" + lineAt(file.content, match.index));
+      }
+    }
+    if (definitions || references) {
+      output.push(name + ": definitions=" + definitions + " · textual references=" + references +
+        (hits.length ? " · samples=" + hits.join(", ") : ""));
+    }
+  }
+  return output.join("\n");
+}
+
+export function makeReviewContext(files, staticFindings, totals, commitSha) {
+  const manifest = files.map((file) => file.path + " [" + file.category + "]").join("\n");
+  const sections = [];
+  const add = (title, body, cap) => {
+    if (!body) return;
+    const remaining = MAX_CONTEXT_CHARS - sections.join("\n\n").length - title.length - 8;
+    if (remaining <= 0) return;
+    sections.push(title + "\n" + body.slice(0, Math.min(cap, remaining)));
+  };
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  add("فهرست توابع کلیدی و ارجاع‌های متنی در سراسر مخزن (این فهرست call graph قطعی نیست)",
+    buildReferenceIndex(files), 4_000);
+
+  const mainHtml = byPath.get("docs/index.html");
+  if (mainHtml) {
+    add("ردیابی عمیق مسیرهای رندر و تعامل در docs/index.html",
+      collectCodeWindows(mainHtml, [
+        { label: "تعریف render/go/nav و رندرهای جایگزین", regex: /\bfunction\s+(?:render|go|nav)\s*\(/g, maxHits: 12, before: 5, after: 12 },
+        { label: "تعریف و فراخوانی decorateMoney و تزئینات تنظیمات", regex: /\b(?:decorateMoney|bbNestedApply|bbApplySettingsPanelEnhancements|bbInvalidateRenderCaches)\s*(?:=|\()/g, maxHits: 20, before: 4, after: 7 },
+        { label: "wrapperها و بازنویسی تابع render", regex: /(?:var|let|const)\s+\w*(?:Render|render)\w*\s*=|render\s*=\s*function|window\.render\s*=/g, maxHits: 14, before: 5, after: 10 },
+        { label: "چرخه‌های observer و timer و frame", regex: /\b(?:new\s+MutationObserver|requestAnimationFrame|setInterval|setTimeout)\s*\(/g, maxHits: 18, before: 3, after: 6 },
+        { label: "بازسازی DOM و رویدادهای اسکرول", regex: /(?:innerHTML\s*=|addEventListener\s*\(\s*['"]scroll|scrollIntoView\s*\()/g, maxHits: 18, before: 3, after: 6 }
+      ], 15_000), 15_000);
+  }
+
+  const diagnostics = byPath.get("docs/performance-diagnostics.js");
+  if (diagnostics) {
+    add("کد ابزار پایش عملکرد؛ refresh/record/start/stop و observerها",
+      collectCodeWindows(diagnostics, [
+        { label: "پنل و به‌روزرسانی آمار", regex: /\bfunction\s+(?:refreshPanel|summary|report|mountPanel)\s*\(/g, maxHits: 10, before: 5, after: 14 },
+        { label: "شروع و توقف و ثبت رخداد", regex: /\bfunction\s+(?:record|start|stop|diagnosis)\s*\(/g, maxHits: 12, before: 5, after: 14 },
+        { label: "observer و frame و long task", regex: /(?:new\s+MutationObserver|requestAnimationFrame|PerformanceObserver|setTimeout)\s*\(/g, maxHits: 12, before: 4, after: 8 },
+        { label: "بازسازی محتوای پنل", regex: /(?:innerHTML\s*=|textContent\s*=|replaceChildren\s*\()/g, maxHits: 10, before: 4, after: 7 }
+      ], 9_000), 9_000);
+  }
+
+  for (const path of ["docs/ai-health-center.js", "docs/ai-center-settings.js"]) {
+    const file = byPath.get(path);
+    if (!file) continue;
+    add("کد " + path + " و مسیر اتصال دستیار/پنل",
+      collectCodeWindows(file, [
+        { label: "render و refresh و اتصال رویداد", regex: /\b(?:render|refresh|mount|diagnostic|addEventListener|BBPerfDiag)\b/g, maxHits: 12, before: 3, after: 6 },
+        { label: "timer و observer", regex: /(?:MutationObserver|requestAnimationFrame|setInterval|setTimeout)\b/g, maxHits: 8, before: 3, after: 6 }
+      ], 3_000), 3_000);
+  }
+
+  const testPaths = [
+    "tests/mobile-performance.test.cjs",
+    "tests/performance-diagnostics.test.cjs",
+    "tests/performance-diagnostics-browser.cjs",
+    "tests/customer-workspace-redesign.test.cjs",
+    "tests/customer-dossier-release.test.cjs"
+  ];
+  for (const path of testPaths) {
+    const file = byPath.get(path);
+    if (!file) continue;
+    add("شواهد آزمون و قراردادهای رگرسیون: " + path,
+      collectCodeWindows(file, [
+        { label: "render/scroll/performance/settings", regex: /render|scroll|performance|MutationObserver|innerHTML|decorateMoney|settings/gi, maxHits: 10, before: 2, after: 4 }
+      ], 1_700), 1_700);
+  }
+
+  const extraFiles = files.filter((file) =>
+    /^(?:scripts\/|supabase\/functions\/|\.github\/workflows\/)/.test(file.path) &&
+    !testPaths.includes(file.path)
+  ).sort((a, b) => filePriority(b.path) - filePriority(a.path)).slice(0, 8);
+  for (const file of extraFiles) {
+    add("نمونه معماری و کنترل‌های ایمنی: " + file.path,
+      collectCodeWindows(file, [
+        { label: "performance/audit/test/permission controls", regex: /performance|audit|read_only|allowlist|protected|test|workflow|approval|OIDC/gi, maxHits: 5, before: 2, after: 4 }
+      ], 900), 900);
+  }
+
   const signalLabels = [
     ["mutationObservers", "MutationObserver"],
     ["intervals", "setInterval"],
@@ -223,16 +320,15 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
   const signalSummary = signalLabels.map(([key, label]) =>
     label + "=" + String(Number(totals[key]) || 0)
   ).join(" · ");
-  const report = [
-    "بازبینی فقط‌خواندنی مخزن. منبع فقط فایل‌های کدنویسی ردیابی‌شده است؛ فایل‌های پشتیبان، داده‌های JSON، باینری‌ها و خروجی ساخت خوانده نشده‌اند.",
+  return [
+    "بازبینی فقط‌خواندنی مخزن. فایل‌های کدنویسی ردیابی‌شده خوانده شده‌اند؛ فایل‌های داده، پشتیبان و باینری‌ها مستثنا هستند.",
     "Commit: " + commitSha,
-    "فهرست فایل‌های اسکن‌شده:\n" + list,
+    "فهرست فایل‌های اسکن‌شده:\n" + manifest,
     "یافته‌های قطعی ایستا:\n" + JSON.stringify(staticFindings),
     "سیگنال‌های معماری و عملکرد (تعداد رخداد؛ به‌تنهایی اثبات‌کننده خطا نیستند):\n" + JSON.stringify(totals),
-    "خلاصه شمارنده‌ها (تعداد رخداد، نه ارزیابی کیفیت): " + signalSummary,
-    "نمونه‌های کد منتخب و دسته‌بندی‌شده برای بازبینی معنایی:\n" + fragments.join("\n\n")
-  ];
-  return report.join("\n\n").slice(0, MAX_CONTEXT_CHARS);
+    "خلاصه شمارنده‌ها: " + signalSummary,
+    "نمونه‌های چندنقطه‌ای کد، ارجاع‌ها و آزمون‌ها:\n" + sections.join("\n\n")
+  ].join("\n\n").slice(0, MAX_CONTEXT_CHARS);
 }
 
 export function scanRepository(root = process.cwd(), commitSha = "local") {
