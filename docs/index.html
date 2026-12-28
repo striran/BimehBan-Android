@@ -14397,6 +14397,7 @@ try {
     var publishedBuildDetail=document.getElementById('bb-about-published-build-detail');
     var releaseStatus=document.getElementById('bb-about-release-status');
     var releaseStatusText=document.getElementById('bb-about-release-status-text');
+    var historyRoot=document.getElementById('bb-about-build-history-list');
     var localCacheName='';
     var localIndexFingerprint='';
     var localAppVersion='';
@@ -14446,7 +14447,6 @@ try {
       return bbAboutGetPublishedBuild(!!force).then(function(published){
         if(publishedBuildValue)publishedBuildValue.textContent='Build #'+published.runNumber+' • '+published.appVersion;
         if(publishedBuildDetail)publishedBuildDetail.textContent='Run ID '+published.runId+' • commit '+published.sha.slice(0,7)+' • '+new Date(published.createdAt).toLocaleString('fa-IR');
-        var historyRoot=document.getElementById('bb-about-build-history-list');
         if(historyRoot){
           historyRoot.textContent='';
           (published.history||[]).forEach(function(item){
@@ -14473,6 +14473,7 @@ try {
       }).catch(function(){
         if(publishedBuildValue)publishedBuildValue.textContent='بررسی آنلاین ناموفق';
         if(publishedBuildDetail)publishedBuildDetail.textContent='اطلاعات انتشار GitHub در دسترس نیست';
+        if(historyRoot)historyRoot.textContent='تاریخچه انتشار آنلاین در دسترس نیست؛ اتصال اینترنت را بررسی کنید.';
         if(releaseStatus){
           releaseStatus.dataset.state='unknown';
           if(releaseStatusText)releaseStatusText.textContent='وضعیت آخرین انتشار آنلاین قابل بررسی نیست؛ شناسه کش و موتور همین دستگاه در بالا از خود مرورگر خوانده شده‌اند.';
