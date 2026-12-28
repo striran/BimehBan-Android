@@ -199,7 +199,7 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
       if (matchIndex < 0) continue;
       const start = Math.max(0, matchIndex - 2);
       const end = Math.min(lines.length, matchIndex + 4);
-      for (let i = start; i < end; i++) used.add(i);
+      used.add(matchIndex);
       const excerpt = lines.slice(start, end).map((line, offset) =>
         (start + offset + 1) + ": " + redactSecrets(line).slice(0, 420)
       ).join("\n");
