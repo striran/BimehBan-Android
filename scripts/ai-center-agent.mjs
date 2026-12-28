@@ -1,6 +1,6 @@
 'use strict';
-const fs = require('node:fs');
-const { execFileSync } = require('node:child_process');
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const REPOSITORY = 'striran/BimehBan-Android';
 const BASE_BRANCH = 'main';
