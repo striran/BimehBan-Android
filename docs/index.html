@@ -6058,6 +6058,11 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 .bb-about-runtime-card>small{display:block;max-width:100%;color:var(--tx3);font-size:.61rem;font-weight:750;line-height:1.75;overflow-wrap:anywhere}
 .bb-about-runtime-card>.bb-about-runtime-code{width:100%;direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.55rem;word-break:break-all}
 .bb-about-runtime-note{margin:8px 0 14px;padding:10px 12px;border:1px dashed var(--ln2);border-radius:12px;background:var(--sf2);color:var(--tx2);font-size:.67rem;font-weight:750;line-height:1.95}
+.bb-about-release-status{display:flex;align-items:flex-start;gap:8px;margin:8px 0 10px;padding:11px 12px;border:1px solid var(--ln2);border-radius:13px;background:var(--sf2);color:var(--tx2);font-size:.68rem;font-weight:850;line-height:1.9}
+.bb-about-release-status[data-state="current"]{border-color:color-mix(in srgb,var(--v1) 38%,var(--ln));background:color-mix(in srgb,var(--v1) 8%,var(--sf2))}
+.bb-about-release-status[data-state="update"]{border-color:color-mix(in srgb,var(--v3) 42%,var(--ln));background:color-mix(in srgb,var(--v3) 9%,var(--sf2))}
+.bb-about-release-check{display:inline-flex;align-items:center;gap:6px;margin-inline-start:8px;padding:5px 9px;border:1px solid var(--ln);border-radius:9px;background:var(--sf);color:var(--tx);font:inherit;font-size:.65rem;font-weight:900;cursor:pointer}
+.bb-about-release-check:disabled{opacity:.6;cursor:wait}
 @media(max-width:620px){.bb-about-runtime-grid{grid-template-columns:1fr;gap:7px}.bb-about-runtime-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:10px 12px}.bb-about-runtime-label{grid-column:1;grid-row:1}.bb-about-runtime-card strong{grid-column:2;grid-row:1;text-align:left}.bb-about-runtime-card>small{grid-column:1/-1}.bb-about-runtime-card>.bb-about-runtime-code{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.bb-about-runtime-card{transition:none!important}}
 </style>
@@ -14336,51 +14341,122 @@ try {
       '<span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="tile" style="--tc:var(--v3);width:44px;height:44px;flex:none">'+ic('info',21)+'</span><span style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.94rem">درباره برنامه و تاریخچه نسخه‌ها</b><small class="hint">نسخه فعلی بیمه‌بان پرو: '+fa(BB_APP_VERSION)+'</small><small class="hint">نسخه برنامه، کش آفلاین و موتور همگام‌سازی</small></span></span>'+
       '<span aria-hidden="true" style="font-size:1.35rem;color:var(--ac);flex:none">‹</span></button>';
   };
-  function bbAboutRefreshRuntimeInfo(){
+  function bbAboutGetPublishedBuild(force){
+    var cached=window.__bbAboutPublishedBuildCache;
+    if(!force&&cached&&Date.now()-cached.checkedAt<300000)return Promise.resolve(cached.data);
+    var api='https://api.github.com/repos/striran/BimehBan-Android/actions/runs?per_page=30';
+    return fetch(api,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}}).then(function(response){
+      if(!response.ok)throw new Error('GitHub Actions API HTTP '+response.status);
+      return response.json();
+    }).then(function(payload){
+      var runs=(payload&&payload.workflow_runs||[]).filter(function(run){
+        return String(run.name||'').toLowerCase()==='pages build and deployment'&&run.head_branch==='main'&&run.status==='completed'&&run.conclusion==='success'&&/^[a-f0-9]{40}$/i.test(run.head_sha||'');
+      }).sort(function(a,b){return String(b.created_at||'').localeCompare(String(a.created_at||''));});
+      if(!runs.length)throw new Error('No successful GitHub Pages deployment was found');
+      var run=runs[0],root='https://raw.githubusercontent.com/striran/BimehBan-Android/'+run.head_sha+'/docs/';
+      return Promise.all([
+        fetch(root+'index.html',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Published app source unavailable');return r.text();}),
+        fetch(root+'service-worker.js',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Published service worker unavailable');return r.text();})
+      ]).then(function(files){
+        var version=(files[0].match(/var\s+BB_APP_VERSION\s*=\s*'([^']+)'/)||[])[1]||'نامشخص';
+        var cacheName=(files[1].match(/const\s+CACHE_NAME\s*=\s*'([^']+)'/)||[])[1]||'';
+        if(!cacheName)throw new Error('Published cache identity is missing');
+        var cacheVersion=(cacheName.match(/-dossier-(r\d+)$/)||[])[1]||cacheName;
+        var data={runId:run.id,runNumber:run.run_number,createdAt:run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion};
+        window.__bbAboutPublishedBuildCache={checkedAt:Date.now(),data:data};
+        return data;
+      });
+    });
+  }
+  function bbAboutRefreshRuntimeInfo(force){
     var cacheValue=document.getElementById('bb-about-cache-value');
     var cacheDetail=document.getElementById('bb-about-cache-detail');
     var syncValue=document.getElementById('bb-about-sync-value');
     var syncDetail=document.getElementById('bb-about-sync-detail');
+    var deviceBuildValue=document.getElementById('bb-about-device-build-value');
+    var deviceBuildDetail=document.getElementById('bb-about-device-build-detail');
+    var publishedBuildValue=document.getElementById('bb-about-published-build-value');
+    var publishedBuildDetail=document.getElementById('bb-about-published-build-detail');
+    var releaseStatus=document.getElementById('bb-about-release-status');
+    var localCacheName='';
     if(syncValue){
       var syncVersion=window.BBSyncV3Bootstrap&&window.BBSyncV3Bootstrap.VERSION||'';
       var syncShort=syncVersion.match(/r\d+$/);
       syncValue.textContent=syncShort?syncShort[0]:'در دسترس نیست';
       syncDetail.textContent=syncVersion||'شناسه موتور هنوز بارگذاری نشده است';
     }
-    if(!cacheValue)return;
-    if(!window.caches||typeof window.caches.keys!=='function'){
-      cacheValue.textContent='پشتیبانی نمی‌شود';
-      if(cacheDetail)cacheDetail.textContent='مرورگر Cache Storage را در دسترس نگذاشته است';
-      return;
-    }
-    window.caches.keys().then(function(names){
-      var found=(names||[]).filter(function(name){return /^bimehban-pro-enterprise-v\d+-/.test(name);});
-      found.sort(function(x,y){
-        var ax=+(x.match(/-v(\d+)-/)||[])[1]||0;
-        var ay=+(y.match(/-v(\d+)-/)||[])[1]||0;
-        return ax-ay;
+    var localPromise=window.caches&&typeof window.caches.keys==='function'
+      ?window.caches.keys().then(function(names){
+        var found=(names||[]).filter(function(name){return /^bimehban-pro-enterprise-v\d+-/.test(name);});
+        found.sort(function(x,y){
+          var ax=+(x.match(/-v(\d+)-/)||[])[1]||0;
+          var ay=+(y.match(/-v(\d+)-/)||[])[1]||0;
+          return ax-ay;
+        });
+        localCacheName=found.length?found[found.length-1]:'';
+        var version=localCacheName.match(/-dossier-(r\d+)$/);
+        if(cacheValue)cacheValue.textContent=version?version[1]:(localCacheName?'شناسه موجود':'کش فعال پیدا نشد');
+        if(cacheDetail)cacheDetail.textContent=localCacheName||'Service Worker هنوز کش برنامه را ثبت نکرده است';
+        if(deviceBuildValue)deviceBuildValue.textContent=version?version[1]:(localCacheName?'فعال':'نامشخص');
+        if(deviceBuildDetail)deviceBuildDetail.textContent=localCacheName||'شناسه ساخت محلی در دسترس نیست';
+      }).catch(function(){
+        if(cacheValue)cacheValue.textContent='قابل خواندن نیست';
+        if(cacheDetail)cacheDetail.textContent='دسترسی به اطلاعات کش توسط مرورگر محدود شده است';
+        if(deviceBuildValue)deviceBuildValue.textContent='نامشخص';
+        if(deviceBuildDetail)deviceBuildDetail.textContent='مرورگر Cache Storage را در دسترس نگذاشته است';
+      })
+      :Promise.resolve().then(function(){
+        if(cacheValue)cacheValue.textContent='پشتیبانی نمی‌شود';
+        if(cacheDetail)cacheDetail.textContent='مرورگر Cache Storage را در دسترس نگذاشته است';
+        if(deviceBuildValue)deviceBuildValue.textContent='نامشخص';
       });
-      var active=found.length?found[found.length-1]:'';
-      var version=active.match(/-v(\d+)-/);
-      cacheValue.textContent=version?'v'+fa(version[1]):'کش فعال پیدا نشد';
-      if(cacheDetail)cacheDetail.textContent=active||'Service Worker هنوز کش برنامه را ثبت نکرده است';
-    }).catch(function(){
-      cacheValue.textContent='قابل خواندن نیست';
-      if(cacheDetail)cacheDetail.textContent='دسترسی به اطلاعات کش توسط مرورگر محدود شده است';
+    return localPromise.then(function(){
+      return bbAboutGetPublishedBuild(!!force).then(function(published){
+        if(publishedBuildValue)publishedBuildValue.textContent='Build #'+published.runNumber+' • '+published.appVersion;
+        if(publishedBuildDetail)publishedBuildDetail.textContent='commit '+published.sha.slice(0,7)+' • '+new Date(published.createdAt).toLocaleString('fa-IR');
+        if(releaseStatus){
+          var current=!!localCacheName&&localCacheName===published.cacheName;
+          releaseStatus.dataset.state=current?'current':'update';
+          releaseStatus.textContent=current
+            ?'این دستگاه از نظر کش آفلاین با آخرین انتشار موفق GitHub Pages هماهنگ است.'
+            :'نسخه منتشرشده جدیدتر یا متفاوت است؛ برنامه را تازه‌سازی کنید و دوباره این بخش را بررسی کنید.';
+        }
+        return published;
+      }).catch(function(){
+        if(publishedBuildValue)publishedBuildValue.textContent='بررسی آنلاین ناموفق';
+        if(publishedBuildDetail)publishedBuildDetail.textContent='اطلاعات انتشار GitHub در دسترس نیست';
+        if(releaseStatus){
+          releaseStatus.dataset.state='unknown';
+          releaseStatus.textContent='وضعیت آخرین انتشار آنلاین قابل بررسی نیست؛ شناسه کش و موتور همین دستگاه در بالا از خود مرورگر خوانده شده‌اند.';
+        }
+        return null;
+      });
     });
   }
   var clickWithVersion=onClick;
   onClick=function(e){
+    var check=e.target.closest&&e.target.closest('[data-a="bbaboutcheck"]');
+    if(check){
+      e.preventDefault();
+      check.disabled=true;
+      check.textContent='در حال بررسی…';
+      bbAboutRefreshRuntimeInfo(true).finally(function(){
+        if(check.isConnected){check.disabled=false;check.textContent='بررسی دوباره';}
+      });
+      return;
+    }
     var v=e.target.closest&&e.target.closest('[data-a="bbversion"]');
     if(v){
       e.preventDefault();
       modal('<div class="mh bb-about-head"><span class="tile" style="--tc:var(--v3)">'+ic('info',20)+'</span><div class="bb-about-title"><h3>درباره بیمه‌بان پرو</h3><small>اطلاعات فنی، تاریخچه تغییرات و به‌روزرسانی‌ها</small></div><span class="bb-about-version">'+fa(BB_APP_VERSION)+'</span></div>'+
         '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه '+fa(BB_APP_VERSION)+' • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-about-runtime-grid">'+
-          '<div class="bb-about-runtime-card bb-about-runtime-app"><span class="bb-about-runtime-label">'+ic('app-window',15)+' نسخه برنامه</span><strong>'+fa(BB_APP_VERSION)+'</strong><small>شماره انتشار قابل‌مشاهده برای کاربر</small></div>'+
-          '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('database',15)+' نسخه کش آفلاین</span><strong id="bb-about-cache-value">در حال بررسی…</strong><small id="bb-about-cache-detail" class="bb-about-runtime-code" dir="ltr">در انتظار خواندن Service Worker</small></div>'+
+          '<div class="bb-about-runtime-card bb-about-runtime-app"><span class="bb-about-runtime-label">'+ic('app-window',15)+' برچسب نسخه برنامه</span><strong>'+fa(BB_APP_VERSION)+'</strong><small>عنوان انتشار محصول؛ شناسه دقیق ساخت در کارت‌های بعدی</small></div>'+
+          '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('database',15)+' کش آفلاین این دستگاه</span><strong id="bb-about-cache-value">در حال بررسی…</strong><small id="bb-about-cache-detail" class="bb-about-runtime-code" dir="ltr">در انتظار خواندن Service Worker</small></div>'+
           '<div class="bb-about-runtime-card bb-about-runtime-sync"><span class="bb-about-runtime-label">'+ic('refresh-cw',15)+' موتور همگام‌سازی</span><strong id="bb-about-sync-value">در حال بررسی…</strong><small id="bb-about-sync-detail" class="bb-about-runtime-code" dir="ltr">در انتظار شناسه موتور</small></div>'+
-        '</div><p class="bb-about-runtime-note">نسخه برنامه شماره انتشار رابط کاربری است؛ نسخه کش فقط شناسه فایل‌های آفلاین را نشان می‌دهد و نسخه موتور، شناسه داخلی سامانه همگام‌سازی است. تغییر این شماره‌ها به‌تنهایی اطلاعات مشتریان یا بیمه‌نامه‌ها را تغییر نمی‌دهد.</p>'+
+          '<div class="bb-about-runtime-card bb-about-runtime-app"><span class="bb-about-runtime-label">'+ic('smartphone',15)+' ساخت روی این دستگاه</span><strong id="bb-about-device-build-value">در حال بررسی…</strong><small id="bb-about-device-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه کش واقعی مرورگر</small></div>'+
+          '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('cloud',15)+' آخرین انتشار GitHub Pages</span><strong id="bb-about-published-build-value">در حال بررسی…</strong><small id="bb-about-published-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه ساخت و کامیت منتشرشده</small></div>'+
+        '</div><div id="bb-about-release-status" class="bb-about-release-status" data-state="unknown">در حال مقایسه نسخه این دستگاه با آخرین انتشار موفق GitHub Pages… <button type="button" class="bb-about-release-check" data-a="bbaboutcheck">بررسی دوباره</button></div><p class="bb-about-runtime-note">شناسه ساخت و کامیت از سابقه واقعی انتشار GitHub Pages خوانده می‌شود؛ کش آفلاین از مرورگر همین دستگاه و نسخه موتور از فایل واقعی همگام‌سازی خوانده می‌شود. برچسب نسخه محصول به‌تنهایی معیار تشخیص به‌روز بودن نیست.</p>'+
         '<div class="bb-release-list">'+
         '<section class="bb-release current"><div class="bb-release-top"><b>نسخه '+fa(BB_APP_VERSION)+'</b><span class="badge b-ok">نسخه فعلی</span></div><p>• تقویت قفل نمایش عمودی در نسخه نصب‌شده PWA و هماهنگ‌سازی تنظیم جهت با نسخه اندروید.</p><p>• نمایش زنده شناسه کش آفلاین و نسخه واقعی موتور همگام‌سازی در پنجره درباره برنامه.</p><p>• بازطراحی مدیریت مدارک و فیلدهای اطلاعاتی با کنترل‌های مدرن و واکنش‌گرا.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۲</b></div><p>• بازطراحی بصری پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا؛ اصلاح قالب پیامک‌ها و ورودی تاریخ شمسی.</p></section>'+
