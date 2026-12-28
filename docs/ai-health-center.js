@@ -8,8 +8,17 @@
   var activeServerId = null;
   var activeConversation = null;
   var remoteRequests = [];
+  var remoteFolders = [];
+  var remoteFindings = [];
   var remoteStatus = 'not-loaded';
+  var findingsStatus = 'not-loaded';
   var remoteError = '';
+  var findingsError = '';
+  var findingFilter = 'active';
+  var folderFilter = 'all';
+  var selectedFindingId = null;
+  var progressConversation = null;
+  var progressFindingId = null;
   var busy = false;
   var API_URL = 'https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-requests';
   var SUPABASE_PUBLIC_KEY = 'sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA';
@@ -84,6 +93,7 @@
     updateBody();
     remoteCall({action:'list'}).then(function (data) {
       remoteRequests = Array.isArray(data.requests) ? data.requests : [];
+      remoteFolders = Array.isArray(data.folders) ? data.folders : [];
       remoteStatus = 'ready';
       remoteError = '';
       updateBody();
@@ -153,6 +163,13 @@
       '#bb-ai-compose-foot{display:flex;align-items:center;gap:10px;margin-top:9px}#bb-ai-submit{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;font:800 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}#bb-ai-submit:disabled{opacity:.5;cursor:not-allowed}#bb-ai-compose-foot small{flex:1;color:var(--tx3,#8299b5);font-size:9px;line-height:1.7}',
       '.bb-ai-history-item{display:block;width:100%;margin:8px 0;padding:13px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:14px;background:var(--sf,#101d2e);color:var(--tx,#e9f1fa);text-align:right;cursor:pointer}.bb-ai-history-item b{display:block;font-size:11px;line-height:1.8}.bb-ai-history-item small{display:block;margin-top:5px;color:var(--tx3,#8299b5);font-size:9px}.bb-ai-status{display:inline-flex;margin-top:7px;padding:4px 8px;border-radius:99px;background:rgba(251,191,36,.12);color:#fbbf24;font-size:9px;font-weight:800}.bb-ai-empty{text-align:center;padding:35px 12px;color:var(--tx2,#a9bdd6);font-size:11px;line-height:2}.bb-ai-empty strong{display:block;margin-bottom:5px;color:var(--tx,#e9f1fa);font-size:13px}',
       '.bb-ai-approval{margin:14px 0;padding:14px;border:1px solid rgba(45,212,191,.32);border-radius:15px;background:linear-gradient(135deg,rgba(45,212,191,.1),rgba(56,189,248,.045))}.bb-ai-approval b{display:block;font-size:12px}.bb-ai-approval small{display:block;margin:6px 0 11px;color:var(--tx2,#a9bdd6);font-size:10px;line-height:1.8}.bb-ai-approval button{min-height:40px;padding:9px 14px;border:1px solid rgba(45,212,191,.42);border-radius:11px;background:linear-gradient(135deg,#0f766e,#0891b2);color:#fff;font:800 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}.bb-ai-approval button:disabled{opacity:.55;cursor:wait}',
+      '.bb-ai-compose-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}.bb-ai-compose-meta label{display:block;color:var(--tx3,#8299b5);font-size:9px;font-weight:800}.bb-ai-compose-meta input,.bb-ai-compose-meta select,.bb-ai-new-folder input{width:100%;min-width:0;margin-top:5px;padding:8px 9px;border:1px solid var(--ln2,rgba(150,192,235,.26));border-radius:10px;background:var(--bg,#070d16);color:var(--tx,#e9f1fa);font:10px var(--font,Vazirmatn),sans-serif}.bb-ai-new-folder{grid-column:1/-1;color:var(--tx2,#a9bdd6);font-size:10px}.bb-ai-new-folder summary{cursor:pointer;padding:7px 0;color:var(--v1,#2dd4bf);font-weight:800}.bb-ai-new-folder-row{display:flex;gap:7px}.bb-ai-new-folder-row button{flex:none;padding:7px 10px;border:1px solid rgba(45,212,191,.35);border-radius:10px;background:rgba(45,212,191,.1);color:var(--v1,#2dd4bf);font:800 10px var(--font,Vazirmatn),sans-serif}',
+      '.bb-ai-folder-filters,.bb-ai-finding-filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}.bb-ai-folder-filter,.bb-ai-finding-filter{padding:7px 10px;border:1px solid var(--ln,rgba(150,192,235,.16));border-radius:99px;background:var(--sf,#101d2e);color:var(--tx2,#a9bdd6);font:700 9px var(--font,Vazirmatn),sans-serif;cursor:pointer}.bb-ai-folder-filter.active,.bb-ai-finding-filter.active{border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.12);color:var(--v1,#2dd4bf)}',
+      '.bb-ai-history-row{display:flex;align-items:stretch;gap:7px;margin:8px 0}.bb-ai-history-row .bb-ai-history-item{flex:1;min-width:0;margin:0}.bb-ai-history-row select{width:105px;flex:none;border:1px solid var(--ln,rgba(150,192,235,.15));border-radius:11px;background:var(--bg,#070d16);color:var(--tx2,#a9bdd6);font:9px var(--font,Vazirmatn),sans-serif;padding:5px}',
+      '.bb-ai-folder-badge{display:inline-flex;margin-top:7px;padding:3px 8px;border-radius:99px;background:rgba(56,189,248,.1);color:#38bdf8;font-size:9px;font-weight:800}',
+      '.bb-ai-finding-card{width:100%;margin:8px 0;padding:13px;border:1px solid var(--ln,rgba(150,192,235,.15));border-radius:15px;background:var(--sf,#101d2e);color:var(--tx,#e9f1fa);text-align:right;cursor:pointer}.bb-ai-finding-top{display:flex;align-items:center;justify-content:space-between;gap:9px}.bb-ai-finding-card b{display:block;font-size:11px;line-height:1.9;overflow-wrap:anywhere}.bb-ai-finding-card small{display:block;margin-top:5px;color:var(--tx3,#8299b5);font-size:9px;direction:ltr;text-align:right}.bb-ai-severity{padding:4px 8px;border-radius:99px;background:rgba(251,191,36,.12);color:#fbbf24;font-size:9px;font-weight:900}.bb-ai-severity.high{background:rgba(251,113,133,.13);color:#fb7185}.bb-ai-severity.low{background:rgba(56,189,248,.12);color:#38bdf8}.bb-ai-finding-status{display:inline-flex;margin-top:7px;padding:4px 8px;border:1px solid var(--ln,rgba(150,192,235,.14));border-radius:99px;color:var(--tx2,#a9bdd6);font-size:9px}',
+      '.bb-ai-finding-backdrop{position:fixed;z-index:1300;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(2,8,18,.76);backdrop-filter:blur(8px)}.bb-ai-finding-modal{width:min(100%,620px);max-height:min(86dvh,760px);overflow:auto;padding:16px;border:1px solid var(--ln2,rgba(150,192,235,.26));border-radius:20px;background:var(--bg2,#0b1522);color:var(--tx,#e9f1fa);box-shadow:0 24px 80px rgba(0,0,0,.42)}.bb-ai-finding-modal-head{display:flex;align-items:center;gap:10px}.bb-ai-finding-modal-head b{flex:1;font-size:13px}.bb-ai-finding-close{width:34px;height:34px;border:1px solid var(--ln,rgba(150,192,235,.15));border-radius:10px;background:transparent;color:var(--tx2,#a9bdd6);font-size:18px;cursor:pointer}.bb-ai-finding-meta{margin:10px 0;color:var(--tx3,#8299b5);font-size:9px;direction:ltr;text-align:right;overflow-wrap:anywhere}.bb-ai-finding-block{margin:10px 0;padding:11px;border:1px solid var(--ln,rgba(150,192,235,.14));border-radius:12px;background:var(--sf,#101d2e)}.bb-ai-finding-block b{display:block;margin-bottom:5px;font-size:10px}.bb-ai-finding-block p{margin:0;color:var(--tx2,#a9bdd6);font-size:10px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}.bb-ai-finding-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}.bb-ai-finding-actions button{flex:1 1 120px;min-height:38px;padding:8px;border:1px solid var(--ln,rgba(150,192,235,.17));border-radius:10px;background:var(--sf,#101d2e);color:var(--tx,#e9f1fa);font:800 10px var(--font,Vazirmatn),sans-serif;cursor:pointer}.bb-ai-finding-actions button.primary{border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.12);color:var(--v1,#2dd4bf)}.bb-ai-finding-actions button:disabled{opacity:.45;cursor:not-allowed}.bb-ai-progress-track{height:8px;margin:12px 0;border-radius:99px;background:var(--ln,rgba(150,192,235,.15));overflow:hidden}.bb-ai-progress-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0d9488,#38bdf8)}.bb-ai-progress-event{margin:8px 0;padding:9px 10px;border-right:2px solid rgba(45,212,191,.45);background:var(--sf,#101d2e);border-radius:9px}.bb-ai-progress-event b{display:block;font-size:10px}.bb-ai-progress-event small{display:block;margin-top:4px;color:var(--tx3,#8299b5);font-size:9px;line-height:1.7}',
+      '@media(max-width:600px){#bb-ai-compose-meta{grid-template-columns:1fr 1fr}.bb-ai-history-row select{width:88px}.bb-ai-finding-modal{max-height:92dvh;padding:13px}}',
       '@media(max-width:600px){#bb-ai-launcher{left:12px;bottom:calc(76px + env(safe-area-inset-bottom));padding:10px 13px;font-size:11px}#bb-ai-overlay{padding:0;align-items:stretch}#bb-ai-window{width:100%;height:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}#bb-ai-head{padding:calc(12px + env(safe-area-inset-top)) 13px 12px}#bb-ai-tabs{gap:6px;padding:8px 10px}#bb-ai-tabs button{flex:1 1 calc(50% - 6px);min-width:calc(50% - 6px);padding:7px 8px;font-size:10px}#bb-ai-body{padding:13px}#bb-ai-compose{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}',
       '@media(prefers-reduced-motion:reduce){#bb-ai-launcher,#bb-ai-window *{transition:none!important;animation:none!important}}'
     ].join('');
@@ -211,11 +228,146 @@
     if (!html) html = '<div class="bb-ai-empty"><strong>هنوز درخواستی ثبت نشده است</strong>اولین درخواست خود را ثبت کنید تا در این قسمت نمایش داده شود.</div>';
     return html;
   }
+  function refreshFindings() {
+    if (findingsStatus === 'loading') return;
+    findingsStatus = 'loading';
+    findingsError = '';
+    updateBody();
+    remoteCall({ action:'findings' }).then(function (data) {
+      remoteFindings = Array.isArray(data.findings) ? data.findings : [];
+      findingsStatus = 'ready';
+      findingsError = '';
+      updateBody();
+    }).catch(function (error) {
+      findingsStatus = 'error';
+      findingsError = error && error.message ? error.message : 'دریافت یافته‌ها ناموفق بود.';
+      updateBody();
+    });
+  }
+  function findingStatusLabel(status) {
+    var labels = {
+      detected:'یافته تازه', deferred:'به‌روزرسانی', repair_requested:'درخواست اصلاح ثبت شد',
+      in_progress:'در حال آماده‌سازی', testing:'در حال آزمون', completed:'تکمیل‌شده',
+      failed:'نیازمند بازبینی', archived:'بایگانی‌شده'
+    };
+    return labels[status] || 'ثبت‌شده';
+  }
+  function findingSeverityLabel(value) {
+    return value === 'high' ? 'مهم' : value === 'medium' ? 'متوسط' : 'کم';
+  }
+  function patchableFinding(item) {
+    var allowed = ['docs/index.html','docs/ai-health-center.js','docs/ai-center-settings.js','docs/performance-diagnostics.js'];
+    return !!item && item.protected_area !== true && allowed.indexOf(item.file_path) >= 0;
+  }
+  function findingById(id) {
+    return remoteFindings.filter(function (item) { return item.id === id; })[0] || null;
+  }
+  function progressPercent(status) {
+    return ({ queued:10, reviewing:20, awaiting_approval:35, approved:45, in_progress:60, testing:85, completed:100, failed:100, cancelled:100 })[status] || 5;
+  }
+  function progressLabel(status) { return STATUS_LABELS[status] || 'در صف ثبت'; }
+  function updateComposerOptions() {
+    if (!root) return;
+    var select = root.querySelector('#bb-ai-folder');
+    if (!select) return;
+    var selected = select.value;
+    var options = '<option value="">صندوق ورودی</option>' + remoteFolders.map(function (folder) {
+      return '<option value="' + escapeHtml(folder.id) + '">' + escapeHtml(folder.name) + '</option>';
+    }).join('');
+    if (select.getAttribute('data-bb-options') !== options) {
+      select.innerHTML = options;
+      select.setAttribute('data-bb-options', options);
+      if (selected) select.value = selected;
+    }
+  }
+  function renderFindingModal(item) {
+    if (!item) return '';
+    var canDefer = ['detected','deferred'].indexOf(item.status) >= 0;
+    var canArchive = ['detected','deferred','repair_requested','failed'].indexOf(item.status) >= 0;
+    var canRepair = patchableFinding(item) && ['detected','deferred','failed'].indexOf(item.status) >= 0 && !item.repair_request_id;
+    var repairMarkup = canRepair
+      ? '<button type="button" class="primary" data-bb-ai-finding-action="repair" data-id="' + escapeHtml(item.id) + '">شروع اصلاح آزمایشی</button>'
+      : '<button type="button" disabled title="این مسیر فعلاً در محدوده مجاز اصلاح خودکار نیست">اصلاح خودکار فعلاً در دسترس نیست</button>';
+    var progressMarkup = item.repair_request_id
+      ? '<button type="button" data-bb-ai-finding-action="progress" data-id="' + escapeHtml(item.id) + '">مشاهده مراحل و پیشرفت</button>'
+      : '';
+    return '<div class="bb-ai-finding-backdrop" data-bb-ai-finding-backdrop role="presentation"><section class="bb-ai-finding-modal" role="dialog" aria-modal="true" aria-label="جزئیات یافته">' +
+      '<div class="bb-ai-finding-modal-head"><b>جزئیات یافتهٔ ممیزی</b>' +
+      (canDefer
+        ? '<button class="bb-ai-finding-close" type="button" data-bb-ai-finding-action="defer" data-id="' + escapeHtml(item.id) + '" aria-label="ذخیره در به‌روزرسانی‌ها" title="انتقال به به‌روزرسانی‌ها">×</button>'
+        : '<button class="bb-ai-finding-close" type="button" data-bb-ai-finding-close aria-label="بستن">×</button>') +
+      '</div>' +
+      '<div class="bb-ai-finding-meta">' + escapeHtml(item.file_path || '') + ':' + escapeHtml(String(item.line_number || '')) + '</div>' +
+      '<div class="bb-ai-finding-top"><span class="bb-ai-severity ' + escapeHtml(item.severity || '') + '">' + findingSeverityLabel(item.severity) + '</span><span class="bb-ai-finding-status">' + findingStatusLabel(item.status) + '</span></div>' +
+      '<div class="bb-ai-finding-block"><b>شرح مشکل</b><p>' + escapeHtml(item.issue || '') + '</p></div>' +
+      '<div class="bb-ai-finding-block"><b>شاهد از کد</b><p>' + escapeHtml(item.evidence || '') + '</p></div>' +
+      '<div class="bb-ai-finding-block"><b>پیشنهاد اصلاح</b><p>' + escapeHtml(item.recommendation || '') + '</p></div>' +
+      (item.protected_area ? '<div class="bb-ai-empty">این یافته در مسیر محافظت‌شده قرار دارد؛ فقط می‌توان آن را مشاهده، پیگیری یا بایگانی کرد.</div>' :
+        (!patchableFinding(item) ? '<div class="bb-ai-empty">عامل اصلاح آزمایشی فعلاً فقط چهار فایل رابط مجاز را می‌تواند تغییر دهد. برای این مسیر، اصلاح دستی و بازبینی انسانی لازم است.</div>' : '')) +
+      '<div class="bb-ai-finding-actions">' +
+      (canDefer ? '<button type="button" data-bb-ai-finding-action="defer" data-id="' + escapeHtml(item.id) + '">ذخیره در به‌روزرسانی‌ها</button>' : '') +
+      (canArchive ? '<button type="button" data-bb-ai-finding-action="archive" data-id="' + escapeHtml(item.id) + '">بایگانی</button>' : '') +
+      repairMarkup + progressMarkup +
+      '</div></section></div>';
+  }
+  function renderProgressModal() {
+    var conversation = progressConversation;
+    if (!conversation || !conversation.request) return '';
+    var request = conversation.request;
+    var percent = progressPercent(request.status);
+    var events = Array.isArray(conversation.events) ? conversation.events : [];
+    var messages = Array.isArray(conversation.messages) ? conversation.messages.filter(function (item) { return item.role !== 'user'; }) : [];
+    var timeline = events.map(function (event) {
+      return '<div class="bb-ai-progress-event"><b>' + escapeHtml(event.message || progressLabel(event.status)) + '</b><small>' +
+        escapeHtml(progressLabel(event.status || request.status)) + ' · ' + escapeHtml(formatDate(event.created_at)) + '</small></div>';
+    }).join('');
+    if (!timeline) timeline = messages.map(function (item) {
+      return '<div class="bb-ai-progress-event"><b>' + escapeHtml(progressLabel(request.status)) + '</b><small>' + escapeHtml(item.content || '') + ' · ' + escapeHtml(formatDate(item.created_at)) + '</small></div>';
+    }).join('');
+    return '<div class="bb-ai-finding-backdrop" role="presentation"><section class="bb-ai-finding-modal" role="dialog" aria-modal="true" aria-label="پیشرفت اصلاح آزمایشی">' +
+      '<div class="bb-ai-finding-modal-head"><b>پیشرفت اصلاح آزمایشی</b><button class="bb-ai-finding-close" type="button" data-bb-ai-progress-close aria-label="بستن">×</button></div>' +
+      '<div class="bb-ai-finding-meta">' + escapeHtml(request.title || 'درخواست اصلاح') + '</div>' +
+      '<div class="bb-ai-finding-top"><b>' + escapeHtml(progressLabel(request.status)) + '</b><b class="num">' + percent + '%</b></div>' +
+      '<div class="bb-ai-progress-track"><i style="width:' + percent + '%"></i></div>' +
+      '<div class="bb-ai-empty">درصد فقط از وضعیت واقعی ثبت‌شده در سرور محاسبه شده است. این پنجره پیشرفت بررسی، تأیید و آزمون را از رویدادهای ثبت‌شده نمایش می‌دهد.</div>' +
+      timeline +
+      '<div class="bb-ai-finding-actions"><button type="button" data-bb-ai-progress-refresh="' + escapeHtml(request.id) + '">تازه‌سازی وضعیت</button><button type="button" data-bb-ai-progress-close>بستن</button></div>' +
+      '</section></div>';
+  }
+  function renderFindings() {
+    var html = '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('activity') + '</span><div><b>صندوق یافته‌های هوشمند</b><p>نتایج ممیزی سراسری کد در این بخش نگهداری می‌شوند. بستن پنجره، یافته را حذف نمی‌کند؛ آن را به به‌روزرسانی‌ها منتقل می‌کند.</p></div></div>';
+    if (findingsStatus === 'loading') html += '<div class="bb-ai-empty">در حال دریافت یافته‌های ثبت‌شده…</div>';
+    else if (findingsStatus === 'error') html += '<div class="bb-ai-empty"><strong>دریافت یافته‌ها ناموفق بود</strong>' + escapeHtml(findingsError) + '</div>';
+    else {
+      var filters = [['active','یافته‌های تازه'],['deferred','به‌روزرسانی‌ها'],['repair_requested','اصلاحات'],['archived','بایگانی‌شده'],['all','همه']];
+      html += '<div class="bb-ai-finding-filters">' + filters.map(function (filter) {
+        return '<button type="button" class="bb-ai-finding-filter ' + (findingFilter === filter[0] ? 'active' : '') + '" data-bb-ai-finding-filter="' + filter[0] + '">' + filter[1] + '</button>';
+      }).join('') + '<button type="button" class="bb-ai-finding-filter" data-bb-ai-refresh>تازه‌سازی</button></div>';
+      var visible = remoteFindings.filter(function (item) {
+        if (findingFilter === 'active') return ['detected','failed'].indexOf(item.status) >= 0;
+        if (findingFilter === 'all') return true;
+        return item.status === findingFilter;
+      });
+      if (!visible.length) html += '<div class="bb-ai-empty"><strong>موردی در این دسته وجود ندارد</strong>پس از اجرای ممیزی، یافته‌ها در اینجا نمایش داده می‌شوند.</div>';
+      html += visible.map(function (item) {
+        return '<button class="bb-ai-finding-card" type="button" data-bb-ai-finding-open="' + escapeHtml(item.id) + '">' +
+          '<div class="bb-ai-finding-top"><span class="bb-ai-severity ' + escapeHtml(item.severity || '') + '">' + findingSeverityLabel(item.severity) + '</span><span class="bb-ai-finding-status">' + escapeHtml(findingStatusLabel(item.status)) + '</span></div>' +
+          '<b>' + escapeHtml(item.issue || 'یافته ممیزی') + '</b><small>' + escapeHtml(item.file_path || '') + ':' + escapeHtml(String(item.line_number || '')) + '</small></button>';
+      }).join('');
+      html += '<div class="bb-ai-empty">یافته‌های مسیرهای محافظت‌شده فقط برای مشاهده و پیگیری هستند. اصلاح آزمایشی برای مسیرهای مجاز، پس از تحلیل و تأیید شما آغاز می‌شود.</div>';
+      html += renderFindingModal(remoteFindings.filter(function (item) { return item.id === selectedFindingId; })[0] || null);
+      html += renderProgressModal();
+    }
+    return html;
+  }
+
   function updateBody() {
     var body = root && root.querySelector('#bb-ai-body');
     if (!body) return;
     if (activeTab === 'history') {
       body.innerHTML = renderHistory();
+    } else if (activeTab === 'findings') {
+      body.innerHTML = renderFindings();
     } else if (activeTab === 'diagnostics') {
       var mount = body.querySelector('#bb-ai-diagnostics-mount');
       if (!mount) {
@@ -240,6 +392,7 @@
     if (compose) compose.style.display = activeTab === 'chat' ? '' : 'none';
     if (input) input.disabled = busy || requestLocked;
     updateSubmitState(busy || requestLocked, requestLocked ? 'در حال اجرای درخواست…' : (activeServerId ? 'ارسال پیام به همین درخواست' : 'ثبت درخواست'));
+    updateComposerOptions();
   }
   function openPanel() {
     if (!root) build();
@@ -278,10 +431,114 @@
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', 'مرکز هوشمند بیمه‌بان پرو');
-    root.innerHTML = '<section id="bb-ai-window"><header id="bb-ai-head"><span id="bb-ai-mark">' + icon('spark') + '</span><div id="bb-ai-head-copy"><b>مرکز هوشمند بیمه‌بان پرو</b><small>گفت‌وگو · پایش عملکرد · تاریخچه · اصلاحات کنترل‌شده</small></div><button id="bb-ai-close" type="button" aria-label="بستن">' + icon('close') + '</button></header><nav id="bb-ai-tabs"><button type="button" class="active" data-bb-ai-tab="chat">' + icon('message') + ' گفت‌وگو</button><button type="button" data-bb-ai-tab="diagnostics">' + icon('activity') + ' پایش و عیب‌یابی</button><button type="button" data-bb-ai-tab="history">' + icon('history') + ' تاریخچه</button><button type="button" data-bb-ai-tab="new">' + icon('plus') + ' درخواست جدید</button></nav><main id="bb-ai-body"></main><form id="bb-ai-compose"><label for="bb-ai-input">درخواست خود را بنویسید</label><textarea id="bb-ai-input" maxlength="1800" placeholder="مثلاً: در گوشی، بخش مشتریان هنگام اسکرول مکث دارد؛ علت را بررسی و بدون تغییر ظاهر اصلاح کن…"></textarea><div id="bb-ai-compose-foot"><button id="bb-ai-submit" type="submit">' + icon('send') + ' ثبت درخواست</button><small>درخواست را بدون نام، شماره تماس یا اطلاعات واقعی مشتری بنویسید؛ برای تاریخچه مشترک، اتصال Firebase لازم است.</small></div></form></section>';
+    root.innerHTML = '<section id="bb-ai-window"><header id="bb-ai-head"><span id="bb-ai-mark">' + icon('spark') + '</span><div id="bb-ai-head-copy"><b>مرکز هوشمند بیمه‌بان پرو</b><small>گفت‌وگو · پایش · یافته‌ها · پوشه‌ها · اصلاحات کنترل‌شده</small></div><button id="bb-ai-close" type="button" aria-label="بستن">' + icon('close') + '</button></header><nav id="bb-ai-tabs"><button type="button" class="active" data-bb-ai-tab="chat">' + icon('message') + ' گفت‌وگو</button><button type="button" data-bb-ai-tab="diagnostics">' + icon('activity') + ' پایش و عیب‌یابی</button><button type="button" data-bb-ai-tab="findings">' + icon('spark') + ' یافته‌ها</button><button type="button" data-bb-ai-tab="history">' + icon('history') + ' تاریخچه</button><button type="button" data-bb-ai-tab="new">' + icon('plus') + ' درخواست جدید</button></nav><main id="bb-ai-body"></main><form id="bb-ai-compose"><div class="bb-ai-compose-title"><label for="bb-ai-title">عنوان درخواست (اختیاری)</label><input id="bb-ai-title" maxlength="120" placeholder="در صورت خالی بودن، عنوان از متن درخواست ساخته می‌شود"></div><label for="bb-ai-input">درخواست خود را بنویسید</label><textarea id="bb-ai-input" maxlength="1800" placeholder="مثلاً: در گوشی، بخش مشتریان هنگام اسکرول مکث دارد؛ علت را بررسی و بدون تغییر ظاهر اصلاح کن…"></textarea><div class="bb-ai-compose-meta"><label>پوشه<select id="bb-ai-folder"><option value="">صندوق ورودی</option></select></label><label>نوع درخواست<select id="bb-ai-request-type"><option value="general">عمومی</option><option value="audit">ممیزی</option><option value="performance">عملکرد</option><option value="repair">اصلاح آزمایشی</option></select></label><details class="bb-ai-new-folder"><summary>+ ساخت پوشهٔ جدید</summary><div class="bb-ai-new-folder-row"><input id="bb-ai-new-folder-name" maxlength="80" placeholder="نام پوشه"><button type="button" data-bb-ai-create-folder>ساخت پوشه</button></div></details></div><div id="bb-ai-compose-foot"><button id="bb-ai-submit" type="submit">' + icon('send') + ' ثبت درخواست</button><small>درخواست را بدون نام، شماره تماس یا اطلاعات واقعی مشتری بنویسید؛ تاریخچه و پوشه‌ها بین دستگاه‌ها مشترک‌اند.</small></div></form></section>';
     document.body.appendChild(root);
     launcher.addEventListener('click', openPanel);
     root.addEventListener('click', function (event) {
+      var folderButton = event.target.closest('[data-bb-ai-create-folder]');
+      if (folderButton) {
+        event.preventDefault();
+        if (busy) return;
+        var folderInput = root.querySelector('#bb-ai-new-folder-name');
+        var folderNameValue = String(folderInput && folderInput.value || '').trim();
+        if (folderNameValue.length < 2) { if (typeof window.toast === 'function') window.toast('نام پوشه را وارد کنید.', { type:'warn' }); return; }
+        folderButton.disabled = true;
+        remoteCall({ action:'create_folder', name:folderNameValue, color:'teal' }).then(function (data) {
+          if (data.folder) remoteFolders.push(data.folder);
+          remoteFolders.sort(function (a,b) { return Number(a.sort_order || 0) - Number(b.sort_order || 0); });
+          if (folderInput) folderInput.value = '';
+          updateComposerOptions();
+          if (typeof window.toast === 'function') window.toast('پوشه ساخته شد و بین دستگاه‌ها مشترک است.', { type:'success' });
+        }).catch(function (error) {
+          if (typeof window.toast === 'function') window.toast((error && error.message) || 'ساخت پوشه ناموفق بود.', { type:'warn' });
+        }).finally(function () { folderButton.disabled = false; });
+        return;
+      }
+      var refreshButton = event.target.closest('[data-bb-ai-refresh]');
+      if (refreshButton) { refreshFindings(); return; }
+      var filterButton = event.target.closest('[data-bb-ai-finding-filter]');
+      if (filterButton) {
+        findingFilter = filterButton.getAttribute('data-bb-ai-finding-filter') || 'active';
+        selectedFindingId = null;
+        progressConversation = null;
+        updateBody();
+        return;
+      }
+      var findingOpen = event.target.closest('[data-bb-ai-finding-open]');
+      if (findingOpen) {
+        selectedFindingId = findingOpen.getAttribute('data-bb-ai-finding-open') || null;
+        progressConversation = null;
+        updateBody();
+        return;
+      }
+      var findingClose = event.target.closest('[data-bb-ai-finding-close]');
+      if (findingClose) { selectedFindingId = null; updateBody(); return; }
+      var findingAction = event.target.closest('[data-bb-ai-finding-action]');
+      if (findingAction) {
+        event.preventDefault();
+        if (busy) return;
+        var findingId = findingAction.getAttribute('data-id') || '';
+        var operation = findingAction.getAttribute('data-bb-ai-finding-action') || '';
+        if (!findingId) return;
+        if (operation === 'progress') {
+          var progressItem = findingById(findingId);
+          if (!progressItem || !progressItem.repair_request_id) return;
+          busy = true;
+          findingAction.disabled = true;
+          remoteCall({ action:'detail', requestId:progressItem.repair_request_id }).then(function (data) {
+            progressConversation = data;
+            progressFindingId = findingId;
+            updateBody();
+          }).catch(function (error) {
+            if (typeof window.toast === 'function') window.toast((error && error.message) || 'دریافت پیشرفت ناموفق بود.', { type:'warn' });
+          }).finally(function () { busy = false; });
+          return;
+        }
+        if (operation === 'defer' || operation === 'archive') {
+          busy = true;
+          findingAction.disabled = true;
+          remoteCall({ action:'update_finding', findingId:findingId, status:operation === 'defer' ? 'deferred' : 'archived' }).then(function (data) {
+            remoteFindings = remoteFindings.map(function (item) { return item.id === findingId ? data.finding : item; });
+            selectedFindingId = null;
+            if (typeof window.toast === 'function') window.toast(operation === 'defer' ? 'یافته در بخش به‌روزرسانی‌ها ذخیره شد؛ حذف نشده است.' : 'یافته به بایگانی منتقل شد.', { type:'success' });
+            updateBody();
+          }).catch(function (error) {
+            if (typeof window.toast === 'function') window.toast((error && error.message) || 'به‌روزرسانی یافته ناموفق بود.', { type:'warn' });
+          }).finally(function () { busy = false; });
+          return;
+        }
+        if (operation === 'repair') {
+          busy = true;
+          findingAction.disabled = true;
+          remoteCall({ action:'start_repair', findingId:findingId }).then(function (data) {
+            remoteFindings = remoteFindings.map(function (item) {
+              return item.id === findingId ? Object.assign({}, item, { status:'repair_requested', repair_request_id:data.request.id }) : item;
+            });
+            selectedFindingId = null;
+            activeTab = 'chat';
+            activeServerId = data.request.id;
+            activeConversation = { request:data.request, messages:[], events:[] };
+            updateTabs();
+            updateBody();
+            if (typeof window.toast === 'function') window.toast('درخواست اصلاح آزمایشی ثبت شد؛ تحلیل انجام می‌شود و اجرای patch نیازمند تأیید جداگانه شماست.', { type:'success', dur:6000 });
+          }).catch(function (error) {
+            if (typeof window.toast === 'function') window.toast((error && error.message) || 'ثبت درخواست اصلاح ناموفق بود.', { type:'warn', dur:6000 });
+          }).finally(function () { busy = false; });
+          return;
+        }
+      }
+      var progressClose = event.target.closest('[data-bb-ai-progress-close]');
+      if (progressClose) { progressConversation = null; progressFindingId = null; updateBody(); return; }
+      var progressRefresh = event.target.closest('[data-bb-ai-progress-refresh]');
+      if (progressRefresh) {
+        var requestId = progressRefresh.getAttribute('data-bb-ai-progress-refresh') || '';
+        if (!requestId || busy) return;
+        busy = true;
+        remoteCall({ action:'detail', requestId:requestId }).then(function (data) { progressConversation = data; updateBody(); })
+          .catch(function (error) { if (typeof window.toast === 'function') window.toast((error && error.message) || 'تازه‌سازی پیشرفت ناموفق بود.', { type:'warn' }); })
+          .finally(function () { busy = false; });
+        return;
+      }
       var approveButton = event.target.closest('[data-bb-ai-approve]');
       if (approveButton) {
         event.preventDefault();
@@ -305,9 +562,14 @@
         });
         return;
       }
-      var target = event.target.closest('[data-bb-ai-tab],[data-bb-ai-open],#bb-ai-close');
+      var target = event.target.closest('[data-bb-ai-tab],[data-bb-ai-open],#bb-ai-close,[data-bb-ai-folder-filter]');
       if (!target) { if (event.target === root) closePanel(); return; }
       if (target.id === 'bb-ai-close') { closePanel(); return; }
+      if (target.hasAttribute('data-bb-ai-folder-filter')) {
+        folderFilter = target.getAttribute('data-bb-ai-folder-filter') || 'all';
+        updateBody();
+        return;
+      }
       if (target.hasAttribute('data-bb-ai-tab')) {
         var tab = target.getAttribute('data-bb-ai-tab');
         if (tab === 'new') {
@@ -315,6 +577,7 @@
         } else activeTab = tab;
         updateTabs(); updateBody();
         if (activeTab === 'history') refreshHistory();
+        if (activeTab === 'findings') refreshFindings();
         if (activeTab === 'chat') { var input = root.querySelector('#bb-ai-input'); if (input) input.focus(); }
         return;
       }
@@ -334,7 +597,13 @@
       event.preventDefault();
       if (busy) return;
       var input = root.querySelector('#bb-ai-input');
+      var titleInput = root.querySelector('#bb-ai-title');
+      var folderSelect = root.querySelector('#bb-ai-folder');
+      var typeSelect = root.querySelector('#bb-ai-request-type');
       var content = String(input.value || '').trim();
+      var requestTitle = String(titleInput && titleInput.value || '').trim().slice(0, 120);
+      var folderId = String(folderSelect && folderSelect.value || '').trim();
+      var requestType = String(typeSelect && typeSelect.value || 'general');
       if (!content) { input.focus(); return; }
       if (content.length > 1800) { if (typeof window.toast === 'function') window.toast('متن درخواست حداکثر ۱۸۰۰ نویسه باشد.', { type:'warn' }); return; }
       busy = true;
@@ -345,6 +614,8 @@
         busy = false;
         input.disabled = false;
         input.value = '';
+        if (titleInput) titleInput.value = '';
+        if (folderSelect) folderSelect.value = '';
         updateSubmitState(false);
         updateBody();
         input.focus();
@@ -376,7 +647,7 @@
       activeId = item.id;
       activeServerId = null;
       activeConversation = null;
-      remoteCall({action:'create',content:content,deviceId:getDeviceId(),appVersion:'14.0.62'}).then(function (data) {
+      remoteCall({action:'create',content:content,title:requestTitle,folderId:folderId,requestType:requestType,deviceId:getDeviceId(),appVersion:'14.0.66'}).then(function (data) {
         item.serverId = data.request.id;
         item.status = data.request.status;
         writeItems(readItems().map(function (x) { return x.id === item.id ? item : x; }));
@@ -399,11 +670,11 @@
   }
   start();
   window.BBAIHealthCenter = {
-    version:'ui-2',
+    version:'ui-3',
     open:openPanel,
     close:closePanel,
     getLocalHistory:readItems,
-    getStatus:function(){return {remoteStatus:remoteStatus,requestCount:remoteRequests.length,busy:busy,version:'ui-2'};},
+    getStatus:function(){return {remoteStatus:remoteStatus,requestCount:remoteRequests.length,busy:busy,version:'ui-3',findingCount:remoteFindings.length,folderCount:remoteFolders.length};},
     refreshHistory:refreshHistory
   };
 })();
