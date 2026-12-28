@@ -14439,11 +14439,12 @@ try {
         if(publishedBuildValue)publishedBuildValue.textContent='Build #'+published.runNumber+' • '+published.appVersion;
         if(publishedBuildDetail)publishedBuildDetail.textContent='commit '+published.sha.slice(0,7)+' • '+new Date(published.createdAt).toLocaleString('fa-IR');
         if(releaseStatus){
-          var current=!!localCacheName&&localCacheName===published.cacheName&&!!localIndexFingerprint&&localIndexFingerprint===published.indexFingerprint;
-          releaseStatus.dataset.state=current?'current':'update';
-          if(releaseStatusText)releaseStatusText.textContent=current
-            ?'این دستگاه از نظر کش آفلاین با آخرین انتشار موفق GitHub Pages هماهنگ است.'
-            :'نسخه منتشرشده جدیدتر یا متفاوت است؛ برنامه را تازه‌سازی کنید و دوباره این بخش را بررسی کنید.';
+          var comparable=!!localCacheName&&!!localIndexFingerprint;
+          var current=comparable&&localCacheName===published.cacheName&&localIndexFingerprint===published.indexFingerprint;
+          releaseStatus.dataset.state=!comparable?'unknown':(current?'current':'update');
+          if(releaseStatusText)releaseStatusText.textContent=!comparable
+            ?'فایل برنامه در کش این دستگاه برای مقایسه کامل در دسترس نیست؛ یک‌بار برنامه را تازه‌سازی کنید و دوباره بررسی کنید.'
+            :(current?'این دستگاه از نظر فایل برنامه و کش آفلاین با آخرین انتشار موفق GitHub Pages هماهنگ است.':'نسخه منتشرشده جدیدتر یا متفاوت است؛ برنامه را تازه‌سازی کنید و دوباره این بخش را بررسی کنید.');
         }
         return published;
       }).catch(function(){
@@ -14495,7 +14496,7 @@ try {
         '</div></div><div class="mft bb-about-footer"><button type="button" class="btn btn-p" data-a="mclose">'+ic('check',15)+' بستن پنجره</button></div>',{size:'md'});
       setTimeout(bbAboutRefreshRuntimeInfo,0);
       if(navigator.serviceWorker&&navigator.serviceWorker.ready)
-        navigator.serviceWorker.ready.then(bbAboutRefreshRuntimeInfo).catch(function(){});
+        navigator.serviceWorker.ready.then(function(){bbAboutRefreshRuntimeInfo(false);}).catch(function(){});
       return;
     }
     clickWithVersion(e);
