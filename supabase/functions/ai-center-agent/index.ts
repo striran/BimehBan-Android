@@ -466,10 +466,10 @@ async function requestChatProvider(provider: { name: string; url: string; key: s
   const schema = formatConfig.schema && typeof formatConfig.schema === "object" ? formatConfig.schema : null;
   const systemParts = [
     ...(typeof body.instructions === "string" ? [body.instructions] : []),
-    ...(schema ? ["خروجی باید دقیقاً با JSON Schema زیر منطبق باشد و هیچ متن دیگری خارج از JSON نداشته باشد:\\n" + JSON.stringify(schema)] : []),
+    ...(schema ? ["خروجی باید دقیقاً با JSON Schema زیر منطبق باشد و هیچ متن دیگری خارج از JSON نداشته باشد:\n" + JSON.stringify(schema)] : []),
   ];
   const messages = [
-    ...(systemParts.length ? [{ role: "system", content: systemParts.join("\\n\\n") }] : []),
+    ...(systemParts.length ? [{ role: "system", content: systemParts.join("\n\n") }] : []),
     { role: "user", content: String(body.input ?? "") },
   ];
   const response = await fetch(provider.url, { method: "POST",
