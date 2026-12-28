@@ -460,7 +460,8 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       return {view:!!view,original:!!original,legacyPanels:original?original.querySelectorAll('.card.sec').length:0,
         nestedHolder:!!holder,subgrid:!!(holder&&holder.querySelector('.bb-settings-subgrid')),
         sectionIds:holder?Array.from(holder.querySelectorAll('[data-a="bbsettingssection"]')).map(el=>el.getAttribute('data-section')):[],
-        contentTitle:view&&view.querySelector('.bb-settings-content-title')?.innerText||''};
+        contentTitle:view&&view.querySelector('.bb-settings-content-title')?.innerText||'',
+        nestedTrace:window.__bbNestedApplyTrace||null};
     });
     assert.ok(nestedAppearanceProbe.subgrid&&nestedAppearanceProbe.sectionIds.includes('appearance-advanced'),
       'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
