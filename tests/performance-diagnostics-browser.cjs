@@ -94,6 +94,42 @@ const server = http.createServer((req, res) => {
       await page.goto('http://127.0.0.1:' + port + '/docs/index.html#/settings', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.BBPerfDiag && window.BBAIHealthCenter, { timeout: 20000 });
       await page.waitForTimeout(150);
+      const landingSettingsProbe = await page.evaluate(() => {
+        const view = document.querySelector('#app .bb-settings-view.bb-settings-home');
+        const legacy = view && view.querySelector('.bb-settings-original');
+        return {
+          view: !!view,
+          legacyContentPresent: !!(legacy && legacy.querySelector('#s0') && legacy.querySelector('#bb-security-center')),
+          decoratedPanels: legacy ? legacy.querySelectorAll('.bb-settings-panel').length : -1,
+          decoratedControls: legacy ? legacy.querySelectorAll('.bb-control-tile').length : -1
+        };
+      });
+      assert.equal(landingSettingsProbe.view, true, 'Settings landing page must render normally');
+      assert.equal(landingSettingsProbe.legacyContentPresent, true, 'hidden legacy settings content must remain available for the existing sync/settings hooks');
+      assert.equal(landingSettingsProbe.decoratedPanels, 0, 'hidden legacy panels must skip the expensive decoration pass on the landing page');
+      assert.equal(landingSettingsProbe.decoratedControls, 0, 'hidden legacy controls must not be rebuilt into visual tiles on the landing page');
+      await page.locator('[data-a="bbsettingscat"][data-cat="appearance"]').click();
+      await page.waitForFunction(() => document.querySelector('#app .bb-settings-view[data-category="appearance"]'));
+      const categorySettingsProbe = await page.evaluate(() => {
+        const view = document.querySelector('#app .bb-settings-view[data-category="appearance"]');
+        const panel = view && view.querySelector('#s1');
+        return {
+          decoratedPanels: view ? view.querySelectorAll('.bb-settings-panel').length : 0,
+          decoratedControls: view ? view.querySelectorAll('.bb-control-tile').length : 0,
+          headingRole: panel && panel.querySelector(':scope > .bb-settings-panel-head')?.getAttribute('role'),
+          themeControl: !!(panel && panel.querySelector('[data-appearance-control="theme"]'))
+        };
+      });
+      assert.ok(categorySettingsProbe.decoratedPanels >= 8, 'category view must still decorate all existing settings panels');
+      assert.ok(categorySettingsProbe.decoratedControls >= 5, 'existing settings controls must retain their premium visual tiles');
+      assert.equal(categorySettingsProbe.headingRole, 'button', 'collapsible setting headings must retain their keyboard-accessible role');
+      await page.locator('[data-a="bbsettingssection"][data-section="appearance-ui"]').click();
+      await page.waitForFunction(() => document.querySelector('#app #s1.bb-settings-panel.bb-nested-direct'));
+      assert.equal(await page.locator('#app #s1 [data-appearance-control="theme"]').count(), 1, 'the nested Appearance workspace must retain its live theme control');
+      await page.locator('[data-a="bbsettingssectionback"]').click();
+      await page.waitForFunction(() => document.querySelector('#app .bb-settings-view[data-category="appearance"]'));
+      await page.locator('[data-a="bbsettingsback"]').click();
+      await page.waitForFunction(() => document.querySelector('#app .bb-settings-view.bb-settings-home'));
       assert.equal(await page.locator('#bbpd-panel').count(), 0, 'diagnostics panel must not be injected into Settings');
       assert.equal(await page.locator('#bb-ai-launcher').count(), 1, 'AI health center launcher must be available on phone and desktop');
       assert.equal(await page.locator('#top .ta #bb-ai-launcher').count(), 1, 'assistant launcher must be in the fixed top action bar');
