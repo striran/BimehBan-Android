@@ -370,7 +370,7 @@ function validatePatch(value: any) {
   if (value.outcome === "patch_ready" && value.changes.length === 0) throw new Error("empty_agent_patch");
   const protectedTokens = [
     /sync-v3/gi, /BBSyncV3/gi, /fbGetToken/gi, /fbConfig/gi, /authorizeSyncDeletes/gi,
-    /\\b(?:sync|firebase|fbSync|xsync|databaseURL|onDisconnect|syncCustomerFollow)\\b|همگام.?سازی/gi,
+    /\b(?:sync|firebase|fbSync|xsync|databaseURL|onDisconnect|syncCustomerFollow)\b|همگام.?سازی/gi,
     /D\(\)\.(?:customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\s*(?:=|\+=|-=|\+\+|--)/gi,
     /D\(\)\.(?:customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\.(?:push|splice|pop|shift|unshift|sort|reverse|fill|copyWithin)\s*\(/gi,
   ];
