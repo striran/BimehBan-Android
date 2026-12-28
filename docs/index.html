@@ -15496,6 +15496,7 @@ try {
     if(!view||view.getAttribute('data-category')==='home')return;
     var panels=view.querySelectorAll('.card.sec');
     var collapsed=Array.isArray(ST.settings.settingsCollapsed)?ST.settings.settingsCollapsed:[];
+    if(window.__BB_TEST_MODE__){var appearancePanel=view.querySelector('#s1');window.__bbSettingsEnhancementTrace={page:ui.page,category:view.getAttribute('data-category'),panelCount:panels.length,appearancePanel:!!appearancePanel,appearanceRows:appearancePanel?appearancePanel.querySelectorAll(':scope > .srow').length:0,appearanceTilesBefore:appearancePanel?appearancePanel.querySelectorAll(':scope > .bb-control-tile').length:0};}
     Array.prototype.forEach.call(panels,function(panel,index){
       panel.classList.add('bb-settings-panel');
       panel.setAttribute('data-bb-panel-index',String(index+1));
@@ -15527,6 +15528,7 @@ try {
       Array.prototype.forEach.call(panel.querySelectorAll('.bstats .bs'),function(item){item.classList.add('bb-stat-tile');});
       Array.prototype.forEach.call(panel.querySelectorAll('.bbtn .btn,.row .btn'),function(item){item.classList.add('bb-action-tile');});
     });
+    if(window.__BB_TEST_MODE__&&window.__bbSettingsEnhancementTrace){var appearancePanelAfter=view.querySelector('#s1');window.__bbSettingsEnhancementTrace.appearanceTilesAfter=appearancePanelAfter?appearancePanelAfter.querySelectorAll(':scope > .bb-control-tile').length:0;window.__bbSettingsEnhancementTrace.appearanceChildren=appearancePanelAfter?Array.from(appearancePanelAfter.children).map(function(el){return el.className;}):[];}
   }
   var bbDeepStyle=document.createElement('style');
   bbDeepStyle.id='bb-deep-settings-style';
