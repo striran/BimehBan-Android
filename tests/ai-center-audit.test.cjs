@@ -80,3 +80,33 @@ test('repository scan covers protected sync sources read-only and records a boun
   assert.equal(result.reviewContext.length <= 24000, true);
   assert.equal(result.signals.mutationObservers >= 0, true);
 });
+
+
+test('semantic review context samples performance, responsive layout, calculation and security code separately', () => {
+  const fixture = [
+    'const header = "audit fixture";',
+    'const observer = new MutationObserver(() => {});',
+    'const anotherLine = 1;',
+    'const thirdLine = 2;',
+    '@media (max-width: 600px) { .panel { display: grid; grid-template-columns: 1fr; } }',
+    'const nextLine = 3;',
+    'const thirdLayoutLine = 4;',
+    'const commission = premiums.reduce((total, item) => total + item.premium, 0);',
+    'const nextCalcLine = 5;',
+    'const thirdCalcLine = 6;',
+    'const token = request.headers.get("Authorization");',
+    'const nextSecurityLine = 7;'
+  ].join('\n');
+  const context = scanner.makeReviewContext([
+    { path:'docs/sample.js', category:'web_app', lines:12, content:fixture }
+  ], [], {
+    mutationObservers:1, intervals:0, timeouts:0, frameCallbacks:0,
+    eventListeners:0, innerHtmlWrites:0, networkCalls:0, chartAndCalculationReferences:2
+  }, '5aa3ba1f1c080f23bd07f4b2b3be7a1ea4d8e8e0');
+  assert.ok(context.includes('عملکرد، اسکرول و چرخه رندر'));
+  assert.ok(context.includes('رابط، چیدمان و واکنش‌گرایی'));
+  assert.ok(context.includes('نمودار، آمار و محاسبات'));
+  assert.ok(context.includes('امنیت، ورودی و حفاظت داده'));
+  assert.ok(context.includes('خلاصه شمارنده‌ها (تعداد رخداد، نه ارزیابی کیفیت)'));
+  assert.ok(context.length <= 24000);
+});
