@@ -295,11 +295,11 @@ async function fetchSourceContext(request: string): Promise<string> {
     const source = await response.text();
     const excerpt = source.length <= 24_000
       ? source
-      : extractRelevantLines(source, terms, path === "docs/index.html" ? 16_000 : path.startsWith("tests/") ? 6_000 : 10_000);
+      : extractRelevantLines(source, terms, path === "docs/index.html" ? 22_000 : path.startsWith("tests/") ? 8_000 : 12_000);
     pieces.push("FILE: " + path + "\n" + excerpt);
-    if (pieces.join("\n\n").length > 45_000) break;
+    if (pieces.join("\n\n").length > 60_000) break;
   }
-  return pieces.join("\n\n").slice(0, 45_000);
+  return pieces.join("\n\n").slice(0, 60_000);
 }
 
 const auditSchema = {
@@ -481,7 +481,7 @@ function validateAuditScan(value: unknown) {
       !Number.isFinite(scan.sourceBytes) || scan.sourceBytes < 0 || scan.sourceBytes > 50_000_000 ||
       !Array.isArray(scan.files) || scan.files.length !== scan.filesScanned ||
       !Array.isArray(scan.staticFindings) || scan.staticFindings.length > 24 ||
-      typeof scan.reviewContext !== "string" || scan.reviewContext.length < 100 || scan.reviewContext.length > 36_000 ||
+      typeof scan.reviewContext !== "string" || scan.reviewContext.length < 100 || scan.reviewContext.length > 64_000 ||
       !scan.modules || typeof scan.modules !== "object" || Array.isArray(scan.modules) ||
       !scan.signals || typeof scan.signals !== "object" || Array.isArray(scan.signals)) {
     throw new Error("audit_scan_invalid");
@@ -892,7 +892,7 @@ Deno.serve(async (req: Request) => {
   let body: JsonRecord;
   try {
     const raw = await req.text();
-    if (new TextEncoder().encode(raw).length > 80_000) return json({ ok: false, error: "payload_too_large" }, 413);
+    if (new TextEncoder().encode(raw).length > 140_000) return json({ ok: false, error: "payload_too_large" }, 413);
     const parsed = raw ? JSON.parse(raw) : {};
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid_json");
     body = parsed as JsonRecord;
