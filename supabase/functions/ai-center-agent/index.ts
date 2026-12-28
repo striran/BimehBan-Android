@@ -108,7 +108,7 @@ async function verifyGithubActionsIdentity(req: Request): Promise<JsonRecord | n
   const trustedWorkflow =
     (workflowRef === EXPECTED_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName)) ||
     (workflowRef === EXPECTED_CI_WORKFLOW && eventName === "workflow_run") ||
-    (workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch", "push"].includes(eventName));
+    (workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName));
   const validClaims = claims.iss === OIDC_ISSUER &&
     audienceMatches &&
     claims.sub === EXPECTED_SUBJECT &&
