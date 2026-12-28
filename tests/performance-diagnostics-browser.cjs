@@ -17,7 +17,7 @@ const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r273'), 'service worker cache must be bumped for assistant top-bar placement');
+assert.ok(serviceWorkerSource.includes('dossier-r274'), 'service worker cache must be bumped for settings render optimization');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -53,7 +53,7 @@ assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI cent
 
 assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-5'), 'HTML must request the bumped diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-5'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r273'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(serviceWorkerSource.includes('dossier-r274'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
@@ -94,6 +94,43 @@ const server = http.createServer((req, res) => {
       await page.goto('http://127.0.0.1:' + port + '/docs/index.html#/settings', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.BBPerfDiag && window.BBAIHealthCenter, { timeout: 20000 });
       await page.waitForTimeout(150);
+      const landingSettingsProbe = await page.evaluate(() => {
+        const view = document.querySelector('#app .bb-settings-view.bb-settings-home');
+        const legacy = view && view.querySelector('.bb-settings-original');
+        return {
+          view: !!view,
+          legacyContentPresent: !!(legacy && legacy.querySelector('#bb-security-center #xset')),
+          legacySections: legacy ? legacy.querySelectorAll('.card.sec').length : -1,
+          decoratedPanels: legacy ? legacy.querySelectorAll('.bb-settings-panel').length : -1,
+          decoratedControls: legacy ? legacy.querySelectorAll('.bb-control-tile').length : -1
+        };
+      });
+      assert.equal(landingSettingsProbe.view, true, 'Settings landing page must render normally');
+      assert.equal(landingSettingsProbe.legacyContentPresent, true, 'the lightweight sync/settings host must remain available for existing runtime hooks');
+      assert.equal(landingSettingsProbe.legacySections, 0, 'the landing page must not build the hidden legacy settings sections');
+      assert.equal(landingSettingsProbe.decoratedPanels, 0, 'hidden legacy panels must skip the expensive decoration pass on the landing page');
+      assert.equal(landingSettingsProbe.decoratedControls, 0, 'hidden legacy controls must not be rebuilt into visual tiles on the landing page');
+      await page.locator('[data-a="bbsettingscat"][data-cat="appearance"]').click();
+      await page.waitForFunction(() => document.querySelector('#app .bb-settings-view[data-category="appearance"]'));
+      const categorySettingsProbe = await page.evaluate(() => {
+        const view = document.querySelector('#app .bb-settings-view[data-category="appearance"]');
+        const panel = view && view.querySelector('#s1');
+        return {
+          decoratedPanels: view ? view.querySelectorAll('.bb-settings-panel').length : 0,
+          decoratedControls: view ? view.querySelectorAll('.bb-control-tile').length : 0,
+          headingRole: panel && panel.querySelector(':scope > .bb-settings-panel-head')?.getAttribute('role')
+        };
+      });
+      assert.ok(categorySettingsProbe.decoratedPanels >= 8, 'category view must still decorate all existing settings panels');
+      assert.ok(categorySettingsProbe.decoratedControls >= 5, 'existing settings controls must retain their premium visual tiles');
+      assert.equal(categorySettingsProbe.headingRole, 'button', 'collapsible setting headings must retain their keyboard-accessible role');
+      await page.locator('[data-a="bbsettingssection"][data-section="appearance-ui"]').click();
+      await page.waitForFunction(() => document.querySelector('#app #s1.bb-settings-panel.bb-nested-direct'));
+      assert.equal(await page.locator('#app #s1 [data-appearance-control="theme"]').count(), 1, 'the nested Appearance workspace must retain its live theme control');
+      await page.locator('[data-a="bbsettingssectionback"]').click();
+      await page.waitForFunction(() => document.querySelector('#app .bb-settings-view[data-category="appearance"]'));
+      await page.locator('[data-a="bbsettingsback"]').click();
+      await page.waitForFunction(() => document.querySelector('#app .bb-settings-view.bb-settings-home'));
       assert.equal(await page.locator('#bbpd-panel').count(), 0, 'diagnostics panel must not be injected into Settings');
       assert.equal(await page.locator('#bb-ai-launcher').count(), 1, 'AI health center launcher must be available on phone and desktop');
       assert.equal(await page.locator('#top .ta #bb-ai-launcher').count(), 1, 'assistant launcher must be in the fixed top action bar');

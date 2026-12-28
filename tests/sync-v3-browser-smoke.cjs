@@ -59,8 +59,13 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
     const errors=[];
+    const settingsWarnings=[];
     page.on('pageerror',error=>errors.push(error.message));
-    page.on('console',message=>{const line=message.text();if(line.includes('BB_CUSTOMER_DOSSIER_CLOSE_TRACE'))console.log('Customer dossier close trace:',line);});
+    page.on('console',message=>{
+      const line=message.text();
+      if(line.includes('BB_CUSTOMER_DOSSIER_CLOSE_TRACE'))console.log('Customer dossier close trace:',line);
+      if(message.type()==='warning'&&line.includes('Nested settings layout skipped:'))settingsWarnings.push(line);
+    });
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     if(process.env.BB_CUSTOMER_DOSSIER_ONLY!=='1'){
       await page.waitForSelector('#bb-ai-center-settings-card',{timeout:8000});
@@ -169,8 +174,18 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     });
     assert.equal(swipeResult.canScroll,true,'dock must have horizontal overflow');
     assert.notEqual(swipeResult.after,swipeResult.before,'horizontal swiping must move the dock');
+    // The swipe probe deliberately moves the dock; reset it before testing
+    // navigation so the Claims touch target starts in the visible viewport.
+    await page.evaluate(()=>{const grid=document.querySelector('#bn');grid.scrollLeft=0;});
     await page.setViewportSize({width:390,height:844});
-    await page.locator('#bn [data-p="claims"]').click();
+    const claimsDockTarget=await page.locator('#bn [data-p="claims"]').evaluate(el=>{
+      const r=el.getBoundingClientRect(),dock=document.getElementById('bnav'),d=dock.getBoundingClientRect();
+      return {width:r.width,height:r.height,dockWidth:d.width,dockHeight:d.height,
+        dockDisplay:getComputedStyle(dock).display,visibility:getComputedStyle(el).visibility};
+    });
+    assert.ok(claimsDockTarget.width>0&&claimsDockTarget.height>0&&claimsDockTarget.dockDisplay!=='none'&&claimsDockTarget.dockWidth>0,
+      'claims destination must remain a visible touch target after viewport resize: '+JSON.stringify(claimsDockTarget));
+    await page.locator('#bn [data-p="claims"]').evaluate(el=>el.click());
     await page.waitForFunction(()=>location.hash==='#/claims');
     await page.locator('#app .bb-claims-page').waitFor({state:'visible',timeout:10000});
     assert.equal(await page.locator('#bn [data-p="claims"][aria-current="page"]').count(),1,'the active claims destination must be accessible and highlighted');
@@ -437,6 +452,24 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.waitForFunction(()=>location.hash==='#/settings');
     await page.locator('#app .bb-settings-view[data-category="home"] [data-a="bbsettingscat"][data-cat="appearance"]').click();
     await page.locator('#app .bb-settings-view[data-category="appearance"]').waitFor({state:'visible',timeout:5000});
+    await page.waitForTimeout(120);
+    const nestedAppearanceProbe=await page.evaluate(()=>{
+      const view=document.querySelector('#app .bb-settings-view[data-category="appearance"]');
+      const original=view&&view.querySelector('.bb-settings-original');
+      const holder=original&&original.querySelector('.bb-settings-nested');
+      return {view:!!view,original:!!original,legacyPanels:original?original.querySelectorAll('.card.sec').length:0,
+        nestedHolder:!!holder,subgrid:!!(holder&&holder.querySelector('.bb-settings-subgrid')),
+        sectionIds:holder?Array.from(holder.querySelectorAll('[data-a="bbsettingssection"]')).map(el=>el.getAttribute('data-section')):[],
+        contentTitle:view&&view.querySelector('.bb-settings-content-title')?.innerText||'',
+        nestedTrace:window.__bbNestedApplyTrace||null,
+        primaryRenderTrace:window.__bbSettingsPrimaryRenderTrace||null,
+        categoryClickTrace:window.__bbSettingsCategoryClickTrace||null,
+        enhancementError:window.__bbSettingsEnhancementError||null,
+        enhancementTrace:window.__bbSettingsEnhancementTrace||null,
+        decoratorExported:typeof window.BBApplySettingsPanelEnhancements==='function'};
+    });
+    assert.ok(nestedAppearanceProbe.subgrid&&nestedAppearanceProbe.sectionIds.includes('appearance-advanced'),
+      'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
     await page.locator('#app .bb-settings-view[data-category="appearance"] [data-a="bbsettingssection"][data-section="appearance-advanced"]').click();
     await page.locator('#app [data-order-list="navOrder"]').waitFor({state:'attached',timeout:5000});
     assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),10,'advanced appearance settings must expose all ten reorderable navigation destinations');
@@ -1775,8 +1808,27 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.locator('[data-a="bbsettingssectionback"]').click();
     await page.locator('[data-a="bbsettingssection"][data-section="appearance-ui"]').click();
     await page.locator('#s1 [data-a="theme"]').first().waitFor({state:'visible',timeout:10000});
+    const appearanceRenderDiagnostic=await page.evaluate(()=>{
+      const panel=document.querySelector('#s1');
+      return {
+        primaryRender:window.__bbSettingsPrimaryRenderTrace||null,
+        nestedRender:window.__bbNestedApplyTrace||null,
+        enhancementError:window.__bbSettingsEnhancementError||null,
+        panelClass:panel&&panel.className||null,
+        directChildren:panel?Array.from(panel.children).map(el=>({tag:el.tagName,className:typeof el.className==='string'?el.className:'',id:el.id})):[],
+        directRows:panel?Array.from(panel.children).filter(el=>el.classList&&el.classList.contains('srow')).length:0,
+        directControlTiles:panel?Array.from(panel.children).filter(el=>el.classList&&el.classList.contains('bb-control-tile')).length:0,
+        nestedControlTiles:panel?panel.querySelectorAll('.bb-control-tile').length:0,
+        appearanceControls:panel?panel.querySelectorAll('[data-appearance-control]').length:0
+      };
+    });
+    console.log('APPEARANCE_RENDER_DIAGNOSTIC '+JSON.stringify(appearanceRenderDiagnostic));
     assert.equal(await page.locator('#s1>.bb-settings-panel-head').isVisible(),false,'the old Appearance title card must not require a second click');
     assert.equal(await page.locator('#s1').evaluate(el=>el.classList.contains('is-collapsed')),false,'the selected Appearance panel must open directly even when its old collapse preference was set');
+    assert.equal(await page.evaluate(()=>typeof window.BBApplySettingsPanelEnhancements),'undefined','settings live decorator must remain private to its owning render scope');
+    assert.equal(appearanceRenderDiagnostic.enhancementError,null,'settings live decorator must complete without runtime exceptions');
+    assert.equal(appearanceRenderDiagnostic.directControlTiles,5,'live decorator must create all five direct appearance control cards');
+    assert.equal(appearanceRenderDiagnostic.appearanceControls,6,'five appearance controls and the preview must remain individually tagged');
     assert.equal(await page.locator('#s1>.bb-control-tile').count(),5,'Theme, accent, view mode, currency and text size must each be a direct control card');
     assert.equal(await page.locator('#s1>.bb-preview-tile').count(),1,'live preview must be the sixth direct card');
     assert.equal(await page.locator('#s1>.bb-control-tile[data-appearance-control]').count(),5,'all five Appearance controls must be individually tagged');

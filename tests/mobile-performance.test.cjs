@@ -115,6 +115,57 @@ test('the phone scroll handler only toggles the sticky state when it crosses the
   assert.ok(handler.includes('{ passive: true }'));
 });
 
+
+
+test('settings landing page does not build the hidden legacy settings workspace',()=>{
+  const renderer=section('var bbSettingsBaseRenderer=pSettings;','function bbRevealActiveSettingsCategory()');
+  const homeReturn=renderer.indexOf('if(!c)return');
+  const legacyBuild=renderer.indexOf('var old=bbSettingsBaseRenderer();');
+  assert.ok(homeReturn>=0&&legacyBuild>homeReturn,
+    'the complete settings renderer must run only after a real category is selected');
+  const homeBranch=renderer.slice(homeReturn,legacyBuild);
+  assert.ok(!homeBranch.includes('bbSettingsBaseRenderer()'),
+    'the hidden legacy settings HTML must not be generated for the landing page');
+  assert.ok(homeBranch.includes('<div id="bb-security-center" class="bb-security-center" data-st></div>'),
+    'the lightweight sync/settings host must remain present for existing runtime hooks');
+});
+
+test('settings panel decoration runs on the live DOM without detached HTML parse/serialize',()=>{
+  const decorator=section('function bbApplySettingsPanelEnhancements(root)', 'var bbDeepStyle=document.createElement');
+  assert.ok(decorator.includes("root.querySelector('.bb-settings-view[data-category]')"));
+  assert.ok(!html.includes('window.BBApplySettingsPanelEnhancements=bbApplySettingsPanelEnhancements;'), 'the live DOM decorator must remain private to its owning render closure');
+  assert.ok(decorator.includes("view.getAttribute('data-category')==='home'"), 
+    'the hidden legacy settings panels on the landing page must skip unnecessary decoration');
+  assert.ok(decorator.includes("view.querySelectorAll('.card.sec')"));
+  assert.ok(decorator.includes("tile.className='bb-control-tile'"));
+  assert.ok(!decorator.includes('innerHTML'), 'the decorator must not parse or serialize HTML strings');
+  assert.ok(decorator.includes("var tile=document.createElement('div')"), 'the existing visual control wrappers must still be created on the live DOM');
+  const wrapper=section('var bbDeepSettingsBase=pSettings;', 'function bbApplySettingsPanelEnhancements(root)');
+  assert.ok(wrapper.includes('pSettings=function(){ return bbDeepSettingsBase(); };'));
+  assert.ok(!wrapper.includes('host.innerHTML')&&!wrapper.includes('return host.innerHTML'),
+    'pSettings must return its original markup without a temporary detached DOM round-trip');
+  const render=section('function render() {','function apply() {');
+  const insertion=render.indexOf('root.innerHTML = PF[ui.page]();');
+  assert.ok(insertion>=0,'the main renderer must keep one app HTML insertion');
+  assert.ok(!render.includes('bbApplySettingsPanelEnhancements')&&!render.includes('bbNestedApply()'),
+    'settings-only helpers must not be called from the outer renderer scope');
+  const postRender=section('var bbNestedPreviousRender=render;', 'document.addEventListener(\'click\',function(e){');
+  const decoration=postRender.indexOf('bbApplySettingsPanelEnhancements(document.getElementById(\'app\'))');
+  const nested=postRender.indexOf('bbNestedApply();');
+  assert.ok(decoration>=0&&nested>decoration,
+    'the settings DOM must be decorated before the nested layout is applied in the owning scope');
+  assert.equal((postRender.match(/bbNestedApply\(\);/g)||[]).length,1,
+    'nested settings DOM must be processed once per render');
+  const categoryToken="var category=e.target&&e.target.closest?e.target.closest('[data-a=\"bbsettingscat\"]'):null;";
+  const categoryAt=html.indexOf(categoryToken);
+  const clickStart=categoryAt>=0?html.lastIndexOf("document.addEventListener('click',function(e){",categoryAt):-1;
+  const clickEnd=clickStart>=0?html.indexOf('var bbNestedSettingsCss=document.createElement',clickStart):-1;
+  const categoryHandler=clickStart>=0&&clickEnd>clickStart?html.slice(clickStart,clickEnd):'';
+  assert.ok(categoryHandler,'the settings category click listener must remain present');
+  assert.ok(!categoryHandler.includes('bbNestedApply();'),
+    'category and subcategory click handlers must rely on the single post-render DOM pass');
+});
+
 test('confirmed superseded customer renderers and the duplicate report-panel render pass are removed',()=>{
   assert.ok(!html.includes('function custForm(id) {'),'the pre-wizard customer form must not remain as a second template');
   assert.ok(!html.includes('function pCustomers() {'),'the old customer list renderer must not remain beside the premium workspace');
