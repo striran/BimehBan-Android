@@ -14378,6 +14378,7 @@ try {
     var publishedBuildValue=document.getElementById('bb-about-published-build-value');
     var publishedBuildDetail=document.getElementById('bb-about-published-build-detail');
     var releaseStatus=document.getElementById('bb-about-release-status');
+    var releaseStatusText=document.getElementById('bb-about-release-status-text');
     var localCacheName='';
     if(syncValue){
       var syncVersion=window.BBSyncV3Bootstrap&&window.BBSyncV3Bootstrap.VERSION||'';
@@ -14417,7 +14418,7 @@ try {
         if(releaseStatus){
           var current=!!localCacheName&&localCacheName===published.cacheName;
           releaseStatus.dataset.state=current?'current':'update';
-          releaseStatus.textContent=current
+          if(releaseStatusText)releaseStatusText.textContent=current
             ?'این دستگاه از نظر کش آفلاین با آخرین انتشار موفق GitHub Pages هماهنگ است.'
             :'نسخه منتشرشده جدیدتر یا متفاوت است؛ برنامه را تازه‌سازی کنید و دوباره این بخش را بررسی کنید.';
         }
@@ -14427,7 +14428,7 @@ try {
         if(publishedBuildDetail)publishedBuildDetail.textContent='اطلاعات انتشار GitHub در دسترس نیست';
         if(releaseStatus){
           releaseStatus.dataset.state='unknown';
-          releaseStatus.textContent='وضعیت آخرین انتشار آنلاین قابل بررسی نیست؛ شناسه کش و موتور همین دستگاه در بالا از خود مرورگر خوانده شده‌اند.';
+          if(releaseStatusText)releaseStatusText.textContent='وضعیت آخرین انتشار آنلاین قابل بررسی نیست؛ شناسه کش و موتور همین دستگاه در بالا از خود مرورگر خوانده شده‌اند.';
         }
         return null;
       });
@@ -14456,7 +14457,7 @@ try {
           '<div class="bb-about-runtime-card bb-about-runtime-sync"><span class="bb-about-runtime-label">'+ic('refresh-cw',15)+' موتور همگام‌سازی</span><strong id="bb-about-sync-value">در حال بررسی…</strong><small id="bb-about-sync-detail" class="bb-about-runtime-code" dir="ltr">در انتظار شناسه موتور</small></div>'+
           '<div class="bb-about-runtime-card bb-about-runtime-app"><span class="bb-about-runtime-label">'+ic('smartphone',15)+' ساخت روی این دستگاه</span><strong id="bb-about-device-build-value">در حال بررسی…</strong><small id="bb-about-device-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه کش واقعی مرورگر</small></div>'+
           '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('cloud',15)+' آخرین انتشار GitHub Pages</span><strong id="bb-about-published-build-value">در حال بررسی…</strong><small id="bb-about-published-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه ساخت و کامیت منتشرشده</small></div>'+
-        '</div><div id="bb-about-release-status" class="bb-about-release-status" data-state="unknown">در حال مقایسه نسخه این دستگاه با آخرین انتشار موفق GitHub Pages… <button type="button" class="bb-about-release-check" data-a="bbaboutcheck">بررسی دوباره</button></div><p class="bb-about-runtime-note">شناسه ساخت و کامیت از سابقه واقعی انتشار GitHub Pages خوانده می‌شود؛ کش آفلاین از مرورگر همین دستگاه و نسخه موتور از فایل واقعی همگام‌سازی خوانده می‌شود. برچسب نسخه محصول به‌تنهایی معیار تشخیص به‌روز بودن نیست.</p>'+
+        '</div><div id="bb-about-release-status" class="bb-about-release-status" data-state="unknown"><span id="bb-about-release-status-text">در حال مقایسه نسخه این دستگاه با آخرین انتشار موفق GitHub Pages…</span><button type="button" class="bb-about-release-check" data-a="bbaboutcheck">بررسی دوباره</button></div><p class="bb-about-runtime-note">شناسه ساخت و کامیت از سابقه واقعی انتشار GitHub Pages خوانده می‌شود؛ کش آفلاین از مرورگر همین دستگاه و نسخه موتور از فایل واقعی همگام‌سازی خوانده می‌شود. برچسب نسخه محصول به‌تنهایی معیار تشخیص به‌روز بودن نیست.</p>'+
         '<div class="bb-release-list">'+
         '<section class="bb-release current"><div class="bb-release-top"><b>نسخه '+fa(BB_APP_VERSION)+'</b><span class="badge b-ok">نسخه فعلی</span></div><p>• تقویت قفل نمایش عمودی در نسخه نصب‌شده PWA و هماهنگ‌سازی تنظیم جهت با نسخه اندروید.</p><p>• نمایش زنده شناسه کش آفلاین و نسخه واقعی موتور همگام‌سازی در پنجره درباره برنامه.</p><p>• بازطراحی مدیریت مدارک و فیلدهای اطلاعاتی با کنترل‌های مدرن و واکنش‌گرا.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۲</b></div><p>• بازطراحی بصری پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا؛ اصلاح قالب پیامک‌ها و ورودی تاریخ شمسی.</p></section>'+
