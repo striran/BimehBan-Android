@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 
 const FUNCTION_URL = 'https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-agent';
 const OIDC_AUDIENCE = 'bimehban-ai-center-agent';
-const MAX_BODY_BYTES = 80000;
+const MAX_BODY_BYTES = 140000;
 
 async function getOidcToken() {
   const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
@@ -70,7 +70,7 @@ function preparePayload(scan) {
   let encoded = JSON.stringify(payload);
   if (new TextEncoder().encode(encoded).length <= MAX_BODY_BYTES) return encoded;
 
-  scan.reviewContext = scan.reviewContext.slice(0, 28000);
+  scan.reviewContext = scan.reviewContext.slice(0, 56000);
   scan.staticFindings = scan.staticFindings.slice(0, 12);
   payload = { action: 'audit', scan: scan };
   encoded = JSON.stringify(payload);
