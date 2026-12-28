@@ -154,37 +154,83 @@ function filePriority(file) {
   return file.startsWith("docs/") ? 65 : 50;
 }
 
-function makeReviewContext(files, staticFindings, totals, commitSha) {
+export function makeReviewContext(files, staticFindings, totals, commitSha) {
   const list = files.map((file) => file.path + " [" + file.category + "]").join("\n");
   const selected = files.filter((file) => !file.path.startsWith("tests/"))
     .sort((a, b) => filePriority(b.path) - filePriority(a.path) || a.path.localeCompare(b.path))
     .slice(0, 26);
+  const groups = [
+    {
+      key: "performance",
+      label: "عملکرد، اسکرول و چرخه رندر",
+      regex: /\b(?:MutationObserver|requestAnimationFrame|setInterval|setTimeout|addEventListener|removeEventListener|innerHTML|scroll|render)\b/i
+    },
+    {
+      key: "layout",
+      label: "رابط، چیدمان و واکنش‌گرایی",
+      regex: /@media|grid-template|display\s*:\s*(?:flex|grid)|overflow|position\s*:\s*(?:fixed|sticky)|z-index|safe-area|viewport|transform|direction\s*:\s*rtl/i
+    },
+    {
+      key: "calculations",
+      label: "نمودار، آمار و محاسبات",
+      regex: /\b(?:chart|series|dataset|percent(?:age)?|commission|installment|premium|reduce\s*\(|Math\.(?:round|floor|ceil)|total|sum|average|calculate)\b/i
+    },
+    {
+      key: "security",
+      label: "امنیت، ورودی و حفاظت داده",
+      regex: /\b(?:Authorization|Bearer|token|crypto|security definer|row level security|enable row level security|escape|esc\s*\(|document\.write|eval\s*\(|new Function)\b/i
+    }
+  ];
   const fragments = [];
-  const pattern = /\b(?:function|async|class|Deno\.serve|MutationObserver|requestAnimationFrame|setInterval|setTimeout|addEventListener|fetch\s*\(|innerHTML|total|sum|commission|installment|chart|security definer|create or replace|Authorization|firebase|sync-v3|scroll|render|observer|transaction|calculate|reduce\s*\()/i;
   for (const file of selected) {
     const lines = file.content.split("\n");
-    const hits = [];
-    for (let i = 0; i < lines.length; i++) {
-      if (pattern.test(lines[i]) && lines[i].length < 700) hits.push(i);
-      pattern.lastIndex = 0;
-    }
-    const chosen = hits.slice(0, 2);
-    const blocks = chosen.map((index) => {
-      const start = Math.max(0, index - 2);
-      const end = Math.min(lines.length, index + 4);
-      return lines.slice(start, end).map((line, offset) =>
+    const chosen = [];
+    const used = new Set();
+    for (const group of groups) {
+      let matchIndex = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].length >= 700 || !group.regex.test(lines[i])) continue;
+        group.regex.lastIndex = 0;
+        if (used.has(i)) continue;
+        matchIndex = i;
+        break;
+      }
+      group.regex.lastIndex = 0;
+      if (matchIndex < 0) continue;
+      const start = Math.max(0, matchIndex - 2);
+      const end = Math.min(lines.length, matchIndex + 4);
+      for (let i = start; i < end; i++) used.add(i);
+      const excerpt = lines.slice(start, end).map((line, offset) =>
         (start + offset + 1) + ": " + redactSecrets(line).slice(0, 420)
       ).join("\n");
-    });
-    if (blocks.length) fragments.push("FILE " + file.path + " [" + file.lines + " lines]\n" + blocks.join("\n...\n"));
+      chosen.push("گروه: " + group.label + "\n" + excerpt);
+    }
+    if (chosen.length) {
+      fragments.push("FILE " + file.path + " [" + file.category + ", " + file.lines + " lines]\n" +
+        chosen.join("\n...\n"));
+    }
   }
+  const signalLabels = [
+    ["mutationObservers", "MutationObserver"],
+    ["intervals", "setInterval"],
+    ["timeouts", "setTimeout"],
+    ["frameCallbacks", "requestAnimationFrame"],
+    ["eventListeners", "addEventListener"],
+    ["innerHtmlWrites", "innerHTML"],
+    ["networkCalls", "fetch"],
+    ["chartAndCalculationReferences", "واژه‌ها/نشانه‌های نمودار و محاسبه"]
+  ];
+  const signalSummary = signalLabels.map(([key, label]) =>
+    label + "=" + String(Number(totals[key]) || 0)
+  ).join(" · ");
   const report = [
     "بازبینی فقط‌خواندنی مخزن. منبع فقط فایل‌های کدنویسی ردیابی‌شده است؛ فایل‌های پشتیبان، داده‌های JSON، باینری‌ها و خروجی ساخت خوانده نشده‌اند.",
     "Commit: " + commitSha,
     "فهرست فایل‌های اسکن‌شده:\n" + list,
     "یافته‌های قطعی ایستا:\n" + JSON.stringify(staticFindings),
-    "سیگنال‌های معماری و عملکرد (تعداد رخداد؛ به‌تنهایی اثبات‌کنندهٔ خطا نیستند):\n" + JSON.stringify(totals),
-    "نمونه‌های کد برای بازبینی معنایی:\n" + fragments.join("\n\n")
+    "سیگنال‌های معماری و عملکرد (تعداد رخداد؛ به‌تنهایی اثبات‌کننده خطا نیستند):\n" + JSON.stringify(totals),
+    "خلاصه شمارنده‌ها (تعداد رخداد، نه ارزیابی کیفیت): " + signalSummary,
+    "نمونه‌های کد منتخب و دسته‌بندی‌شده برای بازبینی معنایی:\n" + fragments.join("\n\n")
   ];
   return report.join("\n\n").slice(0, MAX_CONTEXT_CHARS);
 }
