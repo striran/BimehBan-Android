@@ -35,6 +35,13 @@ test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.match(source, /data-pd-start/);
   assert.match(source, /data-pd-repo/);
   assert.match(source, /data-pd-stop/);
+  assert.match(source, /function setUploadStatus/);
+  assert.match(source, /role="status" aria-live="polite"/);
+  assert.match(source, /var sendInFlight = false/);
+  assert.match(source, /bbpd-sent-report:/);
+  assert.match(receiver, /session_id=eq\\./);
+  assert.match(receiver, /duplicate: isDuplicate/);
+  assert.match(receiver, /existingArchiveResponse/);
 });
 
 test('privacy guards never serialize form field values or customer records', () => {
