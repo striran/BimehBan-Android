@@ -169,7 +169,11 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     });
     assert.equal(swipeResult.canScroll,true,'dock must have horizontal overflow');
     assert.notEqual(swipeResult.after,swipeResult.before,'horizontal swiping must move the dock');
+    // The swipe probe deliberately moves the dock; reset it before testing
+    // navigation so the Claims touch target starts in the visible viewport.
+    await page.evaluate(()=>{const grid=document.querySelector('#bn');grid.scrollLeft=0;});
     await page.setViewportSize({width:390,height:844});
+    await page.locator('#bn [data-p="claims"]').scrollIntoViewIfNeeded();
     await page.locator('#bn [data-p="claims"]').click();
     await page.waitForFunction(()=>location.hash==='#/claims');
     await page.locator('#app .bb-claims-page').waitFor({state:'visible',timeout:10000});
