@@ -66,7 +66,7 @@ const PROTECTED_SYNC_PATTERNS = [
   /sync-v3/i,
   /BBSyncV3|BBSync/i,
   /fbGetToken|fbConfig|authorizeSyncDeletes/i,
-  /\\b(?:sync|firebase|fbSync|xsync|databaseURL|onDisconnect|syncCustomerFollow)\\b|همگام.?سازی/i,
+  /\b(?:sync|firebase|fbSync|xsync|databaseURL|onDisconnect|syncCustomerFollow)\b|همگام.?سازی/i,
   /D\(\)\.(customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\s*(?:=|\+=|-=|\+\+|--)|D\(\)\.(customers|policies|rem|claims|files|installments|campaigns|types|settings)(?:\[[^\]]+\]|\.[A-Za-z_$][\w$]*)*\.(push|splice|pop|shift|unshift|sort|reverse|fill|copyWithin)\s*\(/i,
 ];
 function applyChanges(changes) {
