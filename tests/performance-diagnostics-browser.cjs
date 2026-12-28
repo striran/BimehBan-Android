@@ -99,13 +99,15 @@ const server = http.createServer((req, res) => {
         const legacy = view && view.querySelector('.bb-settings-original');
         return {
           view: !!view,
-          legacyContentPresent: !!(legacy && legacy.querySelector('#s0') && legacy.querySelector('#bb-security-center')),
+          legacyContentPresent: !!(legacy && legacy.querySelector('#bb-security-center #xset')),
+          legacySections: legacy ? legacy.querySelectorAll('.card.sec').length : -1,
           decoratedPanels: legacy ? legacy.querySelectorAll('.bb-settings-panel').length : -1,
           decoratedControls: legacy ? legacy.querySelectorAll('.bb-control-tile').length : -1
         };
       });
       assert.equal(landingSettingsProbe.view, true, 'Settings landing page must render normally');
-      assert.equal(landingSettingsProbe.legacyContentPresent, true, 'hidden legacy settings content must remain available for the existing sync/settings hooks');
+      assert.equal(landingSettingsProbe.legacyContentPresent, true, 'the lightweight sync/settings host must remain available for existing runtime hooks');
+      assert.equal(landingSettingsProbe.legacySections, 0, 'the landing page must not build the hidden legacy settings sections');
       assert.equal(landingSettingsProbe.decoratedPanels, 0, 'hidden legacy panels must skip the expensive decoration pass on the landing page');
       assert.equal(landingSettingsProbe.decoratedControls, 0, 'hidden legacy controls must not be rebuilt into visual tiles on the landing page');
       await page.locator('[data-a="bbsettingscat"][data-cat="appearance"]').click();
