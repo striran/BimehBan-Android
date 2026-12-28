@@ -10896,14 +10896,13 @@ function render() {
   root.className = (an && !RM ? 'anim ' : '') + (comp ? 'compact mobile-home' : '');
   root.innerHTML = PF[ui.page]();
   if (window.__BB_TEST_MODE__) window.__bbSettingsPrimaryRenderTrace={page:ui.page,category:ui.settingsCategory||null,renderedCategory:(root.querySelector('.bb-settings-view[data-category]')||{}).getAttribute&&root.querySelector('.bb-settings-view[data-category]').getAttribute('data-category')||null};
-  if (ui.page === 'settings') {
-    try { bbApplySettingsPanelEnhancements(root); }
+  if (ui.page === 'settings' && typeof window.BBApplySettingsPanelEnhancements === 'function') {
+    try { window.BBApplySettingsPanelEnhancements(root); }
     catch (enhancementError) {
       if (window.__BB_TEST_MODE__) window.__bbSettingsEnhancementError={message:String(enhancementError&&enhancementError.message||enhancementError),stack:String(enhancementError&&enhancementError.stack||'').slice(0,1200)};
       if (window.console) console.warn('Settings live decoration skipped:', enhancementError);
     }
   }
-  if (typeof bbNestedApply === 'function') { try { bbNestedApply(); } catch (nestedError) { if (window.console) console.warn('Nested settings render integration skipped:', nestedError); } }
   if (window.__BB_TEST_MODE__) window.__bbSettingsPrimaryRenderTrace.afterNested=window.__bbNestedApplyTrace||null;
   applyCurrencyLabels(root);
   refreshMoneyWords(root);
@@ -15530,6 +15529,7 @@ try {
     });
     if(window.__BB_TEST_MODE__&&window.__bbSettingsEnhancementTrace){var appearancePanelAfter=view.querySelector('#s1');window.__bbSettingsEnhancementTrace.appearanceTilesAfter=appearancePanelAfter?appearancePanelAfter.querySelectorAll(':scope > .bb-control-tile').length:0;window.__bbSettingsEnhancementTrace.appearanceChildren=appearancePanelAfter?Array.from(appearancePanelAfter.children).map(function(el){return el.className;}):[];}
   }
+  window.BBApplySettingsPanelEnhancements=bbApplySettingsPanelEnhancements;
   var bbDeepStyle=document.createElement('style');
   bbDeepStyle.id='bb-deep-settings-style';
   bbDeepStyle.textContent=`
