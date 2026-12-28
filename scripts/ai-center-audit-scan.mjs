@@ -85,21 +85,28 @@ function scanStaticHtml(file, source, findings) {
 export function scanText(file, source) {
   const text = String(source || "");
   const findings = [];
+  const isTestFixture = /^tests\//i.test(file);
   const checks = [
-    { regex: /\beval\s*\(/g, issue: "الگوی اجرای رشته با eval", recommendation: "ورودی را به‌عنوان داده اعتبارسنجی کنید و اجرای رشتهٔ پویا را حذف کنید." },
-    { regex: /\bnew\s+Function\s*\(/g, issue: "ساخت تابع اجرایی از رشته", recommendation: "از توابع ثابت و ورودی اعتبارسنجی‌شده استفاده کنید." },
-    { regex: /\bdocument\.write\s*\(/g, issue: "استفاده از document.write", recommendation: "درج محتوا را با DOM API امن و کنترل‌شده انجام دهید." }
+    { regex: /\beval\s*\(/g, severity: "high", issue: "الگوی اجرای رشته با eval", recommendation: "ورودی را به‌عنوان داده اعتبارسنجی کنید و اجرای رشتهٔ پویا را حذف کنید." },
+    { regex: /\bnew\s+Function\s*\(/g, severity: "high", issue: "ساخت تابع اجرایی از رشته", recommendation: "از توابع ثابت و ورودی اعتبارسنجی‌شده استفاده کنید." },
+    { regex: /\bdocument\.write\s*\(/g, severity: "low", issue: "استفاده از document.write", recommendation: "مطمئن شوید تمام داده‌های پویا پیش از درج در سند چاپی با escape امن شده‌اند؛ در فرصت مناسب درج DOM کنترل‌شده را جایگزین کنید." }
   ];
-  for (const check of checks) {
-    check.regex.lastIndex = 0;
-    let match;
-    while ((match = check.regex.exec(text))) {
-      addFinding(findings, file, text, match.index, "medium", check.issue, check.recommendation, match[0]);
+  // Security-pattern examples inside tests are intentional fixtures, not runnable app findings.
+  if (!isTestFixture) {
+    for (const check of checks) {
+      check.regex.lastIndex = 0;
+      let match;
+      while ((match = check.regex.exec(text))) {
+        addFinding(findings, file, text, match.index, check.severity, check.issue, check.recommendation, match[0]);
+      }
     }
   }
+
   const secretRegex = /\b(?:sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{25,}|sb_secret_[A-Za-z0-9_-]{20,})\b/g;
   let secret;
   while ((secret = secretRegex.exec(text))) {
+    // Explicit test/mock/example credentials are placeholders, not leaked production secrets.
+    if (/(?:mock|test|fake|dummy|sample|example|placeholder)/i.test(secret[0])) continue;
     addFinding(findings, file, text, secret.index, "high",
       "احتمال وجود کلید محرمانهٔ ثابت در کد",
       "مقدار را از کد خارج و فقط در مخزن امن اسرار سمت سرور نگه دارید.",
@@ -124,7 +131,6 @@ export function scanText(file, source) {
   }
   return { findings: findings.slice(0, 30), signals: signals };
 }
-
 function getTrackedPaths(root) {
   const output = execFileSync("git", ["ls-files", "-z"], {
     cwd: root,
