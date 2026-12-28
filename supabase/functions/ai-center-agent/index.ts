@@ -470,7 +470,7 @@ async function requestChatProvider(provider: { name: string; url: string; key: s
   const response = await fetch(provider.url, { method: "POST",
     headers: { Authorization: "Bearer " + provider.key, "Content-Type": "application/json" },
     body: JSON.stringify({ model: provider.model, messages,
-      max_tokens: Number.isFinite(body.max_output_tokens) ? body.max_output_tokens : 2_500,
+      max_tokens: typeof body.max_output_tokens === "number" && Number.isFinite(body.max_output_tokens) ? body.max_output_tokens : 2_500,
       response_format: { type: "json_object" }, stream: false }),
     signal: AbortSignal.timeout(45_000) });
   const payload = await response.json().catch(() => null);
