@@ -1,19 +1,18 @@
 name: Daily AI Center read-only source audit
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/**'
-      - 'app/**'
-      - 'scripts/**'
-      - 'supabase/functions/**'
-      - 'supabase/migrations/**'
-      - 'tests/**'
-      - '.github/workflows/**'
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      audit_depth:
+        description: 'عمق ممیزی هوشمند'
+        required: true
+        default: standard
+        type: choice
+        options:
+          - standard
+          - deep
 
 permissions:
   contents: read
@@ -38,4 +37,6 @@ jobs:
         with:
           node-version: 20
       - name: Run read-only source audit
+        env:
+          AI_CENTER_AUDIT_DEPTH: ${{ inputs.audit_depth || 'standard' }}
         run: node scripts/ai-center-audit.mjs
