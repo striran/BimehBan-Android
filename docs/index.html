@@ -14419,6 +14419,8 @@ try {
           return response?response.text():'';
         }).then(function(source){
           localAppVersion=(source.match(/var\\s+BB_APP_VERSION\\s*=\\s*'([^']+)'/)||[])[1]||'';
+          var localCacheVersion=(localCacheName.match(/-dossier-(r\\d+)$/)||[])[1]||'نامشخص';
+          if(deviceBuildValue)deviceBuildValue.textContent=localCacheVersion+(localAppVersion?' • '+localAppVersion:'');
           return bbAboutFingerprint(source).then(function(fingerprint){localIndexFingerprint=fingerprint;});
         });
       }).catch(function(){
