@@ -802,6 +802,47 @@ async function runScheduledAudit(scanInput: unknown) {
   const record = await createAuditRecord(audit, scan);
   return { ok: true, alreadyRun: false, ...record };
 }
+function isReadOnlyPerformanceDiagnosisRequest(request: string): boolean {
+  return /(?:تحلیل|بررسی|تشخیص|علت).{0,40}(?:گزارش|لگ|کندی|اسکرول)|(?:گزارش|لگ|کندی|اسکرول).{0,40}(?:تحلیل|بررسی|تشخیص|علت)/u.test(request);
+}
+
+async function saveQuickPerformanceDiagnosis(requestId: string, audit: any) {
+  const summary = [
+    "تحلیل سریع و فقط‌خواندنی گزارش عملکرد دستگاه تکمیل شد.",
+    audit.summary,
+    audit.findings.length
+      ? "یافته‌ها:\n" + audit.findings.map((item: any, index: number) =>
+        (index + 1) + ". [" + item.severity + " · اطمینان " + item.confidence +
+        (item.protectedArea ? " · بخش محافظت‌شده" : "") + "] " +
+        item.path + ":" + item.line + "\n" + item.issue +
+        "\nشاهد کد: " + item.evidence +
+        "\nپیشنهاد: " + item.recommendation
+      ).join("\n\n")
+      : "با شواهد موجود علت قطعی پیدا نشد؛ نتیجه‌گیری حدسی ثبت نشد.",
+    "این مرحله فقط تشخیص بود؛ هیچ فایلی تغییر نکرد و هیچ PR یا انتشار جدیدی ساخته نشد.",
+  ].join("\n\n").slice(0, 1_780);
+  await addAssistantMessage(requestId, summary);
+  if (audit.findings.length) {
+    await rest("ai_center_findings", "POST", audit.findings.map((item: any) => ({
+      owner_uid: OWNER_UID,
+      request_id: requestId,
+      severity: item.severity,
+      confidence: item.confidence,
+      file_path: item.path,
+      line_number: item.line,
+      protected_area: item.protectedArea === true,
+      issue: item.issue.slice(0, 180),
+      evidence: item.evidence.slice(0, 260),
+      recommendation: item.recommendation.slice(0, 260),
+      status: "detected",
+    })), "return=minimal");
+  }
+  await addEvent(requestId, "agent_note", "completed",
+    "تحلیل سریع گزارش عملکرد تکمیل شد؛ یافته‌ها: " + audit.findings.length + "؛ هیچ کدی تغییر نکرد.");
+  await setStatus(requestId, "in_progress", "completed");
+  return { ok: true, processed: true, requestId, outcome: "diagnostic_only", findings: audit.findings.length };
+}
+
 async function processNext(requestId?: string) {
   const claimed = await claimNextApproved(requestId);
   if (!claimed) return { ok: true, processed: false, reason: "no_approved_request" };
@@ -820,6 +861,22 @@ async function processNext(requestId?: string) {
     const userRequest = ("درخواست اخیر کاربر:\n" + latestUserText +
       (priorContext ? "\n\nزمینه مرتبط گفتگو:\n" + priorContext : "")).slice(0, 6_000);
     const sourceContext = await fetchSourceContext(userRequest);
+    if (isReadOnlyPerformanceDiagnosisRequest(latestUserText)) {
+      const runtimeEvidence = await fetchLatestPerformanceEvidence().catch(() =>
+        "گزارش عملکرد واقعی دستگاه: واکشی گزارش انجام نشد؛ فقط کد منبع بررسی می‌شود.");
+      const diagnosticPaths = new Set([
+        "docs/index.html",
+        "docs/performance-diagnostics.js",
+        "tests/mobile-performance.test.cjs",
+        "tests/performance-diagnostics.test.cjs",
+        "tests/performance-diagnostics-browser.cjs",
+        "tests/customer-workspace-redesign.test.cjs",
+        "docs/ai-health-center.js",
+        "docs/ai-center-settings.js",
+      ]);
+      const audit = await callOpenAIAudit(sourceContext, diagnosticPaths, [], runtimeEvidence);
+      return await saveQuickPerformanceDiagnosis(requestIdValue, audit);
+    }
     const assessment = await callOpenAI(userRequest, sourceContext);
     if (assessment.outcome === "no_change") {
       await setStatus(requestIdValue, "in_progress", "completed");
