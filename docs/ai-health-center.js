@@ -245,6 +245,142 @@
     if (!html) html = '<div class="bb-ai-empty"><strong>هنوز درخواستی ثبت نشده است</strong>اولین درخواست خود را ثبت کنید تا در این قسمت نمایش داده شود.</div>';
     return html;
   }
+  function refreshFindings() {
+    if (findingsStatus === 'loading') return;
+    findingsStatus = 'loading';
+    findingsError = '';
+    updateBody();
+    remoteCall({ action:'findings' }).then(function (data) {
+      remoteFindings = Array.isArray(data.findings) ? data.findings : [];
+      findingsStatus = 'ready';
+      findingsError = '';
+      updateBody();
+    }).catch(function (error) {
+      findingsStatus = 'error';
+      findingsError = error && error.message ? error.message : 'دریافت یافته‌ها ناموفق بود.';
+      updateBody();
+    });
+  }
+  function findingStatusLabel(status) {
+    var labels = {
+      detected:'یافته تازه', deferred:'به‌روزرسانی', repair_requested:'درخواست اصلاح ثبت شد',
+      in_progress:'در حال آماده‌سازی', testing:'در حال آزمون', completed:'تکمیل‌شده',
+      failed:'نیازمند بازبینی', archived:'بایگانی‌شده'
+    };
+    return labels[status] || 'ثبت‌شده';
+  }
+  function findingSeverityLabel(value) {
+    return value === 'high' ? 'مهم' : value === 'medium' ? 'متوسط' : 'کم';
+  }
+  function patchableFinding(item) {
+    var allowed = ['docs/index.html','docs/ai-health-center.js','docs/ai-center-settings.js','docs/performance-diagnostics.js'];
+    return !!item && item.protected_area !== true && allowed.indexOf(item.file_path) >= 0;
+  }
+  function findingById(id) {
+    return remoteFindings.filter(function (item) { return item.id === id; })[0] || null;
+  }
+  function progressPercent(status) {
+    return ({ queued:10, reviewing:20, awaiting_approval:35, approved:45, in_progress:60, testing:85, completed:100, failed:100, cancelled:100 })[status] || 5;
+  }
+  function progressLabel(status) {
+    return STATUS_LABELS[status] || 'در صف ثبت';
+  }
+  function updateComposerOptions() {
+    if (!root) return;
+    var select = root.querySelector('#bb-ai-folder');
+    if (!select) return;
+    var selected = select.value;
+    var options = '<option value="">صندوق ورودی</option>' + remoteFolders.map(function (folder) {
+      return '<option value="' + escapeHtml(folder.id) + '">' + escapeHtml(folder.name) + '</option>';
+    }).join('');
+    if (select.getAttribute('data-bb-options') !== options) {
+      select.innerHTML = options;
+      select.setAttribute('data-bb-options', options);
+      if (selected) select.value = selected;
+    }
+  }
+  function renderFindingModal(item) {
+    if (!item) return '';
+    var canDefer = ['detected','deferred'].indexOf(item.status) >= 0;
+    var canArchive = ['detected','deferred','repair_requested','failed'].indexOf(item.status) >= 0;
+    var canRepair = patchableFinding(item) && ['detected','deferred','failed'].indexOf(item.status) >= 0 && !item.repair_request_id;
+    var repairMarkup = canRepair
+      ? '<button type="button" class="primary" data-bb-ai-finding-action="repair" data-id="' + escapeHtml(item.id) + '">شروع اصلاح آزمایشی</button>'
+      : '<button type="button" disabled title="این مسیر فعلاً در محدوده مجاز اصلاح خودکار نیست">اصلاح خودکار فعلاً در دسترس نیست</button>';
+    var progressMarkup = item.repair_request_id
+      ? '<button type="button" data-bb-ai-finding-action="progress" data-id="' + escapeHtml(item.id) + '">مشاهده مراحل و پیشرفت</button>'
+      : '';
+    return '<div class="bb-ai-finding-backdrop" data-bb-ai-finding-backdrop role="presentation"><section class="bb-ai-finding-modal" role="dialog" aria-modal="true" aria-label="جزئیات یافته">' +
+      '<div class="bb-ai-finding-modal-head"><b>جزئیات یافتهٔ ممیزی</b>' +
+      (canDefer
+        ? '<button class="bb-ai-finding-close" type="button" data-bb-ai-finding-action="defer" data-id="' + escapeHtml(item.id) + '" aria-label="ذخیره در به‌روزرسانی‌ها" title="انتقال به به‌روزرسانی‌ها">×</button>'
+        : '<button class="bb-ai-finding-close" type="button" data-bb-ai-finding-close aria-label="بستن">×</button>') +
+      '</div>' +
+      '<div class="bb-ai-finding-meta">' + escapeHtml(item.file_path || '') + ':' + escapeHtml(String(item.line_number || '')) + '</div>' +
+      '<div class="bb-ai-finding-top"><span class="bb-ai-severity ' + escapeHtml(item.severity || '') + '">' + findingSeverityLabel(item.severity) + '</span><span class="bb-ai-finding-status">' + findingStatusLabel(item.status) + '</span></div>' +
+      '<div class="bb-ai-finding-block"><b>شرح مشکل</b><p>' + escapeHtml(item.issue || '') + '</p></div>' +
+      '<div class="bb-ai-finding-block"><b>شاهد از کد</b><p>' + escapeHtml(item.evidence || '') + '</p></div>' +
+      '<div class="bb-ai-finding-block"><b>پیشنهاد اصلاح</b><p>' + escapeHtml(item.recommendation || '') + '</p></div>' +
+      (item.protected_area ? '<div class="bb-ai-empty">این یافته در مسیر محافظت‌شده قرار دارد؛ فقط می‌توان آن را مشاهده، پیگیری یا بایگانی کرد.</div>' :
+        (!patchableFinding(item) ? '<div class="bb-ai-empty">عامل اصلاح آزمایشی فعلاً فقط چهار فایل رابط مجاز را می‌تواند تغییر دهد. برای این مسیر، اصلاح دستی و بازبینی انسانی لازم است.</div>' : '')) +
+      '<div class="bb-ai-finding-actions">' +
+      (canDefer ? '<button type="button" data-bb-ai-finding-action="defer" data-id="' + escapeHtml(item.id) + '">ذخیره در به‌روزرسانی‌ها</button>' : '') +
+      (canArchive ? '<button type="button" data-bb-ai-finding-action="archive" data-id="' + escapeHtml(item.id) + '">بایگانی</button>' : '') +
+      repairMarkup + progressMarkup +
+      '</div></section></div>';
+  }
+  function renderProgressModal() {
+    var conversation = progressConversation;
+    if (!conversation || !conversation.request) return '';
+    var request = conversation.request;
+    var percent = progressPercent(request.status);
+    var events = Array.isArray(conversation.events) ? conversation.events : [];
+    var messages = Array.isArray(conversation.messages) ? conversation.messages.filter(function (item) { return item.role !== 'user'; }) : [];
+    var timeline = events.map(function (event) {
+      return '<div class="bb-ai-progress-event"><b>' + escapeHtml(event.message || progressLabel(event.status)) + '</b><small>' +
+        escapeHtml(progressLabel(event.status || request.status)) + ' · ' + escapeHtml(formatDate(event.created_at)) + '</small></div>';
+    }).join('');
+    if (!timeline) timeline = messages.map(function (item) {
+      return '<div class="bb-ai-progress-event"><b>' + escapeHtml(progressLabel(request.status)) + '</b><small>' +
+        escapeHtml(item.content || '') + ' · ' + escapeHtml(formatDate(item.created_at)) + '</small></div>';
+    }).join('');
+    return '<div class="bb-ai-finding-backdrop" role="presentation"><section class="bb-ai-finding-modal" role="dialog" aria-modal="true" aria-label="پیشرفت اصلاح آزمایشی">' +
+      '<div class="bb-ai-finding-modal-head"><b>پیشرفت اصلاح آزمایشی</b><button class="bb-ai-finding-close" type="button" data-bb-ai-progress-close aria-label="بستن">×</button></div>' +
+      '<div class="bb-ai-finding-meta">' + escapeHtml(request.title || 'درخواست اصلاح') + '</div>' +
+      '<div class="bb-ai-finding-top"><b>' + escapeHtml(progressLabel(request.status)) + '</b><b class="num">' + percent + '%</b></div>' +
+      '<div class="bb-ai-progress-track"><i style="width:' + percent + '%"></i></div>' +
+      '<div class="bb-ai-empty">درصد فقط از وضعیت واقعی ثبت‌شده در سرور محاسبه شده است. این پنجره پیشرفت بررسی، تأیید و آزمون را از رویدادهای ثبت‌شده نمایش می‌دهد.</div>' +
+      timeline +
+      '<div class="bb-ai-finding-actions"><button type="button" data-bb-ai-progress-refresh="' + escapeHtml(request.id) + '">تازه‌سازی وضعیت</button><button type="button" data-bb-ai-progress-close>بستن</button></div>' +
+      '</section></div>';
+  }
+  function renderFindings() {
+    var html = '<div class="bb-ai-intro"><span class="bb-ai-intro-icon">' + icon('activity') + '</span><div><b>صندوق یافته‌های هوشمند</b><p>نتایج ممیزی سراسری کد در این بخش نگهداری می‌شوند. بستن پنجره، یافته را حذف نمی‌کند؛ آن را به به‌روزرسانی‌ها منتقل می‌کند.</p></div></div>';
+    if (findingsStatus === 'loading') html += '<div class="bb-ai-empty">در حال دریافت یافته‌های ثبت‌شده…</div>';
+    else if (findingsStatus === 'error') html += '<div class="bb-ai-empty"><strong>دریافت یافته‌ها ناموفق بود</strong>' + escapeHtml(findingsError) + '</div>';
+    else {
+      var filters = [['active','یافته‌های تازه'],['deferred','به‌روزرسانی‌ها'],['repair_requested','اصلاحات'],['archived','بایگانی‌شده'],['all','همه']];
+      html += '<div class="bb-ai-finding-filters">' + filters.map(function (filter) {
+        return '<button type="button" class="bb-ai-finding-filter ' + (findingFilter === filter[0] ? 'active' : '') + '" data-bb-ai-finding-filter="' + filter[0] + '">' + filter[1] + '</button>';
+      }).join('') + '<button type="button" class="bb-ai-finding-filter" data-bb-ai-refresh>تازه‌سازی</button></div>';
+      var visible = remoteFindings.filter(function (item) {
+        if (findingFilter === 'active') return ['detected','failed'].indexOf(item.status) >= 0;
+        if (findingFilter === 'all') return true;
+        return item.status === findingFilter;
+      });
+      if (!visible.length) html += '<div class="bb-ai-empty"><strong>موردی در این دسته وجود ندارد</strong>پس از اجرای ممیزی، یافته‌ها در اینجا نمایش داده می‌شوند.</div>';
+      html += visible.map(function (item) {
+        return '<button class="bb-ai-finding-card" type="button" data-bb-ai-finding-open="' + escapeHtml(item.id) + '">' +
+          '<div class="bb-ai-finding-top"><span class="bb-ai-severity ' + escapeHtml(item.severity || '') + '">' + findingSeverityLabel(item.severity) + '</span><span class="bb-ai-finding-status">' + findingStatusLabel(item.status) + '</span></div>' +
+          '<b>' + escapeHtml(item.issue || 'یافته ممیزی') + '</b><small>' + escapeHtml(item.file_path || '') + ':' + escapeHtml(String(item.line_number || '')) + '</small></button>';
+      }).join('');
+      html += '<div class="bb-ai-empty">یافته‌های مسیرهای محافظت‌شده فقط برای مشاهده و پیگیری هستند. اصلاح آزمایشی برای مسیرهای مجاز، پس از تحلیل و تأیید شما آغاز می‌شود.</div>';
+      html += renderFindingModal(remoteFindings.filter(function (item) { return item.id === selectedFindingId; })[0] || null);
+      html += renderProgressModal();
+    }
+    return html;
+  }
+
   function updateBody() {
     var body = root && root.querySelector('#bb-ai-body');
     if (!body) return;
