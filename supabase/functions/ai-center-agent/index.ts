@@ -433,8 +433,8 @@ async function requestOpenAIResponsesDirect(body: Record<string, unknown>, opera
     const retryable = (response.status === 429 && ["rate_limit_exceeded", "slow_down"].includes(code)) ||
       (response.status === 503 && code === "server_is_overloaded");
     const delayMs = retryable ? openAIRetryDelayMs(response, attempt) : null;
-    console.error("ai_center_openai_request_failed", { operation, status: response.status, code, type,
-      model: OPENAI_MODEL, request_id: requestId, attempt: attempt + 1, retryable, retry_after_ms: delayMs });
+    console.error("ai_center_openai_request_failed", { operation, status: response.status, code, type, model: OPENAI_MODEL,
+      request_id: requestId, attempt: attempt + 1, retryable, retry_after_ms: delayMs });
     if (!retryable || delayMs === null || attempt >= 2 || delayMs > 10_000) throw new Error("openai_http_" + response.status + "_" + code);
     await new Promise((resolve) => setTimeout(resolve, delayMs));
   }
@@ -451,9 +451,6 @@ function configuredAiProviders(): Array<{ name: string; url: string; key: string
   const groqKey = Deno.env.get("GROQ_API_KEY") ?? "";
   if (groqKey) providers.push({ name: "groq", url: "https://api.groq.com/openai/v1/chat/completions",
     key: groqKey, model: Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b" });
-  const openRouterKey = Deno.env.get("OPENROUTER_API_KEY") ?? "";
-  if (openRouterKey) providers.push({ name: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions",
-    key: openRouterKey, model: Deno.env.get("OPENROUTER_MODEL") ?? "openrouter/free" });
   if (OPENAI_API_KEY) providers.push({ name: "openai", url: "https://api.openai.com/v1/responses",
     key: OPENAI_API_KEY, model: OPENAI_MODEL });
   return providers;
