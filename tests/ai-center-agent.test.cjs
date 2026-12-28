@@ -226,11 +226,11 @@ test('OpenAI provider errors are classified safely and temporary throttles use b
   assert.ok(agent.includes('function configuredAiProviders()'), 'router must discover only configured provider credentials');
   assert.ok(agent.includes('CLOUDFLARE_ACCOUNT_ID') && agent.includes('CLOUDFLARE_API_TOKEN'));
   assert.ok(agent.includes('GROQ_API_KEY'));
-  assert.ok(agent.includes('OPENROUTER_API_KEY'));
+  assert.ok(!agent.includes('OPENROUTER_API_KEY'), 'OpenRouter is intentionally excluded from the active provider chain');
   assert.ok(agent.includes('if (OPENAI_API_KEY) providers.push'), 'OpenAI must remain a supported fallback provider');
   assert.ok(agent.includes('https://api.cloudflare.com/client/v4/accounts/'));
   assert.ok(agent.includes('https://api.groq.com/openai/v1/chat/completions'));
-  assert.ok(agent.includes('https://openrouter.ai/api/v1/chat/completions'));
+  assert.ok(!agent.includes('https://openrouter.ai/api/v1/chat/completions'));
   assert.ok(agent.includes('async function requestChatProvider('));
   assert.ok(agent.includes('response_format: { type: "json_object" }'));
   assert.ok(agent.includes('ai_center_provider_fallback'));
@@ -240,5 +240,5 @@ test('OpenAI provider errors are classified safely and temporary throttles use b
   assert.ok(agent.includes('requestOpenAIResponsesDirect(body, operation)'), 'OpenAI Responses API remains directly supported');
   assert.ok(!agent.includes('if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }'));
   assert.ok(agent.includes('openai/gpt-oss-120b'));
-  assert.ok(agent.includes('openrouter/free'));
+  assert.ok(!agent.includes('openrouter/free'));
 });
