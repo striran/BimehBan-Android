@@ -189,3 +189,21 @@ test('PWA shell is bumped to r23 for the shared AI center without changing sync-
   assert.ok(!sw.includes('sync-v3-engine.js?v=r17')&&!sw.includes('sync-v3-session.js?v=r17'),
     'the performance release must not replace or version-bump sync engine modules');
 });
+
+test('campaign, reminders, and analytics calculations are memoized only within one route render',()=>{
+  const invalidator=section('function bbInvalidateRenderCaches()', 'function bbSavedStateSizeKB()');
+  assert.ok(invalidator.includes('bbRenderDerivedCache.campaigns=new WeakMap()'));
+  assert.ok(invalidator.includes('bbRenderDerivedCache.reminders=null'));
+  assert.ok(invalidator.includes('bbRenderDerivedCache.analytics=null'));
+  const campaign=section('function cmpCalc(c) {','function cmpBadge(k) {');
+  assert.ok(campaign.includes('cache.campaigns.get(c)')&&campaign.includes('cache.campaigns.set(c,result)'));
+  const reminders=section('function rems() {','function stats() {');
+  assert.ok(reminders.includes('cache.reminders')&&reminders.includes('cache.reminders=out'));
+  const analytics=section('function analytics() {','var DC =');
+  assert.ok(analytics.includes('cache.analytics')&&analytics.includes('cache.analytics=result'));
+  const render=section('function render() {','function apply() {');
+  assert.ok(render.indexOf('bbRenderDerivedCache={')<render.indexOf('bbInvalidateRenderCaches();'),
+    'each route render must own a fresh derived cache');
+  assert.ok(render.includes('try {')&&render.includes('finally {')&&render.includes('bbRenderDerivedCache=previousDerivedCache;'),
+    'the temporary cache must always be restored and never survive the render');
+});

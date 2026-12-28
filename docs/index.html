@@ -6780,9 +6780,16 @@ function load() {
   ST = { settings: defS(), data: seed() };
   save(); return true;
 }
-var bbDataIndexCache=null,bbStatsCache=null;
+var bbDataIndexCache=null,bbStatsCache=null,bbRenderDerivedCache=null;
 var bbStateFootprintCache={state:null,data:null,settings:null,kb:0};
-function bbInvalidateRenderCaches(){bbDataIndexCache=null;bbStatsCache=null;}
+function bbInvalidateRenderCaches(){
+  bbDataIndexCache=null;bbStatsCache=null;
+  if(bbRenderDerivedCache){
+    bbRenderDerivedCache.campaigns=new WeakMap();
+    bbRenderDerivedCache.reminders=null;
+    bbRenderDerivedCache.analytics=null;
+  }
+}
 function bbSavedStateSizeKB(){
   if(!ST)return 0;
   if(bbStateFootprintCache.state!==ST||bbStateFootprintCache.data!==ST.data||bbStateFootprintCache.settings!==ST.settings){
@@ -6863,6 +6870,11 @@ function instSum(p) {
   return { total: t, paid: pd, left: t - pd };
 }
 function cmpCalc(c) {
+  var cache=typeof bbRenderDerivedCache!=='undefined'?bbRenderDerivedCache:null,result;
+  if(cache&&c&&typeof c==='object'){
+    result=cache.campaigns.get(c);
+    if(result)return result;
+  }
   var v = 0, n = 0, T = today();
   D().policies.forEach(function (p) {
     var cu = cust(p.customerId); if (!cu) return;
@@ -6877,7 +6889,9 @@ function cmpCalc(c) {
   var pct = goal ? clamp(Math.round(v / goal * 100), 0, 100) : 0;
   var left = diff(T, c.end), started = c.start <= T;
   var st = c.claimed ? 'claimed' : pct >= 100 ? 'won' : c.end < T ? 'ended' : !started ? 'soon' : left <= 7 ? 'closing' : 'active';
-  return { v: v, n: n, goal: goal, pct: pct, left: left, st: st };
+  result={ v: v, n: n, goal: goal, pct: pct, left: left, st: st };
+  if(cache&&c&&typeof c==='object')cache.campaigns.set(c,result);
+  return result;
 }
 function cmpBadge(k) {
   if (k === 'claimed') return '<span class="badge b-ok">جایزه دریافت شد ✓</span>';
@@ -6895,6 +6909,8 @@ function metricLabel(m) {
 }
 function fmtGoal(m, v) { return m === 'count' ? fa(v) : money(v); }
 function rems() {
+  var cache=typeof bbRenderDerivedCache!=='undefined'?bbRenderDerivedCache:null;
+  if(cache&&cache.reminders)return cache.reminders;
   var out = [];
   D().policies.forEach(function (p) {
     var c = cust(p.customerId); if (!c) return;
@@ -6909,6 +6925,7 @@ function rems() {
   (D().rem || []).forEach(function (r) {
     out.push({ k: 'c', id: r.id, c: r.customerId ? cust(r.customerId) : null, title: r.title, date: r.date, done: !!r.done, doneAt: r.doneAt });
   });
+  if(cache)cache.reminders=out;
   return out;
 }
 function stats() {
@@ -10353,6 +10370,8 @@ function pInstallments() {
 var DBT = [['classic','کلاسیک','نمای آشنا'],['pulse','مدیریتی','روند فروش و سود'],['today','عملیاتی','پیگیری و وصول'],['bento','رنگین','مشتریان و پرتفوی']];
 function sumOf(a, f) { return a.reduce(function (s, x) { return s + (+x[f] || 0); }, 0); }
 function analytics() {
+  var cache=typeof bbRenderDerivedCache!=='undefined'?bbRenderDerivedCache:null;
+  if(cache&&cache.analytics)return cache.analytics;
   var T = today(), j = isoJ(T), P = D().policies, C = D().customers, months = [], next = [], i;
   function key(off) { var t = j.jm - 1 + off; return { k: (j.jy + Math.floor(t / 12)) * 100 + ((t % 12) + 12) % 12 + 1, l: JM[((t % 12) + 12) % 12] }; }
   for (i = -11; i <= 0; i++) { var m = key(i), ps = P.filter(function (p) { return mKey(p.start) === m.k; }); months.push({ l: m.l, n: ps.length, prem: sumOf(ps, 'premium'), comm: sumOf(ps, 'commission') }); }
@@ -10365,7 +10384,7 @@ function analytics() {
   var rows = C.map(function (c) { var l = polsOf(c.id); return { c: c, n: l.length, v: sumOf(l, 'premium'), debt: sumOf(over.filter(function (x) { return x.p.customerId === c.id; }), 'amount') }; });
   function group(list, f) { var o = {}; list.forEach(function (x) { var k = f(x) || 'نامشخص'; o[k] = (o[k] || 0) + 1; }); return Object.keys(o).map(function (k) { return { l: k, v: o[k] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5); }
   var cur = months[11], prev = months[10];
-  return { months: months, next: next, cur: cur, grow: prev.prem ? Math.round((cur.prem - prev.prem) / prev.prem * 100) : null,
+  var result={ months: months, next: next, cur: cur, grow: prev.prem ? Math.round((cur.prem - prev.prem) / prev.prem * 100) : null,
     rate: dueSum ? Math.round(sumOf(due.filter(function (x) { return x.paid; }), 'amount') / dueSum * 100) : 100,
     over: sumOf(over, 'amount'), age: [age(1, 30), age(31, 60), age(61, 1e5)], exp: [exp(0, 30), exp(31, 60), exp(61, 90)],
     multi: rows.filter(function (r) { return r.n > 1; }).length, single: rows.filter(function (r) { return r.n === 1; }).length, none: rows.filter(function (r) { return !r.n; }).length,
@@ -10374,6 +10393,8 @@ function analytics() {
     debtors: rows.filter(function (r) { return r.debt; }).sort(function (a, b) { return b.debt - a.debt; }).slice(0, 5),
     cities: group(C, function (c) { return c.city; }), insurers: group(P, function (p) { return p.insurer; }),
     instN: P.filter(function (p) { return p.payType === 'inst'; }).length, pn: P.length };
+  if(cache)cache.analytics=result;
+  return result;
 }
 var DC = ['#6366f1','#ec4899','#f59e0b','#10b981','#0ea5e9','#a855f7','#ef4444','#14b8a6'];
 function pie(list, unit) {
@@ -10875,7 +10896,10 @@ function fab() {
 }
 var lastCompact = null;
 function render() {
+  var previousDerivedCache=bbRenderDerivedCache;
+  bbRenderDerivedCache={campaigns:new WeakMap(),reminders:null,analytics:null};
   bbInvalidateRenderCaches();
+  try {
   var an = ui.anim;
   ui.anim = false;
   navs();
@@ -10928,6 +10952,9 @@ function render() {
     var q = $('#cq');
     if (q) { q.focus(); try { q.scrollIntoView({ block: 'center' }); } catch (e) {} }
     ui.focus = false;
+  }
+  } finally {
+    bbRenderDerivedCache=previousDerivedCache;
   }
 }
 function apply() {
