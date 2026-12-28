@@ -51,6 +51,7 @@ on:
       - '.github/workflows/ai-center-audit.yml'
       - 'scripts/ai-center-audit.mjs'
       - 'scripts/ai-center-audit-scan.mjs'
+      - 'scripts/ai-center-static-audit.mjs'
       - 'tests/ai-center-audit.test.cjs'
 
 jobs:
