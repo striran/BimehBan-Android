@@ -151,6 +151,18 @@ test('the main validation workflow type-checks and syntax-checks the new agent c
 });
 
 
+test('shared audit summary explicitly records synthetic financial test totals and failure status',()=>{
+  assert.ok(agent.includes('function formatFinancialVerification(signals: Record<string, unknown> | null | undefined): string'));
+  assert.ok(agent.includes('formatFinancialVerification(scan.signals)'));
+  assert.ok(agent.includes('financialTestsTotal'));
+  assert.ok(agent.includes('financialTestsPassed'));
+  assert.ok(agent.includes('financialTestsFailed'));
+  assert.ok(agent.includes('نتیجه ناسازگار'));
+  assert.ok(agent.includes('ناموفق؛ نیازمند بررسی'));
+  assert.ok(agent.includes('موفق'));
+  assert.ok(agent.includes('آزمون محاسبات مالی با داده ساختگی:'));
+});
+
 test('shared audit report persists transparent architecture and calculation signal counts',()=>{
   assert.ok(agent.includes('function formatAuditSignals(signals: Record<string, unknown> | null | undefined): string'));
   assert.ok(agent.includes('نشانه‌های ساختاری (تعداد رخداد؛ به‌تنهایی اثبات خطا نیستند):'));
