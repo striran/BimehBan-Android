@@ -2,7 +2,7 @@
 
 Created before editing any application or Edge Function source.
 
-Base: current main branch at branch-creation time.
+Base: main at commit a0a82b67bde233d8385742d2dbea3fd5de3f2c11.
 Working branch: diagnostics/receipt-dedupe-r2
 
 ## Original blob SHAs (restore points)
@@ -30,3 +30,6 @@ These blob revisions remain recoverable from the base commit and provide file-le
 2. Prevent repeat submissions in the browser and make server retries idempotent by diagnostic session ID.
 3. Preserve the 1.1.0 diagnostic payload fields through the deployed receiver.
 4. Add browser and source regression checks before merge/deployment.
+
+| docs/index.html | 6e10d889d39249a692566c6d4c0eca5665da017c |
+| docs/service-worker.js | c86fabd17bba383083978dfe5e95730d2fe5a92f |
