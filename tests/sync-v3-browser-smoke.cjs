@@ -59,8 +59,13 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
     const errors=[];
+    const settingsWarnings=[];
     page.on('pageerror',error=>errors.push(error.message));
-    page.on('console',message=>{const line=message.text();if(line.includes('BB_CUSTOMER_DOSSIER_CLOSE_TRACE'))console.log('Customer dossier close trace:',line);});
+    page.on('console',message=>{
+      const line=message.text();
+      if(line.includes('BB_CUSTOMER_DOSSIER_CLOSE_TRACE'))console.log('Customer dossier close trace:',line);
+      if(message.type()==='warning'&&line.includes('Nested settings layout skipped:'))settingsWarnings.push(line);
+    });
     await page.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'domcontentloaded'});
     if(process.env.BB_CUSTOMER_DOSSIER_ONLY!=='1'){
       await page.waitForSelector('#bb-ai-center-settings-card',{timeout:8000});
@@ -447,6 +452,18 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.waitForFunction(()=>location.hash==='#/settings');
     await page.locator('#app .bb-settings-view[data-category="home"] [data-a="bbsettingscat"][data-cat="appearance"]').click();
     await page.locator('#app .bb-settings-view[data-category="appearance"]').waitFor({state:'visible',timeout:5000});
+    await page.waitForTimeout(120);
+    const nestedAppearanceProbe=await page.evaluate(()=>{
+      const view=document.querySelector('#app .bb-settings-view[data-category="appearance"]');
+      const original=view&&view.querySelector('.bb-settings-original');
+      const holder=original&&original.querySelector('.bb-settings-nested');
+      return {view:!!view,original:!!original,legacyPanels:original?original.querySelectorAll('.card.sec').length:0,
+        nestedHolder:!!holder,subgrid:!!(holder&&holder.querySelector('.bb-settings-subgrid')),
+        sectionIds:holder?Array.from(holder.querySelectorAll('[data-a="bbsettingssection"]')).map(el=>el.getAttribute('data-section')):[],
+        contentTitle:view&&view.querySelector('.bb-settings-content-title')?.innerText||''};
+    });
+    assert.ok(nestedAppearanceProbe.subgrid&&nestedAppearanceProbe.sectionIds.includes('appearance-advanced'),
+      'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
     await page.locator('#app .bb-settings-view[data-category="appearance"] [data-a="bbsettingssection"][data-section="appearance-advanced"]').click();
     await page.locator('#app [data-order-list="navOrder"]').waitFor({state:'attached',timeout:5000});
     assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),10,'advanced appearance settings must expose all ten reorderable navigation destinations');
