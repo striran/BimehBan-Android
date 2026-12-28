@@ -78,6 +78,9 @@ test('all AI agent event kinds comply with the existing database constraint',()=
 });
 
 test('runner applies only unique exact replacements, runs regression tests, and opens draft PRs only',()=>{
+  assert.ok(runner.includes("import fs from 'node:fs';"), 'Node ESM runner must use ESM imports');
+  assert.ok(runner.includes("import { execFileSync } from 'node:child_process';"));
+  assert.ok(!runner.includes("require('node:fs')"), 'ES module runner must not call CommonJS require');
   assert.ok(runner.includes('source.split(change.find).length - 1'));
   assert.ok(runner.includes('backup/ai-agent-before-'));
   assert.ok(runner.includes('Pre-change backup branch: '));
