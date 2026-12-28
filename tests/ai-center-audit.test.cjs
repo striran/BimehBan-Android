@@ -77,8 +77,12 @@ test('repository scan covers protected sync sources read-only and records a boun
   assert.ok(result.files.some((item) => item.path === 'app/src/main/java/ir/bimehban/pro/MainActivity.java'));
   assert.ok(result.files.some((item) => item.path === '.github/workflows/ai-center-audit.yml'));
   assert.equal(result.files.some((item) => item.path.includes('/backups/')), false);
-  assert.equal(result.reviewContext.length <= 24000, true);
+  assert.equal(result.reviewContext.length <= 36000, true);
   assert.equal(result.signals.mutationObservers >= 0, true);
+  assert.ok(result.files.some((item) => item.path === 'tests/mobile-performance.test.cjs'));
+  assert.ok(result.reviewContext.includes('ردیابی عمیق مسیرهای رندر'));
+  assert.ok(result.reviewContext.includes('شواهد آزمون و قراردادهای رگرسیون'));
+  assert.ok(result.reviewContext.includes('ارجاع‌های متنی در سراسر مخزن'));
 });
 
 
@@ -108,5 +112,5 @@ test('semantic review context samples performance, responsive layout, calculatio
   assert.ok(context.includes('نمودار، آمار و محاسبات'));
   assert.ok(context.includes('امنیت، ورودی و حفاظت داده'));
   assert.ok(context.includes('خلاصه شمارنده‌ها (تعداد رخداد، نه ارزیابی کیفیت)'));
-  assert.ok(context.length <= 24000);
+  assert.ok(context.length <= 36000);
 });
