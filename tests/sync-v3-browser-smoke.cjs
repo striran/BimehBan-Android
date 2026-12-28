@@ -1806,6 +1806,21 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.locator('[data-a="bbsettingssectionback"]').click();
     await page.locator('[data-a="bbsettingssection"][data-section="appearance-ui"]').click();
     await page.locator('#s1 [data-a="theme"]').first().waitFor({state:'visible',timeout:10000});
+    const appearanceRenderDiagnostic=await page.evaluate(()=>{
+      const panel=document.querySelector('#s1');
+      return {
+        primaryRender:window.__bbSettingsPrimaryRenderTrace||null,
+        nestedRender:window.__bbNestedApplyTrace||null,
+        enhancementError:window.__bbSettingsEnhancementError||null,
+        panelClass:panel&&panel.className||null,
+        directChildren:panel?Array.from(panel.children).map(el=>({tag:el.tagName,className:typeof el.className==='string'?el.className:'',id:el.id})):[],
+        directRows:panel?Array.from(panel.children).filter(el=>el.classList&&el.classList.contains('srow')).length:0,
+        directControlTiles:panel?Array.from(panel.children).filter(el=>el.classList&&el.classList.contains('bb-control-tile')).length:0,
+        nestedControlTiles:panel?panel.querySelectorAll('.bb-control-tile').length:0,
+        appearanceControls:panel?panel.querySelectorAll('[data-appearance-control]').length:0
+      };
+    });
+    console.log('APPEARANCE_RENDER_DIAGNOSTIC '+JSON.stringify(appearanceRenderDiagnostic));
     assert.equal(await page.locator('#s1>.bb-settings-panel-head').isVisible(),false,'the old Appearance title card must not require a second click');
     assert.equal(await page.locator('#s1').evaluate(el=>el.classList.contains('is-collapsed')),false,'the selected Appearance panel must open directly even when its old collapse preference was set');
     assert.equal(await page.locator('#s1>.bb-control-tile').count(),5,'Theme, accent, view mode, currency and text size must each be a direct control card');
