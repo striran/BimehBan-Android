@@ -15890,12 +15890,52 @@ try {
   var bbNestedPreviousRender=render;
   render=function(){bbNestedPreviousRender();try{bbNestedApply();}catch(e){if(window.console)console.warn('Nested settings layout skipped:',e);}};
   document.addEventListener('click',function(e){
+    var category=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingscat"]'):null;
+    if(category){
+      e.preventDefault();e.stopImmediatePropagation();
+      ui.page='settings';
+      ui.settingsCategory=category.getAttribute('data-cat');
+      ui.settingsSection=null;
+      window.scrollTo(0,0);
+      render();
+      try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
+      bbScheduleSettingsCategoryReveal();
+      return;
+    }
+    var categoryBack=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingsback"]'):null;
+    if(categoryBack){
+      e.preventDefault();e.stopImmediatePropagation();
+      ui.page='settings';
+      ui.settingsCategory=null;
+      ui.settingsSection=null;
+      window.scrollTo(0,0);
+      render();
+      try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
+      return;
+    }
     var section=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingssection"]'):null;
-    if(section){e.preventDefault();e.stopImmediatePropagation();ui.settingsSection=section.getAttribute('data-section');window.scrollTo(0,0);render();try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}bbScheduleSettingsCategoryReveal();return;}
+    if(section){
+      e.preventDefault();e.stopImmediatePropagation();
+      ui.page='settings';
+      ui.settingsSection=section.getAttribute('data-section');
+      window.scrollTo(0,0);
+      render();
+      try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
+      bbScheduleSettingsCategoryReveal();
+      return;
+    }
     var sectionBack=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingssectionback"]'):null;
-    if(sectionBack){e.preventDefault();e.stopImmediatePropagation();ui.settingsSection=null;window.scrollTo(0,0);render();try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}bbScheduleSettingsCategoryReveal();return;}
-    if((e.target&&e.target.closest&&e.target.closest('[data-a="bbsettingscat"],[data-a="bbsettingsback"]'))||
-       (e.target&&e.target.closest&&e.target.closest('[data-a="nav"][data-p="settings"]'))){ui.settingsSection=null;}
+    if(sectionBack){
+      e.preventDefault();e.stopImmediatePropagation();
+      ui.page='settings';
+      ui.settingsSection=null;
+      window.scrollTo(0,0);
+      render();
+      try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
+      bbScheduleSettingsCategoryReveal();
+      return;
+    }
+    if(e.target&&e.target.closest&&e.target.closest('[data-a="nav"][data-p="settings"]'))ui.settingsSection=null;
   },true);
   var bbNestedSettingsCss=document.createElement('style');
   bbNestedSettingsCss.id='bb-nested-settings-cards-style';
