@@ -447,7 +447,7 @@ function configuredAiProviders(): Array<{ name: string; url: string; key: string
   const cfToken = Deno.env.get("CLOUDFLARE_API_TOKEN") ?? "";
   if (cfAccount && cfToken) providers.push({ name: "cloudflare",
     url: "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(cfAccount) + "/ai/v1/chat/completions",
-    key: cfToken, model: Deno.env.get("CLOUDFLARE_AI_MODEL") ?? "@cf/qwen/qwen3-30b-a3b-fp8" });
+    key: cfToken, model: Deno.env.get("CLOUDFLARE_AI_MODEL") ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast" });
   const groqKey = Deno.env.get("GROQ_API_KEY") ?? "";
   if (groqKey) providers.push({ name: "groq", url: "https://api.groq.com/openai/v1/chat/completions",
     key: groqKey, model: Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b" });
