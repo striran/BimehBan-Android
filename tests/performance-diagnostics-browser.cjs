@@ -52,7 +52,7 @@ assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI cent
 
 assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-3'), 'HTML must request the bumped diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-3'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r28'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(serviceWorkerSource.includes('dossier-r27-perfdiag-r1'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
