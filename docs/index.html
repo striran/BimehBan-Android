@@ -10928,7 +10928,7 @@ function render() {
   fab();
   if (ui.drawer) drawDrawer();
   if (an && !RM && !comp && ui.page === 'dashboard') {
-    $('[data-cnt]').forEach(function (el) {
+    $$('[data-cnt]').forEach(function (el) {
       var tg = +el.getAttribute('data-cnt'), t0 = performance.now();
       function step(t) {
         var k = clamp((t - t0) / 800, 0, 1);
@@ -10940,9 +10940,9 @@ function render() {
   }
   requestAnimationFrame(function () {
     requestAnimationFrame(function () {
-      $('.dseg').forEach(function (s) { s.setAttribute('stroke-dasharray', s.getAttribute('data-da')); });
-      $('.bfill').forEach(function (b) { b.className = 'bfill in'; });
-      $('.pfill').forEach(function (b) { b.style.width = (b.getAttribute('data-w') || 0) + '%'; });
+      $$('.dseg').forEach(function (s) { s.setAttribute('stroke-dasharray', s.getAttribute('data-da')); });
+      $$('.bfill').forEach(function (b) { b.className = 'bfill in'; });
+      $$('.pfill').forEach(function (b) { b.style.width = (b.getAttribute('data-w') || 0) + '%'; });
     });
   });
   bbTrafficCentralStart();
