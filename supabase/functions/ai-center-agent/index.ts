@@ -408,30 +408,24 @@ function openAIRetryDelayMs(response: Response, attempt: number): number | null 
   return Math.min(1_000 * (2 ** attempt), 4_000) + Math.floor(Math.random() * 250);
 }
 
-async function requestOpenAIResponses(body: Record<string, unknown>, operation: string): Promise<any> {
+async function requestOpenAIResponsesDirect(body: Record<string, unknown>, operation: string): Promise<any> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + OPENAI_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(45_000),
+      method: "POST", headers: { Authorization: "Bearer " + OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(45_000),
     });
     const payload = await response.json().catch(() => null);
     if (response.ok && payload) {
       const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
-      const inputDetails = usage.input_tokens_details && typeof usage.input_tokens_details === "object"
-        ? usage.input_tokens_details : {};
-      console.log("ai_center_openai_usage", {
-        operation,
+      const inputDetails = usage.input_tokens_details && typeof usage.input_tokens_details === "object" ? usage.input_tokens_details : {};
+      console.log("ai_center_openai_usage", { provider: "openai", operation,
         model: typeof payload.model === "string" ? payload.model : OPENAI_MODEL,
         input_tokens: Number.isFinite(usage.input_tokens) ? usage.input_tokens : null,
         output_tokens: Number.isFinite(usage.output_tokens) ? usage.output_tokens : null,
         total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null,
-        cached_input_tokens: Number.isFinite(inputDetails.cached_tokens) ? inputDetails.cached_tokens : null,
-      });
+        cached_input_tokens: Number.isFinite(inputDetails.cached_tokens) ? inputDetails.cached_tokens : null });
       return payload;
     }
-
     const providerError = payload?.error ?? {};
     const code = typeof providerError.code === "string" ? providerError.code : "unknown";
     const type = typeof providerError.type === "string" ? providerError.type : "unknown";
@@ -439,18 +433,93 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
     const retryable = (response.status === 429 && ["rate_limit_exceeded", "slow_down"].includes(code)) ||
       (response.status === 503 && code === "server_is_overloaded");
     const delayMs = retryable ? openAIRetryDelayMs(response, attempt) : null;
-    console.error("ai_center_openai_request_failed", {
-      operation, status: response.status, code, type, model: OPENAI_MODEL,
-      request_id: requestId, attempt: attempt + 1, retryable, retry_after_ms: delayMs,
-    });
-    if (!retryable || delayMs === null || attempt >= 2 || delayMs > 10_000) {
-      throw new Error("openai_http_" + response.status + "_" + code);
-    }
+    console.error("ai_center_openai_request_failed", { operation, status: response.status, code, type, model: OPENAI_MODEL,
+      request_id: requestId, attempt: attempt + 1, retryable, retry_after_ms: delayMs });
+    if (!retryable || delayMs === null || attempt >= 2 || delayMs > 10_000) throw new Error("openai_http_" + response.status + "_" + code);
     await new Promise((resolve) => setTimeout(resolve, delayMs));
   }
   throw new Error("openai_retry_exhausted");
 }
 
+function configuredAiProviders(): Array<{ name: string; url: string; key: string; model: string }> {
+  const providers: Array<{ name: string; url: string; key: string; model: string }> = [];
+  const cfAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") ?? "";
+  const cfToken = Deno.env.get("CLOUDFLARE_API_TOKEN") ?? "";
+  if (cfAccount && cfToken) providers.push({ name: "cloudflare",
+    url: "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(cfAccount) + "/ai/v1/chat/completions",
+    key: cfToken, model: Deno.env.get("CLOUDFLARE_AI_MODEL") ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast" });
+  const groqKey = Deno.env.get("GROQ_API_KEY") ?? "";
+  if (groqKey) providers.push({ name: "groq", url: "https://api.groq.com/openai/v1/chat/completions",
+    key: groqKey, model: Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b" });
+  if (OPENAI_API_KEY) providers.push({ name: "openai", url: "https://api.openai.com/v1/responses",
+    key: OPENAI_API_KEY, model: OPENAI_MODEL });
+  return providers;
+}
+
+function hasConfiguredAiProvider(): boolean { return configuredAiProviders().length > 0; }
+
+async function requestChatProvider(provider: { name: string; url: string; key: string; model: string },
+  body: Record<string, unknown>, operation: string): Promise<any> {
+  const textConfig = body.text && typeof body.text === "object" ? body.text as Record<string, unknown> : {};
+  const formatConfig = textConfig.format && typeof textConfig.format === "object"
+    ? textConfig.format as Record<string, unknown> : {};
+  const schema = formatConfig.schema && typeof formatConfig.schema === "object" ? formatConfig.schema : null;
+  const systemParts = [
+    ...(typeof body.instructions === "string" ? [body.instructions] : []),
+    ...(schema ? ["خروجی باید دقیقاً با JSON Schema زیر منطبق باشد و هیچ متن دیگری خارج از JSON نداشته باشد:\n" + JSON.stringify(schema)] : []),
+  ];
+  const messages = [
+    ...(systemParts.length ? [{ role: "system", content: systemParts.join("\n\n") }] : []),
+    { role: "user", content: String(body.input ?? "") },
+  ];
+  const response = await fetch(provider.url, { method: "POST",
+    headers: { Authorization: "Bearer " + provider.key, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: provider.model, messages,
+      max_tokens: typeof body.max_output_tokens === "number" && Number.isFinite(body.max_output_tokens) ? body.max_output_tokens : 2_500,
+      response_format: { type: "json_object" }, stream: false }),
+    signal: AbortSignal.timeout(45_000) });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload) {
+    const error = payload?.error ?? payload?.errors?.[0] ?? {};
+    const code = typeof error.code === "string" ? error.code : "http_" + response.status;
+    console.error("ai_center_provider_request_failed", { provider: provider.name, operation,
+      status: response.status, code, model: provider.model, retry_after: response.headers.get("retry-after") || null });
+    throw new Error(provider.name + "_http_" + response.status + "_" + code);
+  }
+  const content = payload.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) throw new Error(provider.name + "_empty_response");
+  const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
+  console.log("ai_center_provider_usage", { provider: provider.name, operation,
+    model: typeof payload.model === "string" ? payload.model : provider.model,
+    input_tokens: Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : null,
+    output_tokens: Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null,
+    total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null });
+  return { status: "completed", model: typeof payload.model === "string" ? payload.model : provider.model,
+    usage: { input_tokens: usage.prompt_tokens, output_tokens: usage.completion_tokens,
+      total_tokens: usage.total_tokens, input_tokens_details: { cached_tokens: usage.prompt_tokens_details?.cached_tokens ?? 0 } },
+    output: [{ type: "message", content: [{ type: "output_text", text: content }] }] };
+}
+
+async function requestOpenAIResponses(body: Record<string, unknown>, operation: string): Promise<any> {
+  const providers = configuredAiProviders();
+  if (!providers.length) throw new Error("ai_provider_not_configured");
+  for (let index = 0; index < providers.length; index++) {
+    const provider = providers[index];
+    try {
+      const result = provider.name === "openai"
+        ? await requestOpenAIResponsesDirect(body, operation)
+        : await requestChatProvider(provider, body, operation);
+      console.log("ai_center_provider_selected", { provider: provider.name, operation, model: provider.model });
+      return result;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message.slice(0, 120) : "unknown";
+      console.warn("ai_center_provider_fallback", { failed_provider: provider.name,
+        next_provider: providers[index + 1]?.name ?? "none", operation, reason });
+    }
+  }
+  console.error("ai_center_all_providers_failed", { operation, providers_tried: providers.map((item) => item.name) });
+  throw new Error("all_ai_providers_unavailable");
+}
 async function callOpenAI(request: string, sourceContext: string) {
   const instructions = [
     "شما عامل توسعه کنترل‌شده نرم‌افزار بیمه‌بان پرو هستید.",
@@ -1017,11 +1086,11 @@ Deno.serve(async (req: Request) => {
     if (body.action === "report") return await reportResult(body);
     if (body.action === "ci_result") return await reportCiResult(body);
     if (body.action === "audit") {
-      if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
+      if (!hasConfiguredAiProvider()) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
       return json(await runScheduledAudit(body.scan));
     }
     if (body.action !== "process_next") return json({ ok: false, error: "unsupported_action" }, 400);
-    if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
+    if (!hasConfiguredAiProvider()) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
     const requestId = typeof body.requestId === "string" ? body.requestId : undefined;
     if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return json({ ok: false, error: "invalid_request_id" }, 400);

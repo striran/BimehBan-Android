@@ -223,5 +223,67 @@ test('OpenAI provider errors are classified safely and temporary throttles use b
   assert.ok(agent.includes('delayMs > 10_000'), 'long Retry-After delays must be deferred, not bypassed');
   assert.ok(agent.includes('operation, status: response.status, code, type, model: OPENAI_MODEL'));
   assert.ok(agent.includes('request_id: requestId'));
-  assert.ok(agent.includes('requestOpenAIResponses({'));
+  assert.ok(agent.includes('function configuredAiProviders()'), 'router must discover only configured provider credentials');
+  assert.ok(agent.includes('CLOUDFLARE_ACCOUNT_ID') && agent.includes('CLOUDFLARE_API_TOKEN'));
+  assert.ok(agent.includes('GROQ_API_KEY'));
+  assert.ok(!agent.includes('OPENROUTER_API_KEY'), 'OpenRouter is intentionally excluded from the active provider chain');
+  assert.ok(agent.includes('if (OPENAI_API_KEY) providers.push'), 'OpenAI must remain a supported fallback provider');
+  assert.ok(agent.includes('https://api.cloudflare.com/client/v4/accounts/'));
+  assert.ok(agent.includes('https://api.groq.com/openai/v1/chat/completions'));
+  assert.ok(!agent.includes('https://openrouter.ai/api/v1/chat/completions'));
+  assert.ok(agent.includes('async function requestChatProvider('));
+  assert.ok(agent.includes('response_format: { type: "json_object" }'));
+  assert.ok(agent.includes('JSON.stringify(schema)'), 'fallback chat providers must receive the requested output JSON Schema');
+  assert.ok(agent.includes('خروجی باید دقیقاً با JSON Schema زیر منطبق باشد'), 'fallback providers must be instructed to follow the exact output schema');
+  assert.ok(agent.includes('ai_center_provider_fallback'));
+  assert.ok(agent.includes('ai_center_provider_selected'));
+  assert.ok(agent.includes('all_ai_providers_unavailable'));
+  assert.ok(agent.includes('if (!hasConfiguredAiProvider())'), 'all actions that need inference must accept any configured provider');
+  assert.ok(agent.includes('requestOpenAIResponsesDirect(body, operation)'), 'OpenAI Responses API remains directly supported');
+  assert.ok(!agent.includes('if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }'));
+  assert.ok(agent.includes('openai/gpt-oss-120b'));
+  assert.ok(agent.includes('@cf/meta/llama-3.3-70b-instruct-fp8-fast'), 'Cloudflare default must use an active model supported for JSON mode');
+  assert.ok(!agent.includes('@cf/qwen/qwen3-30b-a3b-fp8'), 'deprecated Cloudflare model must not remain in the router');
+  assert.ok(!agent.includes('openrouter/free'));
+});
+
+test('primary AI request processor uses Cloudflare then Groq then OpenAI with server-side secrets',()=>{
+  assert.ok(processor.includes('Deno.env.get("CLOUDFLARE_ACCOUNT_ID")'));
+  assert.ok(processor.includes('Deno.env.get("CLOUDFLARE_API_TOKEN")'));
+  assert.ok(processor.includes('Deno.env.get("GROQ_API_KEY")'));
+  assert.ok(processor.includes('Deno.env.get("CLOUDFLARE_AI_MODEL")'));
+  assert.ok(processor.includes('Deno.env.get("GROQ_MODEL")'));
+  const cloudflare = processor.indexOf('name: "cloudflare"');
+  const groq = processor.indexOf('name: "groq"');
+  const openai = processor.indexOf('name: "openai"');
+  assert.ok(cloudflare >= 0 && groq > cloudflare && openai > groq,
+    'configured provider order must be Cloudflare, Groq, then OpenAI');
+  assert.ok(processor.includes('https://api.cloudflare.com/client/v4/accounts/'));
+  assert.ok(processor.includes('https://api.groq.com/openai/v1/chat/completions'));
+  assert.ok(processor.includes('https://api.openai.com/v1/responses'));
+  assert.ok(processor.includes('await requestOpenAIResponses({'));
+  assert.ok(processor.includes('JSON.stringify(schema)'),
+    'fallback chat providers must receive the requested JSON Schema');
+  assert.ok(processor.includes('خروجی باید دقیقاً با JSON Schema زیر منطبق باشد'));
+  assert.ok(processor.includes('ai_center_provider_fallback'));
+  assert.ok(processor.includes('ai_center_provider_selected'));
+  assert.ok(processor.includes('all_ai_providers_unavailable'));
+  assert.ok(processor.includes('if (!hasConfiguredAiProvider())'),
+    'the queue processor must run when any provider is configured');
+  assert.ok(!processor.includes('if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }'));
+});
+
+test('AI request submission schedules the processor when any provider is configured',()=>{
+  const availability = requests.indexOf('function hasConfiguredAiProvider(): boolean');
+  const schedule = requests.indexOf('function scheduleAiProcessor(requestId?: string)');
+  assert.ok(availability >= 0 && schedule > availability);
+  const guard = requests.slice(availability, requests.indexOf('async function listRequests', availability));
+  assert.ok(guard.includes('Deno.env.get("CLOUDFLARE_ACCOUNT_ID")'));
+  assert.ok(guard.includes('Deno.env.get("CLOUDFLARE_API_TOKEN")'));
+  assert.ok(guard.includes('Deno.env.get("GROQ_API_KEY")'));
+  assert.ok(guard.includes('Deno.env.get("OPENAI_API_KEY")'));
+  const trigger = requests.slice(schedule, requests.indexOf('async function listRequests', schedule));
+  assert.ok(trigger.includes('if (!hasConfiguredAiProvider() || !PROJECT_URL || !SERVICE_KEY) return;'));
+  assert.ok(!trigger.includes('if (!Deno.env.get("OPENAI_API_KEY")'),
+    'the queue trigger must not require OpenAI when Cloudflare or Groq is configured');
 });
