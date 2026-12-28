@@ -845,7 +845,7 @@ async function runScheduledAudit(scanInput: unknown) {
   }
   const allowedPaths = new Set<string>(scan.files.map((item: any) => item.path));
   const runtimeEvidence = await fetchLatestPerformanceEvidence().catch(() => "گزارش عملکرد واقعی دستگاه: واکشی گزارش انجام نشد؛ ممیزی کد بدون این داده ادامه می‌یابد.");
-  const audit = await callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence, scan.auditDepth);
+  const audit = await callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence, scan.auditDepth === "deep" ? "deep" : "standard");
   const record = await createAuditRecord(audit, scan);
   return { ok: true, alreadyRun: false, ...record };
 }
