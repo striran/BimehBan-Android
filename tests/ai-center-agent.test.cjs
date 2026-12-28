@@ -14,6 +14,7 @@ const ciWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-age
 const ciReporter=fs.readFileSync(path.join(root,'scripts/ai-center-agent-ci-report.mjs'),'utf8');
 const auditWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-audit.yml'),'utf8');
 const auditScript=fs.readFileSync(path.join(root,'scripts/ai-center-audit.mjs'),'utf8');
+const staticAuditScript=fs.readFileSync(path.join(root,'scripts/ai-center-static-audit.mjs'),'utf8');
 const client=fs.readFileSync(path.join(root,'docs/ai-health-center.js'),'utf8');
 const validateWorkflow=fs.readFileSync(path.join(root,'.github/workflows/validate-app.yml'),'utf8');
 
@@ -127,6 +128,11 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(!auditWorkflow.includes('  push:'), 'full AI audit must not run on every code push');
   assert.ok(auditScript.includes("process.env.AI_CENTER_AUDIT_DEPTH === 'deep'"));
   assert.ok(auditScript.includes('const contextLimit = scan.auditDepth === "deep" ? 24_000 : 18_000;'));
+  assert.ok(validateWorkflow.includes('Run local static source audit without OpenAI/API'));
+  assert.ok(validateWorkflow.includes('node scripts/ai-center-static-audit.mjs'));
+  assert.ok(staticAuditScript.includes('scanRepository'));
+  assert.ok(staticAuditScript.includes('no OpenAI/API request'));
+  assert.ok(!staticAuditScript.includes('api.openai.com'), 'local static scan must not call OpenAI');
   assert.ok(auditWorkflow.includes('id-token: write'));
   assert.ok(auditWorkflow.includes('contents: read'));
   assert.ok(!auditWorkflow.includes('contents: write'));
