@@ -464,7 +464,8 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         nestedTrace:window.__bbNestedApplyTrace||null,
         primaryRenderTrace:window.__bbSettingsPrimaryRenderTrace||null,
         categoryClickTrace:window.__bbSettingsCategoryClickTrace||null,
-        enhancementError:window.__bbSettingsEnhancementError||null};
+        enhancementError:window.__bbSettingsEnhancementError||null,
+        enhancementTrace:window.__bbSettingsEnhancementTrace||null};
     });
     assert.ok(nestedAppearanceProbe.subgrid&&nestedAppearanceProbe.sectionIds.includes('appearance-advanced'),
       'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
