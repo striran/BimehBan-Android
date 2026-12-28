@@ -357,8 +357,8 @@
       frameStallP95Ms: p95
     };
   }
-  function diagnosis() {
-    var m = summary(), out = [];
+  function diagnosis(existingSummary) {
+    var m = existingSummary || summary(), out = [];
     if (m.errors) out.push({ level: 'critical', title: 'خطای اجرایی JavaScript', evidence: m.errors + ' رخداد خطا؛ متن و محل خطا در جدول رویدادها ثبت شده است.' });
     if (m.unhandledRejections) out.push({ level: 'critical', title: 'خطای Promise بدون مدیریت', evidence: m.unhandledRejections + ' رد شدن Promise ثبت شده است.' });
     if (m.longTasks || m.frameStallsOver100ms) out.push({ level: 'warning', title: 'احتمال اشغال شدن رشته اصلی مرورگر', evidence: m.longTasks + ' کار طولانی و ' + m.frameStallsOver100ms + ' مکث فریم بالای ۱۰۰ میلی‌ثانیه.' });
@@ -381,8 +381,8 @@
         language: navigator.language || null
       },
       metrics: currentMetrics(),
-      summary: summary(),
-      diagnosis: diagnosis(),
+      summary: sum,
+      diagnosis: diagnosis(sum),
       events: events.slice(),
       passiveEventsBeforeSession: passive.slice(),
       previousSession: previousSession ? { session: previousSession.session || null, summary: previousSession.summary || null, events: (previousSession.events || []).slice(-500) } : null,
