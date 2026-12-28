@@ -10895,6 +10895,7 @@ function render() {
   var root = $('#app');
   root.className = (an && !RM ? 'anim ' : '') + (comp ? 'compact mobile-home' : '');
   root.innerHTML = PF[ui.page]();
+  if (ui.page === 'settings') bbApplySettingsPanelEnhancements(root);
   applyCurrencyLabels(root);
   refreshMoneyWords(root);
   bbApplyDashboardLayout(root);
@@ -15472,12 +15473,18 @@ try {
     if ((c !== lastCompact || classChanged) && ui.page === 'dashboard') render();
   });
 
-  /* Deep settings redesign: rebuild the inner controls as independent visual tiles while preserving all original actions and values. */
+  /* Deep settings redesign: decorate the already-mounted settings DOM.
+     This avoids parsing the full settings HTML in a detached node and serializing
+     it back to a string on every settings render. The page is not painted until
+     this synchronous render task finishes, so the existing visual result is kept. */
   var bbDeepSettingsBase=pSettings;
-  pSettings=function(){
-    var raw=bbDeepSettingsBase(), host=document.createElement('div');
-    host.innerHTML=raw;
-    var panels=host.querySelectorAll('.card.sec');
+  pSettings=function(){ return bbDeepSettingsBase(); };
+
+  function bbApplySettingsPanelEnhancements(root){
+    if(!root||ui.page!=='settings')return;
+    var view=root.querySelector('.bb-settings-view[data-category]');
+    if(!view||view.getAttribute('data-category')==='home')return;
+    var panels=view.querySelectorAll('.card.sec');
     var collapsed=Array.isArray(ST.settings.settingsCollapsed)?ST.settings.settingsCollapsed:[];
     Array.prototype.forEach.call(panels,function(panel,index){
       panel.classList.add('bb-settings-panel');
@@ -15510,8 +15517,7 @@ try {
       Array.prototype.forEach.call(panel.querySelectorAll('.bstats .bs'),function(item){item.classList.add('bb-stat-tile');});
       Array.prototype.forEach.call(panel.querySelectorAll('.bbtn .btn,.row .btn'),function(item){item.classList.add('bb-action-tile');});
     });
-    return host.innerHTML;
-  };
+  }
   var bbDeepStyle=document.createElement('style');
   bbDeepStyle.id='bb-deep-settings-style';
   bbDeepStyle.textContent=`
