@@ -149,3 +149,11 @@ test('the main validation workflow type-checks and syntax-checks the new agent c
   assert.ok(validateWorkflow.includes('scripts/ai-center-audit.mjs'));
   assert.ok(validateWorkflow.includes('tests/ai-center-agent.test.cjs'));
 });
+
+
+test('shared audit report persists transparent architecture and calculation signal counts',()=>{
+  assert.ok(agent.includes('function formatAuditSignals(signals: Record<string, unknown> | null | undefined): string'));
+  assert.ok(agent.includes('نشانه‌های ساختاری (تعداد رخداد؛ به‌تنهایی اثبات خطا نیستند):'));
+  assert.ok(agent.includes('نشانه‌های متنی نمودار و محاسبات'));
+  assert.ok(agent.includes('formatAuditSignals(scan.signals)'));
+});
