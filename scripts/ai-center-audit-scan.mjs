@@ -329,6 +329,23 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
         { label: "performance/audit/test/permission controls", regex: /performance|audit|read_only|allowlist|protected|test|workflow|approval|OIDC/gi, maxHits: 4, before: 2, after: 3 }
       ], 650), 650);
   }
+  const focusedPaths = new Set([
+    "docs/index.html", "docs/performance-diagnostics.js",
+    "docs/ai-health-center.js", "docs/ai-center-settings.js",
+    "tests/mobile-performance.test.cjs", "tests/performance-diagnostics.test.cjs",
+    "tests/performance-diagnostics-browser.cjs", "tests/customer-workspace-redesign.test.cjs",
+    "tests/customer-dossier-release.test.cjs"
+  ]);
+  const generalFiles = files.filter((file) => !focusedPaths.has(file.path)).slice(0, 6);
+  for (const file of generalFiles) {
+    add("FILE " + file.path + " [" + file.category + ", " + file.lines + " lines] · نمونه دسته‌بندی عمومی",
+      collectCodeWindows(file, [
+        { label: "عملکرد، اسکرول و چرخه رندر", regex: /MutationObserver|requestAnimationFrame|setInterval|setTimeout|addEventListener|innerHTML|scroll|render/gi, maxHits: 1, before: 2, after: 3 },
+        { label: "رابط، چیدمان و واکنش‌گرایی", regex: /@media|grid-template|display\s*:\s*(?:flex|grid)|overflow|position\s*:\s*(?:fixed|sticky)|viewport|direction\s*:\s*rtl/gi, maxHits: 1, before: 2, after: 3 },
+        { label: "نمودار، آمار و محاسبات", regex: /chart|series|dataset|percent|commission|installment|total|sum|reduce\s*\(/gi, maxHits: 1, before: 2, after: 3 },
+        { label: "امنیت، ورودی و حفاظت داده", regex: /Authorization|Bearer|token|crypto|security definer|row level security|escape|document\.write|eval\s*\(|new Function/gi, maxHits: 1, before: 2, after: 3 }
+      ], 900), 900);
+  }
   return (prefix + "\n\n" + sections.join("\n\n")).slice(0, MAX_CONTEXT_CHARS);
 }
 
