@@ -80,6 +80,19 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       await page.locator('#bb-ai-center-settings-card').click();
       await page.waitForSelector('#bb-ai-overlay.open',{timeout:3000});
       await page.locator('#bb-ai-close').click();
+      await page.locator('#app [data-a="bbversion"]').click();
+      await page.waitForSelector('#bb-about-device-build-value',{timeout:5000});
+      const aboutBuildProbe=await page.evaluate(()=>({
+        device:!!document.getElementById('bb-about-device-build-value'),
+        published:!!document.getElementById('bb-about-published-build-value'),
+        status:!!document.getElementById('bb-about-release-status-text'),
+        history:!!document.getElementById('bb-about-build-history-list'),
+        recheck:!!document.querySelector('[data-a="bbaboutcheck"]')
+      }));
+      assert.deepEqual(aboutBuildProbe,{device:true,published:true,status:true,history:true,recheck:true},
+        'About panel must expose the real device build, published Pages build and status check');
+      await page.locator('.ml:not(.closing) [data-a="mclose"]').last().evaluate(el=>el.click());
+      await page.waitForTimeout(220);
     }
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
     const remoteUiSignatureProbe=await page.evaluate(()=>{
