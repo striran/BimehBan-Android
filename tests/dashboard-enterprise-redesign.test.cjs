@@ -346,3 +346,26 @@ test('desktop operations cards remain content-sized after the final visual overr
   assert.ok(!ops.includes('grid-auto-rows:1fr!important'),'desktop operation rows must not be stretched to equal free-space tracks');
   assert.ok(ops.includes('height:auto!important')&&ops.includes('align-self:start!important'),'operation cards must follow their natural content height');
 });
+
+test('dashboard analytics are calculated once per render and invalidated with shared render caches',()=>{
+  const cache=bodyOf('var bbDataIndexCache=null,bbStatsCache=null,bbAnalyticsCache=null;','function bbSavedStateSizeKB()');
+  assert.ok(cache.includes('bbAnalyticsCache=null'),'analytics cache must be cleared with the other render-scoped caches');
+  const analytics=bodyOf('function analytics() {','var DC =');
+  assert.ok(analytics.includes('if(bbAnalyticsCache)return bbAnalyticsCache;'),
+    'repeated dashboard modules must reuse the same analytics result during one render');
+  assert.ok(analytics.includes('return bbAnalyticsCache={ months: months, next: next, cur: cur'),
+    'the first analytics call must populate the render-scoped result');
+  const render=bodyOf('function render() {','function apply() {');
+  assert.ok(render.includes('bbInvalidateRenderCaches();'),
+    'each route render must begin with fresh analytics data');
+});
+
+test('dashboard layout does not re-append sections when their requested order is already correct',()=>{
+  const layout=bodyOf('function bbApplyDashboardLayout(root){','function bbBindOrderEditors(root){');
+  assert.ok(layout.includes('var orderedNodes=nodes.slice().sort('),
+    'the desired order must be computed without mutating the live child list');
+  assert.ok(layout.includes('if(!nodes.every(function(el,i){return el===orderedNodes[i];}))orderedNodes.forEach(function(el){shell.appendChild(el);});'),
+    'DOM moves must happen only when the actual order differs from the requested order');
+  assert.ok(layout.includes('shell.classList.toggle(\'bb-dash-editing\',!!ui.dashLayoutEdit)'),
+    'dashboard edit mode must remain available');
+});

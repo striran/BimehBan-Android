@@ -6780,9 +6780,9 @@ function load() {
   ST = { settings: defS(), data: seed() };
   save(); return true;
 }
-var bbDataIndexCache=null,bbStatsCache=null;
+var bbDataIndexCache=null,bbStatsCache=null,bbAnalyticsCache=null;
 var bbStateFootprintCache={state:null,data:null,settings:null,kb:0};
-function bbInvalidateRenderCaches(){bbDataIndexCache=null;bbStatsCache=null;}
+function bbInvalidateRenderCaches(){bbDataIndexCache=null;bbStatsCache=null;bbAnalyticsCache=null;}
 function bbSavedStateSizeKB(){
   if(!ST)return 0;
   if(bbStateFootprintCache.state!==ST||bbStateFootprintCache.data!==ST.data||bbStateFootprintCache.settings!==ST.settings){
@@ -10353,6 +10353,7 @@ function pInstallments() {
 var DBT = [['classic','کلاسیک','نمای آشنا'],['pulse','مدیریتی','روند فروش و سود'],['today','عملیاتی','پیگیری و وصول'],['bento','رنگین','مشتریان و پرتفوی']];
 function sumOf(a, f) { return a.reduce(function (s, x) { return s + (+x[f] || 0); }, 0); }
 function analytics() {
+  if(bbAnalyticsCache)return bbAnalyticsCache;
   var T = today(), j = isoJ(T), P = D().policies, C = D().customers, months = [], next = [], i;
   function key(off) { var t = j.jm - 1 + off; return { k: (j.jy + Math.floor(t / 12)) * 100 + ((t % 12) + 12) % 12 + 1, l: JM[((t % 12) + 12) % 12] }; }
   for (i = -11; i <= 0; i++) { var m = key(i), ps = P.filter(function (p) { return mKey(p.start) === m.k; }); months.push({ l: m.l, n: ps.length, prem: sumOf(ps, 'premium'), comm: sumOf(ps, 'commission') }); }
@@ -10365,7 +10366,7 @@ function analytics() {
   var rows = C.map(function (c) { var l = polsOf(c.id); return { c: c, n: l.length, v: sumOf(l, 'premium'), debt: sumOf(over.filter(function (x) { return x.p.customerId === c.id; }), 'amount') }; });
   function group(list, f) { var o = {}; list.forEach(function (x) { var k = f(x) || 'نامشخص'; o[k] = (o[k] || 0) + 1; }); return Object.keys(o).map(function (k) { return { l: k, v: o[k] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5); }
   var cur = months[11], prev = months[10];
-  return { months: months, next: next, cur: cur, grow: prev.prem ? Math.round((cur.prem - prev.prem) / prev.prem * 100) : null,
+  return bbAnalyticsCache={ months: months, next: next, cur: cur, grow: prev.prem ? Math.round((cur.prem - prev.prem) / prev.prem * 100) : null,
     rate: dueSum ? Math.round(sumOf(due.filter(function (x) { return x.paid; }), 'amount') / dueSum * 100) : 100,
     over: sumOf(over, 'amount'), age: [age(1, 30), age(31, 60), age(61, 1e5)], exp: [exp(0, 30), exp(31, 60), exp(61, 90)],
     multi: rows.filter(function (r) { return r.n > 1; }).length, single: rows.filter(function (r) { return r.n === 1; }).length, none: rows.filter(function (r) { return !r.n; }).length,
@@ -10769,8 +10770,8 @@ function bbApplyDashboardLayout(root){
   var oldBar=shell.querySelector('.bb-dash-layout-toolbar');if(oldBar)oldBar.remove();
   var ids=BB_DASH_ITEMS.map(function(x){return x.id;}),order=bbNormalizeOrder('dashOrder',bbDefaultDashOrder(),ids);
   var nodes=Array.prototype.filter.call(shell.children,function(el){return el.hasAttribute('data-dash-section');});
-  nodes.sort(function(a,b){return order.indexOf(a.getAttribute('data-dash-section'))-order.indexOf(b.getAttribute('data-dash-section'));});
-  nodes.forEach(function(el){shell.appendChild(el);});
+  var orderedNodes=nodes.slice().sort(function(a,b){return order.indexOf(a.getAttribute('data-dash-section'))-order.indexOf(b.getAttribute('data-dash-section'));});
+  if(!nodes.every(function(el,i){return el===orderedNodes[i];}))orderedNodes.forEach(function(el){shell.appendChild(el);});
   shell.classList.toggle('bb-dash-editing',!!ui.dashLayoutEdit);
   if(!ui.dashLayoutEdit)return;
   var bar=document.createElement('div');bar.className='bb-dash-layout-toolbar';bar.innerHTML='<span>⠿ چیدمان داشبورد: بخش‌ها را بکشید و جابه‌جا کنید.</span><button type="button" class="btn btn-p btn-sm" data-a="dashlayout">پایان و ذخیره</button>';
