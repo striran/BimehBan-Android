@@ -2,6 +2,11 @@ name: AI Center processor TEST - synthetic validation
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - test/ai-center-processor-v10-validation-diagnostics
+    paths:
+      - .github/workflows/ai-center-processor-test.yml
 
 permissions:
   contents: read
