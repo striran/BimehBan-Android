@@ -463,7 +463,8 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         contentTitle:view&&view.querySelector('.bb-settings-content-title')?.innerText||'',
         nestedTrace:window.__bbNestedApplyTrace||null,
         primaryRenderTrace:window.__bbSettingsPrimaryRenderTrace||null,
-        categoryClickTrace:window.__bbSettingsCategoryClickTrace||null};
+        categoryClickTrace:window.__bbSettingsCategoryClickTrace||null,
+        enhancementError:window.__bbSettingsEnhancementError||null};
     });
     assert.ok(nestedAppearanceProbe.subgrid&&nestedAppearanceProbe.sectionIds.includes('appearance-advanced'),
       'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
