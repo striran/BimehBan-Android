@@ -136,7 +136,7 @@ async function main() {
   }
   const requestId = task.requestId;
   if (!requestId) throw new Error('Agent response did not include a request identifier');
-  if (task.outcome === 'no_change' || task.outcome === 'clarification_required') {
+  if (task.outcome === 'no_change' || task.outcome === 'clarification_required' || task.outcome === 'diagnostic_only') {
     console.log('The agent completed without creating a code patch: ' + task.outcome);
     return;
   }
