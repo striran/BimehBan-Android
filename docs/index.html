@@ -16200,7 +16200,7 @@ render=function(){
   var startedAt=(window.performance&&performance.now)?performance.now():Date.now();
   try{return bbPerfMeasuredRender.apply(this,arguments);}
   catch(error){var diag=window.BBPerfDiag;if(diag&&diag.recordRenderError)diag.recordRenderError(error);throw error;}
-  finally{var diag=window.BBPerfDiag;if(diag&&diag.recordRender){var endedAt=(window.performance&&performance.now)?performance.now():Date.now();diag.recordRender(endedAt-startedAt);}}
+  finally{var diag=window.BBPerfDiag;if(diag&&diag.recordRender){var endedAt=(window.performance&&performance.now)?performance.now():Date.now();var callerStack='';if(diag.active){try{callerStack=(new Error()).stack||'';}catch(_){}}diag.recordRender(endedAt-startedAt,callerStack);}}
 };
 window.render=render;
 })();
@@ -16261,7 +16261,7 @@ window.render=render;
 <script src="./sync-v3-storage.js"></script>
 <script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5"></script>
 <script src="./sync-v3-event-log.js"></script>
-<script src="./performance-diagnostics.js?v=diag-3"></script>
+<script src="./performance-diagnostics.js?v=diag-4"></script>
 <script src="./ai-health-center.js?v=ui-3"></script>
 <script src="./ai-center-settings.js?v=1"></script>
 

@@ -61,7 +61,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check AI center Edge Functions
-        run: deno check supabase/functions/ai-center-processor/index.ts supabase/functions/ai-center-requests/index.ts supabase/functions/ai-center-agent/index.ts
+        run: deno check supabase/functions/ai-center-processor/index.ts supabase/functions/ai-center-requests/index.ts supabase/functions/ai-center-agent/index.ts supabase/functions/receive-performance-report/index.ts
 
   syntax:
     runs-on: ubuntu-latest

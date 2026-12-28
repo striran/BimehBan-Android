@@ -2,7 +2,7 @@
   'use strict';
   if (window.BBPerfDiag && window.BBPerfDiag.version) return;
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var MAX_EVENTS = 1800;
   var MAX_PASSIVE = 100;
   var SESSION_MS = 180000;
@@ -18,6 +18,8 @@
   var mutationObserver = null;
   var sessionId = '';
   var counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
+  var slowEventGroups = Object.create(null);
+  var slowEventGroupOrder = [];
   var previousSession = null;
   try { previousSession = JSON.parse(sessionStorage.getItem('bbpd-last-report') || 'null'); } catch (_) {}
   var lastScrollAt = 0;
@@ -41,7 +43,35 @@
   }
   function pageName() {
     var el = document.getElementById('ptitle');
-    return el ? scrub(el.textContent || '').slice(0, 60) : 'نامشخص';
+    var title = el ? scrub(el.textContent || '').slice(0, 60) : '';
+    if (/مشتری|پرونده/.test(title)) return 'مشتریان';
+    if (/بیمه.?نامه|بیمه نامه/.test(title)) return 'بیمه نامه ها';
+    if (/اقساط/.test(title)) return 'اقساط';
+    if (/تنظیمات/.test(title)) return 'تنظیمات';
+    if (/داشبورد|مرکز فرماندهی|خانه/.test(title)) return 'داشبورد';
+    if (/گزارش/.test(title)) return 'گزارش ها';
+    return title || 'نامشخص';
+  }
+  // Capture only structural DOM labels: tag names and CSS classes, never text,
+  // form values, record identifiers or HTML attributes supplied by customer data.
+  function domRootLabel(node) {
+    var app = document.getElementById('app');
+    var el = node && node.nodeType === 1 ? node : (node && node.parentElement);
+    if (!el) return '';
+    var root = el;
+    while (root.parentElement && root.parentElement !== app && root !== app) root = root.parentElement;
+    if (root === app) return 'app';
+    if (root.parentElement !== app) return 'container';
+    var tag = String(root.tagName || 'div').toLowerCase();
+    var classes = root.classList ? Array.prototype.filter.call(root.classList, function (name) {
+      return /^[a-z][a-z0-9_-]{0,36}$/i.test(name) && !/[0-9]{4,}/.test(name);
+    }).slice(0, 3) : [];
+    return tag + (classes.length ? '.' + classes.join('.') : '');
+  }
+  function domScrollRegion(target) {
+    if (target === document || target === document.documentElement || target === document.body) return 'document';
+    if (target && target.id === 'app') return 'app';
+    return domRootLabel(target) || 'container';
   }
   function push(target, item) {
     target.push(item);
@@ -103,6 +133,19 @@
       return stack.slice(0, 900);
     } catch (_) { return null; }
   }
+  function safeRenderCaller(stack) {
+    if (!stack) return '';
+    try {
+      // Skip Error and the render wrapper; retain the caller frames.
+      return String(stack).split('\n').slice(2, 5).map(function (line) {
+        var location = line.match(/:([0-9]+):[0-9]+\)?\s*$/);
+        if (!location) return '';
+        var fn = line.match(/\bat\s+([^ (]+)/);
+        var name = (fn ? fn[1] : 'anonymous').replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 42);
+        return (name || 'anonymous') + '@L' + location[1];
+      }).filter(Boolean).join('>');
+    } catch (_) { return ''; }
+  }
   function currentMetrics() {
     var nav = performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     var mem = performance && performance.memory ? {
@@ -158,7 +201,25 @@
               counts.longTasks++;
               record('long-task', { durationMs: Math.round(entry.duration), startMs: Math.round(entry.startTime) }, false);
             } else if (entry.entryType === 'event' && entry.duration > 80) {
-              record('slow-interaction', { name: scrub(entry.name), durationMs: Math.round(entry.duration), interactionId: entry.interactionId || null }, false);
+              // Event Timing can emit many entries for one wheel/scroll gesture. Group
+              // them by InteractionId, or by event type and one-second bucket when the
+              // browser does not expose an InteractionId, retaining the slowest sample.
+              var eventName = scrub(entry.name).slice(0, 24);
+              var interactionId = entry.interactionId || null;
+              var groupKey = eventName + ':' + (interactionId ? 'i' + interactionId : 't' + Math.floor(entry.startTime / 1000));
+              var grouped = slowEventGroups[groupKey];
+              var duration = Math.round(entry.duration);
+              if (grouped) {
+                grouped.detail.samples++;
+                grouped.detail.maxDurationMs = Math.max(grouped.detail.maxDurationMs || 0, duration);
+                if (duration > grouped.detail.durationMs) grouped.detail.durationMs = duration;
+              } else {
+                record('slow-interaction', { name: eventName, durationMs: duration, maxDurationMs: duration, samples: 1, interactionId: interactionId }, false);
+                grouped = events[events.length - 1];
+                slowEventGroups[groupKey] = grouped;
+                slowEventGroupOrder.push(groupKey);
+                if (slowEventGroupOrder.length > 900) delete slowEventGroups[slowEventGroupOrder.shift()];
+              }
             } else if (entry.entryType === 'layout-shift' && !entry.hadRecentInput && entry.value > 0.08) {
               record('layout-shift', { value: Number(entry.value.toFixed(4)) }, false);
             }
@@ -205,10 +266,21 @@
             return !changed.length || !changed.every(isPanelNode);
           });
           if (!relevant.length) return;
-          var added = 0, removed = 0;
-          relevant.forEach(function (m) { added += m.addedNodes ? m.addedNodes.length : 0; removed += m.removedNodes ? m.removedNodes.length : 0; });
+          var added = 0, removed = 0, roots = [];
+          function addRoot(node) {
+            var label = domRootLabel(node);
+            if (label && roots.indexOf(label) < 0 && roots.length < 6) roots.push(label);
+          }
+          relevant.forEach(function (m) {
+            added += m.addedNodes ? m.addedNodes.length : 0;
+            removed += m.removedNodes ? m.removedNodes.length : 0;
+            var changed = [];
+            if (m.addedNodes) Array.prototype.forEach.call(m.addedNodes, function (node) { changed.push(node); });
+            if (m.removedNodes) Array.prototype.forEach.call(m.removedNodes, function (node) { changed.push(node); });
+            if (changed.length) changed.forEach(addRoot); else addRoot(m.target);
+          });
           counts.mutations += relevant.length;
-          record('dom-batch', { mutationRecords: relevant.length, addedNodes: added, removedNodes: removed }, false);
+          record('dom-batch', { mutationRecords: relevant.length, addedNodes: added, removedNodes: removed, roots: roots.join('|') }, false);
         });
         mutationObserver.observe(app, { childList: true, subtree: true });
       } catch (_) { mutationObserver = null; }
@@ -221,6 +293,8 @@
     startedAt = Date.now();
     sessionId = id();
     counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
+    slowEventGroups = Object.create(null);
+    slowEventGroupOrder = [];
     events = passive.slice(-MAX_PASSIVE);
     record('session-start', { sessionId: sessionId, durationLimitMs: SESSION_MS }, false);
     record('environment', currentMetrics(), false);
@@ -242,6 +316,14 @@
     var sorted = ofType('frame-stall').map(function (e) { return e.detail.intervalMs || 0; }).sort(function (a,b) { return a-b; });
     var p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * .95))] : 0;
     var renderEvents = ofType('render').concat(ofType('slow-render'));
+    var callerCounts = {};
+    renderEvents.forEach(function (item) {
+      var caller = item.detail && item.detail.caller;
+      if (caller) caller.split('>').forEach(function (frame) { callerCounts[frame] = (callerCounts[frame] || 0) + 1; });
+    });
+    var topRenderCallers = Object.keys(callerCounts).map(function (key) { return { caller: key, calls: callerCounts[key] }; })
+      .sort(function (a, b) { return b.calls - a.calls; }).slice(0, 6);
+    var slowInteractionEvents = ofType('slow-interaction');
     return {
       errors: ofType('javascript-error').length + ofType('app-reported-error').length,
       unhandledRejections: ofType('unhandled-rejection').length,
@@ -251,6 +333,9 @@
       renderCalls: renderEvents.length,
       renderTotalMs: Math.round(renderEvents.reduce(function (sum, e) { return sum + (+e.detail.durationMs || 0); }, 0)),
       slowRenders: ofType('slow-render').length,
+      topRenderCallers: topRenderCallers,
+      slowInteractionGroups: slowInteractionEvents.length,
+      slowInteractionSamples: slowInteractionEvents.reduce(function (sum, item) { return sum + (+item.detail.samples || 1); }, 0),
       resourceErrors: ofType('resource-error').length,
       layoutShifts: ofType('layout-shift').length,
       domMutationRecords: events.filter(function (e) { return e.type === 'dom-batch'; }).reduce(function (sum, e) { return sum + (+e.detail.mutationRecords || 0); }, 0),
@@ -324,7 +409,7 @@
       if (/Linux/i.test(ua)) return 'Linux';
       return 'Other';
     }
-    var numeric = ['durationMs','startMs','intervalMs','value','mutationRecords','addedNodes','removedNodes','transferBytes','responseStatus','scrollY','viewportHeight','width','height','line','column','interactionId'];
+    var numeric = ['durationMs','maxDurationMs','samples','startMs','intervalMs','value','mutationRecords','addedNodes','removedNodes','transferBytes','responseStatus','scrollY','viewportHeight','width','height','line','column','interactionId'];
     var enums = {
       severity:['high','medium','low'],
       tag:['button','a','input','textarea','select','div','span','form','section','nav','li','svg','path'],
@@ -334,7 +419,8 @@
       orientation:['portrait','landscape'],
       inputType:['text','search','email','tel','number','password','checkbox','radio','date','select-one','unknown'],
       format:['json'],
-      key:['Enter','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Delete']
+      key:['Enter','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Delete'],
+      name:['click','keydown','pointerdown','pointerup','pointermove','pointerrawupdate','touchstart','touchend','touchmove','wheel','mousewheel','mousemove','scroll','input','change','submit','compositionstart','compositionend']
     };
     // A navigation/reload ends the active page instance. pagehide stores that completed
     // recording in sessionStorage; prefer it when this page has no new recording.
@@ -351,6 +437,7 @@
         if (numeric.indexOf(key) >= 0 && typeof value === 'number' && isFinite(value)) detail[key] = Math.max(0, Math.min(10000000, value));
         else if (['ctrl','alt','shift','valueCaptured'].indexOf(key) >= 0 && typeof value === 'boolean') detail[key] = value;
         else if (enums[key] && enums[key].indexOf(value) >= 0) detail[key] = value;
+        else if (['caller','roots','region'].indexOf(key) >= 0 && typeof value === 'string' && /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(value)) detail[key] = value.slice(0, 220);
       });
       return { t: e.t, at: e.at, type: e.type, page: pageCategory(e.page), detail: detail };
     });
@@ -574,7 +661,7 @@
     lastScrollAt = stamp;
     counts.scrolls++;
     var target = e.target === document ? 'document' : (e.target && e.target.id === 'app' ? 'app' : 'container');
-    record('scroll', { target: target, scrollY: Math.round(window.scrollY || 0), viewportHeight: window.innerHeight }, !active);
+    record('scroll', { target: target, region: domScrollRegion(e.target), scrollY: Math.round(window.scrollY || 0), viewportHeight: window.innerHeight }, !active);
   }, { capture: true, passive: true });
   window.addEventListener('orientationchange', function () { record('orientation-change', currentMetrics(), !active); });
   window.addEventListener('resize', function () { record('viewport-resize', { width: window.innerWidth, height: window.innerHeight }, !active); }, { passive: true });
@@ -607,12 +694,13 @@
     start: start,
     stop: stop,
     report: report,
-    recordRender: function (durationMs) {
+    recordRender: function (durationMs, stack) {
       if (!active) return;
       var duration = Math.max(0, Number(durationMs) || 0);
       counts.renders++;
       counts.renderTotalMs += duration;
-      record(duration > 50 ? 'slow-render' : 'render', { durationMs: Math.round(duration), page: pageName() }, false);
+      var caller = safeRenderCaller(stack);
+      record(duration > 50 ? 'slow-render' : 'render', { durationMs: Math.round(duration), page: pageName(), caller: caller || null }, false);
     },
     recordRenderError: function (error) {
       if (active) record('render-threw', { message: safeError(error) }, false);

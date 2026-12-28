@@ -50,11 +50,14 @@ assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-3'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-3'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r27'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-4'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-4'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r271'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
-assert.ok(clientSource.includes('recordRender: function (durationMs)'), 'diagnostics API must accept measured lexical render timings');
+assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
+assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
+assert.ok(edgeFunctionSource.includes('slowInteractionSamples'), 'server summary must preserve grouped slow interaction sample counts');
+assert.ok(edgeFunctionSource.includes('maxDurationMs') && edgeFunctionSource.includes('samples'), 'server must retain bounded grouped interaction metrics');
 assert.ok(htmlSource.includes('var bbPerfMeasuredRender=render;'), 'the app lexical render binding must be instrumented before it is exported');
 assert.ok(edgeFunctionSource.includes('const osInput = String(environment.platform ?? ua).slice(0, 100);'), 'server must read OS family from the separate platform field');
 assert.ok(edgeFunctionSource.includes('if (["Edge", "Firefox", "Chrome", "Safari", "Other"].includes(ua)) return ua;'), 'server must accept normalized browser-family enums');
@@ -158,8 +161,11 @@ const server = http.createServer((req, res) => {
       assert.equal(panelMutationCountAfter, panelMutationCount, 'diagnostics panel mutations must not be counted as application DOM churn');
       await page.evaluate(() => window.render());
       await page.waitForTimeout(80);
-      const measuredRender = await page.evaluate(() => window.BBPerfDiag.report().events.some(e => e.type === 'render' || e.type === 'slow-render'));
-      assert.ok(measuredRender, 'actual app render calls must be measured through the lexical render binding');
+      const measuredEvents = await page.evaluate(() => window.BBPerfDiag.report().events.filter(e => e.type === 'render' || e.type === 'slow-render'));
+      assert.ok(measuredEvents.length > 0, 'actual app render calls must be measured through the lexical render binding');
+      assert.ok(measuredEvents.some(e => typeof e.detail.caller === 'string' && /@L[0-9]+/.test(e.detail.caller)), 'measured renders must retain a sanitized caller chain');
+      const domTrace = await page.evaluate(() => window.BBPerfDiag.report().events.filter(e => e.type === 'dom-batch').slice(-1)[0]);
+      assert.ok(domTrace && typeof domTrace.detail.roots === 'string' && domTrace.detail.roots.length > 0, 'DOM batches must identify structural roots without reading user content');
       await page.evaluate(() => {
         window.__err(new Error('synthetic diagnostic test error'));
         window.dispatchEvent(new ErrorEvent('error', { message: 'synthetic window error', filename: 'http://127.0.0.1/test.js', lineno: 7, colno: 2 }));
@@ -171,6 +177,7 @@ const server = http.createServer((req, res) => {
       assert.ok(result.events.some(e => e.type === 'javascript-error'), 'window errors must be captured');
       assert.ok(result.events.some(e => e.type === 'session-start'), 'session start must be traced');
       assert.ok(result.events.some(e => e.type === 'session-stop'), 'session stop must be traced');
+      assert.ok(result.events.some(e => e.type === 'scroll' && e.detail.region === 'document'), 'scroll events must identify the structural scroll region');
       assert.ok(Array.isArray(result.diagnosis) && result.diagnosis.length > 0, 'report must include quick evidence-based diagnosis');
       assert.equal(result.privacy.fieldValuesCaptured, false);
       assert.ok(!JSON.stringify(result).includes('synthetic diagnostic test error'), 'arbitrary error text must be redacted');
@@ -200,6 +207,8 @@ const server = http.createServer((req, res) => {
       assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');
       assert.ok(!JSON.stringify(uploadedPayload).includes('synthetic diagnostic test error'), 'uploaded report must omit arbitrary error text');
       assert.ok(!JSON.stringify(uploadedPayload).includes('stack'), 'uploaded report must omit stack traces');
+      assert.ok(uploadedPayload.events.some(e => e.detail && typeof e.detail.caller === 'string'), 'uploaded render events must retain only sanitized caller labels');
+      assert.ok(uploadedPayload.events.every(e => !e.detail || !e.detail.roots || /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(e.detail.roots)), 'uploaded DOM roots must remain structural and bounded');
       await page.locator('[data-pd-send]').click();
       await page.waitForFunction(() => /بایگانی در مخزن خصوصی GitHub هنوز فعال نشده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.equal(uploadAttempt, 2, 'server response without GitHub token must be communicated honestly');
