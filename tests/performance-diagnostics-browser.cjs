@@ -15,8 +15,9 @@ const aiCenterPreAuthMigrationSource = fs.readFileSync(path.join(root, 'supabase
 const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
-assert.ok(htmlSource.includes('ai-health-center.js?v=ui-3'), 'HTML must load the current AI center UI');
-assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-3'), 'service worker must precache the current AI center UI');
+assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
+assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
+assert.ok(serviceWorkerSource.includes('dossier-r273'), 'service worker cache must be bumped for assistant top-bar placement');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -52,7 +53,7 @@ assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI cent
 
 assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-5'), 'HTML must request the bumped diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-5'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r272'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(serviceWorkerSource.includes('dossier-r273'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
@@ -85,7 +86,7 @@ const server = http.createServer((req, res) => {
   const port = server.address().port;
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    for (const viewport of [{ width: 320, height: 844 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
       const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
       const page = await context.newPage();
       const pageErrors = [];
@@ -95,6 +96,10 @@ const server = http.createServer((req, res) => {
       await page.waitForTimeout(150);
       assert.equal(await page.locator('#bbpd-panel').count(), 0, 'diagnostics panel must not be injected into Settings');
       assert.equal(await page.locator('#bb-ai-launcher').count(), 1, 'AI health center launcher must be available on phone and desktop');
+      assert.equal(await page.locator('#top .ta #bb-ai-launcher').count(), 1, 'assistant launcher must be in the fixed top action bar');
+      assert.equal(await page.locator('#bb-ai-launcher').evaluate(el => el.nextElementSibling && el.nextElementSibling.id === 'thb'), true, 'assistant launcher must sit immediately beside the theme toggle');
+      assert.equal(await page.locator('#bb-ai-launcher').evaluate(el => getComputedStyle(el).position), 'relative', 'assistant launcher must no longer float over page content');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'the assistant top-bar control must not introduce horizontal page overflow');
       assert.equal(await page.evaluate(() => typeof window.fbGetToken === 'function' && typeof window.fbConfig === 'function'), true, 'the app Firebase auth helpers must be available to the isolated AI center');
       await page.evaluate(() => {
         window.fbGetToken = () => Promise.resolve('mock-firebase-id-token');
