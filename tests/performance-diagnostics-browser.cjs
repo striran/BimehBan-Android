@@ -86,7 +86,7 @@ const server = http.createServer((req, res) => {
   const port = server.address().port;
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    for (const viewport of [{ width: 320, height: 844 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
       const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
       const page = await context.newPage();
       const pageErrors = [];
@@ -99,6 +99,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('#top .ta #bb-ai-launcher').count(), 1, 'assistant launcher must be in the fixed top action bar');
       assert.equal(await page.locator('#bb-ai-launcher').evaluate(el => el.nextElementSibling && el.nextElementSibling.id === 'thb'), true, 'assistant launcher must sit immediately beside the theme toggle');
       assert.equal(await page.locator('#bb-ai-launcher').evaluate(el => getComputedStyle(el).position), 'relative', 'assistant launcher must no longer float over page content');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'the assistant top-bar control must not introduce horizontal page overflow');
       assert.equal(await page.evaluate(() => typeof window.fbGetToken === 'function' && typeof window.fbConfig === 'function'), true, 'the app Firebase auth helpers must be available to the isolated AI center');
       await page.evaluate(() => {
         window.fbGetToken = () => Promise.resolve('mock-firebase-id-token');
