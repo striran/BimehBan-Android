@@ -10,18 +10,23 @@ const html = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8')
 const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'utf8');
 
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
-  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-3"></script>'));
+  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-4"></script>'));
   assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
   for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-engine.js','./sync-v3-session.js','./sync-v3-bootstrap.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
-  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-3'));
+  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-4'));
 });
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.doesNotThrow(() => new vm.Script(source));
+  assert.match(source, /VERSION = '1.1.0'/);
   assert.match(source, /SESSION_MS\s*=\s*180000/);
   assert.match(source, /window\.BBPerfDiag\s*=/);
+  assert.match(source, /function safeRenderCaller/);
+  assert.match(source, /slowEventGroups/);
+  assert.match(source, /roots: roots\.join/);
+  assert.match(source, /domScrollRegion/);
   assert.match(source, /data-pd-start/);
   assert.match(source, /data-pd-repo/);
   assert.match(source, /data-pd-stop/);
