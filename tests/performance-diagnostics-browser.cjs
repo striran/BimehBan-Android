@@ -208,8 +208,12 @@ const server = http.createServer((req, res) => {
 
       // A full navigation while recording must preserve and upload the just-finished
       // session from sessionStorage rather than sending a new empty page instance.
+      await page.evaluate(() => window.BBPerfDiag.start());
+      // The scroll recorder intentionally throttles events to one per 250 ms.
+      // Let the prior test session's last scroll leave that window before
+      // generating the event whose persistence this section verifies.
+      await page.waitForTimeout(280);
       await page.evaluate(() => {
-        window.BBPerfDiag.start();
         document.dispatchEvent(new Event('scroll', { bubbles: true }));
       });
       await page.waitForTimeout(120);
