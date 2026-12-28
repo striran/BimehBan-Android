@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../docs/performance-diagnostics.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'utf8');
+const receiver = fs.readFileSync(path.join(__dirname, '../supabase/functions/receive-performance-report/index.ts'), 'utf8');
 
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
   assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-4"></script>'));
@@ -27,6 +28,10 @@ test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.match(source, /slowEventGroups/);
   assert.match(source, /roots: roots\.join/);
   assert.match(source, /domScrollRegion/);
+  assert.match(receiver, /maxDurationMs/);
+  assert.match(receiver, /structuralDetailKeys/);
+  assert.match(receiver, /slowInteractionSamples/);
+  assert.match(receiver, /version: "1.1.0"/);
   assert.match(source, /data-pd-start/);
   assert.match(source, /data-pd-repo/);
   assert.match(source, /data-pd-stop/);
