@@ -49,3 +49,12 @@ test('About panel labels the semantic version separately from the real runtime b
   assert.ok(index.includes("Build #'+published.runNumber"));
   assert.ok(index.includes('شناسه ساخت و کامیت از سابقه واقعی انتشار GitHub Pages خوانده می‌شود'));
 });
+
+test('About panel verifies the cached HTML shell itself, not only a manually maintained version label',()=>{
+  assert.ok(index.includes("cache.match('./index.html')"));
+  assert.ok(index.includes('bbAboutFingerprint(source)'));
+  assert.ok(index.includes('published.indexFingerprint'));
+  assert.ok(index.includes('localIndexFingerprint===published.indexFingerprint'));
+  assert.ok(index.includes("run.head_sha+'/docs/'"));
+  assert.match(serviceWorker,/dossier-r276/);
+});
