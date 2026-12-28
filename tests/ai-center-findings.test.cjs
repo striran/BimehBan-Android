@@ -59,7 +59,8 @@ test('dismissing a finding defers it into updates and archive remains a distinct
   assert.ok(ui.includes('یافته در بخش به‌روزرسانی‌ها ذخیره شد؛ حذف نشده است.'));
   assert.ok(ui.includes('data-bb-ai-finding-action="archive"'));
   assert.ok(requests.includes('action === "update_finding"'));
-  assert.ok(requests.includes('nextStatus === "deferred" ? "in.(detected,deferred)"'));
+  assert.ok(requests.includes('nextStatus === "deferred" ? "in.(detected,deferred,failed)"'));
+  assert.ok(ui.includes("var canDefer = ['detected','deferred','failed'].indexOf(item.status) >= 0;"));
 });
 
 test('repair requests are restricted to the existing four-file allowlist and require explicit approval', () => {

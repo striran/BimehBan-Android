@@ -301,7 +301,7 @@
   }
   function renderFindingModal(item) {
     if (!item) return '';
-    var canDefer = ['detected','deferred'].indexOf(item.status) >= 0;
+    var canDefer = ['detected','deferred','failed'].indexOf(item.status) >= 0;
     var canArchive = ['detected','deferred','repair_requested','failed'].indexOf(item.status) >= 0;
     var canRepair = patchableFinding(item) && ['detected','deferred','failed'].indexOf(item.status) >= 0 && !item.repair_request_id;
     var repairMarkup = canRepair
