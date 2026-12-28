@@ -460,8 +460,16 @@ function hasConfiguredAiProvider(): boolean { return configuredAiProviders().len
 
 async function requestChatProvider(provider: { name: string; url: string; key: string; model: string },
   body: Record<string, unknown>, operation: string): Promise<any> {
+  const textConfig = body.text && typeof body.text === "object" ? body.text as Record<string, unknown> : {};
+  const formatConfig = textConfig.format && typeof textConfig.format === "object"
+    ? textConfig.format as Record<string, unknown> : {};
+  const schema = formatConfig.schema && typeof formatConfig.schema === "object" ? formatConfig.schema : null;
+  const systemParts = [
+    ...(typeof body.instructions === "string" ? [body.instructions] : []),
+    ...(schema ? ["خروجی باید دقیقاً با JSON Schema زیر منطبق باشد و هیچ متن دیگری خارج از JSON نداشته باشد:\\n" + JSON.stringify(schema)] : []),
+  ];
   const messages = [
-    ...(typeof body.instructions === "string" ? [{ role: "system", content: body.instructions }] : []),
+    ...(systemParts.length ? [{ role: "system", content: systemParts.join("\\n\\n") }] : []),
     { role: "user", content: String(body.input ?? "") },
   ];
   const response = await fetch(provider.url, { method: "POST",
