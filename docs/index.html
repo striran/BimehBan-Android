@@ -15793,10 +15793,11 @@ try {
   }
   function bbNestedApply(){
     var view=document.querySelector('#app .bb-settings-view[data-category]');
-    if(!view||view.getAttribute('data-category')==='home')return;
-    var category=view.getAttribute('data-category'),group=bbSettingsGroups.filter(function(x){return x.id===category;})[0];
-    var options=bbSettingsNestedGroups[category]||[],original=view.querySelector('.bb-settings-original');
-    if(!group||!original)return;
+    var category=view&&view.getAttribute('data-category');
+    var group=bbSettingsGroups.filter(function(x){return x.id===category;})[0];
+    var options=bbSettingsNestedGroups[category]||[],original=view&&view.querySelector('.bb-settings-original');
+    if(window.__BB_TEST_MODE__)window.__bbNestedApplyTrace={page:ui.page,view:!!view,category:category||null,group:!!group,original:!!original,optionCount:options.length,reason:!view?'no-view':category==='home'?'home':!group?'no-group':!original?'no-original':'entered'};
+    if(!view||category==='home'||!group||!original)return;
     var selected=bbNestedFindSection(category,ui.settingsSection);
     if(ui.settingsSection&&!selected){ui.settingsSection=null;selected=null;}
     view.classList.toggle('bb-settings-deep-open',!!selected);
@@ -15863,6 +15864,7 @@ try {
       if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(holder,anchor.nextSibling);
       else original.insertBefore(holder,original.firstChild);
     }
+    if(window.__BB_TEST_MODE__)window.__bbNestedApplyTrace={page:ui.page,view:!!view,category:category,group:!!group,original:!!original,optionCount:options.length,selected:selected&&selected.id||null,holder:!!holder,sectionIds:Array.from(holder.querySelectorAll('[data-a="bbsettingssection"]')).map(function(el){return el.getAttribute('data-section');})};
     if(selected){
       holder.innerHTML='<div class="bb-settings-nested-detail">'+
         '<button type="button" data-a="bbsettingssectionback">'+ic('arrow-right',16)+' بازگشت به کارت‌های '+esc(group.title)+'</button>'+
