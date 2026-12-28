@@ -56,6 +56,15 @@ test('agent patch generation blocks protected sync and business-data writes',()=
   assert.ok(agent.includes('BBSyncV3'));
   assert.ok(agent.includes('authorizeSyncDeletes'));
   assert.ok(agent.includes('installments|campaigns|types|settings'));
+  const writeStart = agent.indexOf('const ALLOWED_PATHS = new Set([');
+  const writeEnd = agent.indexOf(']);', writeStart);
+  const writeBlock = writeStart >= 0 && writeEnd > writeStart ? agent.slice(writeStart, writeEnd) : '';
+  assert.equal((writeBlock.match(/"docs\//g) || []).length, 4, 'agent write allowlist must remain limited to the four existing UI files');
+  assert.ok(!writeBlock.includes('sync-v3'));
+  const runnerStart = runner.indexOf('const ALLOWED_PATHS = new Set([');
+  const runnerEnd = runner.indexOf(']);', runnerStart);
+  const runnerBlock = runnerStart >= 0 && runnerEnd > runnerStart ? runner.slice(runnerStart, runnerEnd) : '';
+  assert.equal((runnerBlock.match(/'docs\//g) || []).length, 4, 'patch runner write allowlist must remain unchanged');
   assert.ok(runner.includes('installments|campaigns|types|settings'));
   assert.ok(agent.includes('protected_code_change_blocked'));
   assert.ok(agent.includes('store: false'));
@@ -69,6 +78,9 @@ test('all AI agent event kinds comply with the existing database constraint',()=
 });
 
 test('runner applies only unique exact replacements, runs regression tests, and opens draft PRs only',()=>{
+  assert.ok(runner.includes("import fs from 'node:fs';"), 'Node ESM runner must use ESM imports');
+  assert.ok(runner.includes("import { execFileSync } from 'node:child_process';"));
+  assert.ok(!runner.includes("require('node:fs')"), 'ES module runner must not call CommonJS require');
   assert.ok(runner.includes('source.split(change.find).length - 1'));
   assert.ok(runner.includes('backup/ai-agent-before-'));
   assert.ok(runner.includes('Pre-change backup branch: '));
@@ -104,8 +116,19 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(auditWorkflow.includes('contents: read'));
   assert.ok(!auditWorkflow.includes('contents: write'));
   assert.ok(auditScript.includes("action: 'audit'"));
-  assert.ok(agent.includes('async function runScheduledAudit()'));
+  assert.ok(agent.includes('async function runScheduledAudit(scanInput: unknown)'));
+  assert.ok(agent.includes('function validateAuditScan(value: unknown)'));
+  assert.ok(agent.includes('safeAuditPath'));
+  assert.ok(agent.includes('scan.reviewContext'));
+  assert.ok(agent.includes('allowedPaths.has(finding.path)'));
+  assert.ok(agent.includes('function evidenceMatchesFile(sourceContext: string, filePath: string, evidence: string)'));
+  assert.ok(agent.includes('evidenceMatchesFile(sourceContext, finding.path, evidence)'));
+  assert.ok(agent.includes('auditPathIsProtected'));
+  assert.ok(agent.includes('body.scan'));
+  assert.ok(agent.includes('48_000'));
   assert.ok(agent.includes('async function callOpenAIAudit('));
+  assert.ok(auditScript.includes("import { scanRepository } from \"./ai-center-audit-scan.mjs\""));
+  assert.ok(auditScript.includes('scanRepository(process.cwd(), commitSha)'));
 });
 
 test('client shows a specific approval control only for awaiting-approval requests and excludes clarification requests',()=>{
