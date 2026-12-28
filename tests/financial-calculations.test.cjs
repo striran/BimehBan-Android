@@ -124,6 +124,7 @@ function fixture() {
     ui: {},
     ST: { settings: { finance: { fixedMonthly: 50, variablePct: 10 } } },
     bbStatsCache: null,
+    bbAnalyticsCache: null,
     JM: ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'],
     BRANDS: [{ id: 'azki', name: 'Synthetic Brand A' }, { id: 'bazaar', name: 'Synthetic Brand B' }],
     tintOf: (id) => id === 'azki' ? '#38bdf8' : '#2dd4bf',
