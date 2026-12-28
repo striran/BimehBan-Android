@@ -15792,7 +15792,6 @@ try {
       '<span class="bb-settings-foot"><span>ورود به تنظیمات</span><b>←</b></span></button>';
   }
   function bbNestedApply(){
-    if(ui.page!=='settings')return;
     var view=document.querySelector('#app .bb-settings-view[data-category]');
     if(!view||view.getAttribute('data-category')==='home')return;
     var category=view.getAttribute('data-category'),group=bbSettingsGroups.filter(function(x){return x.id===category;})[0];
