@@ -51,7 +51,14 @@
     if (/تنظیمات/.test(title)) return 'تنظیمات';
     if (/داشبورد|مرکز فرماندهی|خانه/.test(title)) return 'داشبورد';
     if (/گزارش/.test(title)) return 'گزارش ها';
-    return title || 'نامشخص';
+    var route = String(location.hash || '').match(/^#\\/([a-z0-9_-]+)/i);
+    var labels = {
+      dashboard: 'داشبورد', customers: 'مشتریان', reminders: 'یادآوری‌ها',
+      installments: 'اقساط', claims: 'خسارت', tools: 'ابزار و گزارش',
+      campaigns: 'کمپین‌ها', docs: 'مدارک لازم', types: 'انواع بیمه',
+      settings: 'تنظیمات'
+    };
+    return route && labels[route[1]] || title || 'نامشخص';
   }
   // Capture only structural DOM labels: tag names and CSS classes, never text,
   // form values, record identifiers or HTML attributes supplied by customer data.
@@ -89,14 +96,15 @@
     push(isPassive ? passive : events, item);
     if (active) updatePanelSoon();
   }
-  var paintPending = false;
+  var panelRefreshTimer = 0;
   function updatePanelSoon() {
-    if (paintPending) return;
-    paintPending = true;
-    window.requestAnimationFrame(function () {
-      paintPending = false;
+    if (panelRefreshTimer) return;
+    // The diagnostic panel is deliberately throttled: event bursts must not cause
+    // a full summary/filter/sort/DOM rewrite on every animation frame.
+    panelRefreshTimer = window.setTimeout(function () {
+      panelRefreshTimer = 0;
       refreshPanel();
-    });
+    }, 750);
   }
   function targetInfo(target) {
     if (!target || !target.tagName) return {};
@@ -310,6 +318,8 @@
     active = false;
     window.clearTimeout(stopTimer);
     stopTimer = 0;
+    if (panelRefreshTimer) window.clearTimeout(panelRefreshTimer);
+    panelRefreshTimer = 0;
     stopObservers();
     refreshPanel();
   }
@@ -359,6 +369,7 @@
     return out;
   }
   function report() {
+    var sum = summary();
     var result = {
       schemaVersion: 2,
       tool: { name: 'BimehBan Performance Diagnostics', version: VERSION },
@@ -574,7 +585,7 @@
       '<div><b>' + sum.renderCalls + '</b><small>رندرهای ثبت‌شده</small></div>' +
       '<div><b>' + sum.domMutationRecords + '</b><small>تغییرات DOM</small></div>';
     var diagnosisEl = panel.querySelector('[data-pd-diagnosis]');
-    if (diagnosisEl) diagnosisEl.innerHTML = diagnosis().slice(0, 4).map(function (item) { return '<div class="bbpd-hint ' + item.level + '"><b>' + item.title + '</b><small>' + item.evidence + '</small></div>'; }).join('');
+    if (diagnosisEl) diagnosisEl.innerHTML = diagnosis(sum).slice(0, 4).map(function (item) { return '<div class="bbpd-hint ' + item.level + '"><b>' + item.title + '</b><small>' + item.evidence + '</small></div>'; }).join('');
     var startBtn = panel.querySelector('[data-pd-start]');
     var stopBtn = panel.querySelector('[data-pd-stop]');
     if (startBtn) startBtn.disabled = active;
