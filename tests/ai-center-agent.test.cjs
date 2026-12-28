@@ -233,6 +233,8 @@ test('OpenAI provider errors are classified safely and temporary throttles use b
   assert.ok(!agent.includes('https://openrouter.ai/api/v1/chat/completions'));
   assert.ok(agent.includes('async function requestChatProvider('));
   assert.ok(agent.includes('response_format: { type: "json_object" }'));
+  assert.ok(agent.includes('JSON.stringify(schema)'), 'fallback chat providers must receive the requested output JSON Schema');
+  assert.ok(agent.includes('خروجی باید دقیقاً با JSON Schema زیر منطبق باشد'), 'fallback providers must be instructed to follow the exact output schema');
   assert.ok(agent.includes('ai_center_provider_fallback'));
   assert.ok(agent.includes('ai_center_provider_selected'));
   assert.ok(agent.includes('all_ai_providers_unavailable'));
