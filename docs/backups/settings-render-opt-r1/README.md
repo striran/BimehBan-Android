@@ -21,3 +21,5 @@ Working branch: performance/settings-render-opt-r1
 - Add source and browser regression coverage and bump only the service-worker cache for the new app shell.
 - No CSS values, settings values, business records, Firebase sync modules, customer data, or policy data are modified.
 - Restore the listed original file blobs or reset the branch to the base commit to roll back.
+
+| tests/performance-diagnostics.test.cjs | 2d54b00f6c27729bc6f19799016521a327972fe5 |
