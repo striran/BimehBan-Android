@@ -2018,7 +2018,7 @@ html.ui-motion-off #dwr .drw,html.ui-motion-off #dwr .dback,html.ui-motion-off #
 .bb-about-title{flex:1;min-width:0}
 .bb-about-title h3{font-size:1rem;font-weight:900;line-height:1.5}
 .bb-about-title small{display:block;color:var(--tx3);font-size:.7rem;line-height:1.6}
-.bb-about-version{flex:none;padding:6px 10px;border-radius:10px;background:rgba(var(--g1),.12);color:rgb(var(--pt));font-size:.72rem;font-weight:900;white-space:nowrap}
+.bb-about-version{flex:none;display:inline-flex;align-items:center;direction:ltr;unicode-bidi:isolate;padding:6px 10px;border-radius:10px;background:rgba(var(--g1),.12);color:rgb(var(--pt));font-size:.72rem;font-weight:900;white-space:nowrap;word-break:keep-all;font-variant-numeric:tabular-nums}
 .bb-about-body{padding:16px 20px 20px}
 .bb-about-intro{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--ln);border-radius:15px;background:var(--sf2);margin-bottom:14px}
 .bb-about-symbol{width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(145deg,rgb(var(--g1)),rgb(var(--g2)));color:rgb(var(--ink));flex:none}
@@ -6054,7 +6054,7 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 .bb-about-runtime-sync{border-color:color-mix(in srgb,var(--v4) 32%,var(--ln));background:linear-gradient(145deg,color-mix(in srgb,var(--v4) 11%,var(--sf2)),var(--sf))}
 .bb-about-runtime-label{display:flex;align-items:center;gap:6px;min-width:0;color:var(--tx2);font-size:.69rem;font-weight:900;line-height:1.7}
 .bb-about-runtime-label svg{color:var(--v2)}
-.bb-about-runtime-card strong{display:block;max-width:100%;color:var(--tx);font-size:1.04rem;font-weight:950;line-height:1.6;overflow-wrap:anywhere}
+.bb-about-runtime-card strong{display:block;max-width:100%;color:var(--tx);font-size:clamp(.78rem,3.2vw,1.04rem);font-weight:950;line-height:1.6;direction:ltr;unicode-bidi:isolate;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .bb-about-runtime-card>small{display:block;max-width:100%;color:var(--tx3);font-size:.61rem;font-weight:750;line-height:1.75;overflow-wrap:anywhere}
 .bb-about-runtime-card>.bb-about-runtime-code{width:100%;direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.55rem;word-break:break-all}
 .bb-about-runtime-note{margin:8px 0 14px;padding:10px 12px;border:1px dashed var(--ln2);border-radius:12px;background:var(--sf2);color:var(--tx2);font-size:.67rem;font-weight:750;line-height:1.95}
@@ -14401,6 +14401,7 @@ try {
     var localCacheName='';
     var localIndexFingerprint='';
     var localAppVersion='';
+    var localCacheVersion='';
     if(syncValue){
       var syncVersion=window.BBSyncV3Bootstrap&&window.BBSyncV3Bootstrap.VERSION||'';
       var syncShort=syncVersion.match(/r\d+$/);
@@ -14417,6 +14418,7 @@ try {
         });
         localCacheName=found.length?found[found.length-1]:'';
         var version=localCacheName.match(/-dossier-(r\d+)$/);
+        localCacheVersion=version?version[1]:'';
         if(cacheValue)cacheValue.textContent=version?version[1]:(localCacheName?'شناسه موجود':'کش فعال پیدا نشد');
         if(cacheDetail)cacheDetail.textContent=localCacheName||'Service Worker هنوز کش برنامه را ثبت نکرده است';
         if(deviceBuildValue)deviceBuildValue.textContent=(version?version[1]:(localCacheName?'فعال':'نامشخص'))+(localAppVersion?' • '+localAppVersion:'');
@@ -14428,7 +14430,7 @@ try {
           return response?response.text():'';
         }).then(function(source){
           localAppVersion=(source.match(/var\s+BB_APP_VERSION\s*=\s*'([^']+)'/)||[])[1]||'';
-          var localCacheVersion=(localCacheName.match(/-dossier-(r\\d+)$/)||[])[1]||'نامشخص';
+          localCacheVersion=(localCacheName.match(/-dossier-(r\d+)$/)||[])[1]||'نامشخص';
           if(deviceBuildValue)deviceBuildValue.textContent=localCacheVersion+(localAppVersion?' • '+localAppVersion:'');
           return bbAboutFingerprint(source).then(function(fingerprint){localIndexFingerprint=fingerprint;});
         });
@@ -14466,8 +14468,10 @@ try {
           var current=comparable&&localCacheName===published.cacheName&&localIndexFingerprint===published.indexFingerprint;
           releaseStatus.dataset.state=!comparable?'unknown':(current?'current':'update');
           if(releaseStatusText)releaseStatusText.textContent=!comparable
-            ?'فایل برنامه در کش این دستگاه برای مقایسه کامل در دسترس نیست؛ یک‌بار برنامه را تازه‌سازی کنید و دوباره بررسی کنید.'
-            :(current?'این دستگاه از نظر فایل برنامه و کش آفلاین با آخرین انتشار موفق GitHub Pages هماهنگ است.':'نسخه منتشرشده جدیدتر یا متفاوت است؛ برنامه را تازه‌سازی کنید و دوباره این بخش را بررسی کنید.');
+            ?'فایل index.html در کش آفلاین این دستگاه قابل خواندن نیست؛ شناسه کش و دسترسی مرورگر را بررسی کنید.'
+            :(current?'این دستگاه از نظر فایل برنامه و کش آفلاین با آخرین انتشار موفق GitHub Pages هماهنگ است.':(localCacheName!==published.cacheName
+              ?'کش این دستگاه '+(localCacheVersion||'نامشخص')+' است، اما آخرین انتشار GitHub Pages از کش '+published.cacheVersion+' استفاده می‌کند. این دستگاه هنوز کش انتشار جدید را فعال نکرده است؛ صفحه را با تازه‌سازی کامل بارگذاری کنید و سپس دوباره بررسی کنید.'
+              :'شناسه کش با انتشار فعلی یکسان است، اما محتوای فایل برنامه متفاوت است. احتمالاً فایل index.html دستگاه هنوز به‌روز نشده؛ تازه‌سازی کامل انجام دهید و دوباره بررسی کنید.'));
         }
         return published;
       }).catch(function(){
