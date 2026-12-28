@@ -6064,6 +6064,12 @@ html:not(.bb-shell-ready) #snav,html:not(.bb-shell-ready) #bn{visibility:hidden!
 .bb-about-release-status-text{flex:1;min-width:0}
 .bb-about-release-check{display:inline-flex;align-items:center;gap:6px;margin-inline-start:8px;padding:5px 9px;border:1px solid var(--ln);border-radius:9px;background:var(--sf);color:var(--tx);font:inherit;font-size:.65rem;font-weight:900;cursor:pointer}
 .bb-about-release-check:disabled{opacity:.6;cursor:wait}
+.bb-about-build-history{margin:8px 0 14px;padding:12px;border:1px solid var(--ln2);border-radius:14px;background:var(--sf2)}
+.bb-about-build-history-title{display:block;margin-bottom:8px;color:var(--tx);font-size:.72rem;font-weight:950}
+.bb-about-build-history-list{display:grid;gap:7px}
+.bb-about-build-history-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 9px;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+.bb-about-build-history-item b{color:var(--tx);font-size:.68rem;font-weight:900}
+.bb-about-build-history-item small{color:var(--tx3);font-size:.59rem;line-height:1.6;text-align:left;direction:ltr;overflow-wrap:anywhere}
 @media(max-width:620px){.bb-about-runtime-grid{grid-template-columns:1fr;gap:7px}.bb-about-runtime-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:10px 12px}.bb-about-runtime-label{grid-column:1;grid-row:1}.bb-about-runtime-card strong{grid-column:2;grid-row:1;text-align:left}.bb-about-runtime-card>small{grid-column:1/-1}.bb-about-runtime-card>.bb-about-runtime-code{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.bb-about-runtime-card{transition:none!important}}
 </style>
@@ -14372,7 +14378,8 @@ try {
         if(!cacheName)throw new Error('Published cache identity is missing');
         var cacheVersion=(cacheName.match(/-dossier-(r\d+)$/)||[])[1]||cacheName;
         return bbAboutFingerprint(files[0]).then(function(fingerprint){
-          var data={runId:run.id,runNumber:run.run_number,createdAt:run.updated_at||run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion,indexFingerprint:fingerprint};
+          var history=runs.slice(0,5).map(function(item){return {runId:item.id,runNumber:item.run_number,sha:item.head_sha,createdAt:item.updated_at||item.created_at};});
+          var data={runId:run.id,runNumber:run.run_number,createdAt:run.updated_at||run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion,indexFingerprint:fingerprint,history:history};
           window.__bbAboutPublishedBuildCache={checkedAt:Date.now(),data:data};
           return data;
         });
@@ -14438,7 +14445,22 @@ try {
     return localPromise.then(function(){
       return bbAboutGetPublishedBuild(!!force).then(function(published){
         if(publishedBuildValue)publishedBuildValue.textContent='Build #'+published.runNumber+' • '+published.appVersion;
-        if(publishedBuildDetail)publishedBuildDetail.textContent='commit '+published.sha.slice(0,7)+' • '+new Date(published.createdAt).toLocaleString('fa-IR');
+        if(publishedBuildDetail)publishedBuildDetail.textContent='Run ID '+published.runId+' • commit '+published.sha.slice(0,7)+' • '+new Date(published.createdAt).toLocaleString('fa-IR');
+        var historyRoot=document.getElementById('bb-about-build-history-list');
+        if(historyRoot){
+          historyRoot.textContent='';
+          (published.history||[]).forEach(function(item){
+            var row=document.createElement('div');
+            row.className='bb-about-build-history-item';
+            var title=document.createElement('b');
+            title.textContent='Build #'+item.runNumber;
+            var detail=document.createElement('small');
+            detail.textContent='commit '+String(item.sha||'').slice(0,7)+' • '+new Date(item.createdAt).toLocaleDateString('fa-IR');
+            row.appendChild(title);
+            row.appendChild(detail);
+            historyRoot.appendChild(row);
+          });
+        }
         if(releaseStatus){
           var comparable=!!localCacheName&&!!localIndexFingerprint;
           var current=comparable&&localCacheName===published.cacheName&&localIndexFingerprint===published.indexFingerprint;
@@ -14482,7 +14504,7 @@ try {
           '<div class="bb-about-runtime-card bb-about-runtime-sync"><span class="bb-about-runtime-label">'+ic('refresh-cw',15)+' موتور همگام‌سازی</span><strong id="bb-about-sync-value">در حال بررسی…</strong><small id="bb-about-sync-detail" class="bb-about-runtime-code" dir="ltr">در انتظار شناسه موتور</small></div>'+
           '<div class="bb-about-runtime-card bb-about-runtime-app"><span class="bb-about-runtime-label">'+ic('smartphone',15)+' ساخت روی این دستگاه</span><strong id="bb-about-device-build-value">در حال بررسی…</strong><small id="bb-about-device-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه کش واقعی مرورگر</small></div>'+
           '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('cloud',15)+' آخرین انتشار GitHub Pages</span><strong id="bb-about-published-build-value">در حال بررسی…</strong><small id="bb-about-published-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه ساخت و کامیت منتشرشده</small></div>'+
-        '</div><div id="bb-about-release-status" class="bb-about-release-status" data-state="unknown"><span id="bb-about-release-status-text" class="bb-about-release-status-text">در حال مقایسه نسخه این دستگاه با آخرین انتشار موفق GitHub Pages…</span><button type="button" class="bb-about-release-check" data-a="bbaboutcheck">بررسی دوباره</button></div><p class="bb-about-runtime-note">شناسه ساخت و کامیت از سابقه واقعی انتشار GitHub Pages خوانده می‌شود؛ کش آفلاین از مرورگر همین دستگاه و نسخه موتور از فایل واقعی همگام‌سازی خوانده می‌شود. برچسب نسخه محصول به‌تنهایی معیار تشخیص به‌روز بودن نیست.</p>'+
+        '</div><div id="bb-about-release-status" class="bb-about-release-status" data-state="unknown"><span id="bb-about-release-status-text" class="bb-about-release-status-text">در حال مقایسه نسخه این دستگاه با آخرین انتشار موفق GitHub Pages…</span><button type="button" class="bb-about-release-check" data-a="bbaboutcheck">بررسی دوباره</button></div><section class="bb-about-build-history"><b class="bb-about-build-history-title">تاریخچه ۵ ساخت اخیر GitHub Pages</b><div id="bb-about-build-history-list" class="bb-about-build-history-list"><small>در حال دریافت از GitHub Pages…</small></div></section><p class="bb-about-runtime-note">شناسه ساخت و کامیت از سابقه واقعی انتشار GitHub Pages خوانده می‌شود؛ کش آفلاین از مرورگر همین دستگاه و نسخه موتور از فایل واقعی همگام‌سازی خوانده می‌شود. برچسب نسخه محصول به‌تنهایی معیار تشخیص به‌روز بودن نیست.</p>'+
         '<div class="bb-release-list">'+
         '<section class="bb-release current"><div class="bb-release-top"><b>نسخه '+fa(BB_APP_VERSION)+'</b><span class="badge b-ok">نسخه فعلی</span></div><p>• تقویت قفل نمایش عمودی در نسخه نصب‌شده PWA و هماهنگ‌سازی تنظیم جهت با نسخه اندروید.</p><p>• نمایش شناسه ساخت واقعی GitHub Pages و تطبیق دقیق فایل ذخیره‌شده روی دستگاه با آخرین انتشار موفق.</p><p>• بهینه‌سازی محاسبات داشبورد و جلوگیری از جابه‌جایی بی‌دلیل بخش‌ها.</p><p>• نمایش زنده شناسه کش آفلاین و نسخه واقعی موتور همگام‌سازی در پنجره درباره برنامه.</p><p>• بازطراحی مدیریت مدارک و فیلدهای اطلاعاتی با کنترل‌های مدرن و واکنش‌گرا.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۲</b></div><p>• بازطراحی بصری پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا؛ اصلاح قالب پیامک‌ها و ورودی تاریخ شمسی.</p></section>'+
