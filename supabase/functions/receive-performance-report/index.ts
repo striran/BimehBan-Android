@@ -73,12 +73,14 @@ const eventTypes = new Set([
 ]);
 
 const numericDetailKeys = new Set([
-  "durationMs", "startMs", "intervalMs", "value", "mutationRecords", "addedNodes",
+  "durationMs", "maxDurationMs", "samples", "startMs", "intervalMs", "value", "mutationRecords", "addedNodes",
   "removedNodes", "transferBytes", "responseStatus", "scrollY", "viewportHeight",
   "width", "height", "line", "column", "interactionId",
 ]);
 
 const booleanDetailKeys = new Set(["ctrl", "alt", "shift", "valueCaptured"]);
+const structuralDetailKeys = new Set(["caller", "roots", "region"]);
+const safeStructuralLabel = /^[A-Za-z0-9_.#>|:@ -]{1,220}$/;
 const enumDetailValues: Record<string, string[]> = {
   severity: ["high", "medium", "low"],
   tag: ["button", "a", "input", "textarea", "select", "div", "span", "form", "section", "nav", "li", "svg", "path"],
@@ -89,6 +91,7 @@ const enumDetailValues: Record<string, string[]> = {
   inputType: ["text", "search", "email", "tel", "number", "password", "checkbox", "radio", "date", "select-one", "unknown"],
   format: ["json"],
   key: ["Enter", "Escape", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Backspace", "Delete"],
+  name: ["click", "keydown", "pointerdown", "pointerup", "pointermove", "pointerrawupdate", "touchstart", "touchend", "touchmove", "wheel", "mousewheel", "mousemove", "scroll", "input", "change", "submit", "compositionstart", "compositionend"],
 };
 
 function sanitizeDetail(input: unknown): Record<string, unknown> {
@@ -103,6 +106,8 @@ function sanitizeDetail(input: unknown): Record<string, unknown> {
     } else if (enumDetailValues[key]) {
       const v = safeEnum(value, enumDetailValues[key]);
       if (v !== "unknown" || enumDetailValues[key].includes("unknown")) out[key] = v;
+    } else if (structuralDetailKeys.has(key) && typeof value === "string" && safeStructuralLabel.test(value)) {
+      out[key] = value;
     }
   }
   return out;
@@ -154,9 +159,17 @@ function sanitizeMetrics(input: unknown): Record<string, unknown> {
 
 function sanitizeSummary(input: unknown): Record<string, unknown> {
   const s = input && typeof input === "object" ? input as Record<string, unknown> : {};
-  const keys = ["errors", "unhandledRejections", "longTasks", "frameStallsOver50ms", "frameStallsOver100ms", "renderCalls", "renderTotalMs", "slowRenders", "resourceErrors", "layoutShifts", "domMutationRecords", "clicks", "scrolls", "droppedEvents", "frameStallP95Ms"];
+  const keys = ["errors", "unhandledRejections", "longTasks", "frameStallsOver50ms", "frameStallsOver100ms", "renderCalls", "renderTotalMs", "slowRenders", "resourceErrors", "layoutShifts", "domMutationRecords", "clicks", "scrolls", "droppedEvents", "frameStallP95Ms", "slowInteractionGroups", "slowInteractionSamples"];
   const out: Record<string, unknown> = {};
   for (const key of keys) out[key] = finite(s[key], 0, 10_000_000) ?? 0;
+  const callers = Array.isArray(s.topRenderCallers) ? s.topRenderCallers.slice(0, 6) : [];
+  out.topRenderCallers = callers.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const caller = (item as Record<string, unknown>).caller;
+    const calls = finite((item as Record<string, unknown>).calls, 0, 10_000_000);
+    return typeof caller === "string" && safeStructuralLabel.test(caller) && calls !== null
+      ? [{ caller, calls }] : [];
+  });
   return out;
 }
 
@@ -176,7 +189,7 @@ function sanitizeReport(input: unknown) {
     ? new Date(session.startedAt).toISOString() : null;
   const report = {
     schemaVersion: 2,
-    tool: { name: "BimehBan Performance Diagnostics", version: "1.0.0" },
+    tool: { name: "BimehBan Performance Diagnostics", version: "1.1.0" },
     session: {
       id: sessionId,
       startedAt,
