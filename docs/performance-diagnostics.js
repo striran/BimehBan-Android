@@ -136,8 +136,8 @@
   function safeRenderCaller(stack) {
     if (!stack) return '';
     try {
-      // Skip Error, recordRender and the render wrapper; retain only the caller frames.
-      return String(stack).split('\n').slice(3, 6).map(function (line) {
+      // Skip Error and the render wrapper; retain the caller frames.
+      return String(stack).split('\n').slice(2, 5).map(function (line) {
         var location = line.match(/:([0-9]+):[0-9]+\)?\s*$/);
         if (!location) return '';
         var fn = line.match(/\bat\s+([^ (]+)/);
