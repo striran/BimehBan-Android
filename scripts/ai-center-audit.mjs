@@ -61,7 +61,8 @@ function addFinancialVerification(scan, verification) {
     verification.failedTests.length ? "Failed tests: " + verification.failedTests.join(" | ") : "No failed test names.",
     "Only synthetic fixtures were used. No live customer, policy, payment, financial, or sync data was read or changed."
   ].join("\n");
-  scan.reviewContext = scan.reviewContext.slice(0, Math.max(0, 24000 - block.length - 2)) + "\n\n" + block;
+  const contextLimit = scan.auditDepth === "deep" ? 24_000 : 18_000;
+  scan.reviewContext = scan.reviewContext.slice(0, Math.max(0, contextLimit - block.length - 2)) + "\n\n" + block;
   return scan;
 }
 
@@ -84,8 +85,10 @@ async function main() {
   const commitSha = process.env.GITHUB_SHA || 'local';
   const scan = scanRepository(process.cwd(), commitSha);
   if (!scan.filesScanned) throw new Error('No tracked source files were found for audit');
+  scan.auditDepth = process.env.AI_CENTER_AUDIT_DEPTH === 'deep' ? 'deep' : 'standard';
   const financialVerification = runFinancialVerification();
   addFinancialVerification(scan, financialVerification);
+  console.log('Audit depth: ' + scan.auditDepth);
   console.log('Synthetic financial verification: ' + financialVerification.status + ' · ' + financialVerification.passed + '/' + financialVerification.tests + ' passed');
 
   const token = await getOidcToken();
