@@ -226,8 +226,16 @@ async function allowRequest(ownerUid: string, req: Request): Promise<boolean> {
   return result === true;
 }
 
+function hasConfiguredAiProvider(): boolean {
+  const cloudflareConfigured = Boolean(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")) &&
+    Boolean(Deno.env.get("CLOUDFLARE_API_TOKEN"));
+  return cloudflareConfigured ||
+    Boolean(Deno.env.get("GROQ_API_KEY")) ||
+    Boolean(Deno.env.get("OPENAI_API_KEY"));
+}
+
 function scheduleAiProcessor(requestId?: string) {
-  if (!Deno.env.get("OPENAI_API_KEY") || !PROJECT_URL || !SERVICE_KEY) return;
+  if (!hasConfiguredAiProvider() || !PROJECT_URL || !SERVICE_KEY) return;
   const payload = requestId ? { requestId } : {};
   const task = fetch(PROJECT_URL + "/functions/v1/ai-center-processor", {
     method: "POST",
