@@ -51,7 +51,7 @@
     if (/تنظیمات/.test(title)) return 'تنظیمات';
     if (/داشبورد|مرکز فرماندهی|خانه/.test(title)) return 'داشبورد';
     if (/گزارش/.test(title)) return 'گزارش ها';
-    var route = String(location.hash || '').match(/^#\\/([a-z0-9_-]+)/i);
+    var route = String(location.hash || '').match(/^#\/([a-z0-9_-]+)/i);
     var labels = {
       dashboard: 'داشبورد', customers: 'مشتریان', reminders: 'یادآوری‌ها',
       installments: 'اقساط', claims: 'خسارت', tools: 'ابزار و گزارش',
