@@ -29,3 +29,23 @@ test('sync engine exposes the same build identifier used by diagnostics', () => 
   assert.match(bootstrap, /return \{VERSION:VERSION,/);
   assert.ok(index.includes('window.BBSyncV3Bootstrap.VERSION'));
 });
+
+test('About panel compares the device cache with the exact latest successful GitHub Pages deployment',()=>{
+  assert.ok(index.includes('bb-about-device-build-value'));
+  assert.ok(index.includes('bb-about-published-build-value'));
+  assert.ok(index.includes('bb-about-release-status'));
+  assert.ok(index.includes('data-a="bbaboutcheck"'));
+  assert.ok(index.includes('https://api.github.com/repos/striran/BimehBan-Android/actions/runs?per_page=30'));
+  assert.ok(index.includes('https://raw.githubusercontent.com/striran/BimehBan-Android/'));
+  assert.ok(index.includes("run.head_sha+'/docs/'"));
+  assert.ok(index.includes("run.status==='completed'&&run.conclusion==='success'"));
+  assert.ok(index.includes('localCacheName===published.cacheName'));
+});
+
+test('About panel labels the semantic version separately from the real runtime build identity',()=>{
+  assert.ok(index.includes('برچسب نسخه برنامه'));
+  assert.ok(index.includes("window.BBSyncV3Bootstrap.VERSION"));
+  assert.ok(index.includes("window.caches.keys()"));
+  assert.ok(index.includes("Build #'+published.runNumber"));
+  assert.ok(index.includes('شناسه ساخت و کامیت از سابقه واقعی انتشار GitHub Pages خوانده می‌شود'));
+});
