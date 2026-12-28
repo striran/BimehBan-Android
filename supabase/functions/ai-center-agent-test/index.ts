@@ -563,7 +563,7 @@ async function callOpenAI(request: string, sourceContext: string) {
     if (part) { output = part.text; break; }
   }
   if (!output) throw new Error("agent_empty_output");
-  const normalized = output.trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "").trim();
+  const normalized = output.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
   let parsed: any;
   try {
     parsed = JSON.parse(normalized);
@@ -948,7 +948,7 @@ function isReadOnlyPerformanceDiagnosisRequest(request: string): boolean {
 }
 
 function isConnectionTestRequest(request: string): boolean {
-  const text = request.replace(/[«»"“”]/g, " ").replace(/\\s+/g, " ").trim();
+  const text = request.replace(/[«»"“”]/g, " ").replace(/\s+/g, " ").trim();
   return /(?:آزمون|تست).{0,35}(?:اتصال|ارتباط).{0,35}(?:هوش مصنوعی|سرویس)/u.test(text) ||
     /فقط.{0,30}عبارت.{0,30}اتصال برقرار است/u.test(text);
 }
@@ -1043,7 +1043,7 @@ async function processNext(requestId?: string) {
     if (assessment.outcome === "diagnostic_only") {
       await setStatus(requestIdValue, "in_progress", "completed");
       await addEvent(requestIdValue, "agent_note", "completed", assessment.summary);
-      await addAssistantMessage(requestIdValue, assessment.summary + "\\n\\nاین درخواست فقط تشخیصی بود؛ هیچ کدی تغییر نکرد.");
+      await addAssistantMessage(requestIdValue, assessment.summary + "\n\nاین درخواست فقط تشخیصی بود؛ هیچ کدی تغییر نکرد.");
       return { ok: true, processed: true, requestId: requestIdValue, outcome: "diagnostic_only" };
     }
     if (assessment.outcome === "clarification_required") {
