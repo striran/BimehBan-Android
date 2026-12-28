@@ -69,7 +69,11 @@ function makeTitle(value: string): string {
 
 function cleanTitle(value: unknown, fallback: string): string {
   if (typeof value !== "string" || !value.trim()) return makeTitle(fallback).slice(0, 120);
-  return value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 120) || makeTitle(fallback);
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[ایمیل حذف شد]")
+    .replace(/(?:\+?98|0098|0)?9[0-9]{9}/g, "[شماره تماس حذف شد]")
+    .trim().slice(0, 120) || makeTitle(fallback);
 }
 
 function normalizeFolderName(value: unknown): string {
@@ -103,6 +107,13 @@ async function ensureSystemFolders(ownerUid: string): Promise<any[]> {
       rows = Array.isArray(refreshed) ? refreshed : rows;
       if (!rows.some((item: any) => item.name === spec.name && item.kind === "system")) throw new Error("system_folder_setup_failed");
     }
+  }
+  const inbox = rows.find((item: any) => item.name === "صندوق ورودی" && item.kind === "system");
+  if (inbox?.id) {
+    await rest("ai_center_requests?" + new URLSearchParams({
+      owner_uid: "eq." + ownerUid,
+      folder_id: "is.null",
+    }).toString(), "PATCH", { folder_id: inbox.id }, "return=minimal");
   }
   return rows.sort((a: any, b: any) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
 }
@@ -399,10 +410,8 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
   try {
     if (action === "list") {
-      const [requests, folders] = await Promise.all([
-        listRequests(ownerUid),
-        ensureSystemFolders(ownerUid),
-      ]);
+      const folders = await ensureSystemFolders(ownerUid);
+      const requests = await listRequests(ownerUid);
       scheduleAiProcessor();
       return json({
         ok: true,
@@ -505,15 +514,18 @@ Deno.serve(async (req: Request) => {
       );
       const request = created?.request;
       if (!isUuid(request?.id)) return json({ ok: false, error: "repair_request_create_failed" }, 503);
-      await rest("ai_center_findings?" + new URLSearchParams({
+      const linked = await rest("ai_center_findings?" + new URLSearchParams({
         id: "eq." + finding.id,
         owner_uid: "eq." + ownerUid,
-        status: "in.(" + ["detected", "deferred", "failed"].join(",") + ")",
+        status: "eq." + finding.status,
       }).toString(), "PATCH", {
         status: "repair_requested",
         repair_request_id: request.id,
         updated_at: new Date().toISOString(),
-      }, "return=minimal");
+      }, "return=representation");
+      if (!Array.isArray(linked) || linked.length !== 1) {
+        return json({ ok: false, error: "finding_already_linked" }, 409);
+      }
       scheduleAiProcessor(request.id);
       return json({ ok: true, request: request, findingId: finding.id }, 201);
     }
