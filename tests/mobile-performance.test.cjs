@@ -156,7 +156,7 @@ test('settings panel decoration runs on the live DOM without detached HTML parse
     'the settings DOM must be decorated before the nested layout is applied in the owning scope');
   assert.equal((postRender.match(/bbNestedApply\(\);/g)||[]).length,1,
     'nested settings DOM must be processed once per render');
-  const categoryToken="var category=e.target&&e.target.closest?e.target.closest('[data-a=\"bbsettingscat\"]'):null;";
+  const categoryToken = 'var category=e.target&&e.target.closest?e.target.closest(\\'[data-a="bbsettingscat"]\\'):null;';
   const categoryAt=html.indexOf(categoryToken);
   const clickStart=categoryAt>=0?html.lastIndexOf("document.addEventListener('click',function(e){",categoryAt):-1;
   const clickEnd=clickStart>=0?html.indexOf('var bbNestedSettingsCss=document.createElement',clickStart):-1;
