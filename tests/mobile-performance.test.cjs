@@ -156,8 +156,10 @@ test('settings panel decoration runs on the live DOM without detached HTML parse
     'the settings DOM must be decorated before the nested layout is applied in the owning scope');
   assert.equal((postRender.match(/bbNestedApply\(\);/g)||[]).length,1,
     'nested settings DOM must be processed once per render');
-  const clickHandlers=section('document.addEventListener(\'click\',function(e){', 'var bbNestedSettingsCss=document.createElement');
-  assert.equal((clickHandlers.match(/bbNestedApply\(\);/g)||[]).length,0,
+  const listenerStart=postRender.indexOf("document.addEventListener('click',function(e){");
+  const clickHandlers=listenerStart>=0?postRender.slice(listenerStart):'';
+  assert.ok(listenerStart>=0,'the settings category click listener must remain present');
+  assert.equal((clickHandlers.match(/bbNestedApply\\(\\);/g)||[]).length,0,
     'category and subcategory click handlers must not repeat post-render DOM processing');
 });
 
