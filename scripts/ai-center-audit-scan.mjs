@@ -235,49 +235,62 @@ function buildReferenceIndex(files) {
 }
 
 export function makeReviewContext(files, staticFindings, totals, commitSha) {
-  const manifest = files.map((file) => file.path + " [" + file.category + "]").join("\n");
+  const manifest = "تعداد کل فایل‌های کدنویسی اسکن‌شده: " + files.length +
+    "\nنمونه مسیرها:\n" + files.slice(0, 100).map((file) => file.path + " [" + file.category + "]").join("\n");
+  const signalLabels = [
+    ["mutationObservers", "MutationObserver"],
+    ["intervals", "setInterval"],
+    ["timeouts", "setTimeout"],
+    ["frameCallbacks", "requestAnimationFrame"],
+    ["eventListeners", "addEventListener"],
+    ["innerHtmlWrites", "innerHTML"],
+    ["networkCalls", "fetch"],
+    ["chartAndCalculationReferences", "واژه‌ها/نشانه‌های نمودار و محاسبه"]
+  ];
+  const signalSummary = signalLabels.map(([key, label]) =>
+    label + "=" + String(Number(totals[key]) || 0)
+  ).join(" · ");
+  const prefix = [
+    "بازبینی فقط‌خواندنی مخزن. فایل‌های کدنویسی ردیابی‌شده خوانده شده‌اند؛ فایل‌های داده، پشتیبان و باینری‌ها مستثنا هستند.",
+    "Commit: " + commitSha,
+    manifest,
+    "یافته‌های قطعی ایستا:\n" + JSON.stringify(staticFindings),
+    "سیگنال‌های معماری و عملکرد (تعداد رخداد؛ به‌تنهایی اثبات‌کننده خطا نیستند):\n" + JSON.stringify(totals),
+    "خلاصه شمارنده‌ها (تعداد رخداد، نه ارزیابی کیفیت): " + signalSummary
+  ].join("\n\n");
   const sections = [];
   const add = (title, body, cap) => {
     if (!body) return;
-    const remaining = MAX_CONTEXT_CHARS - sections.join("\n\n").length - title.length - 8;
+    const used = prefix.length + sections.join("\n\n").length + 2;
+    const remaining = MAX_CONTEXT_CHARS - used - title.length - 8;
     if (remaining <= 0) return;
     sections.push(title + "\n" + body.slice(0, Math.min(cap, remaining)));
   };
   const byPath = new Map(files.map((file) => [file.path, file]));
   add("فهرست توابع کلیدی و ارجاع‌های متنی در سراسر مخزن (این فهرست call graph قطعی نیست)",
-    buildReferenceIndex(files), 4_000);
+    buildReferenceIndex(files), 3_500);
 
   const mainHtml = byPath.get("docs/index.html");
   if (mainHtml) {
     add("ردیابی عمیق مسیرهای رندر و تعامل در docs/index.html",
       collectCodeWindows(mainHtml, [
-        { label: "تعریف render/go/nav و رندرهای جایگزین", regex: /\bfunction\s+(?:render|go|nav)\s*\(/g, maxHits: 12, before: 5, after: 12 },
-        { label: "تعریف و فراخوانی decorateMoney و تزئینات تنظیمات", regex: /\b(?:decorateMoney|bbNestedApply|bbApplySettingsPanelEnhancements|bbInvalidateRenderCaches)\s*(?:=|\()/g, maxHits: 20, before: 4, after: 7 },
-        { label: "wrapperها و بازنویسی تابع render", regex: /(?:var|let|const)\s+\w*(?:Render|render)\w*\s*=|render\s*=\s*function|window\.render\s*=/g, maxHits: 14, before: 5, after: 10 },
-        { label: "چرخه‌های observer و timer و frame", regex: /\b(?:new\s+MutationObserver|requestAnimationFrame|setInterval|setTimeout)\s*\(/g, maxHits: 18, before: 3, after: 6 },
-        { label: "بازسازی DOM و رویدادهای اسکرول", regex: /(?:innerHTML\s*=|addEventListener\s*\(\s*['"]scroll|scrollIntoView\s*\()/g, maxHits: 18, before: 3, after: 6 }
-      ], 15_000), 15_000);
+        { label: "تعریف render/go/nav و رندرهای جایگزین", regex: /\bfunction\s+(?:render|go|nav)\s*\(/g, maxHits: 10, before: 4, after: 10 },
+        { label: "تعریف و فراخوانی decorateMoney و تزئینات تنظیمات", regex: /\b(?:decorateMoney|bbNestedApply|bbApplySettingsPanelEnhancements|bbInvalidateRenderCaches)\s*(?:=|\()/g, maxHits: 16, before: 3, after: 6 },
+        { label: "wrapperها و بازنویسی تابع render", regex: /(?:var|let|const)\s+\w*(?:Render|render)\w*\s*=|render\s*=\s*function|window\.render\s*=/g, maxHits: 12, before: 4, after: 8 },
+        { label: "چرخه‌های observer و timer و frame", regex: /\b(?:new\s+MutationObserver|requestAnimationFrame|setInterval|setTimeout)\s*\(/g, maxHits: 14, before: 3, after: 5 },
+        { label: "بازسازی DOM و رویدادهای اسکرول", regex: /(?:innerHTML\s*=|addEventListener\s*\(\s*['"]scroll|scrollIntoView\s*\()/g, maxHits: 14, before: 3, after: 5 }
+      ], 12_000), 12_000);
   }
 
   const diagnostics = byPath.get("docs/performance-diagnostics.js");
   if (diagnostics) {
     add("کد ابزار پایش عملکرد؛ refresh/record/start/stop و observerها",
       collectCodeWindows(diagnostics, [
-        { label: "پنل و به‌روزرسانی آمار", regex: /\bfunction\s+(?:refreshPanel|summary|report|mountPanel)\s*\(/g, maxHits: 10, before: 5, after: 14 },
-        { label: "شروع و توقف و ثبت رخداد", regex: /\bfunction\s+(?:record|start|stop|diagnosis)\s*\(/g, maxHits: 12, before: 5, after: 14 },
-        { label: "observer و frame و long task", regex: /(?:new\s+MutationObserver|requestAnimationFrame|PerformanceObserver|setTimeout)\s*\(/g, maxHits: 12, before: 4, after: 8 },
-        { label: "بازسازی محتوای پنل", regex: /(?:innerHTML\s*=|textContent\s*=|replaceChildren\s*\()/g, maxHits: 10, before: 4, after: 7 }
-      ], 9_000), 9_000);
-  }
-
-  for (const path of ["docs/ai-health-center.js", "docs/ai-center-settings.js"]) {
-    const file = byPath.get(path);
-    if (!file) continue;
-    add("کد " + path + " و مسیر اتصال دستیار/پنل",
-      collectCodeWindows(file, [
-        { label: "render و refresh و اتصال رویداد", regex: /\b(?:render|refresh|mount|diagnostic|addEventListener|BBPerfDiag)\b/g, maxHits: 12, before: 3, after: 6 },
-        { label: "timer و observer", regex: /(?:MutationObserver|requestAnimationFrame|setInterval|setTimeout)\b/g, maxHits: 8, before: 3, after: 6 }
-      ], 3_000), 3_000);
+        { label: "پنل و به‌روزرسانی آمار", regex: /\bfunction\s+(?:refreshPanel|summary|report|mountPanel)\s*\(/g, maxHits: 8, before: 4, after: 10 },
+        { label: "شروع و توقف و ثبت رخداد", regex: /\bfunction\s+(?:record|start|stop|diagnosis)\s*\(/g, maxHits: 9, before: 4, after: 10 },
+        { label: "observer و frame و long task", regex: /(?:new\s+MutationObserver|requestAnimationFrame|PerformanceObserver|setTimeout)\s*\(/g, maxHits: 10, before: 3, after: 6 },
+        { label: "بازسازی محتوای پنل", regex: /(?:innerHTML\s*=|textContent\s*=|replaceChildren\s*\()/g, maxHits: 8, before: 3, after: 5 }
+      ], 7_000), 7_000);
   }
 
   const testPaths = [
@@ -292,43 +305,31 @@ export function makeReviewContext(files, staticFindings, totals, commitSha) {
     if (!file) continue;
     add("شواهد آزمون و قراردادهای رگرسیون: " + path,
       collectCodeWindows(file, [
-        { label: "render/scroll/performance/settings", regex: /render|scroll|performance|MutationObserver|innerHTML|decorateMoney|settings/gi, maxHits: 10, before: 2, after: 4 }
+        { label: "render/scroll/performance/settings", regex: /render|scroll|performance|MutationObserver|innerHTML|decorateMoney|settings/gi, maxHits: 8, before: 2, after: 3 }
+      ], 1_250), 1_250);
+  }
+
+  for (const path of ["docs/ai-health-center.js", "docs/ai-center-settings.js"]) {
+    const file = byPath.get(path);
+    if (!file) continue;
+    add("کد " + path + " و مسیر اتصال دستیار/پنل",
+      collectCodeWindows(file, [
+        { label: "render و refresh و اتصال رویداد", regex: /\b(?:render|refresh|mount|diagnostic|addEventListener|BBPerfDiag)\b/g, maxHits: 8, before: 2, after: 4 },
+        { label: "timer و observer", regex: /(?:MutationObserver|requestAnimationFrame|setInterval|setTimeout)\b/g, maxHits: 5, before: 2, after: 4 }
       ], 1_700), 1_700);
   }
 
   const extraFiles = files.filter((file) =>
     /^(?:scripts\/|supabase\/functions\/|\.github\/workflows\/)/.test(file.path) &&
     !testPaths.includes(file.path)
-  ).sort((a, b) => filePriority(b.path) - filePriority(a.path)).slice(0, 8);
+  ).sort((a, b) => filePriority(b.path) - filePriority(a.path)).slice(0, 5);
   for (const file of extraFiles) {
     add("نمونه معماری و کنترل‌های ایمنی: " + file.path,
       collectCodeWindows(file, [
-        { label: "performance/audit/test/permission controls", regex: /performance|audit|read_only|allowlist|protected|test|workflow|approval|OIDC/gi, maxHits: 5, before: 2, after: 4 }
-      ], 900), 900);
+        { label: "performance/audit/test/permission controls", regex: /performance|audit|read_only|allowlist|protected|test|workflow|approval|OIDC/gi, maxHits: 4, before: 2, after: 3 }
+      ], 650), 650);
   }
-
-  const signalLabels = [
-    ["mutationObservers", "MutationObserver"],
-    ["intervals", "setInterval"],
-    ["timeouts", "setTimeout"],
-    ["frameCallbacks", "requestAnimationFrame"],
-    ["eventListeners", "addEventListener"],
-    ["innerHtmlWrites", "innerHTML"],
-    ["networkCalls", "fetch"],
-    ["chartAndCalculationReferences", "واژه‌ها/نشانه‌های نمودار و محاسبه"]
-  ];
-  const signalSummary = signalLabels.map(([key, label]) =>
-    label + "=" + String(Number(totals[key]) || 0)
-  ).join(" · ");
-  return [
-    "بازبینی فقط‌خواندنی مخزن. فایل‌های کدنویسی ردیابی‌شده خوانده شده‌اند؛ فایل‌های داده، پشتیبان و باینری‌ها مستثنا هستند.",
-    "Commit: " + commitSha,
-    "فهرست فایل‌های اسکن‌شده:\n" + manifest,
-    "یافته‌های قطعی ایستا:\n" + JSON.stringify(staticFindings),
-    "سیگنال‌های معماری و عملکرد (تعداد رخداد؛ به‌تنهایی اثبات‌کننده خطا نیستند):\n" + JSON.stringify(totals),
-    "خلاصه شمارنده‌ها: " + signalSummary,
-    "نمونه‌های چندنقطه‌ای کد، ارجاع‌ها و آزمون‌ها:\n" + sections.join("\n\n")
-  ].join("\n\n").slice(0, MAX_CONTEXT_CHARS);
+  return (prefix + "\n\n" + sections.join("\n\n")).slice(0, MAX_CONTEXT_CHARS);
 }
 
 export function scanRepository(root = process.cwd(), commitSha = "local") {
