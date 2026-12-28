@@ -53,69 +53,6 @@ function extractOutputText(payload: any): string {
   return "";
 }
 
-const outputSchema = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    summary: { type: "string" },
-    category: {
-      type: "string",
-      enum: ["connection_test", "performance", "bug", "ui", "security", "data_integrity", "compatibility", "feature", "other"],
-    },
-    risk: { type: "string", enum: ["low", "medium", "high"] },
-    action: { type: "string", enum: ["no_change", "approval_required", "clarification_required"] },
-    response: { type: "string" },
-    plan: { type: "array", items: { type: "string" } },
-    questions: { type: "array", items: { type: "string" } },
-  },
-  required: ["summary", "category", "risk", "action", "response", "plan", "questions"],
-};
-
-function validateAssessment(value: any, conversationText: string) {
-  const categories = ["connection_test", "performance", "bug", "ui", "security", "data_integrity", "compatibility", "feature", "other"];
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_assessment");
-  if (typeof value.summary !== "string" || typeof value.response !== "string") throw new Error("invalid_assessment");
-  if (!categories.includes(value.category) || !["low", "medium", "high"].includes(value.risk)) throw new Error("invalid_assessment");
-  if (!["no_change", "approval_required", "clarification_required"].includes(value.action)) throw new Error("invalid_assessment");
-  if (!Array.isArray(value.plan) || !value.plan.every((item: unknown) => typeof item === "string")) throw new Error("invalid_assessment");
-  if (!Array.isArray(value.questions) || !value.questions.every((item: unknown) => typeof item === "string")) throw new Error("invalid_assessment");
-  if (value.plan.length > 5 || value.questions.length > 3) throw new Error("invalid_assessment");
-  value.summary = value.summary.slice(0, 180);
-  value.response = value.response.slice(0, 900);
-  value.plan = value.plan.map((item: string) => item.slice(0, 180));
-  value.questions = value.questions.map((item: string) => item.slice(0, 180));
-  const changeCategories = ["performance", "bug", "ui", "security", "data_integrity", "compatibility", "feature"];
-  if (changeCategories.includes(value.category)) {
-    value.risk = "high";
-    value.action = "approval_required";
-  } else if (value.risk !== "low" && value.action === "no_change" && value.category !== "connection_test") {
-    value.action = "approval_required";
-  }
-
-  // Server-side guard: do not trust the model's risk/category labels for requests
-  // that mention edits, publishing, authentication, sync, financial or customer data.
-  const mandatoryApproval = /(?:همگام.?سازی|sync(?:-v?3)?|firebase|احراز\s*هویت|ورود\s*امن|امنیت|مشتری|بیمه.?نامه|اقساط|پرداخت|مالی|حذف|پاک(?:سازی|کردن)|اصلاح|تغییر|ویرایش|اضافه|افزودن|ساخت|ایجاد|بازطراحی|انتشار|بهینه.?سازی|پیاده.?سازی|کد)/iu;
-  if (mandatoryApproval.test(conversationText)) {
-    value.risk = "high";
-    value.action = "approval_required";
-  }
-  return value;
-}
-
-function formatAssistantMessage(assessment: any): string {
-  const parts = [assessment.response.trim()];
-  if (assessment.summary.trim()) parts.push("خلاصه: " + assessment.summary.trim());
-  if (assessment.plan.length) {
-    parts.push("برنامه پیشنهادی:\n" + assessment.plan.map((step: string, index: number) => (index + 1) + ". " + step).join("\n"));
-  }
-  if (assessment.questions.length) {
-    parts.push("موارد نیازمند پاسخ:\n" + assessment.questions.map((question: string, index: number) => (index + 1) + ". " + question).join("\n"));
-  }
-  if (assessment.action === "approval_required") parts.push("هیچ تغییری هنوز اجرا نشده است؛ برای شروع اجرا، تأیید شما لازم است.");
-  if (assessment.action === "clarification_required") parts.push("تا روشن‌شدن موارد بالا، هیچ تغییری اجرا نمی‌شود.");
-  return parts.join("\n\n").slice(0, 1780);
-}
-
 
 const outputSchema = {
   type: "object",
@@ -456,11 +393,8 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
-  if (!SERVICE_KEY || req.headers.get("apikey") !== SERVICE_KEY) {
-    return json({ ok: false, error: "unauthorized" }, 401);
-  }
+  if (!SERVICE_KEY || req.headers.get("apikey") !== SERVICE_KEY) return json({ ok: false, error: "unauthorized" }, 401);
   if (!hasConfiguredAiProvider()) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
-
   let body: Record<string, unknown>;
   try {
     const raw = await req.text();
@@ -471,27 +405,19 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ ok: false, error: "invalid_json" }, 400);
   }
-
   const messages = body.messages;
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 24) {
-    return json({ ok: false, error: "messages_must_be_array_1_to_24" }, 400);
-  }
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 24) return json({ ok: false, error: "messages_must_be_array_1_to_24" }, 400);
   const validMessages = messages.every((item: any) =>
-    item && typeof item === "object" &&
-    ["user", "assistant"].includes(item.role) &&
-    typeof item.content === "string" &&
-    item.content.length <= 4_000
+    item && typeof item === "object" && ["user", "assistant"].includes(item.role) &&
+    typeof item.content === "string" && item.content.length <= 4_000
   );
   if (!validMessages) return json({ ok: false, error: "invalid_message_shape" }, 400);
-
   try {
     const assessment = await callOpenAI(messages as Array<{ role: string; content: string }>);
     return json({ ok: true, diagnostic: "assessment_valid", assessment });
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown_error";
-    const safeCode = /^(ai_provider_[a-z0-9_]+|ai_assessment_validation_failed:assessment_[a-z0-9_]+|ai_assessment_validation_failed:validation_error|all_ai_providers_unavailable)$/.test(message)
-      ? message
-      : "test_processor_failed";
+    const safeCode = /^(ai_provider_[a-z0-9_]+|ai_assessment_validation_failed:assessment_[a-z0-9_]+|ai_assessment_validation_failed:validation_error|all_ai_providers_unavailable)$/.test(message) ? message : "test_processor_failed";
     console.error("ai_center_processor_test_failed", { error_code: safeCode });
     return json({ ok: false, error: safeCode }, 502);
   }
