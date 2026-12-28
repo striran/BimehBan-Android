@@ -17,7 +17,7 @@ test('diagnostics module is loaded after the app and sync modules without changi
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
   assert.ok(sw.includes('./performance-diagnostics.js?v=diag-5'));
-  assert.ok(sw.includes('dossier-r276'), 'service worker cache must be bumped for the new diagnostic client');
+  assert.ok(sw.includes('dossier-r277'), 'service worker cache must be bumped for the new diagnostic client');
 });
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
