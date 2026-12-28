@@ -127,7 +127,12 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(agent.includes('evidenceMatchesFile(sourceContext, finding.path, evidence)'));
   assert.ok(agent.includes('auditPathIsProtected'));
   assert.ok(agent.includes('body.scan'));
-  assert.ok(agent.includes('48_000'));
+  assert.ok(agent.includes('80_000'));
+  assert.ok(agent.includes('36_000'));
+  assert.ok(agent.includes('reasoning: { effort: "high" }'));
+  assert.ok(agent.includes('tests/mobile-performance.test.cjs'));
+  assert.ok(agent.includes('tests/performance-diagnostics-browser.cjs'));
+  assert.ok(agent.includes('تست‌های رگرسیون را به‌صورت بین‌فایلی دنبال کن'));
   assert.ok(agent.includes('async function callOpenAIAudit('));
   assert.ok(auditScript.includes("import { scanRepository } from \"./ai-center-audit-scan.mjs\""));
   assert.ok(auditScript.includes('scanRepository(process.cwd(), commitSha)'));
