@@ -67,12 +67,12 @@ test('About panel shows recent successful GitHub Pages builds as a real release 
 });
 
 test('About panel keeps version digits together and reads the local dossier cache suffix correctly',()=>{
-  assert.match(index,/\.bb-about-version\\{[^}]*direction:ltr;[^}]*white-space:nowrap/);
-  assert.match(index,/\.bb-about-runtime-card strong\\{[^}]*direction:ltr;unicode-bidi:isolate;white-space:nowrap;word-break:keep-all/);
-  assert.ok(index.includes("localCacheVersion=(localCacheName.match(/-dossier-(r\\\\d+)$/)||[])[1]||'نامشخص'"));
+  assert.ok(index.includes('.bb-about-version{flex:none;display:inline-flex;align-items:center;direction:ltr;unicode-bidi:isolate'));
+  assert.ok(index.includes('.bb-about-runtime-card strong{display:block;max-width:100%;color:var(--tx);font-size:clamp(.78rem,3.2vw,1.04rem);font-weight:950;line-height:1.6;direction:ltr;unicode-bidi:isolate;white-space:nowrap;word-break:keep-all'));
+  assert.ok(index.includes("localCacheVersion=(localCacheName.match(/-dossier-(r\\d+)$/)||[])[1]||'نامشخص'"));
 });
 
 test('About panel explains whether the local cache or cached HTML differs from the published release',()=>{
-  assert.ok(index.includes('کش این دستگاه '+"+(localCacheVersion||'نامشخص')+"+' است، اما آخرین انتشار GitHub Pages از کش '));
+  assert.ok(index.includes("کش این دستگاه '+(localCacheVersion||'نامشخص')+' است، اما آخرین انتشار GitHub Pages از کش '"));
   assert.ok(index.includes('شناسه کش با انتشار فعلی یکسان است، اما محتوای فایل برنامه متفاوت است.'));
 });
