@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r25';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r26';
 const APP_SHELL = [
   './',
   './index.html',
@@ -25,7 +25,7 @@ const APP_SHELL = [
   './sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5',
   './sync-v3-event-log.js',
   './performance-diagnostics.js?v=diag-3',
-  './ai-health-center.js?v=ui-2',
+  './ai-health-center.js?v=ui-3',
   './ai-center-settings.js?v=1'
 ];
 self.addEventListener('install', event => {

@@ -13,6 +13,18 @@ const ALLOWED_ORIGIN = "https://striran.github.io";
 const EXPECTED_FIREBASE_UID = "zmQxrCA4zYRpo70HfcmSrH9Gtpk2";
 const MAX_BODY_BYTES = 16_000;
 const MAX_MESSAGE_CHARS = 1_800;
+const SYSTEM_FOLDERS = [
+  { name: "صندوق ورودی", color: "teal", sort_order: 10 },
+  { name: "گزارش‌ها", color: "blue", sort_order: 20 },
+  { name: "اصلاحات", color: "violet", sort_order: 30 },
+  { name: "به‌روزرسانی‌ها", color: "amber", sort_order: 40 },
+];
+const ALLOWED_REPAIR_PATHS = new Set([
+  "docs/index.html",
+  "docs/ai-health-center.js",
+  "docs/ai-center-settings.js",
+  "docs/performance-diagnostics.js",
+]);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
@@ -53,6 +65,87 @@ function cleanMessage(value: unknown): string {
 function makeTitle(value: string): string {
   const firstLine = value.split(/\r?\n/)[0].trim();
   return (firstLine || "درخواست جدید").slice(0, 100);
+}
+
+function cleanTitle(value: unknown, fallback: string): string {
+  if (typeof value !== "string" || !value.trim()) return makeTitle(fallback).slice(0, 120);
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[ایمیل حذف شد]")
+    .replace(/(?:\+?98|0098|0)?9[0-9]{9}/g, "[شماره تماس حذف شد]")
+    .trim().slice(0, 120) || makeTitle(fallback);
+}
+
+function normalizeFolderName(value: unknown): string {
+  return typeof value === "string"
+    ? value.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80)
+    : "";
+}
+
+async function ensureSystemFolders(ownerUid: string): Promise<any[]> {
+  const params = new URLSearchParams({
+    select: "id,owner_uid,name,kind,color,sort_order",
+    owner_uid: "eq." + ownerUid,
+    order: "sort_order.asc",
+    limit: "80",
+  });
+  let rows = await rest("ai_center_folders?" + params.toString());
+  rows = Array.isArray(rows) ? rows : [];
+  for (const spec of SYSTEM_FOLDERS) {
+    if (rows.some((item: any) => item.name === spec.name && item.kind === "system")) continue;
+    try {
+      const created = await rest("ai_center_folders", "POST", {
+        owner_uid: ownerUid,
+        name: spec.name,
+        kind: "system",
+        color: spec.color,
+        sort_order: spec.sort_order,
+      }, "return=representation");
+      if (Array.isArray(created)) rows.push(...created);
+    } catch {
+      const refreshed = await rest("ai_center_folders?" + params.toString());
+      rows = Array.isArray(refreshed) ? refreshed : rows;
+      if (!rows.some((item: any) => item.name === spec.name && item.kind === "system")) throw new Error("system_folder_setup_failed");
+    }
+  }
+  const inbox = rows.find((item: any) => item.name === "صندوق ورودی" && item.kind === "system");
+  if (inbox?.id) {
+    await rest("ai_center_requests?" + new URLSearchParams({
+      owner_uid: "eq." + ownerUid,
+      folder_id: "is.null",
+    }).toString(), "PATCH", { folder_id: inbox.id }, "return=minimal");
+  }
+  return rows.sort((a: any, b: any) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+}
+
+async function getOwnedFolder(ownerUid: string, folderId: string) {
+  const rows = await rest("ai_center_folders?" + new URLSearchParams({
+    select: "id,owner_uid,name,kind,color,sort_order",
+    id: "eq." + folderId,
+    owner_uid: "eq." + ownerUid,
+    limit: "1",
+  }).toString());
+  return Array.isArray(rows) ? rows[0] ?? null : null;
+}
+
+async function createRequestV2(
+  ownerUid: string,
+  content: string,
+  title: string,
+  folderId: string | null,
+  requestType: string,
+  sourceDevice: string | null,
+  appVersion: string | null,
+) {
+  return await rest("rpc/create_ai_center_request_v2", "POST", {
+    p_owner_uid: ownerUid,
+    p_title: title,
+    p_content: content,
+    p_source_device: sourceDevice,
+    p_app_version: appVersion,
+    p_folder_id: folderId,
+    p_request_type: requestType,
+  });
 }
 
 async function sha256(value: string): Promise<string> {
@@ -155,7 +248,7 @@ function scheduleAiProcessor(requestId?: string) {
 
 async function listRequests(ownerUid: string) {
   const params = new URLSearchParams({
-    select: "id,title,status,created_at,updated_at,latest_message_at",
+    select: "id,title,status,created_at,updated_at,latest_message_at,folder_id,request_type",
     owner_uid: "eq." + ownerUid,
     order: "updated_at.desc",
     limit: "50",
@@ -165,13 +258,38 @@ async function listRequests(ownerUid: string) {
 
 async function getRequest(ownerUid: string, id: string) {
   const params = new URLSearchParams({
-    select: "id,title,status,created_at,updated_at,latest_message_at,source_device,app_version",
+    select: "id,title,status,created_at,updated_at,latest_message_at,source_device,app_version,folder_id,request_type",
     id: "eq." + id,
     owner_uid: "eq." + ownerUid,
     limit: "1",
   });
   const rows = await rest("ai_center_requests?" + params.toString());
   return Array.isArray(rows) ? rows[0] ?? null : null;
+}
+
+async function listFindings(ownerUid: string) {
+  return await rest("ai_center_findings?" + new URLSearchParams({
+    select: "id,request_id,severity,confidence,file_path,line_number,protected_area,issue,evidence,recommendation,status,repair_request_id,created_at,updated_at",
+    owner_uid: "eq." + ownerUid,
+    order: "updated_at.desc",
+    limit: "100",
+  }).toString());
+}
+
+async function getFinding(ownerUid: string, findingId: string) {
+  const rows = await rest("ai_center_findings?" + new URLSearchParams({
+    select: "id,owner_uid,request_id,severity,confidence,file_path,line_number,protected_area,issue,evidence,recommendation,status,repair_request_id",
+    id: "eq." + findingId,
+    owner_uid: "eq." + ownerUid,
+    limit: "1",
+  }).toString());
+  return Array.isArray(rows) ? rows[0] ?? null : null;
+}
+
+async function getSystemFolderId(ownerUid: string, name: string): Promise<string | null> {
+  const folders = await ensureSystemFolders(ownerUid);
+  const match = folders.find((item: any) => item.name === name && item.kind === "system");
+  return typeof match?.id === "string" ? match.id : null;
 }
 
 async function getConversation(ownerUid: string, requestId: string) {
@@ -292,9 +410,124 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
   try {
     if (action === "list") {
+      const folders = await ensureSystemFolders(ownerUid);
       const requests = await listRequests(ownerUid);
       scheduleAiProcessor();
-      return json({ ok: true, requests: Array.isArray(requests) ? requests : [] });
+      return json({
+        ok: true,
+        requests: Array.isArray(requests) ? requests : [],
+        folders: folders,
+      });
+    }
+
+    if (action === "findings") {
+      const findings = await listFindings(ownerUid);
+      return json({ ok: true, findings: Array.isArray(findings) ? findings : [] });
+    }
+
+    if (action === "create_folder") {
+      const name = normalizeFolderName(body.name);
+      const color = typeof body.color === "string" ? body.color : "teal";
+      const allowedColors = new Set(["teal", "blue", "violet", "amber", "slate"]);
+      if (name.length < 2) return json({ ok: false, error: "folder_name_required" }, 400);
+      if (!allowedColors.has(color)) return json({ ok: false, error: "folder_color_invalid" }, 400);
+      const folders = await ensureSystemFolders(ownerUid);
+      if (folders.some((item: any) => String(item.name || "").toLocaleLowerCase() === name.toLocaleLowerCase())) {
+        return json({ ok: false, error: "folder_name_exists" }, 409);
+      }
+      const customCount = folders.filter((item: any) => item.kind === "custom").length;
+      if (customCount >= 20) return json({ ok: false, error: "folder_limit_reached" }, 409);
+      const created = await rest("ai_center_folders", "POST", {
+        owner_uid: ownerUid,
+        name,
+        kind: "custom",
+        color,
+        sort_order: 100 + customCount,
+      }, "return=representation");
+      const folder = Array.isArray(created) ? created[0] : null;
+      if (!folder?.id) return json({ ok: false, error: "folder_create_failed" }, 503);
+      return json({ ok: true, folder }, 201);
+    }
+
+    if (action === "move_request") {
+      if (!isUuid(body.requestId) || !isUuid(body.folderId)) return json({ ok: false, error: "invalid_request_id" }, 400);
+      const folder = await getOwnedFolder(ownerUid, body.folderId);
+      if (!folder) return json({ ok: false, error: "folder_not_found" }, 404);
+      const updated = await rest("ai_center_requests?" + new URLSearchParams({
+        id: "eq." + body.requestId,
+        owner_uid: "eq." + ownerUid,
+      }).toString(), "PATCH", {
+        folder_id: folder.id,
+        updated_at: new Date().toISOString(),
+      }, "return=representation");
+      if (!Array.isArray(updated) || updated.length !== 1) return json({ ok: false, error: "request_not_found" }, 404);
+      return json({ ok: true, request: updated[0] });
+    }
+
+    if (action === "update_finding") {
+      if (!isUuid(body.findingId)) return json({ ok: false, error: "invalid_finding_id" }, 400);
+      const nextStatus = body.status === "archived" ? "archived" : body.status === "deferred" ? "deferred" : "";
+      if (!nextStatus) return json({ ok: false, error: "finding_status_invalid" }, 400);
+      const allowedFrom = nextStatus === "deferred" ? "in.(detected,deferred)" : "in.(detected,deferred,repair_requested,failed)";
+      const updated = await rest("ai_center_findings?" + new URLSearchParams({
+        id: "eq." + body.findingId,
+        owner_uid: "eq." + ownerUid,
+        status: allowedFrom,
+      }).toString(), "PATCH", {
+        status: nextStatus,
+        updated_at: new Date().toISOString(),
+      }, "return=representation");
+      if (!Array.isArray(updated) || updated.length !== 1) return json({ ok: false, error: "finding_not_available" }, 409);
+      return json({ ok: true, finding: updated[0] });
+    }
+
+    if (action === "start_repair") {
+      if (!isUuid(body.findingId)) return json({ ok: false, error: "invalid_finding_id" }, 400);
+      if (!await allowRequest(ownerUid, req)) return json({ ok: false, error: "rate_limited" }, 429);
+      const finding = await getFinding(ownerUid, body.findingId);
+      if (!finding) return json({ ok: false, error: "finding_not_found" }, 404);
+      if (finding.protected_area || !ALLOWED_REPAIR_PATHS.has(String(finding.file_path || ""))) {
+        return json({ ok: false, error: "repair_not_supported" }, 409);
+      }
+      if (!["detected", "deferred", "failed"].includes(finding.status) || finding.repair_request_id) {
+        return json({ ok: false, error: "finding_already_linked" }, 409);
+      }
+      const folderId = await getSystemFolderId(ownerUid, "اصلاحات");
+      if (!folderId) return json({ ok: false, error: "repair_folder_unavailable" }, 503);
+      const content = [
+        "درخواست آماده‌سازی اصلاح آزمایشی برای یک یافته ممیزی.",
+        "فایل: " + finding.file_path + ":" + finding.line_number,
+        "شدت: " + finding.severity + " · اطمینان: " + finding.confidence,
+        "شرح: " + String(finding.issue || "").slice(0, 140),
+        "شاهد کد: " + String(finding.evidence || "").slice(0, 120),
+        "پیشنهاد: " + String(finding.recommendation || "").slice(0, 150),
+        "فقط در فایل‌های مجاز عامل اصلاح انجام بده. هیچ بخش sync-v3، Firebase، داده واقعی، محاسبات مالی یا سایر مسیرهای محافظت‌شده را تغییر نده. اگر تغییر امن نیست، آن را متوقف کن و توضیح بده. انتشار خودکار ممنوع است."
+      ].join("\n");
+      const created = await createRequestV2(
+        ownerUid,
+        content,
+        cleanTitle("اصلاح: " + String(finding.issue || "یافته ممیزی"), content),
+        folderId,
+        "repair",
+        null,
+        "14.0.66"
+      );
+      const request = created?.request;
+      if (!isUuid(request?.id)) return json({ ok: false, error: "repair_request_create_failed" }, 503);
+      const linked = await rest("ai_center_findings?" + new URLSearchParams({
+        id: "eq." + finding.id,
+        owner_uid: "eq." + ownerUid,
+        status: "eq." + finding.status,
+      }).toString(), "PATCH", {
+        status: "repair_requested",
+        repair_request_id: request.id,
+        updated_at: new Date().toISOString(),
+      }, "return=representation");
+      if (!Array.isArray(linked) || linked.length !== 1) {
+        return json({ ok: false, error: "finding_already_linked" }, 409);
+      }
+      scheduleAiProcessor(request.id);
+      return json({ ok: true, request: request, findingId: finding.id }, 201);
     }
 
     if (action === "detail") {
@@ -325,13 +558,19 @@ Deno.serve(async (req: Request) => {
           ? body.deviceId.toLowerCase() : null;
         const appVersion = typeof body.appVersion === "string"
           ? body.appVersion.slice(0, 32).replace(/[^a-zA-Z0-9._-]/g, "") : null;
-        const result = await rest("rpc/create_ai_center_request", "POST", {
-          p_owner_uid: ownerUid,
-          p_title: makeTitle(content),
-          p_content: content,
-          p_source_device: sourceDevice,
-          p_app_version: appVersion,
-        });
+        const suppliedFolderId = typeof body.folderId === "string" && isUuid(body.folderId) ? body.folderId : null;
+        if (body.folderId && !suppliedFolderId) return json({ ok: false, error: "invalid_folder_id" }, 400);
+        const folders = await ensureSystemFolders(ownerUid);
+        const inbox = folders.find((item: any) => item.name === "صندوق ورودی" && item.kind === "system");
+        const folderId = suppliedFolderId || inbox?.id || null;
+        if (!folderId) return json({ ok: false, error: "inbox_folder_unavailable" }, 503);
+        if (suppliedFolderId && !folders.some((item: any) => item.id === suppliedFolderId)) {
+          return json({ ok: false, error: "folder_not_found" }, 404);
+        }
+        const requestType = ["general", "audit", "performance", "repair"].includes(String(body.requestType))
+          ? String(body.requestType) : "general";
+        const title = cleanTitle(body.title, content);
+        const result = await createRequestV2(ownerUid, content, title, folderId, requestType, sourceDevice, appVersion);
         if (isUuid(result?.request?.id)) scheduleAiProcessor(result.request.id);
         return json({ ok: true, ...result }, 201);
       }

@@ -175,7 +175,27 @@ async function setStatus(requestId: string, from: string, to: string) {
     { status: to, updated_at: new Date().toISOString() },
     "return=representation",
   );
-  return Array.isArray(rows) && rows.length === 1;
+  const ok = Array.isArray(rows) && rows.length === 1;
+  if (ok) {
+    const findingStatus: Record<string, string> = {
+      in_progress: "in_progress",
+      testing: "testing",
+      completed: "completed",
+      failed: "failed",
+    };
+    const mapped = findingStatus[to];
+    if (mapped) {
+      await rest("ai_center_findings?" + new URLSearchParams({
+        owner_uid: "eq." + OWNER_UID,
+        repair_request_id: "eq." + requestId,
+        status: "in.(repair_requested,in_progress,testing)",
+      }).toString(), "PATCH", {
+        status: mapped,
+        updated_at: new Date().toISOString(),
+      }, "return=minimal");
+    }
+  }
+  return ok;
 }
 
 async function claimNextApproved(requestId?: string) {
@@ -586,13 +606,43 @@ async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>,
   }).slice(0, 5);
   return { summary: redactAuditText(result.summary), findings: findings };
 }
+async function ensureAuditFolder(): Promise<string> {
+  const params = new URLSearchParams({
+    select: "id",
+    owner_uid: "eq." + OWNER_UID,
+    name: "eq.گزارش‌ها",
+    kind: "eq.system",
+    limit: "1",
+  });
+  const existing = await rest("ai_center_folders?" + params.toString());
+  if (Array.isArray(existing) && typeof existing[0]?.id === "string") return existing[0].id;
+  try {
+    const created = await rest("ai_center_folders", "POST", {
+      owner_uid: OWNER_UID,
+      name: "گزارش‌ها",
+      kind: "system",
+      color: "blue",
+      sort_order: 20,
+    }, "return=representation");
+    if (Array.isArray(created) && typeof created[0]?.id === "string") return created[0].id;
+  } catch {
+    const retry = await rest("ai_center_folders?" + params.toString());
+    if (Array.isArray(retry) && typeof retry[0]?.id === "string") return retry[0].id;
+    throw new Error("audit_folder_unavailable");
+  }
+  throw new Error("audit_folder_unavailable");
+}
+
 async function createAuditRecord(audit: any, scan: any) {
   const now = new Date().toISOString();
   const day = now.slice(0, 10);
   const title = "ممیزی سراسری کد · " + day + " · " + scan.commitSha.slice(0, 7);
+  const folderId = await ensureAuditFolder();
   const rows = await rest("ai_center_requests", "POST", {
     owner_uid: OWNER_UID,
     title,
+    folder_id: folderId,
+    request_type: "audit",
     status: "completed",
     source_device: "scheduled-agent",
     app_version: "14.0.66",
@@ -621,6 +671,23 @@ async function createAuditRecord(audit: any, scan: any) {
     ).join("\n\n")
     : "یافتهٔ قطعی با شاهد کافی پیدا نشد. شمارنده‌های معماری به‌تنهایی اثبات خطا نیستند و رفتار زنده دستگاه نیازمند آزمون جداگانه است.";
   await addAssistantMessage(requestId, findingsMessage);
+
+  if (audit.findings.length) {
+    const findingRows = audit.findings.map((item: any) => ({
+      owner_uid: OWNER_UID,
+      request_id: requestId,
+      severity: item.severity,
+      confidence: item.confidence,
+      file_path: item.path,
+      line_number: item.line,
+      protected_area: item.protectedArea === true,
+      issue: item.issue.slice(0, 180),
+      evidence: item.evidence.slice(0, 260),
+      recommendation: item.recommendation.slice(0, 260),
+      status: "detected",
+    }));
+    await rest("ai_center_findings", "POST", findingRows, "return=minimal");
+  }
 
   await addEvent(requestId, "agent_note", "completed",
     "ممیزی سراسری فقط‌خواندنی تکمیل شد؛ فایل‌های اسکن‌شده: " + scan.filesScanned + "؛ یافته‌ها: " + audit.findings.length + ".");
