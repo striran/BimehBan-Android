@@ -31,7 +31,7 @@ function runFinancialVerification() {
     timeout: 45000,
     maxBuffer: 2 * 1024 * 1024
   });
-  const output = [result.stdout, result.stderr].filter(Boolean).join("\\n");
+  const output = [result.stdout, result.stderr].filter(Boolean).join("\n");
   const readCount = (label) => {
     const match = output.match(new RegExp("^# " + label + " (\\d+)$", "m"));
     return match ? Number(match[1]) : 0;
@@ -39,7 +39,7 @@ function runFinancialVerification() {
   const tests = readCount("tests");
   const passed = readCount("pass");
   const failed = result.error || result.status !== 0 ? Math.max(1, readCount("fail")) : readCount("fail");
-  const failedTests = Array.from(output.matchAll(/^not ok \\d+ - (.+)$/gm), (match) => match[1]).slice(0, 10);
+  const failedTests = Array.from(output.matchAll(/^not ok \d+ - (.+)$/gm), (match) => match[1]).slice(0, 10);
   return {
     status: !result.error && result.status === 0 && failed === 0 ? "passed" : "failed",
     tests: tests,
@@ -60,8 +60,8 @@ function addFinancialVerification(scan, verification) {
     "Scope: installment split and reconciliation; monthly premium and commission aggregation; collection and overdue totals; net finance and fixed/variable costs; campaign progress; portfolio category totals; installment workspace totals; commission calculator; dashboard trend chart coordinates.",
     verification.failedTests.length ? "Failed tests: " + verification.failedTests.join(" | ") : "No failed test names.",
     "Only synthetic fixtures were used. No live customer, policy, payment, financial, or sync data was read or changed."
-  ].join("\\n");
-  scan.reviewContext = scan.reviewContext.slice(0, Math.max(0, 24000 - block.length - 2)) + "\\n\\n" + block;
+  ].join("\n");
+  scan.reviewContext = scan.reviewContext.slice(0, Math.max(0, 24000 - block.length - 2)) + "\n\n" + block;
   return scan;
 }
 

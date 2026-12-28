@@ -285,8 +285,8 @@ test('installment plan calculator handles remainder distribution and rejects inv
   const result = ctx.calcOut();
   assert.ok(result.includes('95000'));
   assert.ok(result.includes('31666'));
-  assert.ok(result.includes('تا 31667'));
-  assert.ok(result.includes('مجموع اقساط: <b class="num">95000</b>'));
+  assert.ok(result.includes('تا M[31667]'));
+  assert.ok(result.includes('مجموع اقساط: <b class="num">M[95000]</b>'));
 
   values['#cv-d'].value = '100000';
   assert.ok(ctx.calcOut().includes('پیش‌پرداخت باید کمتر از مبلغ کل بیمه باشد'));
@@ -308,7 +308,7 @@ test('commission calculator applies percentage, expenses and zero-floor correctl
 
   nodes['#bbt-comm-expense'].value = '200000';
   ctx.updateBbtCommissionCalculator();
-  assert.ok(nodes['#bbt-comm-result'].innerHTML.includes('0 تومان'));
+  assert.ok(nodes['#bbt-comm-result'].innerHTML.includes('M[0] تومان'));
   assert.ok(nodes['#bbt-comm-result'].innerHTML.includes('هزینه واردشده از کارمزد ناخالص بیشتر است'));
 });
 
