@@ -57,7 +57,7 @@ test('privacy guards never serialize form field values or customer records', () 
 });
 
 test('performance probes cover long tasks, slow frames, layout shifts and render duration', () => {
-  for (const token of ['longtask','layout-shift','frame-stall','slow-render','resource-timing','dom-batch','unhandled-rejection','app-reported-error','keyboard-navigation','form-submit','previousSession','function diagnosis()','data-pd-diagnosis']) {
+  for (const token of ['longtask','layout-shift','frame-stall','slow-render','resource-timing','dom-batch','unhandled-rejection','app-reported-error','keyboard-navigation','form-submit','previousSession','function diagnosis(existingSummary)','data-pd-diagnosis']) {
     assert.ok(source.includes(token), 'missing diagnostic signal: ' + token);
   }
 });
@@ -75,4 +75,24 @@ test('the diagnostic interface mounts on demand inside the AI Center and remains
   assert.doesNotMatch(source, /panelObserver\.observe/);
   assert.match(source, /@media\(max-width:700px\)/);
   assert.match(source, /#bbpd-panel/);
+});
+
+
+test('diagnostic panel work is throttled and summaries are reused',()=>{
+  assert.match(source, /var panelRefreshTimer = 0/);
+  assert.match(source, /window\.setTimeout\(function \(\) \{[\s\S]*?refreshPanel\(\);[\s\S]*?\}, 750\)/);
+  assert.match(source, /if \(panelRefreshTimer\) window\.clearTimeout\(panelRefreshTimer\)/);
+  assert.match(source, /function diagnosis\(existingSummary\)/);
+  assert.match(source, /var sum = summary\(\);[\s\S]*?summary: sum,[\s\S]*?diagnosis: diagnosis\(sum\)/);
+  assert.match(source, /diagnosis\(sum\)\.slice\(0, 4\)/);
+  assert.doesNotMatch(source, /var paintPending = false/);
+});
+
+test('diagnostic page attribution falls back to safe app routes and server preserves route categories',()=>{
+  for(const [route,label] of [['customers','مشتریان'],['reminders','یادآوری‌ها'],['claims','خسارت'],['tools','ابزار و گزارش'],['campaigns','کمپین‌ها'],['docs','مدارک لازم'],['types','انواع بیمه']]){
+    assert.ok(source.includes(route + ': ' + "'" + label + "'"),'missing route attribution '+route);
+  }
+  for(const category of ['installments','reminders','claims','tools-reports','campaigns','documents','insurance-types']){
+    assert.ok(receiver.includes('return "' + category + '"'),'missing server page category '+category);
+  }
 });
