@@ -1825,7 +1825,10 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     console.log('APPEARANCE_RENDER_DIAGNOSTIC '+JSON.stringify(appearanceRenderDiagnostic));
     assert.equal(await page.locator('#s1>.bb-settings-panel-head').isVisible(),false,'the old Appearance title card must not require a second click');
     assert.equal(await page.locator('#s1').evaluate(el=>el.classList.contains('is-collapsed')),false,'the selected Appearance panel must open directly even when its old collapse preference was set');
-    assert.equal(await page.evaluate(()=>typeof window.BBApplySettingsPanelEnhancements==='function'),true,'settings live decorator must be accessible to the main render scope');
+    assert.equal(await page.evaluate(()=>typeof window.BBApplySettingsPanelEnhancements),'undefined','settings live decorator must remain private to its owning render scope');
+    assert.equal(appearanceRenderDiagnostic.enhancementError,null,'settings live decorator must complete without runtime exceptions');
+    assert.equal(appearanceRenderDiagnostic.directControlTiles,5,'live decorator must create all five direct appearance control cards');
+    assert.equal(appearanceRenderDiagnostic.appearanceControls,6,'five appearance controls and the preview must remain individually tagged');
     assert.equal(await page.locator('#s1>.bb-control-tile').count(),5,'Theme, accent, view mode, currency and text size must each be a direct control card');
     assert.equal(await page.locator('#s1>.bb-preview-tile').count(),1,'live preview must be the sixth direct card');
     assert.equal(await page.locator('#s1>.bb-control-tile[data-appearance-control]').count(),5,'all five Appearance controls must be individually tagged');
