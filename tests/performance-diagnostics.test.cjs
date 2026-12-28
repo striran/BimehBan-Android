@@ -11,13 +11,13 @@ const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'u
 const receiver = fs.readFileSync(path.join(__dirname, '../supabase/functions/receive-performance-report/index.ts'), 'utf8');
 
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
-  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-5"></script>'));
+  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-6"></script>'));
   assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
   for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-engine.js','./sync-v3-session.js','./sync-v3-bootstrap.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
-  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-5'));
-  assert.ok(sw.includes('dossier-r277'), 'service worker cache must be bumped for the new diagnostic client');
+  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-6'));
+  assert.ok(sw.includes('dossier-r278'), 'service worker cache must be bumped for the new diagnostic client');
 });
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
