@@ -10895,8 +10895,10 @@ function render() {
   var root = $('#app');
   root.className = (an && !RM ? 'anim ' : '') + (comp ? 'compact mobile-home' : '');
   root.innerHTML = PF[ui.page]();
+  if (window.__BB_TEST_MODE__) window.__bbSettingsPrimaryRenderTrace={page:ui.page,category:ui.settingsCategory||null,renderedCategory:(root.querySelector('.bb-settings-view[data-category]')||{}).getAttribute&&root.querySelector('.bb-settings-view[data-category]').getAttribute('data-category')||null};
   if (ui.page === 'settings') bbApplySettingsPanelEnhancements(root);
   if (typeof bbNestedApply === 'function') { try { bbNestedApply(); } catch (nestedError) { if (window.console) console.warn('Nested settings render integration skipped:', nestedError); } }
+  if (window.__BB_TEST_MODE__) window.__bbSettingsPrimaryRenderTrace.afterNested=window.__bbNestedApplyTrace||null;
   applyCurrencyLabels(root);
   refreshMoneyWords(root);
   bbApplyDashboardLayout(root);
@@ -15894,11 +15896,13 @@ try {
     var category=e.target&&e.target.closest?e.target.closest('[data-a="bbsettingscat"]'):null;
     if(category){
       e.preventDefault();e.stopImmediatePropagation();
+      if(window.__BB_TEST_MODE__)window.__bbSettingsCategoryClickTrace={matched:true,dataCat:category.getAttribute('data-cat'),pageBefore:ui.page};
       ui.page='settings';
       ui.settingsCategory=category.getAttribute('data-cat');
       ui.settingsSection=null;
       window.scrollTo(0,0);
       render();
+      if(window.__BB_TEST_MODE__)window.__bbSettingsCategoryClickTrace.after={page:ui.page,category:ui.settingsCategory,view:(document.querySelector('#app .bb-settings-view[data-category]')||{}).getAttribute&&document.querySelector('#app .bb-settings-view[data-category]').getAttribute('data-category')||null};
       try{bbNestedApply();}catch(nestedError){if(window.console)console.warn('Nested settings refresh skipped:',nestedError);}
       bbScheduleSettingsCategoryReveal();
       return;
