@@ -33,6 +33,8 @@ test('agent accepts only a signed GitHub Actions OIDC identity from the main-bra
   assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_WORKFLOW'));
   assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_CI_WORKFLOW'));
   assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_AUDIT_WORKFLOW'));
+  assert.ok(agent.includes('(workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch", "push"].includes(eventName))'), 'only the dedicated read-only audit workflow may use push OIDC');
+  assert.ok(agent.includes('(workflowRef === EXPECTED_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName))'), 'repair agent workflow must not gain push-triggered OIDC');
   assert.ok(workflow.includes('id-token: write'),'workflow must request short-lived OIDC tokens');
   assert.ok(workflow.includes("github.ref == 'refs/heads/main'"),'agent workflow must only run from main');
 });
