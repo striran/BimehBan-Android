@@ -151,11 +151,11 @@ test("apply runner verifies owner identity, workflow provenance, and explicit pa
 });
 
 test("remote backup is verified before source mutation; test branch is pushed only after all tests", () => {
-  const backupPush = applyRunnerSource.indexOf('git(["push", "origin", baseCommit + ":refs/heads/" + backupBranch]);');
+  const backupPush = applyRunnerSource.indexOf('git(["push", "--force-with-lease=refs/heads/" + backupBranch + ":", "origin",');
   const backupVerify = applyRunnerSource.indexOf('if (verifiedBackupSha !== baseCommit)');
   const sourceWrite = applyRunnerSource.indexOf('fs.writeFileSync(absoluteTarget, updatedSource');
   const testRun = applyRunnerSource.indexOf('run("node", ["--test", "tests/ai-center-agent.test.cjs"');
-  const testPush = applyRunnerSource.indexOf('git(["push", "origin", "HEAD:refs/heads/" + testBranch]);');
+  const testPush = applyRunnerSource.indexOf('git(["push", "--force-with-lease=refs/heads/" + testBranch + ":", "origin",');
   assert.ok(backupPush >= 0 && backupVerify > backupPush && sourceWrite > backupVerify);
   assert.ok(testRun >= 0 && testPush > testRun);
   assert.ok(applyRunnerSource.includes('git(["checkout", "-b", testBranch, baseCommit])'));
