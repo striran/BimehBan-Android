@@ -145,8 +145,10 @@ test("workflow is read-only and writes only the report artifact", () => {
   assert.ok(workflowSource.includes("contents: read"));
   assert.ok(workflowSource.includes("if: github.actor == 'striran'"));
   const pinnedAgentSha = (source, label) => {
-    const refs = [...source.matchAll(/^\\s+ref:\\s*(\\S+)\\s*$/gm)]
-      .map((match) => match[1])
+    const refs = source.split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("ref: "))
+      .map((line) => line.slice("ref: ".length).trim())
       .filter((value) => /^[0-9a-f]{40}$/i.test(value));
     assert.equal(refs.length, 1, label + " must contain exactly one immutable 40-character agent SHA");
     return refs[0];
