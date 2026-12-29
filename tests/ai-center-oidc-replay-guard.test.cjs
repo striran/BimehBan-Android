@@ -15,6 +15,7 @@ const validationWorkflow = fs.readFileSync(path.join(root, '.github/workflows/va
 const runner = fs.readFileSync(path.join(root, 'scripts/ai-center-agent.mjs'), 'utf8');
 const ciReporter = fs.readFileSync(path.join(root, 'scripts/ai-center-agent-ci-report.mjs'), 'utf8');
 const auditRunner = fs.readFileSync(path.join(root, 'scripts/ai-center-audit.mjs'), 'utf8');
+const postgresIntegration = fs.readFileSync(path.join(root, 'tests/ai-center-oidc-replay-postgres.test.sh'), 'utf8');
 
 test('OIDC jti is required only after the GitHub signature has been verified', () => {
   const signatureCheck = edge.indexOf('if (!validSignature) return null;');
@@ -79,6 +80,13 @@ test('migration applies database privilege boundaries and fixed search_path', ()
 
 test('OIDC replay guard is part of the CI suite and remains isolated from Firebase Sync v3', () => {
   assert.ok(validationWorkflow.includes('tests/ai-center-oidc-replay-guard.test.cjs'));
+  assert.ok(validationWorkflow.includes('image: postgres:17'));
+  assert.ok(validationWorkflow.includes('tests/ai-center-oidc-replay-postgres.test.sh'));
+  assert.ok(postgresIntegration.includes('seq 1 16'));
+  assert.ok(postgresIntegration.includes('[[ "$true_count" == "1" ]]'));
+  assert.ok(postgresIntegration.includes('[[ "$false_count" == "15" ]]'));
+  assert.ok(postgresIntegration.includes('service_role unexpectedly has direct table access'));
+  assert.ok(postgresIntegration.includes('anon unexpectedly has RPC execute permission'));
   assert.ok(!migration.toLowerCase().includes('firebase'));
   assert.ok(!migration.toLowerCase().includes('sync-v3'));
   assert.ok(!migration.includes('ai_center_requests'));
