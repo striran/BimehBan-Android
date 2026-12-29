@@ -12,19 +12,9 @@ const REPORT_PATH = path.join(AGENT_ROOT, "ai-center-patch-apply-report.md");
 const APPROVAL_PHRASE = "I APPROVE THIS EXACT PATCH FOR TEST BRANCH ONLY";
 const EXPECTED_REPOSITORY = "striran/BimehBan-Android";
 
-function git(args, options = {}) {
-  return execFileSync("git", ["-C", TARGET_ROOT, ...args], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    timeout: options.timeout || 60_000,
-    maxBuffer: 8 * 1024 * 1024,
-  }).trim();
-}
-
-function run(command, args, cwd, label) {
-  console.log("Running " + label + "...");
-  // Never pass repository-write or API credentials into source/test child processes.
+function sanitizedChildEnv() {
   const childEnv = { ...process.env };
+  // GitHub/Supabase credentials and exact approval inputs stay in the trusted parent process.
   for (const name of [
     "GH_TOKEN",
     "GITHUB_TOKEN",
@@ -38,9 +28,24 @@ function run(command, args, cwd, label) {
   ]) {
     delete childEnv[name];
   }
+  return childEnv;
+}
+
+function git(args, options = {}) {
+  return execFileSync("git", ["-C", TARGET_ROOT, ...args], {
+    env: sanitizedChildEnv(),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: options.timeout || 60_000,
+    maxBuffer: 8 * 1024 * 1024,
+  }).trim();
+}
+
+function run(command, args, cwd, label) {
+  console.log("Running " + label + "...");
   const output = execFileSync(command, args, {
     cwd,
-    env: childEnv,
+    env: sanitizedChildEnv(),
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     timeout: 180_000,
