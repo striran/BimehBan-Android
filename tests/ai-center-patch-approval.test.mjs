@@ -182,7 +182,7 @@ test("apply workflow requires manual dispatch, exact prior artifact, owner-only 
 
 test("patch syntax and regression child processes never inherit GitHub or Supabase credentials", () => {
   const runStart = applyRunnerSource.indexOf("function run(command, args, cwd, label) {");
-  const runEnd = applyRunnerSource.indexOf("\\nfunction writeReport", runStart);
+  const runEnd = applyRunnerSource.indexOf("function writeReport", runStart);
   assert.ok(runStart >= 0 && runEnd > runStart, "child-process runner must remain explicit and inspectable");
   const runSource = applyRunnerSource.slice(runStart, runEnd);
   assert.ok(runSource.includes("const childEnv = { ...process.env };"));
