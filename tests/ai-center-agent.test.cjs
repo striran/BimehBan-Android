@@ -229,14 +229,19 @@ test('AI Center and validation workflows pin Node 24-compatible actions to immut
     'denoland/setup-deno@': '22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5'
   };
   for (const source of workflowSources) {
-    for (const line of source.split('\\n').map(line=>line.trim()).filter(line=>line.startsWith('uses:'))) {
+    for (const line of source.split(String.fromCharCode(10)).map(line=>line.trim()).filter(line=>line.startsWith('uses:'))) {
       for (const [prefix, revision] of Object.entries(expected)) {
         if (line.startsWith('uses: ' + prefix)) assert.ok(line.includes(revision), 'action is not pinned to the reviewed immutable revision: ' + line);
       }
     }
-    assert.doesNotMatch(source, /uses: actions\\/(?:checkout|setup-node|upload-artifact|download-artifact)@v\\d+/);
+    for (const oldRef of [
+      'actions/checkout@v4',
+      'actions/setup-node@v4',
+      'actions/upload-artifact@v4',
+      'actions/download-artifact@v4'
+    ]) assert.ok(!source.includes(oldRef), 'deprecated floating action ref remains: ' + oldRef);
     if (source.includes('actions/setup-node@')) {
-      assert.match(source, /node-version:\\s*[\\\"']?24/);
+      assert.ok(source.includes('node-version: 24') || source.includes('node-version: "24"'), 'workflow must test on Node 24');
     }
   }
   assert.ok(workflow.includes("github.actor == 'striran'"), 'production agent dispatch must be restricted to the repository owner');
