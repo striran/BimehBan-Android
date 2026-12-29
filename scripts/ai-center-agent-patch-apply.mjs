@@ -70,7 +70,7 @@ async function verifyPreviewWorkflowRun(previewRunId, manifest) {
   }
   if (run.status !== "completed" || run.conclusion !== "success" ||
       run.path !== ".github/workflows/ai-center-patch-preview-test.yml" ||
-      run.head_branch !== "test/ai-center-patch-apply-gate-stage5-2026-12-29" ||
+      run.head_branch !== "integration/ai-center-approval-infrastructure-stage6-2026-12-29" ||
       run.head_repository?.full_name !== EXPECTED_REPOSITORY ||
       run.run_attempt !== manifest.preview_run_attempt) {
     throw new Error("The referenced artifact did not come from a successful approved patch-preview workflow run");
