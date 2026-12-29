@@ -108,7 +108,7 @@ async function verifyGithubActionsIdentity(req: Request): Promise<JsonRecord | n
   const trustedWorkflow =
     (workflowRef === EXPECTED_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName)) ||
     (workflowRef === EXPECTED_CI_WORKFLOW && eventName === "workflow_run") ||
-    (workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch", "push"].includes(eventName));
+    (workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName));
   const validClaims = claims.iss === OIDC_ISSUER &&
     audienceMatches &&
     claims.sub === EXPECTED_SUBJECT &&
@@ -445,7 +445,20 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
       signal: AbortSignal.timeout(45_000),
     });
     const payload = await response.json().catch(() => null);
-    if (response.ok && payload) return payload;
+    if (response.ok && payload) {
+      const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
+      const inputDetails = usage.input_tokens_details && typeof usage.input_tokens_details === "object"
+        ? usage.input_tokens_details : {};
+      console.log("ai_center_openai_usage", {
+        operation,
+        model: typeof payload.model === "string" ? payload.model : OPENAI_MODEL,
+        input_tokens: Number.isFinite(usage.input_tokens) ? usage.input_tokens : null,
+        output_tokens: Number.isFinite(usage.output_tokens) ? usage.output_tokens : null,
+        total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null,
+        cached_input_tokens: Number.isFinite(inputDetails.cached_tokens) ? inputDetails.cached_tokens : null,
+      });
+      return payload;
+    }
 
     const providerError = payload?.error ?? {};
     const code = typeof providerError.code === "string" ? providerError.code : "unknown";
@@ -549,7 +562,8 @@ function validateAuditScan(value: unknown) {
       !Array.isArray(scan.staticFindings) || scan.staticFindings.length > 24 ||
       typeof scan.reviewContext !== "string" || scan.reviewContext.length < 100 || scan.reviewContext.length > 64_000 ||
       !scan.modules || typeof scan.modules !== "object" || Array.isArray(scan.modules) ||
-      !scan.signals || typeof scan.signals !== "object" || Array.isArray(scan.signals)) {
+      !scan.signals || typeof scan.signals !== "object" || Array.isArray(scan.signals) ||
+      (scan.auditDepth !== undefined && !["standard", "deep"].includes(scan.auditDepth))) {
     throw new Error("audit_scan_invalid");
   }
   const allowedPaths = new Set<string>();
@@ -590,7 +604,8 @@ function validateAuditScan(value: unknown) {
     files: scan.files,
     staticFindings: staticFindings,
     signals: scan.signals,
-    reviewContext: scan.reviewContext
+    reviewContext: scan.reviewContext,
+    auditDepth: scan.auditDepth === "deep" ? "deep" : "standard"
   };
 }
 
@@ -642,7 +657,7 @@ async function fetchLatestPerformanceEvidence(): Promise<string> {
   ].join("\n");
 }
 
-async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>, staticFindings: any[], runtimeEvidence: string) {
+async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>, staticFindings: any[], runtimeEvidence: string, auditDepth: "standard" | "deep" = "standard") {
   const instructions = [
     "شما بازرس فقط‌خواندنی کل مخزن کد بیمه‌بان پرو هستید.",
     "متن شامل فهرست فایل‌های کد، نتایج اسکن ایستا، نمونه‌های منتخب کد و فقط خلاصه تجمیعی گزارش عملکرد دستگاه است؛ فایل‌های داده و سوابق واقعی مشتریان به شما داده نشده‌اند.",
@@ -657,8 +672,8 @@ async function callOpenAIAudit(sourceContext: string, allowedPaths: Set<string>,
   const payload = await requestOpenAIResponses({
     model: OPENAI_MODEL,
     store: false,
-    reasoning: { effort: "high" },
-    max_output_tokens: 5_000,
+    reasoning: { effort: auditDepth === "deep" ? "high" : "medium" },
+    max_output_tokens: auditDepth === "deep" ? 5_000 : 2_500,
     instructions,
     input: "کد و نتایج ممیزی فقط‌خواندنی:\n" + sourceContext + "\n\n" + runtimeEvidence,
     text: { format: { type: "json_schema", name: "bimehban_readonly_full_repository_audit", strict: true, schema: auditSchema } }
@@ -858,7 +873,7 @@ async function runScheduledAudit(scanInput: unknown) {
   }
   const allowedPaths = new Set<string>(scan.files.map((item: any) => item.path));
   const runtimeEvidence = await fetchLatestPerformanceEvidence().catch(() => "گزارش عملکرد واقعی دستگاه: واکشی گزارش انجام نشد؛ ممیزی کد بدون این داده ادامه می‌یابد.");
-  const audit = await callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence);
+  const audit = await callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence, scan.auditDepth === "deep" ? "deep" : "standard");
   const record = await createAuditRecord(audit, scan);
   return { ok: true, alreadyRun: false, ...record };
 }

@@ -14,6 +14,7 @@ const ciWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-age
 const ciReporter=fs.readFileSync(path.join(root,'scripts/ai-center-agent-ci-report.mjs'),'utf8');
 const auditWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-audit.yml'),'utf8');
 const auditScript=fs.readFileSync(path.join(root,'scripts/ai-center-audit.mjs'),'utf8');
+const staticAuditScript=fs.readFileSync(path.join(root,'scripts/ai-center-static-audit.mjs'),'utf8');
 const client=fs.readFileSync(path.join(root,'docs/ai-health-center.js'),'utf8');
 const validateWorkflow=fs.readFileSync(path.join(root,'.github/workflows/validate-app.yml'),'utf8');
 const agentTestWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent-test.yml'),'utf8');
@@ -37,7 +38,7 @@ test('agent accepts only a signed GitHub Actions OIDC identity from the main-bra
   assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_WORKFLOW'));
   assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_CI_WORKFLOW'));
   assert.ok(agent.includes('identity.workflow_ref !== EXPECTED_AUDIT_WORKFLOW'));
-  assert.ok(agent.includes('(workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch", "push"].includes(eventName))'), 'only the dedicated read-only audit workflow may use push OIDC');
+  assert.ok(agent.includes('(workflowRef === EXPECTED_AUDIT_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName))'), 'read-only audits must only accept scheduled or manually dispatched OIDC');
   assert.ok(agent.includes('(workflowRef === EXPECTED_WORKFLOW && ["schedule", "workflow_dispatch"].includes(eventName))'), 'repair agent workflow must not gain push-triggered OIDC');
   assert.ok(workflow.includes('id-token: write'),'workflow must request short-lived OIDC tokens');
   assert.ok(workflow.includes("github.ref == 'refs/heads/main'"),'agent workflow must only run from main');
@@ -125,6 +126,17 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(ciReporter.includes("action: 'ci_result'"));
   assert.ok(ciReporter.includes('run.conclusion'));
   assert.ok(auditWorkflow.includes("cron: '17 3 * * *'"));
+  assert.ok(auditWorkflow.includes('audit_depth:'));
+  assert.ok(auditWorkflow.includes('standard'));
+  assert.ok(auditWorkflow.includes('deep'));
+  assert.ok(!auditWorkflow.includes('  push:'), 'full AI audit must not run on every code push');
+  assert.ok(auditScript.includes("process.env.AI_CENTER_AUDIT_DEPTH === 'deep'"));
+  assert.ok(auditScript.includes('const contextLimit = scan.auditDepth === "deep" ? 24_000 : 18_000;'));
+  assert.ok(validateWorkflow.includes('Run local static source audit without OpenAI/API'));
+  assert.ok(validateWorkflow.includes('node scripts/ai-center-static-audit.mjs'));
+  assert.ok(staticAuditScript.includes('scanRepository'));
+  assert.ok(staticAuditScript.includes('no OpenAI/API request'));
+  assert.ok(!staticAuditScript.includes('api.openai.com'), 'local static scan must not call OpenAI');
   assert.ok(auditWorkflow.includes('id-token: write'));
   assert.ok(auditWorkflow.includes('contents: read'));
   assert.ok(!auditWorkflow.includes('contents: write'));
@@ -140,7 +152,10 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(agent.includes('body.scan'));
   assert.ok(agent.includes('140_000'));
   assert.ok(agent.includes('64_000'));
-  assert.equal((agent.match(/reasoning: \{ effort: "high" \}/g) || []).length, 2, 'both approved repair analysis and read-only audits must use deeper reasoning');
+  assert.equal((agent.match(/reasoning: \{ effort: "high" \}/g) || []).length, 1, 'only approved code-repair analysis keeps high reasoning by default');
+  assert.ok(agent.includes('reasoning: { effort: auditDepth === "deep" ? "high" : "medium" }'), 'read-only audit defaults to medium and allows explicitly selected deep mode');
+  assert.ok(agent.includes('max_output_tokens: auditDepth === "deep" ? 5_000 : 2_500'));
+  assert.ok(agent.includes('ai_center_openai_usage'), 'successful API responses must log token counts without prompts');
   assert.ok(agent.includes('tests/mobile-performance.test.cjs'));
   assert.ok(agent.includes('tests/performance-diagnostics-browser.cjs'));
   assert.ok(agent.includes('تست‌های رگرسیون را به‌صورت بین‌فایلی دنبال کن'));
@@ -149,7 +164,7 @@ test('agent workflow is scheduled, serial, and has no long-lived Supabase or Ope
   assert.ok(agent.includes('slowInteractionSamples'));
   assert.ok(agent.includes('frameStallsOver100ms'));
   assert.ok(agent.includes('فراخواننده‌های پرتکرار رندر'));
-  assert.ok(agent.includes('callOpenAIAudit(scan.reviewContext, allowedPaths, scan.staticFindings, runtimeEvidence)'));
+  assert.ok(agent.includes('scan.auditDepth === "deep" ? "deep" : "standard"'));
   assert.ok(agent.includes('شاخص‌های گزارش‌شده اندازه‌گیری واقعی هستند اما به‌تنهایی علت را اثبات نمی‌کنند'));
   assert.ok(agent.includes('function isReadOnlyPerformanceDiagnosisRequest(request: string): boolean'));
   assert.ok(agent.includes('async function saveQuickPerformanceDiagnosis(requestId: string, audit: any)'));
