@@ -178,3 +178,27 @@ test("apply workflow requires manual dispatch, exact prior artifact, owner-only 
   assert.ok(applyWorkflowSource.includes("persist-credentials: true"));
   assert.ok(!applyWorkflowSource.includes("pull-requests: write"));
 });
+
+
+test("patch syntax and regression child processes never inherit GitHub or Supabase credentials", () => {
+  const runStart = applyRunnerSource.indexOf("function run(command, args, cwd, label) {");
+  const runEnd = applyRunnerSource.indexOf("\\nfunction writeReport", runStart);
+  assert.ok(runStart >= 0 && runEnd > runStart, "child-process runner must remain explicit and inspectable");
+  const runSource = applyRunnerSource.slice(runStart, runEnd);
+  assert.ok(runSource.includes("const childEnv = { ...process.env };"));
+  assert.ok(runSource.includes("delete childEnv[name];"));
+  assert.ok(runSource.includes("env: childEnv,"));
+  for (const credential of [
+    "GH_TOKEN",
+    "GITHUB_TOKEN",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "SUPABASE_SECRET_KEY",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "AI_CENTER_TEST_RUNNER_KEY",
+    "PATCH_APPROVAL_PHRASE",
+    "PATCH_APPROVED_SHA256",
+    "PATCH_PREVIEW_RUN_ID",
+  ]) {
+    assert.ok(runSource.includes('"' + credential + '"'), "missing child-process credential scrub: " + credential);
+  }
+});
