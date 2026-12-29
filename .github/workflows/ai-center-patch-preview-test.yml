@@ -96,7 +96,7 @@ jobs:
           PATCH_PREVIEW_PATH: ${{ inputs.target_path || 'docs/ai-center-settings.js' }}
           TARGET_REPO_DIR: ../target
           AI_CENTER_PATCH_PREVIEW_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-patch-preview-test
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA
           AI_CENTER_TEST_RUNNER_KEY: ${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
         run: node scripts/ai-center-agent-patch-preview.mjs
 
