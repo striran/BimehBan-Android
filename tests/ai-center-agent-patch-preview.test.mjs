@@ -18,6 +18,10 @@ const runnerSource = fs.readFileSync(
   path.join(root, "scripts/ai-center-agent-patch-preview.mjs"),
   "utf8"
 );
+const readonlyRunnerSource = fs.readFileSync(
+  path.join(root, "scripts/ai-center-agent-readonly.mjs"),
+  "utf8"
+);
 const workflowSource = fs.readFileSync(
   path.join(root, ".github/workflows/ai-center-patch-preview-test.yml"),
   "utf8"
@@ -148,8 +152,17 @@ test("workflow is read-only and writes only the report artifact", () => {
   assert.ok(workflowSource.includes("persist-credentials: false"));
   assert.ok(workflowSource.includes("ref: main"));
   assert.ok(workflowSource.includes("actions/upload-artifact@v4"));
-  assert.ok(workflowSource.includes("SUPABASE_SERVICE_ROLE_KEY"));
+  assert.ok(workflowSource.includes("SUPABASE_PUBLISHABLE_KEY"));
+  assert.ok(!workflowSource.includes("SUPABASE_SERVICE_ROLE_KEY"));
+  assert.ok(readonlyWorkflowSource.includes("SUPABASE_PUBLISHABLE_KEY"));
+  assert.ok(!readonlyWorkflowSource.includes("SUPABASE_SERVICE_ROLE_KEY"));
+  for (const source of [runnerSource, readonlyRunnerSource]) {
+    assert.ok(source.includes("process.env.SUPABASE_PUBLISHABLE_KEY"));
+    assert.ok(!source.includes("SUPABASE_SERVICE_ROLE_KEY"));
+    assert.ok(source.includes("apikey: apiKey"));
+  }
   assert.ok(workflowSource.includes("AI_CENTER_TEST_RUNNER_KEY"));
+  assert.ok(readonlyWorkflowSource.includes("AI_CENTER_TEST_RUNNER_KEY"));
   assert.ok(workflowSource.includes("PATCH_PREVIEW_SOURCE_BRANCH"));
   assert.ok(workflowSource.includes("ai-center-patch-preview.json"));
   assert.ok(runnerSource.includes("createPatchManifest"));
