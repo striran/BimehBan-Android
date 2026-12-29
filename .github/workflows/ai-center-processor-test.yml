@@ -20,8 +20,8 @@ jobs:
       - name: Verify authentication and input boundaries
         env:
           TEST_FUNCTION_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-processor-test
-          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          AI_CENTER_TEST_RUNNER_KEY: \${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AI_CENTER_TEST_RUNNER_KEY: ${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
         run: |
           node --input-type=module <<'NODE'
           const endpoint = process.env.TEST_FUNCTION_URL;
@@ -32,10 +32,6 @@ jobs:
             process.exit(2);
           }
 
-          const baseHeaders = {
-            apikey: apiKey,
-            "Content-Type": "application/json"
-          };
           const validPayload = {
             messages: [{ role: "user", content: "یک آزمون ورودی کوتاه انجام بده." }]
           };
@@ -137,8 +133,8 @@ jobs:
       - name: Verify approval gates and provider fallback
         env:
           TEST_FUNCTION_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-processor-test
-          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          AI_CENTER_TEST_RUNNER_KEY: \${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AI_CENTER_TEST_RUNNER_KEY: ${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
         run: |
           node --input-type=module <<'NODE'
           const endpoint = process.env.TEST_FUNCTION_URL;
