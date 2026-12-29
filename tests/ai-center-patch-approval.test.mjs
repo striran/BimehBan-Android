@@ -180,7 +180,9 @@ test("apply workflow requires manual dispatch, exact prior artifact, owner-only 
   assert.ok(applyWorkflowSource.includes("patch_sha256"));
   assert.ok(applyWorkflowSource.includes("approval_phrase"));
   assert.ok(applyWorkflowSource.includes("ai-center-patch-apply-report"));
-  assert.ok(applyWorkflowSource.includes("persist-credentials: true"));
+  const targetCheckout = applyWorkflowSource.split("Checkout current production source as read-only base")[1]?.split("Setup Node.js")[0] || "";
+  assert.ok(targetCheckout.includes("persist-credentials: false"));
+  assert.ok(!targetCheckout.includes("persist-credentials: true"));
   assert.ok(!applyWorkflowSource.includes("pull-requests: write"));
 });
 
@@ -198,8 +200,17 @@ test("git, syntax and regression child processes never inherit GitHub or Supabas
   const runSource = applyRunnerSource.slice(runStart, writeReportStart);
   assert.ok(helperSource.includes("const childEnv = { ...process.env };"));
   assert.ok(helperSource.includes("delete childEnv[name];"));
-  assert.ok(gitSource.includes("env: sanitizedChildEnv(),"));
+  assert.ok(gitSource.includes("const childEnv = sanitizedChildEnv();"));
+  assert.ok(gitSource.includes("if (options.authenticated === true)"));
+  assert.ok(gitSource.includes('process.env.GH_TOKEN || ""'));
+  assert.ok(gitSource.includes('childEnv.GIT_CONFIG_COUNT = "1"'));
+  assert.ok(gitSource.includes('childEnv.GIT_CONFIG_KEY_0 = "http.https://github.com/.extraheader"'));
+  assert.ok(gitSource.includes('childEnv.GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic " + basic'));
+  assert.ok(gitSource.includes("env: childEnv,"));
   assert.ok(runSource.includes("env: sanitizedChildEnv(),"));
+  assert.equal((applyRunnerSource.match(/\\{ authenticated: true \\}/g) || []).length, 2,
+    "only the backup and test-branch pushes may receive one-shot authentication");
+  assert.ok(!runSource.includes("authenticated: true"));
 
   for (const credential of [
     "GH_TOKEN",
@@ -211,6 +222,10 @@ test("git, syntax and regression child processes never inherit GitHub or Supabas
     "PATCH_APPROVAL_PHRASE",
     "PATCH_APPROVED_SHA256",
     "PATCH_PREVIEW_RUN_ID",
+    "GIT_CONFIG_COUNT",
+    "GIT_CONFIG_KEY_0",
+    "GIT_CONFIG_VALUE_0",
+    "GIT_CONFIG_PARAMETERS",
   ]) {
     assert.ok(helperSource.includes('"' + credential + '"'), "missing child-process credential scrub: " + credential);
   }
