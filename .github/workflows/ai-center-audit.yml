@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   audit:
-    if: github.repository == 'striran/BimehBan-Android' && github.ref == 'refs/heads/main' && github.actor == 'striran'
+    if: github.repository == 'striran/BimehBan-Android' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.actor == 'striran')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
