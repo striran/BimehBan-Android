@@ -42,7 +42,7 @@ jobs:
         with:
           ref: main
           path: target
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
