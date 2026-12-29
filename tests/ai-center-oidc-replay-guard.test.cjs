@@ -98,7 +98,7 @@ test('OIDC replay guard is part of the CI suite and remains isolated from Fireba
   assert.ok(postgresIntegration.includes('seq 1 16'));
   assert.ok(postgresIntegration.includes('[[ "$true_count" == "1" ]]'));
   assert.ok(postgresIntegration.includes('[[ "$false_count" == "15" ]]'));
-  assert.ok(postgresIntegration.includes('service_role unexpectedly has direct access to token hashes'));
+  assert.ok(postgresIntegration.includes('service_role unexpectedly has direct access to workflow metadata'));
   assert.ok(postgresIntegration.includes('anon unexpectedly has RPC execute permission'));
   assert.ok(!migration.toLowerCase().includes('firebase'));
   assert.ok(!migration.toLowerCase().includes('sync-v3'));
