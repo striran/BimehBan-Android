@@ -90,7 +90,8 @@ test("client-side validator rejects duplicate or partial-line anchors", () => {
   };
   assert.throws(() => validatePreviewChanges(makePreview([change]), change.path, duplicateSource), /exactly once/);
   const partial = { ...change, find: "function sample() {\n  return true;" };
-  assert.throws(() => validatePreviewChanges(makePreview([partial]), change.path, "function sample() {\n  return true;\n}\n"), /complete source lines/);
+  const partialSource = "function sample() {\n  return true; trailing;\n}\n";
+  assert.throws(() => validatePreviewChanges(makePreview([partial]), change.path, partialSource), /complete source lines/);
 });
 
 test("client-side validator rejects paths outside the allowlist and protected synchronization anchors", () => {
