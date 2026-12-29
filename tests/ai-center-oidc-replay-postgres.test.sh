@@ -70,10 +70,13 @@ false_count="$(awk '$1 == "f" {n++} END {print n+0}' "$tmpdir/concurrent-results
 [[ "$true_count" == "1" ]]
 [[ "$false_count" == "15" ]]
 
-if psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE service_role; SELECT count(*) FROM private.ai_center_oidc_jti_uses;" >"$tmpdir/table-access.txt" 2>&1; then
-  echo "ERROR: service_role unexpectedly has direct table access" >&2
+if psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE service_role; SELECT jti_hash FROM private.ai_center_oidc_jti_uses LIMIT 1;" >"$tmpdir/table-access.txt" 2>&1; then
+  echo "ERROR: service_role unexpectedly has direct access to token hashes" >&2
   exit 1
 fi
+
+column_grants="$(psql -X -qAt -v ON_ERROR_STOP=1 -c "SELECT has_column_privilege('service_role', 'private.ai_center_oidc_jti_uses', 'expires_at', 'SELECT') AND NOT has_column_privilege('service_role', 'private.ai_center_oidc_jti_uses', 'jti_hash', 'SELECT');")"
+[[ "$column_grants" == "t" ]]
 
 if psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE anon; SELECT public.consume_ai_center_oidc_jti(repeat('f',64), pg_catalog.now() + interval '5 minutes', 'striran/BimehBan-Android', '$agent_workflow', 'schedule');" >"$tmpdir/anon-access.txt" 2>&1; then
   echo "ERROR: anon unexpectedly has RPC execute permission" >&2
@@ -85,5 +88,5 @@ echo "- first use accepted; same-token reuse rejected"
 echo "- expired and >15-minute expiry values rejected"
 echo "- non-allowlisted workflow rejected"
 echo "- 16 simultaneous requests produced exactly 1 accepted use and 15 rejections"
-echo "- private schema is not exposed and service_role cannot read the ledger table directly"
+echo "- service_role can read only expiry metadata, not token hashes; anon cannot reach the private schema or execute the RPC"
 echo "- anon cannot execute the replay RPC"
