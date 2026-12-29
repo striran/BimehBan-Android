@@ -24,7 +24,7 @@ const APP_SHELL = [
   './sync-v3-app-adapter.js',
   './sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5',
   './sync-v3-event-log.js',
-  './performance-diagnostics.js?v=diag-6',
+  './performance-diagnostics.js?v=diag-7',
   './ai-health-center.js?v=ui-4',
   './ai-center-settings.js?v=1'
 ];
