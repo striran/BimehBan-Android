@@ -294,7 +294,7 @@ async function main() {
     throw new Error("Sanitized source context exceeds the test endpoint limit");
   }
 
-  const apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY || "";
   const runnerKey = process.env.AI_CENTER_TEST_RUNNER_KEY || "";
   if (!apiKey || !runnerKey) throw new Error("Required AI Center test credentials are missing");
 
