@@ -228,12 +228,17 @@ jobs:
               traceHas(trace, "cloudflare", "http_error", 429) &&
               traceHas(trace, "cloudflare", "http_error", 503) &&
               (
-                trace.some(item => item.provider === "cloudflare" && item.event === "response_received" && item.attempts === 3) ||
-                trace.some(item => item.provider === "cloudflare" && item.event === "request_failed" && item.attempt === 3 && item.outcome === "timeout")
+                (
+                  trace.some(item => item.provider === "cloudflare" && item.event === "response_received" && item.attempts === 3) &&
+                  trace.some(item => item.event === "provider_selected" && item.provider === "cloudflare")
+                ) ||
+                (
+                  trace.some(item => item.provider === "cloudflare" && item.event === "request_failed" && item.attempt === 3 && item.outcome === "timeout") &&
+                  traceHas(trace, "cloudflare", "provider_fallback") &&
+                  trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
+                )
               ) &&
-              trace.some(item => item.event === "injected_latency" && item.delay_ms === 120) &&
-              traceHas(trace, "cloudflare", "provider_fallback") &&
-              trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
+              trace.some(item => item.event === "injected_latency" && item.delay_ms === 120)
           );
 
           await runCase(
