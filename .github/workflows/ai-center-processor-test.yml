@@ -53,8 +53,9 @@ jobs:
           });
           const text = await response.text();
           console.log("HTTP_STATUS=" + response.status);
+          let result = null;
           try {
-            const result = JSON.parse(text);
+            result = JSON.parse(text);
             console.log(JSON.stringify(result, null, 2));
           } catch {
             console.log("Response was not valid JSON.");
