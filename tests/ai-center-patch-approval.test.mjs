@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import {
   APPROVAL_PHRASE,
@@ -128,4 +131,46 @@ test("rejects duplicate, partial-line, or overlapping patch anchors", () => {
 test("caps manifest schema and disallows unexpected fields", () => {
   const manifest = { ...makeManifest(), extra: "untrusted" };
   assert.throws(() => validate(manifest), /unexpected fields/);
+});
+
+
+const testRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const applyRunnerSource = fs.readFileSync(path.join(testRoot, "scripts/ai-center-agent-patch-apply.mjs"), "utf8");
+const applyWorkflowSource = fs.readFileSync(path.join(testRoot, ".github/workflows/ai-center-patch-apply-test.yml"), "utf8");
+
+test("apply runner verifies owner identity, workflow provenance, and explicit patch approval", () => {
+  for (const token of [
+    'process.env.GITHUB_ACTOR !== "striran"',
+    'process.env.GITHUB_REPOSITORY_OWNER !== "striran"',
+    'process.env.PATCH_APPROVAL_PHRASE !== APPROVAL_PHRASE',
+    'run.conclusion !== "success"',
+    'run.path !== ".github/workflows/ai-center-patch-preview-test.yml"',
+    'run.head_branch !== "test/ai-center-patch-apply-gate-stage5-2026-12-29"',
+    'run.run_attempt !== manifest.preview_run_attempt',
+  ]) assert.ok(applyRunnerSource.includes(token), "missing apply guard: " + token);
+});
+
+test("remote backup is verified before source mutation; test branch is pushed only after all tests", () => {
+  const backupPush = applyRunnerSource.indexOf('git(["push", "origin", baseCommit + ":refs/heads/" + backupBranch]);');
+  const backupVerify = applyRunnerSource.indexOf('if (verifiedBackupSha !== baseCommit)');
+  const sourceWrite = applyRunnerSource.indexOf('fs.writeFileSync(absoluteTarget, updatedSource');
+  const testRun = applyRunnerSource.indexOf('run("node", ["--test", "tests/ai-center-agent.test.cjs"');
+  const testPush = applyRunnerSource.indexOf('git(["push", "origin", "HEAD:refs/heads/" + testBranch]);');
+  assert.ok(backupPush >= 0 && backupVerify > backupPush && sourceWrite > backupVerify);
+  assert.ok(testRun >= 0 && testPush > testRun);
+  assert.ok(applyRunnerSource.includes('git(["checkout", "-b", testBranch, baseCommit])'));
+  assert.ok(!applyRunnerSource.includes('refs/heads/main'));
+});
+
+test("apply workflow requires manual dispatch, exact prior artifact, owner-only runtime checks, and uploads a report", () => {
+  assert.ok(applyWorkflowSource.includes("workflow_dispatch:"));
+  assert.ok(applyWorkflowSource.includes("actions: read"));
+  assert.ok(applyWorkflowSource.includes("contents: write"));
+  assert.ok(applyWorkflowSource.includes("actions/download-artifact@v4"));
+  assert.ok(applyWorkflowSource.includes("ai-center-patch-preview-report"));
+  assert.ok(applyWorkflowSource.includes("patch_sha256"));
+  assert.ok(applyWorkflowSource.includes("approval_phrase"));
+  assert.ok(applyWorkflowSource.includes("ai-center-patch-apply-report"));
+  assert.ok(applyWorkflowSource.includes("persist-credentials: true"));
+  assert.ok(!applyWorkflowSource.includes("pull-requests: write"));
 });
