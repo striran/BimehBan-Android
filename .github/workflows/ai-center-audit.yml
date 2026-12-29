@@ -1,16 +1,6 @@
 name: Daily AI Center read-only source audit
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/**'
-      - 'app/**'
-      - 'scripts/**'
-      - 'supabase/functions/**'
-      - 'supabase/migrations/**'
-      - 'tests/**'
-      - '.github/workflows/**'
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
