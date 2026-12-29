@@ -46,7 +46,7 @@ function remoteBranchSha(ref) {
 }
 
 async function verifyPreviewWorkflowRun(previewRunId, manifest) {
-  if (!/^\\d{1,20}$/.test(String(previewRunId))) {
+  if (!/^\d{1,20}$/.test(String(previewRunId))) {
     throw new Error("Preview run ID must contain only digits");
   }
   const token = process.env.GH_TOKEN || "";
