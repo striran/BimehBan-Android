@@ -25,6 +25,10 @@ function sanitizedChildEnv() {
     "PATCH_APPROVAL_PHRASE",
     "PATCH_APPROVED_SHA256",
     "PATCH_PREVIEW_RUN_ID",
+    "GIT_CONFIG_COUNT",
+    "GIT_CONFIG_KEY_0",
+    "GIT_CONFIG_VALUE_0",
+    "GIT_CONFIG_PARAMETERS",
   ]) {
     delete childEnv[name];
   }
@@ -32,8 +36,18 @@ function sanitizedChildEnv() {
 }
 
 function git(args, options = {}) {
+  const childEnv = sanitizedChildEnv();
+  if (options.authenticated === true) {
+    const token = process.env.GH_TOKEN || "";
+    if (!token) throw new Error("GitHub write token is unavailable for the approved test-branch push");
+    const basic = Buffer.from("x-access-token:" + token, "utf8").toString("base64");
+    // Inject the short-lived credential only into this single git process.
+    childEnv.GIT_CONFIG_COUNT = "1";
+    childEnv.GIT_CONFIG_KEY_0 = "http.https://github.com/.extraheader";
+    childEnv.GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic " + basic;
+  }
   return execFileSync("git", ["-C", TARGET_ROOT, ...args], {
-    env: sanitizedChildEnv(),
+    env: childEnv,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     timeout: options.timeout || 60_000,
@@ -167,7 +181,7 @@ async function main() {
 
     // Create and verify a remote backup at the exact reviewed main commit before touching source.
     git(["push", "--force-with-lease=refs/heads/" + backupBranch + ":", "origin",
-      baseCommit + ":refs/heads/" + backupBranch]);
+      baseCommit + ":refs/heads/" + backupBranch], { authenticated: true });
     const verifiedBackupSha = remoteBranchSha("refs/heads/" + backupBranch);
     if (verifiedBackupSha !== baseCommit) {
       throw new Error("Remote backup branch could not be verified against the exact base commit");
@@ -201,7 +215,7 @@ async function main() {
     git(["commit", "-m", "Apply owner-approved AI Center patch " + patchHash.slice(0, 12)]);
     const testCommit = git(["rev-parse", "HEAD"]);
     git(["push", "--force-with-lease=refs/heads/" + testBranch + ":", "origin",
-      "HEAD:refs/heads/" + testBranch]);
+      "HEAD:refs/heads/" + testBranch], { authenticated: true });
     const verifiedTestSha = remoteBranchSha("refs/heads/" + testBranch);
     if (!testCommit || verifiedTestSha !== testCommit) {
       throw new Error("Test branch push could not be verified against the tested commit");
