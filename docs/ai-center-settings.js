@@ -4,7 +4,7 @@
   function icon() {
     return '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 13.8 8.2 19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z"/></svg>';
   }
-  function injectCard() {
+  function injectCard() { // توضیح فارسی برای injectCard
     var home = document.querySelector('#app .bb-settings-view.bb-settings-home');
     var grid = home && home.querySelector('.bb-settings-grid');
     if (!grid || grid.querySelector('#' + CARD_ID)) return;
