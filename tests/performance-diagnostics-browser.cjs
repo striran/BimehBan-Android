@@ -17,7 +17,7 @@ const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r278'), 'service worker cache must be bumped for settings render optimization');
+assert.ok(serviceWorkerSource.includes('dossier-r279'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -138,6 +138,83 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('#bb-ai-launcher').evaluate(el => getComputedStyle(el).position), 'relative', 'assistant launcher must no longer float over page content');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'the assistant top-bar control must not introduce horizontal page overflow');
       assert.equal(await page.evaluate(() => typeof window.fbGetToken === 'function' && typeof window.fbConfig === 'function'), true, 'the app Firebase auth helpers must be available to the isolated AI center');
+
+      // Customer list/dossier work is measured only in an explicitly started
+      // diagnostics session; the original function references must be restored.
+      const customerProbeAvailability = await page.evaluate(() => {
+        const names = ['pCustomers','custResults','refreshCust','filtered','drawDrawer'];
+        return {
+          available: names.every(name => typeof window[name] === 'function') &&
+            !!(window.PF && typeof window.PF.customers === 'function'),
+          count: (window.D && window.D().customers || []).length
+        };
+      });
+      assert.equal(customerProbeAvailability.available, true, 'customer runtime functions must be available for diagnostic probes');
+      assert.ok(customerProbeAvailability.count > 0, 'browser fixture must provide synthetic/local customer rows');
+      await page.evaluate(() => {
+        window.__bbpdOriginalOps = {
+          pCustomers: window.pCustomers,
+          pfCustomers: window.PF.customers,
+          custResults: window.custResults,
+          refreshCust: window.refreshCust,
+          filtered: window.filtered,
+          drawDrawer: window.drawDrawer
+        };
+        window.BBPerfDiag.start();
+        window.nav('customers');
+      });
+      await page.waitForFunction(() =>
+        (document.querySelector('#ptitle')?.textContent || '').includes('مشتری') &&
+        document.querySelectorAll('#app .bb-customer-card').length > 0
+      );
+      await page.evaluate(() => {
+        window.refreshCust();
+        window.custResults();
+      });
+      const probeCustomerId = await page.locator('#app .bb-customer-card').first().getAttribute('data-id');
+      assert.ok(probeCustomerId, 'customer runtime probe must find a rendered customer card');
+      await page.evaluate(id => window.openDrawer(id), probeCustomerId);
+      await page.waitForFunction(() => !!document.querySelector('#dwr.open .bb-customer-drawer'));
+      await page.evaluate(() => window.BBPerfDiag.stop());
+      const customerOperationProbe = await page.evaluate(() => {
+        const report = window.BBPerfDiag.report();
+        const events = report.events.filter(event =>
+          (event.type === 'render' || event.type === 'slow-render') &&
+          typeof event.detail.caller === 'string' &&
+          event.detail.caller.indexOf('operation:') === 0
+        );
+        const callers = Array.from(new Set(events.map(event => event.detail.caller)));
+        const labels = Array.from(new Set(events.map(event => event.detail.page)));
+        const original = window.__bbpdOriginalOps;
+        return {
+          callers,
+          labels,
+          operationCalls: report.summary.operationCalls,
+          slowOperations: report.summary.slowOperations,
+          restored: !!original &&
+            window.pCustomers === original.pCustomers &&
+            window.PF.customers === original.pfCustomers &&
+            window.custResults === original.custResults &&
+            window.refreshCust === original.refreshCust &&
+            window.filtered === original.filtered &&
+            window.drawDrawer === original.drawDrawer
+        };
+      });
+      for (const name of ['pCustomers','custResults','refreshCust','filtered','drawDrawer']) {
+        assert.ok(customerOperationProbe.callers.includes('operation:' + name),
+          'diagnostics must time the real customer operation: ' + name + ' / ' + JSON.stringify(customerOperationProbe));
+      }
+      assert.ok(customerOperationProbe.labels.length > 0 && customerOperationProbe.labels.every(label => label === 'مشتریان'),
+        'customer operation events must be attributed to the customer page');
+      assert.ok(customerOperationProbe.operationCalls >= customerOperationProbe.callers.length,
+        'operation summary must include the instrumented customer functions');
+      assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore every original customer function');
+      await page.evaluate(() => {
+        window.closeDrawer();
+        window.nav('settings');
+      });
+      await page.waitForFunction(() => !!document.querySelector('#app .bb-settings-view.bb-settings-home'));
+
       await page.evaluate(() => {
         window.fbGetToken = () => Promise.resolve('mock-firebase-id-token');
         window.fbConfig = () => ({ apiKey:'AIzaSyMockFirebasePublicWebKeyForBrowserTests0000' });
