@@ -48,7 +48,7 @@ jobs:
       - name: Checkout isolated patch-preview code
         uses: actions/checkout@v4
         with:
-          ref: c62281fdd1e1f85525fa59b281a646c9c6cc6db5
+          ref: 81ef4893428a9656c6f3a542ebc01f66a0454314
           path: agent
           persist-credentials: false
 
