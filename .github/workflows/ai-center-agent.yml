@@ -22,19 +22,19 @@ concurrency:
 
 jobs:
   process-approved-request:
-    if: github.repository == 'striran/BimehBan-Android' && github.ref == 'refs/heads/main'
+    if: github.repository == 'striran/BimehBan-Android' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.actor == 'striran')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - name: Check out the protected main branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: true
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 20
+          node-version: 24
       - name: Run approval-gated AI Center agent
         env:
           GITHUB_TOKEN: ${{ github.token }}
