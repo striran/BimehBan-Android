@@ -3,8 +3,20 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
 const SERVICE_KEY = SECRET_KEYS.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const TEST_RUNNER_KEY = Deno.env.get("AI_CENTER_TEST_RUNNER_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const OPENAI_MODEL = (Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna").trim();
+
+function constantTimeEqual(left: string, right: string): boolean {
+  const a = new TextEncoder().encode(left);
+  const b = new TextEncoder().encode(right);
+  let difference = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let index = 0; index < length; index++) {
+    difference |= (a[index] ?? 0) ^ (b[index] ?? 0);
+  }
+  return difference === 0;
+}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -393,7 +405,9 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
-  if (!SERVICE_KEY || req.headers.get("apikey") !== SERVICE_KEY) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!TEST_RUNNER_KEY) return json({ ok: false, error: "test_runner_not_configured" }, 503);
+  const suppliedTestRunnerKey = req.headers.get("x-test-runner-key") ?? "";
+  if (!constantTimeEqual(suppliedTestRunnerKey, TEST_RUNNER_KEY)) return json({ ok: false, error: "unauthorized" }, 401);
   if (!hasConfiguredAiProvider()) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
   let body: Record<string, unknown>;
   try {
