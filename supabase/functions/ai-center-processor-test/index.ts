@@ -188,6 +188,41 @@ async function requestOpenAIResponsesDirect(body: Record<string, unknown>, opera
   throw new Error("openai_retry_exhausted");
 }
 
+
+function providerRetryDelayMs(response: Response, attempt: number): number | null {
+  if (response.headers.get("x-should-retry")?.toLowerCase() === "false") return null;
+  const retryMsHeader = response.headers.get("retry-after-ms");
+  const retryMs = retryMsHeader ? Number(retryMsHeader) : Number.NaN;
+  if (Number.isFinite(retryMs) && retryMs >= 0) return retryMs <= 8_000 ? Math.ceil(retryMs) : null;
+
+  const retryAfter = response.headers.get("retry-after");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    const parsed = Number.isFinite(seconds) && seconds >= 0
+      ? seconds * 1_000
+      : Date.parse(retryAfter) - Date.now();
+    return Number.isFinite(parsed) && parsed >= 0 && parsed <= 8_000
+      ? Math.ceil(parsed)
+      : null;
+  }
+
+  return Math.min(500 * (2 ** attempt), 2_000) + Math.floor(Math.random() * 100);
+}
+
+function isRetryableProviderStatus(status: number): boolean {
+  return status === 429 || [500, 502, 503, 504].includes(status);
+}
+
+type ProviderTestOptions = {
+  forceInvalidFirstProvider?: boolean;
+  simulateRateLimitFirstProvider?: boolean;
+  simulateServiceUnavailableFirstProvider?: boolean;
+  simulateTimeoutFirstProvider?: boolean;
+  simulateNetworkErrorFirstProvider?: boolean;
+  injectFirstProviderDelayMs?: number;
+  trace?: Array<Record<string, unknown>>;
+};
+
 type AiProvider = { name: string; url: string; key: string; model: string };
 
 function configuredAiProviders(): AiProvider[] {
@@ -223,7 +258,13 @@ function hasConfiguredAiProvider(): boolean {
   return configuredAiProviders().length > 0;
 }
 
-async function requestChatProvider(provider: AiProvider, body: Record<string, unknown>, operation: string): Promise<any> {
+async function requestChatProvider(
+  provider: AiProvider,
+  body: Record<string, unknown>,
+  operation: string,
+  testOptions: ProviderTestOptions = {},
+  providerIndex = 0,
+): Promise<any> {
   const textConfig = body.text && typeof body.text === "object" ? body.text as Record<string, unknown> : {};
   const formatConfig = textConfig.format && typeof textConfig.format === "object"
     ? textConfig.format as Record<string, unknown> : {};
@@ -236,52 +277,135 @@ async function requestChatProvider(provider: AiProvider, body: Record<string, un
     ...(systemParts.length ? [{ role: "system", content: systemParts.join("\n\n") }] : []),
     { role: "user", content: String(body.input ?? "") },
   ];
-  const response = await fetch(provider.url, {
-    method: "POST",
-    headers: { Authorization: "Bearer " + provider.key, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: provider.model,
-      messages,
-      max_tokens: typeof body.max_output_tokens === "number" && Number.isFinite(body.max_output_tokens)
-        ? body.max_output_tokens : 2_500,
-      response_format: { type: "json_object" },
-      stream: false,
-    }),
-    signal: AbortSignal.timeout(45_000),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || !payload) {
-    const error = payload?.error ?? payload?.errors?.[0] ?? {};
-    const code = typeof error.code === "string" ? error.code : "http_" + response.status;
-    console.error("ai_center_provider_request_failed", {
-      provider: provider.name, operation, status: response.status, code,
-      model: provider.model, retry_after: response.headers.get("retry-after") || null,
+
+  const startedAt = performance.now();
+  const trace = testOptions.trace;
+  const injectedDelay = providerIndex === 0 ? Math.max(0, Math.min(1_500, Number(testOptions.injectFirstProviderDelayMs) || 0)) : 0;
+  let didInjectDelay = false;
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (injectedDelay > 0 && !didInjectDelay) {
+      didInjectDelay = true;
+      await new Promise((resolve) => setTimeout(resolve, injectedDelay));
+      trace?.push({ provider: provider.name, event: "injected_latency", delay_ms: injectedDelay });
+    }
+
+    let response: Response;
+    try {
+      if (providerIndex === 0 && testOptions.simulateRateLimitFirstProvider && attempt === 0) {
+        response = new Response(JSON.stringify({ error: { code: "rate_limit_exceeded" } }), {
+          status: 429,
+          headers: { "Content-Type": "application/json", "retry-after-ms": "75" },
+        });
+      } else if (providerIndex === 0 && testOptions.simulateServiceUnavailableFirstProvider && attempt === 1) {
+        response = new Response(JSON.stringify({ error: { code: "server_overloaded" } }), {
+          status: 503,
+          headers: { "Content-Type": "application/json", "retry-after-ms": "75" },
+        });
+      } else {
+        response = await fetch(provider.url, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + provider.key, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: provider.model,
+            messages,
+            max_tokens: typeof body.max_output_tokens === "number" && Number.isFinite(body.max_output_tokens)
+              ? body.max_output_tokens : 2_500,
+            response_format: { type: "json_object" },
+            stream: false,
+          }),
+          signal: AbortSignal.timeout(45_000),
+        });
+      }
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : "unknown";
+      const outcome = errorName === "TimeoutError" || errorName === "AbortError" ? "timeout" : "network_error";
+      trace?.push({
+        provider: provider.name,
+        attempt: attempt + 1,
+        event: "request_failed",
+        outcome,
+        elapsed_ms: Math.round(performance.now() - startedAt),
+      });
+      console.error("ai_center_provider_transport_failed", {
+        provider: provider.name,
+        operation,
+        outcome,
+        error_name: errorName.slice(0, 40),
+        attempt: attempt + 1,
+      });
+      throw new Error(provider.name + "_" + outcome);
+    }
+
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload) {
+      const error = payload?.error ?? payload?.errors?.[0] ?? {};
+      const code = typeof error.code === "string" ? error.code : "http_" + response.status;
+      const retryable = isRetryableProviderStatus(response.status);
+      const delayMs = retryable ? providerRetryDelayMs(response, attempt) : null;
+      trace?.push({
+        provider: provider.name,
+        attempt: attempt + 1,
+        event: "http_error",
+        status: response.status,
+        retryable,
+        retry_after_ms: delayMs,
+        elapsed_ms: Math.round(performance.now() - startedAt),
+      });
+      console.error("ai_center_provider_request_failed", {
+        provider: provider.name, operation, status: response.status, code,
+        model: provider.model, retryable, retry_after_ms: delayMs, attempt: attempt + 1,
+      });
+      if (retryable && delayMs !== null && attempt < 2) {
+        console.warn("ai_center_provider_retry", {
+          provider: provider.name,
+          operation,
+          status: response.status,
+          attempt: attempt + 1,
+          next_attempt: attempt + 2,
+          retry_after_ms: delayMs,
+        });
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        continue;
+      }
+      throw new Error(provider.name + "_http_" + response.status + "_" + code);
+    }
+
+    const content = payload.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || !content.trim()) {
+      throw new Error(provider.name + "_empty_response");
+    }
+    const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
+    const elapsedMs = Math.round(performance.now() - startedAt);
+    console.log("ai_center_provider_usage", {
+      provider: provider.name, operation,
+      model: typeof payload.model === "string" ? payload.model : provider.model,
+      input_tokens: Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : null,
+      output_tokens: Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null,
+      total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null,
+      elapsed_ms: elapsedMs,
+      attempts: attempt + 1,
     });
-    throw new Error(provider.name + "_http_" + response.status + "_" + code);
+    trace?.push({
+      provider: provider.name,
+      event: "response_received",
+      attempts: attempt + 1,
+      elapsed_ms: elapsedMs,
+    });
+    return {
+      status: "completed",
+      model: typeof payload.model === "string" ? payload.model : provider.model,
+      usage: {
+        input_tokens: usage.prompt_tokens,
+        output_tokens: usage.completion_tokens,
+        total_tokens: usage.total_tokens,
+        input_tokens_details: { cached_tokens: usage.prompt_tokens_details?.cached_tokens ?? 0 },
+      },
+      output: [{ type: "message", content: [{ type: "output_text", text: content }] }],
+    };
   }
-  const content = payload.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) {
-    throw new Error(provider.name + "_empty_response");
-  }
-  const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
-  console.log("ai_center_provider_usage", {
-    provider: provider.name, operation,
-    model: typeof payload.model === "string" ? payload.model : provider.model,
-    input_tokens: Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : null,
-    output_tokens: Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null,
-    total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null,
-  });
-  return {
-    status: "completed",
-    model: typeof payload.model === "string" ? payload.model : provider.model,
-    usage: {
-      input_tokens: usage.prompt_tokens,
-      output_tokens: usage.completion_tokens,
-      total_tokens: usage.total_tokens,
-      input_tokens_details: { cached_tokens: usage.prompt_tokens_details?.cached_tokens ?? 0 },
-    },
-    output: [{ type: "message", content: [{ type: "output_text", text: content }] }],
-  };
+
+  throw new Error(provider.name + "_retry_exhausted");
 }
 
 function parseAndValidateProviderAssessment(payload: any, conversationText: string, provider: AiProvider, forceMissingSummary = false): any {
@@ -312,37 +436,67 @@ function parseAndValidateProviderAssessment(payload: any, conversationText: stri
   }
 }
 
-async function requestOpenAIResponses(body: Record<string, unknown>, operation: string, testOptions: { forceInvalidFirstProvider?: boolean } = {}): Promise<any> {
+async function requestOpenAIResponses(
+  body: Record<string, unknown>,
+  operation: string,
+  testOptions: ProviderTestOptions = {},
+): Promise<any> {
   const providers = configuredAiProviders();
   if (!providers.length) throw new Error("ai_provider_not_configured");
 
   const conversationText = typeof body.input === "string" ? body.input : "";
+  const trace = testOptions.trace;
 
   for (let index = 0; index < providers.length; index++) {
     const provider = providers[index];
+    const providerStartedAt = performance.now();
     try {
+      if (index === 0 && testOptions.simulateTimeoutFirstProvider) {
+        trace?.push({ provider: provider.name, event: "request_failed", outcome: "simulated_timeout" });
+        throw new Error(provider.name + "_timeout");
+      }
+      if (index === 0 && testOptions.simulateNetworkErrorFirstProvider) {
+        trace?.push({ provider: provider.name, event: "request_failed", outcome: "simulated_network_error" });
+        throw new Error(provider.name + "_network_error");
+      }
+
       const result = provider.name === "openai"
         ? await requestOpenAIResponsesDirect(body, operation)
-        : await requestChatProvider(provider, body, operation);
+        : await requestChatProvider(provider, body, operation, testOptions, index);
 
-      // Validate inside the provider loop: malformed output must trigger the same
-      // bounded fallback path as a network/provider error.
-      const assessment = parseAndValidateProviderAssessment(result, conversationText, provider, testOptions.forceInvalidFirstProvider === true && index === 0);
+      // Validate inside the provider loop: malformed output must trigger the same bounded fallback path.
+      const assessment = parseAndValidateProviderAssessment(
+        result,
+        conversationText,
+        provider,
+        testOptions.forceInvalidFirstProvider === true && index === 0,
+      );
+      const elapsedMs = Math.round(performance.now() - providerStartedAt);
       console.log("ai_center_provider_selected", {
         provider: provider.name,
         operation,
         model: provider.model,
         assessment_valid: true,
+        elapsed_ms: elapsedMs,
       });
+      trace?.push({ provider: provider.name, event: "provider_selected", elapsed_ms: elapsedMs });
       return assessment;
     } catch (error) {
       const rawReason = error instanceof Error ? error.message : "";
       const reason = /^[a-z0-9_:-]{1,120}$/i.test(rawReason) ? rawReason : "provider_error";
+      const elapsedMs = Math.round(performance.now() - providerStartedAt);
       console.warn("ai_center_provider_fallback", {
         failed_provider: provider.name,
         next_provider: providers[index + 1]?.name ?? "none",
         operation,
         reason,
+        elapsed_ms: elapsedMs,
+      });
+      trace?.push({
+        provider: provider.name,
+        event: "provider_fallback",
+        reason,
+        elapsed_ms: elapsedMs,
       });
     }
   }
@@ -354,7 +508,7 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
   throw new Error("all_ai_providers_unavailable");
 }
 
-async function callOpenAI(messages: Array<{ role: string; content: string }>, testOptions: { forceInvalidFirstProvider?: boolean } = {}) {
+async function callOpenAI(messages: Array<{ role: string; content: string }>, testOptions: ProviderTestOptions = {}) {
   const conversation = messages
     .filter((message) => message.role === "user" || message.role === "assistant")
     .slice(-24)
@@ -412,14 +566,31 @@ Deno.serve(async (req: Request) => {
   );
   if (!validMessages) return json({ ok: false, error: "invalid_message_shape" }, 400);
   try {
-    const testOptions = body.test_options && typeof body.test_options === "object" && !Array.isArray(body.test_options)
+    const suppliedOptions = body.test_options && typeof body.test_options === "object" && !Array.isArray(body.test_options)
       ? body.test_options as Record<string, unknown>
       : {};
+    const providerTrace: Array<Record<string, unknown>> = [];
+    const testOptions: ProviderTestOptions = {
+      forceInvalidFirstProvider: suppliedOptions.force_invalid_first_provider === true,
+      simulateRateLimitFirstProvider: suppliedOptions.simulate_rate_limit_first_provider === true,
+      simulateServiceUnavailableFirstProvider: suppliedOptions.simulate_service_unavailable_first_provider === true,
+      simulateTimeoutFirstProvider: suppliedOptions.simulate_timeout_first_provider === true,
+      simulateNetworkErrorFirstProvider: suppliedOptions.simulate_network_error_first_provider === true,
+      injectFirstProviderDelayMs: typeof suppliedOptions.inject_first_provider_delay_ms === "number"
+        ? suppliedOptions.inject_first_provider_delay_ms
+        : 0,
+      trace: providerTrace,
+    };
     const assessment = await callOpenAI(
       messages as Array<{ role: string; content: string }>,
-      { forceInvalidFirstProvider: testOptions.force_invalid_first_provider === true }
+      testOptions
     );
-    return json({ ok: true, diagnostic: "assessment_valid", assessment });
+    return json({
+      ok: true,
+      diagnostic: "assessment_valid",
+      assessment,
+      test_diagnostics: { provider_trace: providerTrace },
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown_error";
     const safeCode = /^(ai_provider_[a-z0-9_]+|ai_assessment_validation_failed:assessment_[a-z0-9_]+|ai_assessment_validation_failed:validation_error|all_ai_providers_unavailable)$/.test(message) ? message : "test_processor_failed";
