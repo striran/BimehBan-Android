@@ -144,9 +144,9 @@ test("unified diff is rendered in memory without applying or writing the patch",
 test("workflow is read-only and writes only the report artifact", () => {
   assert.ok(workflowSource.includes("contents: read"));
   assert.ok(workflowSource.includes("if: github.actor == 'striran'"));
-  assert.ok(workflowSource.includes("ref: a03072be85771ec4853958c178a96435f4b059f0"));
+  assert.ok(workflowSource.includes("ref: 16570d491f7a69673e70054f0ba27ee84dc14f18"));
   assert.ok(readonlyWorkflowSource.includes("if: github.actor == 'striran'"));
-  assert.ok(readonlyWorkflowSource.includes("ref: a03072be85771ec4853958c178a96435f4b059f0"));
+  assert.ok(readonlyWorkflowSource.includes("ref: 16570d491f7a69673e70054f0ba27ee84dc14f18"));
   assert.ok(!workflowSource.includes("contents: write"));
   assert.ok(!workflowSource.includes("pull-requests: write"));
   assert.ok(workflowSource.includes("persist-credentials: false"));
