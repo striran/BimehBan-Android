@@ -167,7 +167,7 @@ test("remote backup is verified before source mutation; test branch is pushed on
 test("apply workflow requires manual dispatch, exact prior artifact, owner-only runtime checks, and uploads a report", () => {
   assert.ok(applyWorkflowSource.includes("workflow_dispatch:"));
   assert.ok(applyWorkflowSource.includes("if: github.actor == 'striran'"));
-  assert.ok(applyWorkflowSource.includes("ref: 7c0e6687b3175d8ef2085901f5414276dafdd42f"));
+  assert.ok(applyWorkflowSource.includes("ref: a03072be85771ec4853958c178a96435f4b059f0"));
   assert.ok(applyWorkflowSource.includes("actions: read"));
   assert.ok(applyWorkflowSource.includes("contents: write"));
   assert.ok(applyWorkflowSource.includes("actions/download-artifact@v4"));
