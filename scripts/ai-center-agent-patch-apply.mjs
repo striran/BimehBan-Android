@@ -23,8 +23,24 @@ function git(args, options = {}) {
 
 function run(command, args, cwd, label) {
   console.log("Running " + label + "...");
+  // Never pass repository-write or API credentials into source/test child processes.
+  const childEnv = { ...process.env };
+  for (const name of [
+    "GH_TOKEN",
+    "GITHUB_TOKEN",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "SUPABASE_SECRET_KEY",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "AI_CENTER_TEST_RUNNER_KEY",
+    "PATCH_APPROVAL_PHRASE",
+    "PATCH_APPROVED_SHA256",
+    "PATCH_PREVIEW_RUN_ID",
+  ]) {
+    delete childEnv[name];
+  }
   const output = execFileSync(command, args, {
     cwd,
+    env: childEnv,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     timeout: 180_000,
