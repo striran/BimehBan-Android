@@ -60,6 +60,7 @@ jobs:
       - name: Validate owner approval, create backup, apply and test on isolated branch
         working-directory: agent
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
