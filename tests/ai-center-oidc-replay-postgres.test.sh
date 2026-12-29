@@ -47,6 +47,8 @@ wrong_workflow="$(call_rpc "$(printf 'e%.0s' {1..64})" "pg_catalog.now() + inter
 [[ "$expired" == "f" ]]
 [[ "$too_long" == "f" ]]
 [[ "$wrong_workflow" == "f" ]]
+null_scope="$(psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE service_role; SELECT public.consume_ai_center_oidc_jti('$(printf 'g%.0s' {1..64})', pg_catalog.now() + interval '5 minutes', 'striran/BimehBan-Android', null, null);")"
+[[ "$null_scope" == "f" ]]
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
