@@ -51,9 +51,9 @@ assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-6'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-6'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r278'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-7'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-7'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r279'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
