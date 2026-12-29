@@ -142,7 +142,7 @@ jobs:
         run: node tests/sync-v3-browser-smoke.cjs
 
   oidc-replay-postgres:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/ai-center-combined-stage7-8-2026-12-29' && github.event.pull_request.head.repo.full_name == 'striran/BimehBan-Android'
+    if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/ai-center-combined-stage7-8-2026-12-29' || github.event.pull_request.head.ref == 'fix/ai-center-oidc-ledger-private-invoker-2026-12-29') && github.event.pull_request.head.repo.full_name == 'striran/BimehBan-Android'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
