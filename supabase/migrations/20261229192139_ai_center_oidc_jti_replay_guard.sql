@@ -41,7 +41,9 @@ declare
 begin
   if p_jti_hash is null or p_jti_hash !~ '^[0-9a-f]{64}$'
      or p_expires_at is null
-     or p_repository is distinct from 'striran/BimehBan-Android' then
+     or p_repository is distinct from 'striran/BimehBan-Android'
+     or p_workflow_ref is null
+     or p_event_name is null then
     return false;
   end if;
 
