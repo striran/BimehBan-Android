@@ -68,17 +68,21 @@ test('recording is time-bounded and stops observers and animation frames', () =>
   assert.match(source, /cancelAnimationFrame/);
 });
 
-test('customer-page render probes run only during opt-in recording and restore the original functions', () => {
+test('customer-page render probes use the private opt-in bridge and restore scoped functions', () => {
   for (const name of ['pCustomers','custResults','refreshCust','filtered','drawDrawer']) {
     assert.ok(source.includes("'" + name + "'"), 'missing customer operation probe: ' + name);
   }
+  assert.ok(html.includes('window.__BBPerfOperations ='));
+  assert.ok(html.includes('PF.customers'));
+  assert.ok(html.includes('custResults = fn'));
+  assert.ok(html.includes('refreshCust = fn'));
+  assert.ok(html.includes('filtered = fn'));
+  assert.ok(html.includes('drawDrawer = fn'));
   assert.ok(source.includes('function startOperationProbes()'));
   assert.ok(source.includes('function stopOperationProbes()'));
-  assert.ok(source.includes('probe.owner[probe.prop] === probe.wrapper'));
-  assert.ok(source.includes('probe.owner[probe.prop] = probe.original'));
-  assert.ok(source.includes('pages.customers !== window.pCustomers'));
-  assert.ok(source.includes("attachOperationProbe(pages, 'customers', 'pCustomers')"));
-  assert.ok(source.includes("caller: 'operation:' + name"));
+  assert.ok(source.includes('window.__BBPerfOperations'));
+  assert.ok(source.includes('bridge.start(recordOperation)'));
+  assert.ok(source.includes('caller: \'operation:\' + name'));
   assert.ok(source.includes('operationCalls: operationEvents.length'));
   assert.ok(source.includes('slowOperations: slowOperations'));
   assert.ok(source.includes('topOperations: topOperations'));
