@@ -11,7 +11,7 @@ const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'u
 const receiver = fs.readFileSync(path.join(__dirname, '../supabase/functions/receive-performance-report/index.ts'), 'utf8');
 
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
-  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-6"></script>'));
+  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-7"></script>'));
   assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
   for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-engine.js','./sync-v3-session.js','./sync-v3-bootstrap.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
@@ -72,13 +72,13 @@ test('customer-page render probes run only during opt-in recording and restore t
   for (const name of ['pCustomers','custResults','refreshCust','filtered','drawDrawer']) {
     assert.ok(source.includes("'" + name + "'"), 'missing customer operation probe: ' + name);
   }
-  assert.match(source, /function startOperationProbes\\(\\)/);
-  assert.match(source, /function stopOperationProbes\\(\\)/);
-  assert.match(source, /probe\\.owner\\[probe\\.prop\\] === probe\\.wrapper/);
-  assert.match(source, /probe\\.owner\\[probe\\.prop\\] = probe\\.original/);
-  assert.match(source, /pages\\.customers !== window\\.pCustomers/);
-  assert.match(source, /attachOperationProbe\\(pages, 'customers', 'pCustomers'\\)/);
-  assert.match(source, /caller: 'operation:' \\+ name/);
+  assert.ok(source.includes('function startOperationProbes()'));
+  assert.ok(source.includes('function stopOperationProbes()'));
+  assert.ok(source.includes('probe.owner[probe.prop] === probe.wrapper'));
+  assert.ok(source.includes('probe.owner[probe.prop] = probe.original'));
+  assert.ok(source.includes('pages.customers !== window.pCustomers'));
+  assert.ok(source.includes("attachOperationProbe(pages, 'customers', 'pCustomers')"));
+  assert.ok(source.includes("caller: 'operation:' + name"));
   assert.match(source, /operationCalls: operationEvents\\.length/);
   assert.match(source, /slowOperations: slowOperations/);
   assert.match(source, /topOperations: topOperations/);
