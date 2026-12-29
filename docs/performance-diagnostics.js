@@ -2,7 +2,7 @@
   'use strict';
   if (window.BBPerfDiag && window.BBPerfDiag.version) return;
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var MAX_EVENTS = 1800;
   var MAX_PASSIVE = 100;
   var SESSION_MS = 180000;
@@ -296,6 +296,36 @@
     }
     startFrameProbe();
   }
+  // Probe only high-level customer-page render operations while a user explicitly
+  // records diagnostics. These wrappers are removed when recording stops.
+  var operationProbeStop = null;
+  var operationProbeNames = ['pCustomers', 'custResults', 'refreshCust', 'filtered', 'drawDrawer'];
+  function recordOperation(name, durationMs) {
+    if (!active || operationProbeNames.indexOf(name) < 0) return;
+    var duration = Math.max(0, Number(durationMs) || 0);
+    counts.renders++;
+    record(duration > 50 ? 'slow-render' : 'render', {
+      durationMs: Math.round(duration),
+      page: pageName(),
+      caller: 'operation:' + name
+    }, false);
+  }
+  function stopOperationProbes() {
+    if (typeof operationProbeStop === 'function') {
+      try { operationProbeStop(); } catch (_) {}
+    }
+    operationProbeStop = null;
+    var bridge = window.__BBPerfOperations;
+    if (bridge && typeof bridge.stop === 'function') bridge.stop();
+  }
+  function startOperationProbes() {
+    stopOperationProbes();
+    var bridge = window.__BBPerfOperations;
+    if (!bridge || typeof bridge.start !== 'function') return false;
+    var restore = bridge.start(recordOperation);
+    operationProbeStop = typeof restore === 'function' ? restore : null;
+    return !!operationProbeStop;
+  }
   function start() {
     if (active) return;
     active = true;
@@ -306,6 +336,7 @@
     slowEventGroups = Object.create(null);
     slowEventGroupOrder = [];
     events = passive.slice(-MAX_PASSIVE);
+    startOperationProbes();
     record('session-start', { sessionId: sessionId, durationLimitMs: SESSION_MS }, false);
     record('environment', currentMetrics(), false);
     startObservers();
@@ -316,6 +347,7 @@
     if (!active) return;
     record('session-stop', { sessionId: sessionId, elapsedMs: Date.now() - startedAt }, false);
     active = false;
+    stopOperationProbes();
     window.clearTimeout(stopTimer);
     stopTimer = 0;
     if (panelRefreshTimer) window.clearTimeout(panelRefreshTimer);
@@ -327,7 +359,13 @@
     var ofType = function (type) { return events.filter(function (e) { return e.type === type; }); };
     var sorted = ofType('frame-stall').map(function (e) { return e.detail.intervalMs || 0; }).sort(function (a,b) { return a-b; });
     var p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * .95))] : 0;
-    var renderEvents = ofType('render').concat(ofType('slow-render'));
+    var allRenderEvents = ofType('render').concat(ofType('slow-render'));
+    var operationEvents = allRenderEvents.filter(function (item) {
+      return !!(item.detail && typeof item.detail.caller === 'string' && item.detail.caller.indexOf('operation:') === 0);
+    });
+    var renderEvents = allRenderEvents.filter(function (item) {
+      return !(item.detail && typeof item.detail.caller === 'string' && item.detail.caller.indexOf('operation:') === 0);
+    });
     var callerCounts = {};
     renderEvents.forEach(function (item) {
       var caller = item.detail && item.detail.caller;
@@ -335,6 +373,15 @@
     });
     var topRenderCallers = Object.keys(callerCounts).map(function (key) { return { caller: key, calls: callerCounts[key] }; })
       .sort(function (a, b) { return b.calls - a.calls; }).slice(0, 6);
+    var operationCounts = {};
+    operationEvents.forEach(function (item) {
+      var operation = String(item.detail.caller || '').slice('operation:'.length);
+      if (operation) operationCounts[operation] = (operationCounts[operation] || 0) + 1;
+    });
+    var topOperations = Object.keys(operationCounts).map(function (operation) {
+      return { operation: operation, calls: operationCounts[operation] };
+    }).sort(function (a, b) { return b.calls - a.calls; }).slice(0, 5);
+    var slowOperations = operationEvents.filter(function (item) { return (+item.detail.durationMs || 0) > 50; }).length;
     var slowInteractionEvents = ofType('slow-interaction');
     return {
       errors: ofType('javascript-error').length + ofType('app-reported-error').length,
@@ -344,8 +391,11 @@
       frameStallsOver100ms: sorted.filter(function (n) { return n > 100; }).length,
       renderCalls: renderEvents.length,
       renderTotalMs: Math.round(renderEvents.reduce(function (sum, e) { return sum + (+e.detail.durationMs || 0); }, 0)),
-      slowRenders: ofType('slow-render').length,
+      slowRenders: renderEvents.filter(function (e) { return e.type === 'slow-render'; }).length,
       topRenderCallers: topRenderCallers,
+      operationCalls: operationEvents.length,
+      slowOperations: slowOperations,
+      topOperations: topOperations,
       slowInteractionGroups: slowInteractionEvents.length,
       slowInteractionSamples: slowInteractionEvents.reduce(function (sum, item) { return sum + (+item.detail.samples || 1); }, 0),
       resourceErrors: ofType('resource-error').length,
@@ -362,7 +412,11 @@
     if (m.errors) out.push({ level: 'critical', title: 'خطای اجرایی JavaScript', evidence: m.errors + ' رخداد خطا؛ متن و محل خطا در جدول رویدادها ثبت شده است.' });
     if (m.unhandledRejections) out.push({ level: 'critical', title: 'خطای Promise بدون مدیریت', evidence: m.unhandledRejections + ' رد شدن Promise ثبت شده است.' });
     if (m.longTasks || m.frameStallsOver100ms) out.push({ level: 'warning', title: 'احتمال اشغال شدن رشته اصلی مرورگر', evidence: m.longTasks + ' کار طولانی و ' + m.frameStallsOver100ms + ' مکث فریم بالای ۱۰۰ میلی‌ثانیه.' });
-    if (m.slowRenders) out.push({ level: 'warning', title: 'رندر سنگین رابط کاربری', evidence: m.slowRenders + ' رندر بیش از ۵۰ میلی‌ثانیه طول کشیده است.' });
+    if (m.slowRenders) out.push({ level: 'warning', title: 'رندر سنگین رابط کاربری', evidence: m.slowRenders + ' رندر اصلی بیش از ۵۰ میلی‌ثانیه طول کشیده است.' });
+    if (m.slowOperations) {
+      var operationNames = (m.topOperations || []).slice(0, 3).map(function (item) { return item.operation + ' (' + item.calls + ')'; }).join('، ');
+      out.push({ level: 'warning', title: 'بازسازی سنگین بخش مشتریان', evidence: m.slowOperations + ' اجرای تابع صفحه بیش از ۵۰ میلی‌ثانیه طول کشیده است.' + (operationNames ? ' توابع پرتکرار: ' + operationNames + '.' : '') });
+    }
     if (m.resourceErrors) out.push({ level: 'warning', title: 'خطا در بارگذاری منبع یا فایل', evidence: m.resourceErrors + ' خطای بارگذاری منبع ثبت شده است.' });
     if (m.layoutShifts) out.push({ level: 'info', title: 'پرش یا جابه‌جایی چیدمان', evidence: m.layoutShifts + ' تغییر چیدمان بدون ورودی اخیر کاربر ثبت شده است.' });
     if (!out.length) out.push({ level: 'info', title: active ? 'هنوز نشانه قطعی از خطا ثبت نشده' : 'برای تحلیل، ثبت را آغاز کنید', evidence: 'نبود خطای ثبت‌شده به معنی نبود مشکل نیست؛ سناریوی بروز مشکل را هنگام ثبت تکرار کنید.' });
@@ -582,7 +636,7 @@
       '<div><b>' + sum.unhandledRejections + '</b><small>خطاهای Promise</small></div>' +
       '<div><b>' + sum.longTasks + '</b><small>کارهای طولانی</small></div>' +
       '<div><b>' + sum.frameStallsOver100ms + '</b><small>مکث بالای ۱۰۰ms</small></div>' +
-      '<div><b>' + sum.renderCalls + '</b><small>رندرهای ثبت‌شده</small></div>' +
+      '<div><b>' + (sum.renderCalls + sum.operationCalls) + '</b><small>رندر و عملیات UI</small></div>' +
       '<div><b>' + sum.domMutationRecords + '</b><small>تغییرات DOM</small></div>';
     var diagnosisEl = panel.querySelector('[data-pd-diagnosis]');
     if (diagnosisEl) diagnosisEl.innerHTML = diagnosis(sum).slice(0, 4).map(function (item) { return '<div class="bbpd-hint ' + item.level + '"><b>' + item.title + '</b><small>' + item.evidence + '</small></div>'; }).join('');

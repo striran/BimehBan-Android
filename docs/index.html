@@ -13478,6 +13478,57 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
   xlockInit();
   setTimeout(function () { xsync(); }, 1500);
 
+
+  // Private-scope, opt-in performance bridge. It exposes only bounded timings
+  // for approved UI operations; it never exposes application data or arguments.
+  var bbPerfOperationRestore = null;
+  window.__BBPerfOperations = {
+    start: function (measure) {
+      if (typeof measure !== 'function') return function () {};
+      if (bbPerfOperationRestore) bbPerfOperationRestore();
+      var restorers = [];
+      function wrap(name, getter, setter) {
+        var original = getter();
+        if (typeof original !== 'function') return;
+        var wrapped = function () {
+          var started = window.performance && performance.now ? performance.now() : Date.now();
+          try {
+            return original.apply(this, arguments);
+          } finally {
+            var ended = window.performance && performance.now ? performance.now() : Date.now();
+            try { measure(name, Math.max(0, ended - started)); } catch (_) {}
+          }
+        };
+        setter(wrapped);
+        restorers.push(function () {
+          if (getter() === wrapped) setter(original);
+        });
+      }
+      wrap('pCustomers', function () { return PF.customers; }, function (fn) { PF.customers = fn; });
+      wrap('custResults', function () { return custResults; }, function (fn) { custResults = fn; });
+      wrap('refreshCust', function () { return refreshCust; }, function (fn) { refreshCust = fn; });
+      wrap('filtered', function () { return filtered; }, function (fn) { filtered = fn; });
+      wrap('drawDrawer', function () { return drawDrawer; }, function (fn) { drawDrawer = fn; });
+      var stopped = false;
+      var restore = function () {
+        if (stopped) return;
+        stopped = true;
+        for (var i = restorers.length - 1; i >= 0; i--) {
+          try { restorers[i](); } catch (_) {}
+        }
+        if (bbPerfOperationRestore === restore) bbPerfOperationRestore = null;
+      };
+      bbPerfOperationRestore = restore;
+      return restore;
+    },
+    stop: function () {
+      if (bbPerfOperationRestore) bbPerfOperationRestore();
+    },
+    active: function () {
+      return !!bbPerfOperationRestore;
+    }
+  };
+
 (function(){
   'use strict';
 
@@ -16449,7 +16500,7 @@ window.render=render;
 <script src="./sync-v3-storage.js"></script>
 <script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5"></script>
 <script src="./sync-v3-event-log.js"></script>
-<script src="./performance-diagnostics.js?v=diag-6"></script>
+<script src="./performance-diagnostics.js?v=diag-7"></script>
 <script src="./ai-health-center.js?v=ui-4"></script>
 <script src="./ai-center-settings.js?v=1"></script>
 

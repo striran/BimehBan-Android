@@ -17,7 +17,7 @@ const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r278'), 'service worker cache must be bumped for settings render optimization');
+assert.ok(serviceWorkerSource.includes('dossier-r279'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -51,9 +51,9 @@ assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-6'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-6'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r278'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-7'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-7'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r279'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
@@ -138,6 +138,56 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('#bb-ai-launcher').evaluate(el => getComputedStyle(el).position), 'relative', 'assistant launcher must no longer float over page content');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'the assistant top-bar control must not introduce horizontal page overflow');
       assert.equal(await page.evaluate(() => typeof window.fbGetToken === 'function' && typeof window.fbConfig === 'function'), true, 'the app Firebase auth helpers must be available to the isolated AI center');
+
+      // Customer operations live in the app's private IIFE. The only public
+      // surface is a bounded opt-in timing bridge; no record data is exposed.
+      const customerProbeAvailability = await page.evaluate(() => ({
+        available: !!(window.__BBPerfOperations &&
+          typeof window.__BBPerfOperations.start === 'function' &&
+          typeof window.__BBPerfOperations.active === 'function')
+      }));
+      assert.equal(customerProbeAvailability.available, true, 'private customer diagnostics bridge must be available');
+      await page.evaluate(() => window.BBPerfDiag.start());
+      await page.evaluate(() => { location.hash = '#/customers'; });
+      await page.waitForFunction(() =>
+        (document.querySelector('#ptitle')?.textContent || '').includes('مشتری') &&
+        document.querySelectorAll('#app .bb-customer-card').length > 0
+      );
+      const customerCard = page.locator('#app .bb-customer-card').first();
+      const customerName = await customerCard.locator('.bb-customer-card-identity b').innerText();
+      await page.locator('#cq').fill(customerName.slice(0, 3));
+      await customerCard.locator('.bb-customer-open').click();
+      await page.waitForFunction(() => !!document.querySelector('#dwr.open .bb-customer-drawer'));
+      await page.evaluate(() => window.BBPerfDiag.stop());
+      const customerOperationProbe = await page.evaluate(() => {
+        const report = window.BBPerfDiag.report();
+        const events = report.events.filter(event =>
+          (event.type === 'render' || event.type === 'slow-render') &&
+          typeof event.detail.caller === 'string' &&
+          event.detail.caller.indexOf('operation:') === 0
+        );
+        const callers = Array.from(new Set(events.map(event => event.detail.caller)));
+        const labels = Array.from(new Set(events.map(event => event.detail.page)));
+        return {
+          callers,
+          labels,
+          operationCalls: report.summary.operationCalls,
+          slowOperations: report.summary.slowOperations,
+          restored: !window.__BBPerfOperations.active()
+        };
+      });
+      for (const name of ['pCustomers','custResults','refreshCust','filtered','drawDrawer']) {
+        assert.ok(customerOperationProbe.callers.includes('operation:' + name),
+          'diagnostics must time the real customer operation: ' + name + ' / ' + JSON.stringify(customerOperationProbe));
+      }
+      assert.ok(customerOperationProbe.labels.length > 0 && customerOperationProbe.labels.every(label => label === 'مشتریان'),
+        'customer operation events must be attributed to the customer page');
+      assert.ok(customerOperationProbe.operationCalls >= customerOperationProbe.callers.length,
+        'operation summary must include the instrumented customer functions');
+      assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore the private customer functions');
+      await page.evaluate(() => { location.hash = '#/settings'; });
+      await page.waitForFunction(() => !!document.querySelector('#app .bb-settings-view.bb-settings-home'));
+
       await page.evaluate(() => {
         window.fbGetToken = () => Promise.resolve('mock-firebase-id-token');
         window.fbConfig = () => ({ apiKey:'AIzaSyMockFirebasePublicWebKeyForBrowserTests0000' });
