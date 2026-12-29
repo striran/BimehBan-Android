@@ -21,7 +21,7 @@ BEGIN
   END IF;
 END
 $$;
-GRANT USAGE ON SCHEMA public TO service_role;
+GRANT USAGE ON SCHEMA public TO service_role, anon, authenticated;
 SQL
 
 psql -X -q -v ON_ERROR_STOP=1 -f supabase/migrations/20261229192139_ai_center_oidc_jti_replay_guard.sql
