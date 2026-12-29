@@ -117,8 +117,36 @@ async function verifyGithubActionsIdentity(req: Request): Promise<JsonRecord | n
     trustedWorkflow &&
     typeof claims.exp === "number" && claims.exp > now &&
     typeof claims.iat === "number" && claims.iat <= now + 60 &&
-    (typeof claims.nbf !== "number" || claims.nbf <= now + 60);
+    (typeof claims.nbf !== "number" || claims.nbf <= now + 60) &&
+    typeof claims.jti === "string" &&
+    claims.jti.length >= 1 && claims.jti.length <= 256 &&
+    !/[\\u0000-\\u001f\\u007f]/.test(claims.jti);
   return validClaims ? claims : null;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function consumeGithubActionsJti(identity: JsonRecord): Promise<boolean> {
+  const jti = typeof identity.jti === "string" ? identity.jti : "";
+  const exp = typeof identity.exp === "number" ? identity.exp : 0;
+  if (!jti || jti.length > 256 || !Number.isSafeInteger(exp) || exp <= 0) return false;
+
+  // Persist only a digest of the unique JWT id. Never store or log the raw JWT/jti.
+  const jtiHash = await sha256Hex(jti);
+  const expiresAt = new Date(exp * 1000).toISOString();
+  const result = await rest("rpc/consume_ai_center_oidc_jti", "POST", {
+    p_jti_hash: jtiHash,
+    p_expires_at: expiresAt,
+    p_repository: String(identity.repository || ""),
+    p_workflow_ref: String(identity.workflow_ref || ""),
+    p_event_name: String(identity.event_name || ""),
+  });
+  return result === true;
 }
 
 function serviceHeaders(extra: Record<string, string> = {}) {
@@ -999,6 +1027,23 @@ Deno.serve(async (req: Request) => {
     if (body.action === "audit" && identity.workflow_ref !== EXPECTED_AUDIT_WORKFLOW) {
       return json({ ok: false, error: "workflow_action_not_allowed" }, 403);
     }
+    if (!["report", "ci_result", "audit", "process_next"].includes(String(body.action || ""))) {
+      return json({ ok: false, error: "unsupported_action" }, 400);
+    }
+
+    // Consume a signed token exactly once after request/workflow validation and
+    // before any action can read or mutate privileged AI Center state.
+    let tokenConsumed = false;
+    try {
+      tokenConsumed = await consumeGithubActionsJti(identity);
+    } catch {
+      console.error("ai_center_oidc_replay_guard_unavailable");
+      return json({ ok: false, error: "github_workflow_replay_guard_unavailable" }, 503);
+    }
+    if (!tokenConsumed) {
+      return json({ ok: false, error: "github_workflow_token_replayed_or_invalid" }, 409);
+    }
+
     if (body.action === "report") return await reportResult(body);
     if (body.action === "ci_result") return await reportCiResult(body);
     if (body.action === "audit") {
