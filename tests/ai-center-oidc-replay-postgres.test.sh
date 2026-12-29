@@ -17,7 +17,9 @@ BEGIN
     CREATE ROLE authenticated NOLOGIN;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'service_role') THEN
-    CREATE ROLE service_role NOLOGIN;
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+  ELSE
+    ALTER ROLE service_role BYPASSRLS;
   END IF;
 END
 $$;
@@ -68,7 +70,7 @@ false_count="$(awk '$1 == "f" {n++} END {print n+0}' "$tmpdir/concurrent-results
 [[ "$true_count" == "1" ]]
 [[ "$false_count" == "15" ]]
 
-if psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE service_role; SELECT count(*) FROM public.ai_center_oidc_jti_uses;" >"$tmpdir/table-access.txt" 2>&1; then
+if psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE service_role; SELECT count(*) FROM private.ai_center_oidc_jti_uses;" >"$tmpdir/table-access.txt" 2>&1; then
   echo "ERROR: service_role unexpectedly has direct table access" >&2
   exit 1
 fi
@@ -83,5 +85,5 @@ echo "- first use accepted; same-token reuse rejected"
 echo "- expired and >15-minute expiry values rejected"
 echo "- non-allowlisted workflow rejected"
 echo "- 16 simultaneous requests produced exactly 1 accepted use and 15 rejections"
-echo "- service_role cannot read the ledger table directly"
+echo "- private schema is not exposed and service_role cannot read the ledger table directly"
 echo "- anon cannot execute the replay RPC"
