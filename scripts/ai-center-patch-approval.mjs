@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 export const APPROVAL_PHRASE = "I APPROVE THIS EXACT PATCH FOR TEST BRANCH ONLY";
 export const EXPECTED_REPOSITORY = "striran/BimehBan-Android";
-export const EXPECTED_PREVIEW_BRANCH = "test/ai-center-patch-apply-gate-stage5-2026-12-29";
+export const EXPECTED_PREVIEW_BRANCH = "integration/ai-center-approval-infrastructure-stage6-2026-12-29";
 export const ALLOWED_PATCH_PATHS = new Set([
   "docs/ai-health-center.js",
   "docs/ai-center-settings.js",
