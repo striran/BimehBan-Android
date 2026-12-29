@@ -74,8 +74,10 @@ test('customer-page render probes run only during opt-in recording and restore t
   }
   assert.match(source, /function startOperationProbes\\(\\)/);
   assert.match(source, /function stopOperationProbes\\(\\)/);
-  assert.match(source, /window\\[probe\\.name\\] === probe\\.wrapper/);
-  assert.match(source, /window\\[probe\\.name\\] = probe\\.original/);
+  assert.match(source, /probe\\.owner\\[probe\\.prop\\] === probe\\.wrapper/);
+  assert.match(source, /probe\\.owner\\[probe\\.prop\\] = probe\\.original/);
+  assert.match(source, /pages\\.customers !== window\\.pCustomers/);
+  assert.match(source, /attachOperationProbe\\(pages, 'customers', 'pCustomers'\\)/);
   assert.match(source, /caller: 'operation:' \\+ name/);
   assert.match(source, /operationCalls: operationEvents\\.length/);
   assert.match(source, /slowOperations: slowOperations/);
