@@ -284,9 +284,36 @@ async function requestChatProvider(provider: AiProvider, body: Record<string, un
   };
 }
 
+function parseAndValidateProviderAssessment(payload: any, conversationText: string, provider: AiProvider): any {
+  if (provider.name === "openai" && (!payload || payload.status !== "completed")) {
+    throw new Error("ai_provider_incomplete");
+  }
+
+  const outputText = extractOutputText(payload);
+  if (!outputText) throw new Error("ai_provider_empty_output");
+
+  let assessmentValue: any;
+  try {
+    assessmentValue = JSON.parse(outputText);
+  } catch {
+    throw new Error("ai_provider_invalid_output_json");
+  }
+
+  try {
+    return validateAssessment(assessmentValue, conversationText);
+  } catch (error) {
+    const validationCode = error instanceof Error && /^assessment_[a-z0-9_]+$/.test(error.message)
+      ? error.message
+      : "validation_error";
+    throw new Error("ai_assessment_validation_failed:" + validationCode);
+  }
+}
+
 async function requestOpenAIResponses(body: Record<string, unknown>, operation: string): Promise<any> {
   const providers = configuredAiProviders();
   if (!providers.length) throw new Error("ai_provider_not_configured");
+
+  const conversationText = typeof body.input === "string" ? body.input : "";
 
   for (let index = 0; index < providers.length; index++) {
     const provider = providers[index];
@@ -294,10 +321,20 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
       const result = provider.name === "openai"
         ? await requestOpenAIResponsesDirect(body, operation)
         : await requestChatProvider(provider, body, operation);
-      console.log("ai_center_provider_selected", { provider: provider.name, operation, model: provider.model });
-      return result;
+
+      // Validate inside the provider loop: malformed output must trigger the same
+      // bounded fallback path as a network/provider error.
+      const assessment = parseAndValidateProviderAssessment(result, conversationText, provider);
+      console.log("ai_center_provider_selected", {
+        provider: provider.name,
+        operation,
+        model: provider.model,
+        assessment_valid: true,
+      });
+      return assessment;
     } catch (error) {
-      const reason = error instanceof Error ? error.message.slice(0, 120) : "unknown";
+      const rawReason = error instanceof Error ? error.message : "";
+      const reason = /^[a-z0-9_:-]{1,120}$/i.test(rawReason) ? rawReason : "provider_error";
       console.warn("ai_center_provider_fallback", {
         failed_provider: provider.name,
         next_provider: providers[index + 1]?.name ?? "none",
@@ -307,7 +344,10 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
     }
   }
 
-  console.error("ai_center_all_providers_failed", { operation, providers_tried: providers.map((item) => item.name) });
+  console.error("ai_center_all_providers_failed", {
+    operation,
+    providers_tried: providers.map((item) => item.name),
+  });
   throw new Error("all_ai_providers_unavailable");
 }
 
@@ -342,67 +382,7 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
     input: conversation,
     text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
   }, "initial_review");
-  const providerRequestId = typeof payload?.id === "string" ? payload.id.slice(0, 100) : null;
-
-  const outputItems = Array.isArray(payload?.output) ? payload.output : [];
-  const contentParts = outputItems.flatMap((item: any) =>
-    Array.isArray(item?.content) ? item.content : []
-  );
-  const outputDiagnostics = {
-    output_item_types: outputItems.slice(0, 8).map((item: any) =>
-      typeof item?.type === "string" ? item.type.slice(0, 40) : "unknown"
-    ),
-    content_types: contentParts.slice(0, 12).map((part: any) =>
-      typeof part?.type === "string" ? part.type.slice(0, 40) : "unknown"
-    ),
-    has_refusal: contentParts.some((part: any) => part?.type === "refusal"),
-    output_tokens: Number.isFinite(payload?.usage?.output_tokens) ? payload.usage.output_tokens : null,
-    reasoning_tokens: Number.isFinite(payload?.usage?.output_tokens_details?.reasoning_tokens)
-      ? payload.usage.output_tokens_details.reasoning_tokens
-      : null,
-    request_id: providerRequestId,
-  };
-
-  if (!payload || payload.status !== "completed") {
-    console.error("ai_center_openai_incomplete", {
-      response_status: typeof payload?.status === "string" ? payload.status : "missing",
-      incomplete_reason: typeof payload?.incomplete_details?.reason === "string"
-        ? payload.incomplete_details.reason.slice(0, 80)
-        : null,
-      ...outputDiagnostics,
-    });
-    throw new Error("ai_provider_incomplete");
-  }
-
-  const outputText = extractOutputText(payload);
-  if (!outputText) {
-    console.error("ai_center_openai_empty_output", outputDiagnostics);
-    throw new Error("ai_provider_empty_output");
-  }
-
-  let assessmentValue: any;
-  try {
-    assessmentValue = JSON.parse(outputText);
-  } catch {
-    console.error("ai_center_openai_invalid_output_json", {
-      output_length: outputText.length,
-      ...outputDiagnostics,
-    });
-    throw new Error("ai_provider_invalid_output_json");
-  }
-
-  try {
-    return validateAssessment(assessmentValue, conversation);
-  } catch (error) {
-    const validationCode = error instanceof Error && /^assessment_[a-z0-9_]+$/.test(error.message) ? error.message : "validation_error";
-    console.error("ai_center_assessment_validation_error", {
-      reason: validationCode,
-      ...outputDiagnostics,
-    });
-    throw new Error("ai_assessment_validation_failed:" + validationCode);
-  }
-}
-
+  return payload;
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
   if (!TEST_RUNNER_KEY) return json({ ok: false, error: "test_runner_not_configured" }, 503);
