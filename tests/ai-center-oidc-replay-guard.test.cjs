@@ -81,6 +81,8 @@ test('migration applies database privilege boundaries and fixed search_path', ()
 test('OIDC replay guard is part of the CI suite and remains isolated from Firebase Sync v3', () => {
   assert.ok(validationWorkflow.includes('tests/ai-center-oidc-replay-guard.test.cjs'));
   assert.ok(validationWorkflow.includes('image: postgres:17'));
+  assert.ok(validationWorkflow.includes('id-token: write'));
+  assert.ok(validationWorkflow.includes('tests/ai-center-oidc-token-uniqueness.test.mjs'));
   assert.ok(validationWorkflow.includes('tests/ai-center-oidc-replay-postgres.test.sh'));
   assert.ok(postgresIntegration.includes('seq 1 16'));
   assert.ok(postgresIntegration.includes('[[ "$true_count" == "1" ]]'));
@@ -108,4 +110,13 @@ test('each privileged workflow action obtains a fresh one-use OIDC token', () =>
   assert.ok(ciReporter.includes("action: 'ci_result'"));
   assert.ok(auditRunner.includes('const token = await getOidcToken()'));
   assert.ok(auditRunner.includes("action: 'audit'"));
+});
+
+test('GitHub token uniqueness test never logs the raw JWT or jti', () => {
+  const tokenTest = fs.readFileSync(path.join(root, 'tests/ai-center-oidc-token-uniqueness.test.mjs'), 'utf8');
+  assert.ok(tokenTest.includes('Promise.all([requestJti(), requestJti()])'));
+  assert.ok(tokenTest.includes('firstJti === secondJti'));
+  assert.ok(tokenTest.includes('No token or identifier was logged'));
+  assert.ok(!tokenTest.includes('console.log(body.value)'));
+  assert.ok(!tokenTest.includes('console.log(firstJti)'));
 });
