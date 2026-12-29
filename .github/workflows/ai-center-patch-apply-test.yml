@@ -33,7 +33,7 @@ jobs:
       - name: Checkout the isolated approval engine
         uses: actions/checkout@v4
         with:
-          ref: 7c0e6687b3175d8ef2085901f5414276dafdd42f
+          ref: 061bb874fd066b299ed475044d83afed61b4bc9e
           path: agent
           persist-credentials: false
 
