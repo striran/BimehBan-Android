@@ -26,6 +26,7 @@ on:
       - supabase/functions/ai-center-patch-preview-test/index.ts
       - scripts/ai-center-agent-patch-preview.mjs
       - scripts/ai-center-patch-approval.mjs
+      - scripts/ai-center-agent-patch-apply.mjs
       - tests/ai-center-agent-patch-preview.test.mjs
       - tests/ai-center-patch-approval.test.mjs
       - .github/workflows/ai-center-patch-apply-test.yml
@@ -70,11 +71,13 @@ jobs:
         working-directory: agent
         run: |
           node --check scripts/ai-center-agent-patch-preview.mjs
+          node --check scripts/ai-center-patch-approval.mjs
+          node --check scripts/ai-center-agent-patch-apply.mjs
           deno check supabase/functions/ai-center-patch-preview-test/index.ts
 
       - name: Run patch-preview guard tests
         working-directory: agent
-        run: node --test tests/ai-center-agent-patch-preview.test.mjs
+        run: node --test tests/ai-center-agent-patch-preview.test.mjs tests/ai-center-patch-approval.test.mjs
 
       - name: Run existing AI Center regression tests
         working-directory: target
