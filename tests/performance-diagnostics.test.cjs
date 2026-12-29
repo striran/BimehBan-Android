@@ -16,13 +16,13 @@ test('diagnostics module is loaded after the app and sync modules without changi
   for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-engine.js','./sync-v3-session.js','./sync-v3-bootstrap.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
-  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-6'));
-  assert.ok(sw.includes('dossier-r278'), 'service worker cache must be bumped for the new diagnostic client');
+  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-7'));
+  assert.ok(sw.includes('dossier-r279'), 'service worker cache must be bumped for the updated diagnostic client');
 });
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.doesNotThrow(() => new vm.Script(source));
-  assert.match(source, /VERSION = '1.1.0'/);
+  assert.match(source, /VERSION = '1.2.0'/);
   assert.match(source, /SESSION_MS\s*=\s*180000/);
   assert.match(source, /window\.BBPerfDiag\s*=/);
   assert.match(source, /function safeRenderCaller/);
@@ -66,6 +66,21 @@ test('recording is time-bounded and stops observers and animation frames', () =>
   assert.match(source, /window\.setTimeout\(stop,\s*SESSION_MS\)/);
   assert.match(source, /observer\.disconnect/);
   assert.match(source, /cancelAnimationFrame/);
+});
+
+test('customer-page render probes run only during opt-in recording and restore the original functions', () => {
+  for (const name of ['pCustomers','custResults','refreshCust','filtered','drawDrawer']) {
+    assert.ok(source.includes("'" + name + "'"), 'missing customer operation probe: ' + name);
+  }
+  assert.match(source, /function startOperationProbes\\(\\)/);
+  assert.match(source, /function stopOperationProbes\\(\\)/);
+  assert.match(source, /window\\[probe\\.name\\] === probe\\.wrapper/);
+  assert.match(source, /window\\[probe\\.name\\] = probe\\.original/);
+  assert.match(source, /caller: 'operation:' \\+ name/);
+  assert.match(source, /operationCalls: operationEvents\\.length/);
+  assert.match(source, /slowOperations: slowOperations/);
+  assert.match(source, /topOperations: topOperations/);
+  assert.match(source, /توابع صفحه/);
 });
 
 test('the diagnostic interface mounts on demand inside the AI Center and remains responsive on phones', () => {
