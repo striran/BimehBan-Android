@@ -4,10 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+import { createPatchManifest } from "./ai-center-patch-approval.mjs";
 
 const WORKSPACE = process.env.GITHUB_WORKSPACE || process.cwd();
 const TARGET_ROOT = path.resolve(process.env.TARGET_REPO_DIR || "../target");
 const REPORT_PATH = path.join(WORKSPACE, "ai-center-patch-preview.md");
+const MANIFEST_PATH = path.join(WORKSPACE, "ai-center-patch-preview.json");
 const FUNCTION_URL = process.env.AI_CENTER_PATCH_PREVIEW_URL || "";
 const MAX_PROMPT_CHARS = 3_900;
 const MAX_REQUEST_CHARS = 700;
@@ -245,6 +248,19 @@ async function main() {
 
   const preview = payload.patch_preview || {};
   const changes = validatePreviewChanges(preview, selectedPath, originalSource);
+  const manifest = createPatchManifest({
+    repository: process.env.GITHUB_REPOSITORY,
+    preview_run_id: process.env.GITHUB_RUN_ID,
+    preview_run_attempt: process.env.GITHUB_RUN_ATTEMPT,
+    source_branch: process.env.PATCH_PREVIEW_SOURCE_BRANCH || process.env.GITHUB_REF_NAME,
+    base_commit_sha: commitSha,
+    target_path: selectedPath,
+    source_sha256: createHash("sha256").update(originalSource, "utf8").digest("hex"),
+    risk: preview.risk,
+    action: preview.action,
+    changes,
+  });
+  fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + "\n", "utf8");
   const diff = changes.map((change) => renderUnifiedDiff(selectedPath, originalSource, change)).join("\n\n");
   const fence = String.fromCharCode(96).repeat(3);
   const report = [
@@ -256,6 +272,7 @@ async function main() {
     "- ریسک: **" + safeMarkdown(preview.risk, 20) + "**",
     "- وضعیت: **" + safeMarkdown(preview.action, 40) + "**",
     "- تعداد تغییرات: " + changes.length,
+    "- شناسهٔ Patch (SHA-256): `" + manifest.patch_sha256 + "`",
     "- کنترل anchor: " + (changes.length ? "هر anchor دقیقاً یک‌بار در نسخه مبنا پیدا شد" : "تغییری برای بررسی وجود نداشت"),
     "",
     "## خلاصه",
@@ -293,6 +310,7 @@ async function main() {
   console.log("Patch preview completed. Base commit: " + commitSha);
   console.log("Target: " + selectedPath + " | Proposed changes: " + changes.length);
   console.log("Risk: " + preview.risk + " | Action: " + preview.action);
+  console.log("Patch SHA-256: " + manifest.patch_sha256 + " | Manifest: " + MANIFEST_PATH);
   console.log("All execution controls: database=false, code=false, writes=false, patch_applied=false, branch=false, PR=false");
 }
 
