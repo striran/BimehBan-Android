@@ -71,6 +71,9 @@ test('migration applies database privilege boundaries and fixed search_path', ()
   assert.ok(migration.includes('from public, anon, authenticated, service_role'));
   assert.ok(migration.includes('from public'));
   assert.ok(migration.includes('from anon, authenticated'));
+  assert.ok(migration.includes('p_workflow_ref is null'));
+  assert.ok(migration.includes('p_event_name is null'));
+  assert.ok(postgresIntegration.includes('null, null'));
   assert.ok(migration.includes('to service_role'));
   assert.ok(migration.includes('striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main'));
   assert.ok(migration.includes("p_event_name in ('schedule', 'workflow_dispatch')"));
