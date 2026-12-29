@@ -1,0 +1,82 @@
+name: AI Center owner-approved patch apply TEST
+
+on:
+  workflow_dispatch:
+    inputs:
+      preview_run_id:
+        description: "GitHub Actions run ID that created the reviewed preview artifact"
+        required: true
+        type: string
+      patch_sha256:
+        description: "Exact SHA-256 shown in the reviewed patch-preview report"
+        required: true
+        type: string
+      approval_phrase:
+        description: "Type exactly: I APPROVE THIS EXACT PATCH FOR TEST BRANCH ONLY"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: bimehban-ai-center-approved-patch-apply
+  cancel-in-progress: false
+
+jobs:
+  owner-approved-test-apply:
+    if: github.actor == 'striran'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the isolated approval engine
+        uses: actions/checkout@v4
+        with:
+          ref: dc2ab027b149dc673b990e537b78c30c2128e172
+          path: agent
+          persist-credentials: false
+
+      - name: Checkout current production source as read-only base
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: target
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download the exact prior preview artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-center-patch-preview-report
+          run-id: ${{ inputs.preview_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: agent/approved-preview
+
+      - name: Validate owner approval, create backup, apply and test on isolated branch
+        working-directory: agent
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          TARGET_REPO_DIR: ../target
+          PATCH_MANIFEST_PATH: ${{ github.workspace }}/agent/approved-preview/ai-center-patch-preview.json
+          PATCH_PREVIEW_RUN_ID: ${{ inputs.preview_run_id }}
+          PATCH_APPROVED_SHA256: ${{ inputs.patch_sha256 }}
+          PATCH_APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+        run: node scripts/ai-center-agent-patch-apply.mjs
+
+      - name: Upload the execution result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-center-patch-apply-report
+          path: agent/ai-center-patch-apply-report.md
+          if-no-files-found: warn
+          retention-days: 14

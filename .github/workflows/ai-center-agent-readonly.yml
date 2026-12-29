@@ -1,0 +1,108 @@
+name: AI Center agent READ-ONLY sandbox
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/ai-center-agent-readonly-sandbox-stage4-2026-12-29
+    paths:
+      - .github/workflows/ai-center-agent-readonly.yml
+      - scripts/ai-center-agent-readonly.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bimehban-ai-center-readonly-sandbox
+  cancel-in-progress: false
+
+jobs:
+  inspect-and-review:
+    if: github.actor == 'striran'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout isolated sandbox tools
+        id: checkout-agent
+        uses: actions/checkout@v4
+        with:
+          ref: dc2ab027b149dc673b990e537b78c30c2128e172
+          path: agent
+          persist-credentials: false
+
+      - name: Checkout production source for read-only inspection
+        id: checkout-target
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: target
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check AI agent source-script syntax
+        working-directory: target
+        run: |
+          node --check scripts/ai-center-agent.mjs
+          node --check scripts/ai-center-agent-ci-report.mjs
+          node --check scripts/ai-center-audit.mjs
+          node --check scripts/ai-center-audit-scan.mjs
+
+      - name: Run focused AI Center regression tests
+        id: agent-tests
+        working-directory: target
+        shell: bash
+        run: |
+          set +e
+          node --test --test-reporter=tap \
+            tests/ai-center-agent.test.cjs \
+            tests/ai-center-audit.test.cjs \
+            tests/ai-center-settings.test.cjs \
+            tests/ai-center-findings.test.cjs \
+            > "$GITHUB_WORKSPACE/ai-center-agent-tests.tap" 2>&1
+          status=$?
+          cat "$GITHUB_WORKSPACE/ai-center-agent-tests.tap"
+          printf '%s\n' "$status" > "$GITHUB_WORKSPACE/ai-center-agent-tests.exit"
+          exit 0
+
+      - name: Request AI read-only source review
+        if: always() && steps.checkout-target.outcome == 'success'
+        working-directory: agent
+        env:
+          TARGET_REPO_DIR: ../target
+          AGENT_TEST_TAP_PATH: ../ai-center-agent-tests.tap
+          AGENT_TEST_EXIT_PATH: ../ai-center-agent-tests.exit
+          AI_CENTER_PROCESSOR_TEST_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-processor-test
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA
+          AI_CENTER_TEST_RUNNER_KEY: ${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
+        run: node scripts/ai-center-agent-readonly.mjs
+
+      - name: Save read-only report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-center-agent-readonly-report
+          path: |
+            ai-center-agent-readonly-report.md
+            ai-center-agent-tests.tap
+            ai-center-agent-tests.exit
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Enforce focused regression test result
+        if: always()
+        shell: bash
+        run: |
+          if [ ! -f "$GITHUB_WORKSPACE/ai-center-agent-tests.exit" ]; then
+            echo "Focused regression tests did not produce an exit code."
+            exit 1
+          fi
+          status="$(cat "$GITHUB_WORKSPACE/ai-center-agent-tests.exit")"
+          if [ "$status" != "0" ]; then
+            echo "Focused AI Center regression tests failed."
+            exit 1
+          fi
+          echo "Focused AI Center regression tests passed."
