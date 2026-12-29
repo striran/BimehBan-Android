@@ -71,7 +71,7 @@ test('migration keeps the ledger private and uses an invoker-only least-privileg
   assert.ok(migration.includes('alter table private.ai_center_oidc_jti_uses enable row level security'));
   assert.ok(migration.includes('revoke all on table private.ai_center_oidc_jti_uses from public, anon, authenticated, service_role'));
   assert.ok(migration.includes('grant insert, delete on table private.ai_center_oidc_jti_uses to service_role'));
-  assert.ok(migration.includes('grant select (expires_at) on table private.ai_center_oidc_jti_uses to service_role'));
+  assert.ok(migration.includes('grant select (expires_at, jti_hash) on table private.ai_center_oidc_jti_uses to service_role'));
   assert.ok(!migration.includes('grant select on table private.ai_center_oidc_jti_uses to service_role'));
   assert.ok(migration.includes('security invoker'));
   assert.ok(!migration.includes('security definer'));
