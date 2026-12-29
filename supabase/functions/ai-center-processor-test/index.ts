@@ -292,6 +292,12 @@ async function requestChatProvider(
 
     let response: Response;
     try {
+      if (providerIndex === 0 && testOptions.simulateTimeoutFirstProvider && attempt === 0) {
+        throw new DOMException("Synthetic provider timeout", "TimeoutError");
+      }
+      if (providerIndex === 0 && testOptions.simulateNetworkErrorFirstProvider && attempt === 0) {
+        throw new TypeError("Synthetic provider network failure");
+      }
       if (providerIndex === 0 && testOptions.simulateRateLimitFirstProvider && attempt === 0) {
         response = new Response(JSON.stringify({ error: { code: "rate_limit_exceeded" } }), {
           status: 429,
@@ -451,15 +457,6 @@ async function requestOpenAIResponses(
     const provider = providers[index];
     const providerStartedAt = performance.now();
     try {
-      if (index === 0 && testOptions.simulateTimeoutFirstProvider) {
-        trace?.push({ provider: provider.name, event: "request_failed", outcome: "simulated_timeout" });
-        throw new Error(provider.name + "_timeout");
-      }
-      if (index === 0 && testOptions.simulateNetworkErrorFirstProvider) {
-        trace?.push({ provider: provider.name, event: "request_failed", outcome: "simulated_network_error" });
-        throw new Error(provider.name + "_network_error");
-      }
-
       const result = provider.name === "openai"
         ? await requestOpenAIResponsesDirect(body, operation)
         : await requestChatProvider(provider, body, operation, testOptions, index);
