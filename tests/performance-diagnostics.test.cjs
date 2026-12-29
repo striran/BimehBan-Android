@@ -79,10 +79,10 @@ test('customer-page render probes run only during opt-in recording and restore t
   assert.ok(source.includes('pages.customers !== window.pCustomers'));
   assert.ok(source.includes("attachOperationProbe(pages, 'customers', 'pCustomers')"));
   assert.ok(source.includes("caller: 'operation:' + name"));
-  assert.match(source, /operationCalls: operationEvents\\.length/);
-  assert.match(source, /slowOperations: slowOperations/);
-  assert.match(source, /topOperations: topOperations/);
-  assert.match(source, /توابع صفحه/);
+  assert.ok(source.includes('operationCalls: operationEvents.length'));
+  assert.ok(source.includes('slowOperations: slowOperations'));
+  assert.ok(source.includes('topOperations: topOperations'));
+  assert.ok(source.includes('بازسازی سنگین بخش مشتریان'));
 });
 
 test('the diagnostic interface mounts on demand inside the AI Center and remains responsive on phones', () => {
