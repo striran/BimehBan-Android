@@ -665,7 +665,7 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>, te
   return payload;
 }
 
-async function callOpenAIPatchPreview(messages: Array<{ role: string; content: string }>) {
+async function callOpenAIPatchPreview(messages: Array<{ role: string; content: string }>, trace: Array<Record<string, unknown>>) {
   const conversation = messages
     .slice(-MAX_MESSAGES)
     .map((message) => (message.role === "assistant" ? "پاسخ قبلی دستیار: " : "درخواست کاربر و شواهد کد: ") + message.content)
@@ -694,7 +694,7 @@ async function callOpenAIPatchPreview(messages: Array<{ role: string; content: s
     instructions,
     input: conversation,
     text: { format: { type: "json_schema", name: "bimehban_patch_preview", strict: true, schema: patchPreviewSchema } },
-  }, "patch_preview", {}, validatePatchPreview);
+  }, "patch_preview", { trace }, validatePatchPreview);
 }
 
 function parseTestOptions(value: unknown): ProviderTestOptions {
@@ -803,7 +803,8 @@ Deno.serve(async (req: Request) => {
   const providerTrace: Array<Record<string, unknown>> = [];
   try {
     const preview = await callOpenAIPatchPreview(
-      messages as Array<{ role: string; content: string }>
+      messages as Array<{ role: string; content: string }>,
+      providerTrace
     );
     return json({
       ok: true,
