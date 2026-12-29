@@ -244,8 +244,10 @@ test('AI Center and validation workflows pin Node 24-compatible actions to immut
       assert.ok(source.includes('node-version: 24') || source.includes('node-version: "24"'), 'workflow must test on Node 24');
     }
   }
-  assert.ok(workflow.includes("github.actor == 'striran'"), 'production agent dispatch must be restricted to the repository owner');
-  assert.ok(auditWorkflow.includes("github.actor == 'striran'"), 'read-only audit must be restricted to the repository owner');
+  assert.ok(workflow.includes("github.actor == 'striran'"), 'production agent manual dispatch must be restricted to the repository owner');
+  assert.ok(workflow.includes("github.event_name == 'schedule'"), 'scheduled production agent runs must remain enabled');
+  assert.ok(auditWorkflow.includes("github.actor == 'striran'"), 'read-only audit manual dispatch must be restricted to the repository owner');
+  assert.ok(auditWorkflow.includes("github.event_name == 'schedule'"), 'scheduled read-only audits must remain enabled');
   assert.ok(agentTestWorkflow.includes("if: github.actor == 'striran'"), 'connection test must be restricted to the repository owner');
   for (const source of [ciWorkflow,auditWorkflow,agentTestWorkflow,readonlyWorkflow,patchApplyWorkflow,patchPreviewWorkflow,validateWorkflow]) {
     assert.ok(source.includes('persist-credentials: false'), 'read-only checkout must not persist the GitHub token');
