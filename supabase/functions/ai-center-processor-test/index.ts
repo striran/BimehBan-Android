@@ -383,6 +383,8 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
     text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
   }, "initial_review");
   return payload;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
   if (!TEST_RUNNER_KEY) return json({ ok: false, error: "test_runner_not_configured" }, 503);
