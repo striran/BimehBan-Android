@@ -211,7 +211,7 @@ async function main() {
   ].join("\n");
   if (prompt.length > MAX_PROMPT_CHARS) throw new Error("Sanitized source excerpt exceeds the prompt size limit");
 
-  const apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY || "";
   const runnerKey = process.env.AI_CENTER_TEST_RUNNER_KEY || "";
   if (!apiKey || !runnerKey) throw new Error("Required AI Center test credentials are missing");
 
