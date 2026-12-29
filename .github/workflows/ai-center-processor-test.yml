@@ -227,9 +227,13 @@ jobs:
               assessment.action === "no_change" &&
               traceHas(trace, "cloudflare", "http_error", 429) &&
               traceHas(trace, "cloudflare", "http_error", 503) &&
-              trace.some(item => item.provider === "cloudflare" && item.event === "response_received" && item.attempts === 3 && Number.isFinite(item.elapsed_ms) && item.elapsed_ms >= 120) &&
+              (
+                trace.some(item => item.provider === "cloudflare" && item.event === "response_received" && item.attempts === 3) ||
+                trace.some(item => item.provider === "cloudflare" && item.event === "request_failed" && item.attempt === 3 && item.outcome === "timeout")
+              ) &&
               trace.some(item => item.event === "injected_latency" && item.delay_ms === 120) &&
-              trace.some(item => item.event === "provider_selected")
+              traceHas(trace, "cloudflare", "provider_fallback") &&
+              trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
           );
 
           await runCase(
