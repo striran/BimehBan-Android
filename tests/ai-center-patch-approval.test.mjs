@@ -37,7 +37,7 @@ function makeManifest(overrides = {}) {
     repository: "striran/BimehBan-Android",
     preview_run_id: "52566133500",
     preview_run_attempt: 1,
-    source_branch: "test/ai-center-patch-apply-gate-stage5-2026-12-29",
+    source_branch: "integration/ai-center-approval-infrastructure-stage6-2026-12-29",
     base_commit_sha: "f".repeat(40),
     target_path: "docs/ai-center-settings.js",
     source_sha256: sha(source),
@@ -145,7 +145,7 @@ test("apply runner verifies owner identity, workflow provenance, and explicit pa
     'process.env.PATCH_APPROVAL_PHRASE !== APPROVAL_PHRASE',
     'run.conclusion !== "success"',
     'run.path !== ".github/workflows/ai-center-patch-preview-test.yml"',
-    'run.head_branch !== "test/ai-center-patch-apply-gate-stage5-2026-12-29"',
+    'run.head_branch !== "integration/ai-center-approval-infrastructure-stage6-2026-12-29"',
     'run.run_attempt !== manifest.preview_run_attempt',
   ]) assert.ok(applyRunnerSource.includes(token), "missing apply guard: " + token);
 });
