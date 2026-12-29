@@ -1,0 +1,75 @@
+name: AI Center processor TEST - synthetic validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/ai-center-processor-v10-validation-diagnostics
+    paths:
+      - .github/workflows/ai-center-processor-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-provider-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call isolated test processor with synthetic input
+        env:
+          TEST_FUNCTION_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-processor-test
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AI_CENTER_TEST_RUNNER_KEY: ${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          const apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+          const runnerKey = process.env.AI_CENTER_TEST_RUNNER_KEY || "";
+          if (!apiKey) {
+            console.error("Missing GitHub Actions secret: SUPABASE_SERVICE_ROLE_KEY");
+            process.exit(2);
+          }
+          if (!runnerKey) {
+            console.error("Missing GitHub Actions secret: AI_CENTER_TEST_RUNNER_KEY");
+            process.exit(2);
+          }
+          const response = await fetch(process.env.TEST_FUNCTION_URL, {
+            method: "POST",
+            headers: {
+              apikey: apiKey,
+              "x-test-runner-key": runnerKey,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              messages: [{
+                role: "user",
+                content: "سلام. لطفاً یک پاسخ کوتاه فارسی بده و این مقادیر را رعایت کن: category=connection_test، risk=low، action=no_change."
+              }],
+              test_options: {
+                force_invalid_first_provider: true
+              }
+            }),
+            signal: AbortSignal.timeout(90000)
+          });
+          const text = await response.text();
+          console.log("HTTP_STATUS=" + response.status);
+          try {
+            const result = JSON.parse(text);
+            console.log(JSON.stringify(result, null, 2));
+          } catch {
+            console.log("Response was not valid JSON.");
+          }
+          const assessment = result?.assessment;
+          const valid = response.ok &&
+            result?.ok === true &&
+            result?.diagnostic === "assessment_valid" &&
+            typeof assessment?.summary === "string" &&
+            assessment.summary.trim().length > 0 &&
+            assessment.category === "connection_test" &&
+            assessment.risk === "low" &&
+            assessment.action === "no_change";
+          if (!valid) {
+            console.error("Synthetic assessment assertion failed.");
+            process.exit(1);
+          }
+          NODE
