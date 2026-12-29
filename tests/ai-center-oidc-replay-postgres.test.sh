@@ -50,9 +50,16 @@ wrong_workflow="$(call_rpc "$(printf 'e%.0s' {1..64})" "pg_catalog.now() + inter
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
-seq 1 16 | xargs -P 16 -I '{}' bash -c '
-  psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE service_role; SELECT public.consume_ai_center_oidc_jti('''$(printf 'b%.0s' {1..64})''', pg_catalog.now() + interval '''5 minutes''', '''striran/BimehBan-Android''', '''striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main''', '''schedule''');"
-' > "$tmpdir/concurrent-results.txt"
+concurrent_digest="$(printf 'b%.0s' {1..64})"
+pids=()
+for i in $(seq 1 16); do
+  psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE service_role; SELECT public.consume_ai_center_oidc_jti('$concurrent_digest', pg_catalog.now() + interval '5 minutes', 'striran/BimehBan-Android', '$agent_workflow', 'schedule');" > "$tmpdir/$i.out" &
+  pids+=("$!")
+done
+for pid in "${pids[@]}"; do
+  wait "$pid"
+done
+cat "$tmpdir"/*.out > "$tmpdir/concurrent-results.txt"
 
 true_count="$(awk '$1 == "t" {n++} END {print n+0}' "$tmpdir/concurrent-results.txt")"
 false_count="$(awk '$1 == "f" {n++} END {print n+0}' "$tmpdir/concurrent-results.txt")"
