@@ -120,7 +120,7 @@ async function verifyGithubActionsIdentity(req: Request): Promise<JsonRecord | n
     (typeof claims.nbf !== "number" || claims.nbf <= now + 60) &&
     typeof claims.jti === "string" &&
     claims.jti.length >= 1 && claims.jti.length <= 256 &&
-    !/[\\u0000-\\u001f\\u007f]/.test(claims.jti);
+    !Array.from(claims.jti).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127);
   return validClaims ? claims : null;
 }
 
