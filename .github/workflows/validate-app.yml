@@ -101,7 +101,7 @@ jobs:
           node --check scripts/ai-center-audit.mjs
           node --check scripts/ai-center-audit-scan.mjs
       - name: Test incremental sync core
-        run: node --test tests/pwa-portrait-orientation.test.cjs tests/about-runtime-metadata.test.cjs tests/feedback-motion.test.cjs tests/personalization.test.cjs tests/reminders-center-redesign.test.cjs tests/installments-center-redesign.test.cjs tests/claims-center-redesign.test.cjs tests/dashboard-enterprise-redesign.test.cjs tests/customer-workspace-redesign.test.cjs tests/mobile-performance.test.cjs tests/tools-reports-redesign.test.cjs tests/campaigns-redesign.test.cjs tests/jalali-date-inputs.test.cjs tests/inner-settings-design.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/device-usage-analytics.test.cjs tests/github-resource-analytics.test.cjs tests/sync-v2-timestamp-conflict.test.cjs tests/performance-diagnostics.test.cjs tests/ai-center-settings.test.cjs tests/ai-center-agent.test.cjs tests/ai-center-audit.test.cjs tests/ai-center-findings.test.cjs tests/financial-calculations.test.cjs
+        run: node --test tests/pwa-portrait-orientation.test.cjs tests/about-runtime-metadata.test.cjs tests/feedback-motion.test.cjs tests/personalization.test.cjs tests/reminders-center-redesign.test.cjs tests/installments-center-redesign.test.cjs tests/claims-center-redesign.test.cjs tests/dashboard-enterprise-redesign.test.cjs tests/customer-workspace-redesign.test.cjs tests/mobile-performance.test.cjs tests/tools-reports-redesign.test.cjs tests/campaigns-redesign.test.cjs tests/jalali-date-inputs.test.cjs tests/inner-settings-design.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/device-usage-analytics.test.cjs tests/github-resource-analytics.test.cjs tests/sync-v2-timestamp-conflict.test.cjs tests/performance-diagnostics.test.cjs tests/ai-center-settings.test.cjs tests/ai-center-agent.test.cjs tests/ai-center-audit.test.cjs tests/ai-center-findings.test.cjs tests/financial-calculations.test.cjs tests/ai-center-oidc-replay-guard.test.cjs
 
   browser-smoke:
     runs-on: ubuntu-latest
@@ -140,6 +140,48 @@ jobs:
         env:
           BB_CUSTOMER_DOSSIER_ONLY: '1'
         run: node tests/sync-v3-browser-smoke.cjs
+
+  oidc-replay-postgres:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/ai-center-combined-stage7-8-2026-12-29' && github.event.pull_request.head.repo.full_name == 'striran/BimehBan-Android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout the combined Stage 7 and Stage 8 test branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify that consecutive GitHub OIDC token requests have distinct jti values
+        run: node tests/ai-center-oidc-token-uniqueness.test.mjs
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run migration and replay/concurrency/privilege integration tests
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: |
+          bash -n tests/ai-center-oidc-replay-postgres.test.sh
+          bash tests/ai-center-oidc-replay-postgres.test.sh
+
 
   package-html:
     runs-on: ubuntu-latest
