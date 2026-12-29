@@ -97,7 +97,7 @@ jobs:
           node --check scripts/ai-center-audit.mjs
           node --check scripts/ai-center-audit-scan.mjs
       - name: Test incremental sync core
-        run: node --test tests/pwa-portrait-orientation.test.cjs tests/about-runtime-metadata.test.cjs tests/feedback-motion.test.cjs tests/personalization.test.cjs tests/reminders-center-redesign.test.cjs tests/installments-center-redesign.test.cjs tests/claims-center-redesign.test.cjs tests/dashboard-enterprise-redesign.test.cjs tests/customer-workspace-redesign.test.cjs tests/mobile-performance.test.cjs tests/tools-reports-redesign.test.cjs tests/campaigns-redesign.test.cjs tests/jalali-date-inputs.test.cjs tests/inner-settings-design.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/device-usage-analytics.test.cjs tests/github-resource-analytics.test.cjs tests/sync-v2-timestamp-conflict.test.cjs tests/performance-diagnostics.test.cjs tests/ai-center-settings.test.cjs tests/ai-center-agent.test.cjs tests/ai-center-audit.test.cjs tests/ai-center-findings.test.cjs tests/financial-calculations.test.cjs
+        run: node --test tests/pwa-portrait-orientation.test.cjs tests/about-runtime-metadata.test.cjs tests/feedback-motion.test.cjs tests/personalization.test.cjs tests/reminders-center-redesign.test.cjs tests/installments-center-redesign.test.cjs tests/claims-center-redesign.test.cjs tests/dashboard-enterprise-redesign.test.cjs tests/customer-workspace-redesign.test.cjs tests/mobile-performance.test.cjs tests/tools-reports-redesign.test.cjs tests/campaigns-redesign.test.cjs tests/jalali-date-inputs.test.cjs tests/inner-settings-design.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/device-usage-analytics.test.cjs tests/github-resource-analytics.test.cjs tests/sync-v2-timestamp-conflict.test.cjs tests/performance-diagnostics.test.cjs tests/ai-center-settings.test.cjs tests/ai-center-agent.test.cjs tests/ai-center-audit.test.cjs tests/ai-center-findings.test.cjs tests/financial-calculations.test.cjs tests/ai-center-oidc-replay-guard.test.cjs
 
   browser-smoke:
     runs-on: ubuntu-latest
@@ -133,37 +133,6 @@ jobs:
           BB_CUSTOMER_DOSSIER_ONLY: '1'
         run: node tests/sync-v3-browser-smoke.cjs
 
-
-  generate-oidc-replay-migration-filename:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/ai-center-oidc-replay-stage8-2026-12-29'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Install Supabase CLI without project credentials
-        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
-        with:
-          version: 3.8.0
-      - name: Generate the timestamped migration filename using the official CLI
-        shell: bash
-        run: |
-          set -euo pipefail
-          temp_dir="$(mktemp -d)"
-          cd "$temp_dir"
-          supabase --version
-          supabase init
-          supabase migration new ai_center_oidc_jti_replay_guard
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_ai_center_oidc_jti_replay_guard.sql' -print -quit)"
-          test -n "$migration_file"
-          mkdir -p "$GITHUB_WORKSPACE/generated-migration"
-          cp "$migration_file" "$GITHUB_WORKSPACE/generated-migration/"
-          echo "Filename generated; no project was linked and no database was accessed."
-      - name: Upload the generated empty migration file
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ai-center-oidc-replay-migration-filename
-          path: generated-migration/*.sql
-          if-no-files-found: error
-          retention-days: 3
 
   package-html:
     runs-on: ubuntu-latest
