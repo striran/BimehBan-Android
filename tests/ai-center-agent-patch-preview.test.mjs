@@ -143,3 +143,8 @@ test("workflow is read-only and writes only the report artifact", () => {
   assert.ok(workflowSource.includes("SUPABASE_SERVICE_ROLE_KEY"));
   assert.ok(workflowSource.includes("AI_CENTER_TEST_RUNNER_KEY"));
 });
+
+test("report wording distinguishes executed safety tests from non-executed generated patches", () => {
+  assert.ok(runnerSource.includes("هیچ کد تولیدشده یا Patch اجرا نشد؛ فقط کنترل‌ها و آزمون‌های محافظتی اجرا شدند."));
+  assert.ok(!runnerSource.includes("- هیچ کدی اجرا نشد."));
+});
