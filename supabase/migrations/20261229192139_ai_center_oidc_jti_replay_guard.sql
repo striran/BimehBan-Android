@@ -25,6 +25,8 @@ alter table private.ai_center_oidc_jti_uses enable row level security;
 -- The invoker role receives only INSERT/DELETE; direct SELECT remains denied.
 revoke all on table private.ai_center_oidc_jti_uses from public, anon, authenticated, service_role;
 grant insert, delete on table private.ai_center_oidc_jti_uses to service_role;
+-- Deletion is filtered by expiry; grant read access to that one column only.
+grant select (expires_at) on table private.ai_center_oidc_jti_uses to service_role;
 
 comment on table private.ai_center_oidc_jti_uses is
   'Private one-time-use ledger for GitHub Actions OIDC jti hashes accepted by the AI Center agent. Contains no raw tokens.';
