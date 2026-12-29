@@ -64,11 +64,19 @@ test('migration stores a unique digest and uses an atomic conflict-safe insert',
   assert.ok(migration.includes("expires_at < v_now - interval '24 hours'"));
 });
 
-test('migration applies database privilege boundaries and fixed search_path', () => {
-  assert.ok(migration.includes('alter table public.ai_center_oidc_jti_uses enable row level security'));
-  assert.ok(migration.includes('security definer'));
+test('migration keeps the ledger private and uses an invoker-only least-privilege RPC', () => {
+  assert.ok(migration.includes('create schema if not exists private'));
+  assert.ok(migration.includes('revoke all on schema private from public, anon, authenticated'));
+  assert.ok(migration.includes('grant usage on schema private to service_role'));
+  assert.ok(migration.includes('alter table private.ai_center_oidc_jti_uses enable row level security'));
+  assert.ok(migration.includes('revoke all on table private.ai_center_oidc_jti_uses from public, anon, authenticated, service_role'));
+  assert.ok(migration.includes('grant select, insert, delete on table private.ai_center_oidc_jti_uses to service_role'));
+  assert.ok(migration.includes('revoke all on schema private from public, anon, authenticated'));
+  assert.ok(!migration.includes('grant usage on schema private to anon'));
+  assert.ok(!migration.includes('grant usage on schema private to authenticated'));
+  assert.ok(migration.includes('security invoker'));
+  assert.ok(!migration.includes('security definer'));
   assert.ok(migration.includes("set search_path = ''"));
-  assert.ok(migration.includes('from public, anon, authenticated, service_role'));
   assert.ok(migration.includes('from public'));
   assert.ok(migration.includes('from anon, authenticated'));
   assert.ok(migration.includes('p_workflow_ref is null'));
@@ -90,7 +98,9 @@ test('OIDC replay guard is part of the CI suite and remains isolated from Fireba
   assert.ok(postgresIntegration.includes('seq 1 16'));
   assert.ok(postgresIntegration.includes('[[ "$true_count" == "1" ]]'));
   assert.ok(postgresIntegration.includes('[[ "$false_count" == "15" ]]'));
-  assert.ok(postgresIntegration.includes('service_role unexpectedly has direct table access'));
+  assert.ok(postgresIntegration.includes("has_table_privilege('service_role', 'private.ai_center_oidc_jti_uses', 'SELECT')"));
+  assert.ok(postgresIntegration.includes("has_schema_privilege('anon', 'private', 'USAGE')"));
+  assert.ok(postgresIntegration.includes('for restricted_role in anon authenticated'));
   assert.ok(postgresIntegration.includes('anon unexpectedly has RPC execute permission'));
   assert.ok(!migration.toLowerCase().includes('firebase'));
   assert.ok(!migration.toLowerCase().includes('sync-v3'));

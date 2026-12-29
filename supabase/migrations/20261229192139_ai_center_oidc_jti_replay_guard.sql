@@ -1,7 +1,12 @@
 -- One-time use guard for signed GitHub Actions OIDC tokens accepted by the AI Center agent.
 -- Stores only a SHA-256 digest of the JWT jti claim; the raw JWT and raw jti are never persisted.
 
-create table if not exists public.ai_center_oidc_jti_uses (
+-- Keep the replay ledger outside the schemas exposed by Supabase's Data API.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to service_role;
+
+create table if not exists private.ai_center_oidc_jti_uses (
   jti_hash text primary key
     check (jti_hash ~ '^[0-9a-f]{64}$'),
   expires_at timestamptz not null,
@@ -12,16 +17,19 @@ create table if not exists public.ai_center_oidc_jti_uses (
 );
 
 create index if not exists ai_center_oidc_jti_uses_expires_idx
-  on public.ai_center_oidc_jti_uses (expires_at);
+  on private.ai_center_oidc_jti_uses (expires_at);
 
-alter table public.ai_center_oidc_jti_uses enable row level security;
+alter table private.ai_center_oidc_jti_uses enable row level security;
 
--- The Edge Function calls the guarded RPC with its server-side key. Direct table
--- access is not needed by any API role, including service_role.
-revoke all on table public.ai_center_oidc_jti_uses from public, anon, authenticated, service_role;
+-- The Edge Function reaches this table only through the guarded RPC.
+-- The invoker role receives only INSERT/DELETE; direct SELECT remains denied.
+revoke all on table private.ai_center_oidc_jti_uses from public, anon, authenticated, service_role;
+-- Only the trusted backend role can access the private ledger.
+-- This table is outside the Data API schema list; anon/authenticated have no schema usage.
+grant select, insert, delete on table private.ai_center_oidc_jti_uses to service_role;
 
-comment on table public.ai_center_oidc_jti_uses is
-  'One-time-use ledger for GitHub Actions OIDC jti hashes accepted by the AI Center agent. Contains no raw tokens.';
+comment on table private.ai_center_oidc_jti_uses is
+  'Private one-time-use ledger for GitHub Actions OIDC jti hashes accepted by the AI Center agent. Contains no raw tokens.';
 
 create or replace function public.consume_ai_center_oidc_jti(
   p_jti_hash text,
@@ -32,7 +40,7 @@ create or replace function public.consume_ai_center_oidc_jti(
 )
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
@@ -68,12 +76,12 @@ begin
   end if;
 
   -- Keep expired digests briefly for diagnostics, then prune them safely.
-  delete from public.ai_center_oidc_jti_uses
+  delete from private.ai_center_oidc_jti_uses
   where expires_at < v_now - interval '24 hours';
 
   -- The primary key is the atomic replay gate: concurrent requests using the
   -- same token digest can insert at most one row.
-  insert into public.ai_center_oidc_jti_uses (
+  insert into private.ai_center_oidc_jti_uses (
     jti_hash,
     expires_at,
     repository,

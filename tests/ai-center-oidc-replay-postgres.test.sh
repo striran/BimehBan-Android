@@ -17,7 +17,9 @@ BEGIN
     CREATE ROLE authenticated NOLOGIN;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'service_role') THEN
-    CREATE ROLE service_role NOLOGIN;
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+  ELSE
+    ALTER ROLE service_role BYPASSRLS;
   END IF;
 END
 $$;
@@ -68,10 +70,17 @@ false_count="$(awk '$1 == "f" {n++} END {print n+0}' "$tmpdir/concurrent-results
 [[ "$true_count" == "1" ]]
 [[ "$false_count" == "15" ]]
 
-if psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE service_role; SELECT count(*) FROM public.ai_center_oidc_jti_uses;" >"$tmpdir/table-access.txt" 2>&1; then
-  echo "ERROR: service_role unexpectedly has direct table access" >&2
-  exit 1
-fi
+table_grants="$(psql -X -qAt -v ON_ERROR_STOP=1 -c "SELECT has_table_privilege('service_role', 'private.ai_center_oidc_jti_uses', 'SELECT') AND has_table_privilege('service_role', 'private.ai_center_oidc_jti_uses', 'INSERT') AND has_table_privilege('service_role', 'private.ai_center_oidc_jti_uses', 'DELETE');")"
+schema_grants="$(psql -X -qAt -v ON_ERROR_STOP=1 -c "SELECT has_schema_privilege('service_role', 'private', 'USAGE') AND NOT has_schema_privilege('anon', 'private', 'USAGE') AND NOT has_schema_privilege('authenticated', 'private', 'USAGE');")"
+[[ "$table_grants" == "t" ]]
+[[ "$schema_grants" == "t" ]]
+
+for restricted_role in anon authenticated; do
+  if psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE $restricted_role; SELECT jti_hash FROM private.ai_center_oidc_jti_uses LIMIT 1;" >"$tmpdir/$restricted_role-table-access.txt" 2>&1; then
+    echo "ERROR: $restricted_role unexpectedly accessed the private OIDC ledger" >&2
+    exit 1
+  fi
+done
 
 if psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE anon; SELECT public.consume_ai_center_oidc_jti(repeat('f',64), pg_catalog.now() + interval '5 minutes', 'striran/BimehBan-Android', '$agent_workflow', 'schedule');" >"$tmpdir/anon-access.txt" 2>&1; then
   echo "ERROR: anon unexpectedly has RPC execute permission" >&2
@@ -83,5 +92,5 @@ echo "- first use accepted; same-token reuse rejected"
 echo "- expired and >15-minute expiry values rejected"
 echo "- non-allowlisted workflow rejected"
 echo "- 16 simultaneous requests produced exactly 1 accepted use and 15 rejections"
-echo "- service_role cannot read the ledger table directly"
+echo "- private ledger is accessible only to service_role; anon/authenticated have no private-schema access"
 echo "- anon cannot execute the replay RPC"
