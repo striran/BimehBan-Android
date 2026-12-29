@@ -89,7 +89,7 @@ test("client-side validator rejects duplicate or partial-line anchors", () => {
     expected_occurrences: 1,
   };
   assert.throws(() => validatePreviewChanges(makePreview([change]), change.path, duplicateSource), /exactly once/);
-  const partial = { ...change, find: "return true;" };
+  const partial = { ...change, find: "function sample() {\n  return true;" };
   assert.throws(() => validatePreviewChanges(makePreview([partial]), change.path, "function sample() {\n  return true;\n}\n"), /complete source lines/);
 });
 
