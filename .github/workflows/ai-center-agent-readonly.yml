@@ -26,7 +26,7 @@ jobs:
         id: checkout-agent
         uses: actions/checkout@v4
         with:
-          ref: 41e76e65360e4d69ec468af24342685a64bd6f42
+          ref: 1dc868b8d98718b35e8903812f520108da4336c7
           path: agent
           persist-credentials: false
 
