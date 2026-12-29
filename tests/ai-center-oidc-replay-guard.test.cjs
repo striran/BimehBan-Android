@@ -95,9 +95,9 @@ test('each privileged workflow action obtains a fresh one-use OIDC token', () =>
 
   const initialToken = runner.indexOf('const initialToken = await getOidcToken()');
   assert.ok(initialToken >= 0);
-  assert.ok(reportStart < initialToken || reportStart >= 0);
+  assert.ok(reportEnd < initialToken, 'the report helper must be separate from the initial process_next token');
   assert.ok(ciReporter.includes('const token = await getOidcToken()'));
   assert.ok(ciReporter.includes("action: 'ci_result'"));
   assert.ok(auditRunner.includes('const token = await getOidcToken()'));
-  assert.ok(auditRunner.includes('action: "audit"'));
+  assert.ok(auditRunner.includes("action: 'audit'"));
 });
