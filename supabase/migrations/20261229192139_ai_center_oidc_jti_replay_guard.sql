@@ -37,7 +37,7 @@ set search_path = ''
 as $$
 declare
   inserted_count integer;
-  current_time timestamptz := pg_catalog.now();
+  v_now timestamptz := pg_catalog.now();
 begin
   if p_jti_hash is null or p_jti_hash !~ '^[0-9a-f]{64}$'
      or p_expires_at is null
@@ -60,14 +60,14 @@ begin
 
   -- GitHub Actions OIDC tokens are short-lived. Reject stale or unusually long
   -- expirations even if a caller reaches this function with a valid-looking hash.
-  if p_expires_at <= current_time
-     or p_expires_at > current_time + interval '15 minutes' then
+  if p_expires_at <= v_now
+     or p_expires_at > v_now + interval '15 minutes' then
     return false;
   end if;
 
   -- Keep expired digests briefly for diagnostics, then prune them safely.
   delete from public.ai_center_oidc_jti_uses
-  where expires_at < current_time - interval '24 hours';
+  where expires_at < v_now - interval '24 hours';
 
   -- The primary key is the atomic replay gate: concurrent requests using the
   -- same token digest can insert at most one row.
