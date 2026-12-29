@@ -20,17 +20,24 @@ jobs:
         env:
           TEST_FUNCTION_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-processor-test
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AI_CENTER_TEST_RUNNER_KEY: ${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
         run: |
           node --input-type=module <<'NODE'
-          const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-          if (!key) {
+          const apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+          const runnerKey = process.env.AI_CENTER_TEST_RUNNER_KEY || "";
+          if (!apiKey) {
             console.error("Missing GitHub Actions secret: SUPABASE_SERVICE_ROLE_KEY");
+            process.exit(2);
+          }
+          if (!runnerKey) {
+            console.error("Missing GitHub Actions secret: AI_CENTER_TEST_RUNNER_KEY");
             process.exit(2);
           }
           const response = await fetch(process.env.TEST_FUNCTION_URL, {
             method: "POST",
             headers: {
-              apikey: key,
+              apikey: apiKey,
+              "x-test-runner-key": runnerKey,
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
