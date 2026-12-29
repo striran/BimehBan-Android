@@ -64,11 +64,16 @@ test('migration stores a unique digest and uses an atomic conflict-safe insert',
   assert.ok(migration.includes("expires_at < v_now - interval '24 hours'"));
 });
 
-test('migration applies database privilege boundaries and fixed search_path', () => {
-  assert.ok(migration.includes('alter table public.ai_center_oidc_jti_uses enable row level security'));
-  assert.ok(migration.includes('security definer'));
+test('migration keeps the ledger private and uses an invoker-only least-privilege RPC', () => {
+  assert.ok(migration.includes('create schema if not exists private'));
+  assert.ok(migration.includes('revoke all on schema private from public, anon, authenticated'));
+  assert.ok(migration.includes('grant usage on schema private to service_role'));
+  assert.ok(migration.includes('alter table private.ai_center_oidc_jti_uses enable row level security'));
+  assert.ok(migration.includes('revoke all on table private.ai_center_oidc_jti_uses from public, anon, authenticated, service_role'));
+  assert.ok(migration.includes('grant insert, delete on table private.ai_center_oidc_jti_uses to service_role'));
+  assert.ok(migration.includes('security invoker'));
+  assert.ok(!migration.includes('security definer'));
   assert.ok(migration.includes("set search_path = ''"));
-  assert.ok(migration.includes('from public, anon, authenticated, service_role'));
   assert.ok(migration.includes('from public'));
   assert.ok(migration.includes('from anon, authenticated'));
   assert.ok(migration.includes('p_workflow_ref is null'));
