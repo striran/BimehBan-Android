@@ -208,7 +208,7 @@ test("git, syntax and regression child processes never inherit GitHub or Supabas
   assert.ok(gitSource.includes('childEnv.GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic " + basic'));
   assert.ok(gitSource.includes("env: childEnv,"));
   assert.ok(runSource.includes("env: sanitizedChildEnv(),"));
-  assert.equal((applyRunnerSource.match(/\\{ authenticated: true \\}/g) || []).length, 2,
+  assert.equal(applyRunnerSource.split("{ authenticated: true }").length - 1, 2,
     "only the backup and test-branch pushes may receive one-shot authentication");
   assert.ok(!runSource.includes("authenticated: true"));
 
