@@ -26,13 +26,14 @@ concurrency:
 
 jobs:
   owner-approved-test-apply:
+    if: github.actor == 'striran'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout the isolated approval engine
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: 7c0e6687b3175d8ef2085901f5414276dafdd42f
           path: agent
           persist-credentials: false
 
