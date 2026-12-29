@@ -16,6 +16,10 @@ const auditWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-
 const auditScript=fs.readFileSync(path.join(root,'scripts/ai-center-audit.mjs'),'utf8');
 const client=fs.readFileSync(path.join(root,'docs/ai-health-center.js'),'utf8');
 const validateWorkflow=fs.readFileSync(path.join(root,'.github/workflows/validate-app.yml'),'utf8');
+const agentTestWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent-test.yml'),'utf8');
+const readonlyWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-agent-readonly.yml'),'utf8');
+const patchApplyWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-patch-apply-test.yml'),'utf8');
+const patchPreviewWorkflow=fs.readFileSync(path.join(root,'.github/workflows/ai-center-patch-preview-test.yml'),'utf8');
 
 test('agent accepts only a signed GitHub Actions OIDC identity from the main-branch agent workflow',()=>{
   for(const token of [
@@ -209,4 +213,37 @@ test('OpenAI provider errors are classified safely and temporary throttles use b
   assert.ok(agent.includes('operation, status: response.status, code, type, model: OPENAI_MODEL'));
   assert.ok(agent.includes('request_id: requestId'));
   assert.ok(agent.includes('requestOpenAIResponses({'));
+});
+
+
+test('AI Center and validation workflows pin Node 24-compatible actions to immutable commits',()=>{
+  const workflowSources = [
+    workflow, ciWorkflow, auditWorkflow, validateWorkflow,
+    agentTestWorkflow, readonlyWorkflow, patchApplyWorkflow, patchPreviewWorkflow
+  ];
+  const expected = {
+    'actions/checkout@': '3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+    'actions/setup-node@': '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
+    'actions/upload-artifact@': 'cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2',
+    'actions/download-artifact@': '9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2',
+    'denoland/setup-deno@': '22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5'
+  };
+  for (const source of workflowSources) {
+    for (const line of source.split('\\n').map(line=>line.trim()).filter(line=>line.startsWith('uses:'))) {
+      for (const [prefix, revision] of Object.entries(expected)) {
+        if (line.startsWith('uses: ' + prefix)) assert.ok(line.includes(revision), 'action is not pinned to the reviewed immutable revision: ' + line);
+      }
+    }
+    assert.doesNotMatch(source, /uses: actions\\/(?:checkout|setup-node|upload-artifact|download-artifact)@v\\d+/);
+    if (source.includes('actions/setup-node@')) {
+      assert.match(source, /node-version:\\s*[\\\"']?24/);
+    }
+  }
+  assert.ok(workflow.includes("github.actor == 'striran'"), 'production agent dispatch must be restricted to the repository owner');
+  assert.ok(auditWorkflow.includes("github.actor == 'striran'"), 'read-only audit must be restricted to the repository owner');
+  assert.ok(agentTestWorkflow.includes("if: github.actor == 'striran'"), 'connection test must be restricted to the repository owner');
+  for (const source of [ciWorkflow,auditWorkflow,agentTestWorkflow,readonlyWorkflow,patchApplyWorkflow,patchPreviewWorkflow,validateWorkflow]) {
+    assert.ok(source.includes('persist-credentials: false'), 'read-only checkout must not persist the GitHub token');
+  }
+  assert.ok(workflow.includes('persist-credentials: true'), 'only the approved production runner keeps checkout credentials for its required branch/PR writes');
 });
