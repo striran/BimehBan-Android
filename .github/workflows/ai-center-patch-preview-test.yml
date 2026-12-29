@@ -20,6 +20,7 @@ on:
   push:
     branches:
       - test/ai-center-agent-patch-preview-stage4-2026-12-29
+      - test/ai-center-patch-apply-gate-stage5-2026-12-29
     paths:
       - .github/workflows/ai-center-patch-preview-test.yml
       - supabase/functions/ai-center-patch-preview-test/index.ts
