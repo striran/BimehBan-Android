@@ -1,0 +1,24 @@
+# AI Center patch-preview engine – verified stage snapshot
+
+- Date: 2026-12-29
+- Test branch: `test/ai-center-agent-patch-preview-stage4-2026-12-29`
+- Successful workflow run #5: `52566126975`
+- Workflow run URL: https://github.com/striran/BimehBan-Android/actions/runs/52566126975
+- Focused patch-preview guard tests: 9/9 passed.
+- Existing AI Center regression tests: 30/30 passed.
+- Deno type-check and Node syntax checks: passed.
+- New Supabase Edge Function: `ai-center-patch-preview-test`, v1, ACTIVE, verify_jwt=false with custom constant-time `x-test-runner-key` authentication.
+- New function SHA-256: `50b21f6967f605d0eaf542fe0de3b0537e0b3dddc7f4fe78794f59209e1d1cce`.
+- GitHub function source blob: `562fd386ddfe28849a81199a7bf69a99c23b7877`.
+- Deployed function source exactly matches the GitHub branch file.
+- Workflow contents permission is read-only; main source checkout uses persist-credentials=false.
+- Model produced a one-comment-only preview in `docs/ai-center-settings.js` against main commit `f479c86cfb684cdd320ed125b4b21b1a8509efeb`.
+- Preview risk/action: `high` / `approval_required`; exact source anchor was found once.
+- No Patch was applied, no repository branch/PR was created by this preview engine, and no generated code was executed.
+- Provider fallback was observed: Cloudflare output failed the patch schema; Groq produced a valid preview.
+- Existing functions remain unchanged:
+  - ai-center-processor: v11, ACTIVE, SHA256 73e38f7a8e9db1d1564d9e3c3270c1d057c39a85846b1bb40305d1d2af05388f
+  - ai-center-agent: v15, ACTIVE, SHA256 e1d4c760a29294d399545a96ed52f4b56bc7c1c68641fb75575c0d918c4f67dc
+  - ai-center-processor-test: v8, ACTIVE, SHA256 17bcffbc75e132791b94aee02ae5b9c297c6b953a20d9d396d12bfe5c04749c1
+  - ai-center-agent-test: v5, ACTIVE, SHA256 188b0a525719c042a12af9255dec9ec0686a3a25aa063958526c0c82ecc0f97c
+- Real app source, customer/policy/financial data and Firebase Sync v3 were not modified.
