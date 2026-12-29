@@ -1,0 +1,71 @@
+name: AI Center exact owner-approved patch apply TEST
+
+on:
+  push:
+    branches:
+      - ops/ai-center-patch-apply-07293916351e
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: bimehban-ai-center-patch-apply-07293916351e
+  cancel-in-progress: false
+
+jobs:
+  owner-approved-test-apply:
+    if: github.actor == 'striran' && github.repository == 'striran/BimehBan-Android' && github.ref == 'refs/heads/ops/ai-center-patch-apply-07293916351e'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout pinned approval engine
+        uses: actions/checkout@v4
+        with:
+          ref: dc2ab027b149dc673b990e537b78c30c2128e172
+          path: agent
+          persist-credentials: false
+
+      - name: Checkout exact production base as isolated target
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: target
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download exact reviewed preview artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-center-patch-preview-report
+          run-id: 52590820593
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: agent/approved-preview
+
+      - name: Validate owner approval, create verified backup, apply and test on isolated branch
+        working-directory: agent
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          TARGET_REPO_DIR: ../target
+          PATCH_MANIFEST_PATH: ${{ github.workspace }}/agent/approved-preview/ai-center-patch-preview.json
+          PATCH_PREVIEW_RUN_ID: "52590820593"
+          PATCH_APPROVED_SHA256: "07293916351efb262ea4d9c9c306e7a082af53e9ced3d58b67974f00d332fd96"
+          PATCH_APPROVAL_PHRASE: "I APPROVE THIS EXACT PATCH FOR TEST BRANCH ONLY"
+        run: node scripts/ai-center-agent-patch-apply.mjs
+
+      - name: Upload apply report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-center-patch-apply-report
+          path: agent/ai-center-patch-apply-report.md
+          if-no-files-found: warn
+          retention-days: 14
