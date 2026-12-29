@@ -284,7 +284,7 @@ async function requestChatProvider(provider: AiProvider, body: Record<string, un
   };
 }
 
-function parseAndValidateProviderAssessment(payload: any, conversationText: string, provider: AiProvider): any {
+function parseAndValidateProviderAssessment(payload: any, conversationText: string, provider: AiProvider, forceMissingSummary = false): any {
   if (provider.name === "openai" && (!payload || payload.status !== "completed")) {
     throw new Error("ai_provider_incomplete");
   }
@@ -299,6 +299,9 @@ function parseAndValidateProviderAssessment(payload: any, conversationText: stri
     throw new Error("ai_provider_invalid_output_json");
   }
 
+  // Test-only fault injection: simulate a provider response missing its required summary.
+  if (forceMissingSummary) delete assessmentValue.summary;
+
   try {
     return validateAssessment(assessmentValue, conversationText);
   } catch (error) {
@@ -309,7 +312,7 @@ function parseAndValidateProviderAssessment(payload: any, conversationText: stri
   }
 }
 
-async function requestOpenAIResponses(body: Record<string, unknown>, operation: string): Promise<any> {
+async function requestOpenAIResponses(body: Record<string, unknown>, operation: string, testOptions: { forceInvalidFirstProvider?: boolean } = {}): Promise<any> {
   const providers = configuredAiProviders();
   if (!providers.length) throw new Error("ai_provider_not_configured");
 
@@ -324,7 +327,7 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
 
       // Validate inside the provider loop: malformed output must trigger the same
       // bounded fallback path as a network/provider error.
-      const assessment = parseAndValidateProviderAssessment(result, conversationText, provider);
+      const assessment = parseAndValidateProviderAssessment(result, conversationText, provider, testOptions.forceInvalidFirstProvider === true && index === 0);
       console.log("ai_center_provider_selected", {
         provider: provider.name,
         operation,
@@ -351,7 +354,7 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
   throw new Error("all_ai_providers_unavailable");
 }
 
-async function callOpenAI(messages: Array<{ role: string; content: string }>) {
+async function callOpenAI(messages: Array<{ role: string; content: string }>, testOptions: { forceInvalidFirstProvider?: boolean } = {}) {
   const conversation = messages
     .filter((message) => message.role === "user" || message.role === "assistant")
     .slice(-24)
@@ -381,7 +384,7 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
     instructions,
     input: conversation,
     text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
-  }, "initial_review");
+  }, "initial_review", testOptions);
   return payload;
 }
 
@@ -409,7 +412,13 @@ Deno.serve(async (req: Request) => {
   );
   if (!validMessages) return json({ ok: false, error: "invalid_message_shape" }, 400);
   try {
-    const assessment = await callOpenAI(messages as Array<{ role: string; content: string }>);
+    const testOptions = body.test_options && typeof body.test_options === "object" && !Array.isArray(body.test_options)
+      ? body.test_options as Record<string, unknown>
+      : {};
+    const assessment = await callOpenAI(
+      messages as Array<{ role: string; content: string }>,
+      { forceInvalidFirstProvider: testOptions.force_invalid_first_provider === true }
+    );
     return json({ ok: true, diagnostic: "assessment_valid", assessment });
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown_error";
