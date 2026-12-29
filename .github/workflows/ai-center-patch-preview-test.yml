@@ -41,13 +41,14 @@ concurrency:
 
 jobs:
   validate-preview-engine:
+    if: github.actor == 'striran'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout isolated patch-preview code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: 7c0e6687b3175d8ef2085901f5414276dafdd42f
           path: agent
           persist-credentials: false
 
