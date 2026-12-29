@@ -93,6 +93,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ai-center-patch-preview-report
-          path: agent/ai-center-patch-preview.md
+          path: ai-center-patch-preview.md
           if-no-files-found: warn
           retention-days: 7
