@@ -136,9 +136,12 @@ jobs:
 
 
   oidc-replay-postgres:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/ai-center-oidc-replay-stage8-2026-12-29'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/ai-center-oidc-replay-stage8-2026-12-29' && github.event.pull_request.head.repo.full_name == 'striran/BimehBan-Android'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     services:
       postgres:
         image: postgres:17
@@ -158,6 +161,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify that consecutive GitHub OIDC token requests have distinct jti values
+        run: node tests/ai-center-oidc-token-uniqueness.test.mjs
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Run migration and replay/concurrency/privilege integration tests
