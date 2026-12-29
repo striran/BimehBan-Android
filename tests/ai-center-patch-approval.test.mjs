@@ -185,14 +185,22 @@ test("apply workflow requires manual dispatch, exact prior artifact, owner-only 
 });
 
 
-test("patch syntax and regression child processes never inherit GitHub or Supabase credentials", () => {
+test("git, syntax and regression child processes never inherit GitHub or Supabase credentials", () => {
+  const helperStart = applyRunnerSource.indexOf("function sanitizedChildEnv() {");
+  const gitStart = applyRunnerSource.indexOf("function git(args, options = {}) {");
   const runStart = applyRunnerSource.indexOf("function run(command, args, cwd, label) {");
-  const runEnd = applyRunnerSource.indexOf("function writeReport", runStart);
-  assert.ok(runStart >= 0 && runEnd > runStart, "child-process runner must remain explicit and inspectable");
-  const runSource = applyRunnerSource.slice(runStart, runEnd);
-  assert.ok(runSource.includes("const childEnv = { ...process.env };"));
-  assert.ok(runSource.includes("delete childEnv[name];"));
-  assert.ok(runSource.includes("env: childEnv,"));
+  const writeReportStart = applyRunnerSource.indexOf("function writeReport", runStart);
+  assert.ok(helperStart >= 0 && gitStart > helperStart && runStart > gitStart && writeReportStart > runStart,
+    "credential sanitizer, git runner and test runner must remain explicit");
+
+  const helperSource = applyRunnerSource.slice(helperStart, gitStart);
+  const gitSource = applyRunnerSource.slice(gitStart, runStart);
+  const runSource = applyRunnerSource.slice(runStart, writeReportStart);
+  assert.ok(helperSource.includes("const childEnv = { ...process.env };"));
+  assert.ok(helperSource.includes("delete childEnv[name];"));
+  assert.ok(gitSource.includes("env: sanitizedChildEnv(),"));
+  assert.ok(runSource.includes("env: sanitizedChildEnv(),"));
+
   for (const credential of [
     "GH_TOKEN",
     "GITHUB_TOKEN",
@@ -204,6 +212,6 @@ test("patch syntax and regression child processes never inherit GitHub or Supaba
     "PATCH_APPROVED_SHA256",
     "PATCH_PREVIEW_RUN_ID",
   ]) {
-    assert.ok(runSource.includes('"' + credential + '"'), "missing child-process credential scrub: " + credential);
+    assert.ok(helperSource.includes('"' + credential + '"'), "missing child-process credential scrub: " + credential);
   }
 });
