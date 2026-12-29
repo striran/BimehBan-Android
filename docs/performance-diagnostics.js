@@ -298,8 +298,8 @@
   }
   // Probe only high-level customer-page render operations while a user explicitly
   // records diagnostics. These wrappers are removed when recording stops.
+  var operationProbeStop = null;
   var operationProbeNames = ['pCustomers', 'custResults', 'refreshCust', 'filtered', 'drawDrawer'];
-  var operationProbeOriginals = [];
   function recordOperation(name, durationMs) {
     if (!active || operationProbeNames.indexOf(name) < 0) return;
     var duration = Math.max(0, Number(durationMs) || 0);
@@ -310,37 +310,21 @@
       caller: 'operation:' + name
     }, false);
   }
-  function attachOperationProbe(owner, prop, name) {
-    var original = owner && owner[prop];
-    if (typeof original !== 'function') return;
-    var wrapper = function () {
-      var started = now();
-      try {
-        return original.apply(this, arguments);
-      } finally {
-        recordOperation(name, now() - started);
-      }
-    };
-    wrapper.__bbpdOperationProbe = true;
-    owner[prop] = wrapper;
-    operationProbeOriginals.push({ owner: owner, prop: prop, name: name, original: original, wrapper: wrapper });
-  }
   function stopOperationProbes() {
-    for (var i = operationProbeOriginals.length - 1; i >= 0; i--) {
-      var probe = operationProbeOriginals[i];
-      if (probe.owner && probe.owner[probe.prop] === probe.wrapper) probe.owner[probe.prop] = probe.original;
+    if (typeof operationProbeStop === 'function') {
+      try { operationProbeStop(); } catch (_) {}
     }
-    operationProbeOriginals = [];
+    operationProbeStop = null;
+    var bridge = window.__BBPerfOperations;
+    if (bridge && typeof bridge.stop === 'function') bridge.stop();
   }
   function startOperationProbes() {
     stopOperationProbes();
-    operationProbeNames.forEach(function (name) { attachOperationProbe(window, name, name); });
-    // The page router keeps its own reference to the customer-page renderer.
-    // Probe that reference as well as the global binding so route renders are measured.
-    var pages = window.PF;
-    if (pages && typeof pages.customers === 'function' && pages.customers !== window.pCustomers) {
-      attachOperationProbe(pages, 'customers', 'pCustomers');
-    }
+    var bridge = window.__BBPerfOperations;
+    if (!bridge || typeof bridge.start !== 'function') return false;
+    var restore = bridge.start(recordOperation);
+    operationProbeStop = typeof restore === 'function' ? restore : null;
+    return !!operationProbeStop;
   }
   function start() {
     if (active) return;
