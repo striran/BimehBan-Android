@@ -108,13 +108,16 @@ jobs:
               traceHas(trace, "cloudflare", "http_error", 503) &&
               traceHas(trace, "cloudflare", "response_received") &&
               traceHas(trace, "cloudflare", "provider_selected") &&
-              trace.some(item => item.event === "injected_latency" && item.delay_ms === 120)
+              trace.some(item => item.event === "injected_latency" && item.delay_ms === 120) &&
+              trace.some(item => item.event === "provider_selected" && item.provider === "cloudflare" && Number.isFinite(item.elapsed_ms) && item.elapsed_ms >= 120)
           );
 
           await runCase(
             "timeout fallback",
             { simulate_timeout_first_provider: true },
             trace =>
+              traceHas(trace, "cloudflare", "request_failed") &&
+              trace.some(item => item.provider === "cloudflare" && item.event === "request_failed" && item.outcome === "timeout") &&
               traceHas(trace, "cloudflare", "provider_fallback") &&
               trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
           );
@@ -123,6 +126,8 @@ jobs:
             "network failure fallback",
             { simulate_network_error_first_provider: true },
             trace =>
+              traceHas(trace, "cloudflare", "request_failed") &&
+              trace.some(item => item.provider === "cloudflare" && item.event === "request_failed" && item.outcome === "network_error") &&
               traceHas(trace, "cloudflare", "provider_fallback") &&
               trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
           );
