@@ -159,6 +159,8 @@ test("remote backup is verified before source mutation; test branch is pushed on
   assert.ok(backupPush >= 0 && backupVerify > backupPush && sourceWrite > backupVerify);
   assert.ok(testRun >= 0 && testPush > testRun);
   assert.ok(applyRunnerSource.includes('git(["checkout", "-b", testBranch, baseCommit])'));
+  assert.ok(applyRunnerSource.includes('--force-with-lease=refs/heads/" + backupBranch + ":"'));
+  assert.ok(applyRunnerSource.includes('--force-with-lease=refs/heads/" + testBranch + ":"'));
   assert.ok(!applyRunnerSource.includes('refs/heads/main'));
 });
 
