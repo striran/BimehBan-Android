@@ -1,0 +1,82 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const edge = fs.readFileSync(path.join(root, 'supabase/functions/ai-center-agent/index.ts'), 'utf8');
+const migrationPath = fs.readdirSync(path.join(root, 'supabase/migrations'))
+  .find((name) => /^\\d+_ai_center_oidc_jti_replay_guard\\.sql$/.test(name));
+assert.ok(migrationPath, 'timestamped OIDC replay migration must exist');
+const migration = fs.readFileSync(path.join(root, 'supabase/migrations', migrationPath), 'utf8');
+const validationWorkflow = fs.readFileSync(path.join(root, '.github/workflows/validate-app.yml'), 'utf8');
+
+test('OIDC jti is required only after the GitHub signature has been verified', () => {
+  const signatureCheck = edge.indexOf('if (!validSignature) return null;');
+  const jtiCheck = edge.indexOf('typeof claims.jti === "string"');
+  const validClaims = edge.indexOf('const validClaims =');
+  assert.ok(signatureCheck >= 0 && validClaims > signatureCheck && jtiCheck > validClaims);
+  assert.ok(edge.includes('claims.jti.length >= 1 && claims.jti.length <= 256'));
+  assert.ok(edge.includes('!/[\\\\u0000-\\\\u001f\\\\u007f]/.test(claims.jti)'));
+});
+
+test('the Edge Function hashes jti and persists no raw JWT or raw jti', () => {
+  const helperStart = edge.indexOf('async function sha256Hex(');
+  const helperEnd = edge.indexOf('function serviceHeaders(', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = edge.slice(helperStart, helperEnd);
+  assert.ok(helper.includes('crypto.subtle.digest("SHA-256"'));
+  assert.ok(helper.includes('p_jti_hash: jtiHash'));
+  assert.ok(helper.includes('rpc/consume_ai_center_oidc_jti'));
+  assert.ok(helper.includes('return result === true;'));
+  assert.ok(!helper.includes('p_jti:'));
+  assert.ok(!helper.includes('Authorization:'));
+});
+
+test('replay guard runs after supported action/workflow validation and before privileged handlers', () => {
+  const actionValidation = edge.indexOf('if (!["report", "ci_result", "audit", "process_next"]');
+  const consume = edge.indexOf('await consumeGithubActionsJti(identity)');
+  const report = edge.indexOf('if (body.action === "report") return await reportResult(body);');
+  const ci = edge.indexOf('if (body.action === "ci_result") return await reportCiResult(body);');
+  const audit = edge.indexOf('if (body.action === "audit") {', report);
+  const process = edge.indexOf('return json(await processNext(requestId));');
+  assert.ok(actionValidation >= 0 && consume > actionValidation);
+  assert.ok(report > consume && ci > consume && audit > consume && process > consume);
+  assert.ok(edge.includes('github_workflow_replay_guard_unavailable'), 'the endpoint must fail closed if the replay ledger is unavailable');
+  assert.ok(edge.includes('github_workflow_token_replayed_or_invalid'), 'duplicate token use must be rejected');
+  assert.ok(edge.includes('}, 503);'));
+  assert.ok(edge.includes('}, 409);'));
+});
+
+test('migration stores a unique digest and uses an atomic conflict-safe insert', () => {
+  assert.match(migration, /jti_hash text primary key/);
+  assert.match(migration, /jti_hash ~ '\\^\[0-9a-f\]\{64\}\$'/);
+  assert.ok(migration.includes('on conflict (jti_hash) do nothing'));
+  assert.ok(migration.includes('get diagnostics inserted_count = row_count'));
+  assert.ok(migration.includes('return inserted_count = 1'));
+  assert.ok(migration.includes('expires_at < current_time - interval \'24 hours\''));
+});
+
+test('migration applies database privilege boundaries and fixed search_path', () => {
+  assert.ok(migration.includes('alter table public.ai_center_oidc_jti_uses enable row level security'));
+  assert.ok(migration.includes('security definer'));
+  assert.ok(migration.includes("set search_path = ''"));
+  assert.ok(migration.includes('from public, anon, authenticated, service_role'));
+  assert.ok(migration.includes('from public'));
+  assert.ok(migration.includes('from anon, authenticated'));
+  assert.ok(migration.includes('to service_role'));
+  assert.ok(migration.includes('striran/BimehBan-Android/.github/workflows/ai-center-agent.yml@refs/heads/main'));
+  assert.ok(migration.includes("p_event_name in ('schedule', 'workflow_dispatch')"));
+  assert.ok(migration.includes("p_event_name = 'workflow_run'"));
+  assert.ok(migration.includes("p_event_name in ('schedule', 'workflow_dispatch', 'push')"));
+});
+
+test('OIDC replay guard is part of the CI suite and remains isolated from Firebase Sync v3', () => {
+  assert.ok(validationWorkflow.includes('tests/ai-center-oidc-replay-guard.test.cjs'));
+  assert.ok(!migration.toLowerCase().includes('firebase'));
+  assert.ok(!migration.toLowerCase().includes('sync-v3'));
+  assert.ok(!migration.includes('ai_center_requests'));
+  assert.ok(!migration.includes('ai_center_messages'));
+});
