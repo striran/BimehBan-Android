@@ -45,6 +45,38 @@ function remoteBranchSha(ref) {
   return output.split(/\s+/)[0] || "";
 }
 
+async function verifyPreviewWorkflowRun(previewRunId, manifest) {
+  if (!/^\\d{1,20}$/.test(String(previewRunId))) {
+    throw new Error("Preview run ID must contain only digits");
+  }
+  const token = process.env.GH_TOKEN || "";
+  if (!token) throw new Error("GitHub read token is unavailable for preview-run verification");
+  const url = "https://api.github.com/repos/" + EXPECTED_REPOSITORY +
+    "/actions/runs/" + encodeURIComponent(String(previewRunId));
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  });
+  const raw = await response.text();
+  let run = null;
+  try { run = raw ? JSON.parse(raw) : null; } catch {}
+  if (!response.ok || !run || run.id !== Number(previewRunId)) {
+    throw new Error("The referenced preview workflow run could not be verified");
+  }
+  if (run.status !== "completed" || run.conclusion !== "success" ||
+      run.path !== ".github/workflows/ai-center-patch-preview-test.yml" ||
+      run.head_branch !== "test/ai-center-patch-apply-gate-stage5-2026-12-29" ||
+      run.head_repository?.full_name !== EXPECTED_REPOSITORY ||
+      run.run_attempt !== manifest.preview_run_attempt) {
+    throw new Error("The referenced artifact did not come from a successful approved patch-preview workflow run");
+  }
+}
+
 async function main() {
   let backupBranch = "";
   let testBranch = "";
@@ -69,6 +101,7 @@ async function main() {
     if (!fs.existsSync(path.join(TARGET_ROOT, ".git"))) throw new Error("Main source checkout is unavailable");
 
     const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
+    await verifyPreviewWorkflowRun(process.env.PATCH_PREVIEW_RUN_ID, manifest);
     const status = git(["status", "--porcelain"]);
     if (status) throw new Error("Target main checkout is not clean; refusing to continue");
     const currentBranch = git(["branch", "--show-current"]);
