@@ -106,10 +106,9 @@ jobs:
             trace =>
               traceHas(trace, "cloudflare", "http_error", 429) &&
               traceHas(trace, "cloudflare", "http_error", 503) &&
-              traceHas(trace, "cloudflare", "response_received") &&
-              traceHas(trace, "cloudflare", "provider_selected") &&
-              trace.some(item => item.event === "injected_latency" && item.delay_ms === 120) &&
-              trace.some(item => item.event === "provider_selected" && item.provider === "cloudflare" && Number.isFinite(item.elapsed_ms) && item.elapsed_ms >= 120)
+              trace.some(item => item.provider === "cloudflare" && item.event === "response_received" && item.attempts === 3 && Number.isFinite(item.elapsed_ms) && item.elapsed_ms >= 120) &&
+              trace.some(item => item.event === "provider_selected") &&
+              trace.some(item => item.event === "injected_latency" && item.delay_ms === 120)
           );
 
           await runCase(
