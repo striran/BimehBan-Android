@@ -1,0 +1,98 @@
+name: AI Center patch preview TEST
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_text:
+        description: "Change request for a non-writing patch preview"
+        required: true
+        type: string
+        default: "در فایل docs/ai-center-settings.js یک توضیح فارسیِ کامنتی و بی‌اثر به تابع injectCard اضافه کن که وظیفه تزریق کارت مرکز هوشمند در صفحه تنظیمات را توصیف کند. هیچ منطق اجرایی، HTML، CSS یا رفتار برنامه را تغییر نده. این درخواست صرفاً آزمایش پیش‌نمایش است و هیچ Patch نباید اعمال شود."
+      target_path:
+        description: "Single source file to inspect"
+        required: true
+        type: choice
+        options:
+          - docs/ai-center-settings.js
+          - docs/ai-health-center.js
+          - docs/performance-diagnostics.js
+        default: docs/ai-center-settings.js
+  push:
+    branches:
+      - test/ai-center-agent-patch-preview-stage4-2026-12-29
+    paths:
+      - .github/workflows/ai-center-patch-preview-test.yml
+      - supabase/functions/ai-center-patch-preview-test/index.ts
+      - scripts/ai-center-agent-patch-preview.mjs
+      - tests/ai-center-agent-patch-preview.test.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bimehban-ai-center-patch-preview-test
+  cancel-in-progress: false
+
+jobs:
+  validate-preview-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout isolated patch-preview code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          path: agent
+          persist-credentials: false
+
+      - name: Checkout production source for read-only inspection
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: target
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check preview code syntax and Edge Function types
+        working-directory: agent
+        run: |
+          node --check scripts/ai-center-agent-patch-preview.mjs
+          deno check supabase/functions/ai-center-patch-preview-test/index.ts
+
+      - name: Run patch-preview guard tests
+        working-directory: agent
+        run: node --test tests/ai-center-agent-patch-preview.test.mjs
+
+      - name: Run existing AI Center regression tests
+        working-directory: target
+        run: node --test tests/ai-center-agent.test.cjs tests/ai-center-audit.test.cjs tests/ai-center-settings.test.cjs tests/ai-center-findings.test.cjs
+
+      - name: Request AI-generated patch preview (never apply)
+        working-directory: agent
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PATCH_PREVIEW_REQUEST: ${{ inputs.request_text || 'در فایل docs/ai-center-settings.js یک توضیح فارسیِ کامنتی و بی‌اثر به تابع injectCard اضافه کن؛ هیچ رفتار برنامه را تغییر نده.' }}
+          PATCH_PREVIEW_PATH: ${{ inputs.target_path || 'docs/ai-center-settings.js' }}
+          TARGET_REPO_DIR: ../target
+          AI_CENTER_PATCH_PREVIEW_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-patch-preview-test
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AI_CENTER_TEST_RUNNER_KEY: ${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
+        run: node scripts/ai-center-agent-patch-preview.mjs
+
+      - name: Upload patch preview report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-center-patch-preview-report
+          path: ai-center-patch-preview.md
+          if-no-files-found: warn
+          retention-days: 7
