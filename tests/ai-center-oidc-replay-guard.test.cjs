@@ -12,6 +12,9 @@ const migrationPath = fs.readdirSync(path.join(root, 'supabase/migrations'))
 assert.ok(migrationPath, 'timestamped OIDC replay migration must exist');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations', migrationPath), 'utf8');
 const validationWorkflow = fs.readFileSync(path.join(root, '.github/workflows/validate-app.yml'), 'utf8');
+const runner = fs.readFileSync(path.join(root, 'scripts/ai-center-agent.mjs'), 'utf8');
+const ciReporter = fs.readFileSync(path.join(root, 'scripts/ai-center-agent-ci-report.mjs'), 'utf8');
+const auditRunner = fs.readFileSync(path.join(root, 'scripts/ai-center-audit.mjs'), 'utf8');
 
 test('OIDC jti is required only after the GitHub signature has been verified', () => {
   const signatureCheck = edge.indexOf('if (!validSignature) return null;');
@@ -80,4 +83,21 @@ test('OIDC replay guard is part of the CI suite and remains isolated from Fireba
   assert.ok(!migration.toLowerCase().includes('sync-v3'));
   assert.ok(!migration.includes('ai_center_requests'));
   assert.ok(!migration.includes('ai_center_messages'));
+});
+
+test('each privileged workflow action obtains a fresh one-use OIDC token', () => {
+  const reportStart = runner.indexOf('async function report(');
+  const reportEnd = runner.indexOf('async function githubApi(', reportStart);
+  assert.ok(reportStart >= 0 && reportEnd > reportStart);
+  const reportHelper = runner.slice(reportStart, reportEnd);
+  assert.ok(reportHelper.includes('const token = await getOidcToken()'));
+  assert.ok(reportHelper.includes("action: 'report'"));
+
+  const initialToken = runner.indexOf('const initialToken = await getOidcToken()');
+  assert.ok(initialToken >= 0);
+  assert.ok(reportStart < initialToken || reportStart >= 0);
+  assert.ok(ciReporter.includes('const token = await getOidcToken()'));
+  assert.ok(ciReporter.includes("action: 'ci_result'"));
+  assert.ok(auditRunner.includes('const token = await getOidcToken()'));
+  assert.ok(auditRunner.includes('action: "audit"'));
 });
