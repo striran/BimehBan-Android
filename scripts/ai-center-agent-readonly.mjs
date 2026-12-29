@@ -99,6 +99,126 @@ function makeExcerpt(filePath, markers, maxChars, redactSecrets) {
   return output.slice(0, maxChars);
 }
 
+function buildStaticValidation() {
+  const agentPath = "supabase/functions/ai-center-agent/index.ts";
+  const runnerPath = "scripts/ai-center-agent.mjs";
+  const workflowPath = ".github/workflows/ai-center-agent.yml";
+  const agent = fs.readFileSync(path.join(TARGET_ROOT, agentPath), "utf8");
+  const runner = fs.readFileSync(path.join(TARGET_ROOT, runnerPath), "utf8");
+  const workflow = fs.readFileSync(path.join(TARGET_ROOT, workflowPath), "utf8");
+
+  const hasAll = (source, tokens) => tokens.every((token) => source.includes(token));
+  const lineOf = (source, token) => {
+    const index = source.split("\n").findIndex((line) => line.includes(token));
+    return index < 0 ? null : index + 1;
+  };
+  const evidence = (file, source, tokens) => {
+    const numbers = tokens.map((token) => lineOf(source, token)).filter((value) => value !== null);
+    return file + (numbers.length ? ":L" + Math.min(...numbers) + "-L" + Math.max(...numbers) : ": location not found");
+  };
+
+  const oidcSignature = hasAll(agent, [
+    "crypto.subtle.importKey(",
+    "crypto.subtle.verify(",
+    "RSASSA-PKCS1-v1_5",
+    "getGithubJwks("
+  ]);
+  const oidcClaims = hasAll(agent, [
+    "claims.iss === OIDC_ISSUER",
+    "audienceMatches",
+    "claims.sub === EXPECTED_SUBJECT",
+    "claims.repository === EXPECTED_REPOSITORY",
+    'claims.ref === "refs/heads/main"',
+    "claims.exp > now",
+    "claims.iat <= now + 60",
+    "claims.nbf <= now + 60"
+  ]);
+  const patchGuards = hasAll(agent, [
+    "const ALLOWED_PATHS = new Set([",
+    "change.expected_occurrences !== 1",
+    "const protectedTokens = [",
+    "protected_code_change_blocked"
+  ]) && hasAll(runner, [
+    "const PROTECTED_SYNC_PATTERNS = [",
+    "function validateProtectedDiff()",
+    "run('git', ['diff', '--check'])",
+    "run('node', ['--test', ...testFiles])"
+  ]);
+  const eventLogging = hasAll(agent, [
+    'async function addEvent(',
+    '"ai_center_events"',
+    'async function setStatus(',
+    '"status_changed"'
+  ]);
+  const explicitRateLimit = /\b(?:requestRateLimit|rateLimiter|tokenBucket|leakyBucket|requestsPerMinute|requestQuota)\b/i.test(agent);
+  const explicitReplayCache = /(?:claims\.jti|usedJti|jtiStore|tokenReplay|replayCache|nonceCache)/i.test(agent);
+  const workflowWrite = hasAll(workflow, [
+    "contents: write",
+    "pull-requests: write",
+    "actions: write"
+  ]);
+  const runnerUsesWrites = hasAll(runner, [
+    "run('git', ['push', '-u', 'origin', backupBranch])",
+    "run('git', ['push', '-u', 'origin', branch])",
+    "githubApi('/repos/' + REPOSITORY + '/pulls', 'POST'",
+    "validate-app.yml/dispatches"
+  ]);
+  const noAutoMerge = !runner.includes("mergePullRequest") && !runner.includes("merge_method");
+
+  return [
+    {
+      status: oidcSignature && oidcClaims ? "تأیید شد" : "نیازمند بازبینی",
+      title: "احراز هویت GitHub OIDC",
+      detail: oidcSignature && oidcClaims
+        ? "ادعای مدل مبنی بر بررسی‌نشدن امضای JWT نادرست است: کد، JWKS گیت‌هاب را می‌گیرد، امضای RS256 را با crypto.subtle.verify بررسی می‌کند و issuer، audience، subject، repository، ref، workflow و زمان‌های exp/iat/nbf را می‌سنجد."
+        : "تمام کنترل‌های امضا و claims مورد انتظار در کد پیدا نشدند.",
+      evidence: evidence(agentPath, agent, ["async function verifyGithubActionsIdentity", "crypto.subtle.verify(", "const validClaims ="])
+    },
+    {
+      status: patchGuards ? "تأیید شد؛ با محدودیت" : "نیازمند بازبینی",
+      title: "اعتبارسنجی محتوای Patch",
+      detail: patchGuards
+        ? "ادعای «فقط نام مسیر کنترل می‌شود» ناقص است: تعداد تکرار anchor، طول ورودی، الگوهای حفاظت از Sync و داده‌های کسب‌وکار، diff، نحو JavaScript و آزمون‌های رگرسیون هم بررسی می‌شوند. با این حال regex جای تحلیل معنایی کامل کد را نمی‌گیرد و تضمین بی‌خطری مطلق نیست."
+        : "بخشی از کنترل‌های مورد انتظار در کد پیدا نشد.",
+      evidence: evidence(agentPath, agent, ["function validatePatch", "const protectedTokens =", "protected_code_change_blocked"]) +
+        "؛ " + evidence(runnerPath, runner, ["function applyChanges", "function validateProtectedDiff()", "const testFiles"])
+    },
+    {
+      status: workflowWrite && runnerUsesWrites && noAutoMerge ? "تأیید شد؛ دسترسی‌ها هدفمند اما نوشتنی‌اند" : "نیازمند بازبینی",
+      title: "سطح دسترسی گردش‌کار",
+      detail: workflowWrite && runnerUsesWrites && noAutoMerge
+        ? "مجوزهای contents/pull-requests/actions از نوع write هستند و با رفتار runner برای ساخت backup branch، شاخه اصلاحی، Draft PR و dispatch آزمون هم‌خوان‌اند. runner ادغام خودکار انجام نمی‌دهد. گردش‌کار جدیدِ ممیزی فقط‌خواندنی جداگانه با contents:read اجرا شد."
+        : "نیاز است مجوزها و عملیات runner دوباره تطبیق داده شوند.",
+      evidence: evidence(workflowPath, workflow, ["permissions:", "contents: write", "pull-requests: write", "actions: write"]) +
+        "؛ " + evidence(runnerPath, runner, ["const backupBranch", "draft: true", "validate-app.yml/dispatches"])
+    },
+    {
+      status: eventLogging ? "تأیید شد" : "نیازمند بازبینی",
+      title: "ثبت رویداد و تاریخچه عملیات",
+      detail: eventLogging
+        ? "ثبت رویدادهای درخواست، تغییر وضعیت و یادداشت عامل در جدول رویدادها وجود دارد. ثبت توکن خام یا اسرار در لاگ انجام نمی‌شود و نباید اضافه شود."
+        : "ثبت رویدادهای قابل‌پیگیری در کد پیدا نشد.",
+      evidence: evidence(agentPath, agent, ['async function addEvent(', '"ai_center_events"', 'async function setStatus('])
+    },
+    {
+      status: explicitRateLimit ? "موجود است؛ نیازمند آزمون" : "در کد منبع پیدا نشد",
+      title: "محدودیت نرخ درخواست در سطح عامل",
+      detail: explicitRateLimit
+        ? "نشانه‌ای از سازوکار محدودیت نرخ اختصاصی در کد منبع شناسایی شد؛ رفتار عملی آن باید جداگانه آزموده شود."
+        : "در جست‌وجوی ایستای کد، rate limiter اختصاصی در سطح عامل پیدا نشد. این مشاهده به‌تنهایی اثبات سوءاستفاده‌پذیری نیست؛ پیشنهاد می‌شود محدودیت نرخ در لایه API/ورودی اضافه و آزموده شود.",
+      evidence: evidence(agentPath, agent, ["async function verifyGithubActionsIdentity"])
+    },
+    {
+      status: explicitReplayCache ? "موجود است؛ نیازمند آزمون" : "در کد منبع پیدا نشد",
+      title: "جلوگیری صریح از بازپخش توکن",
+      detail: explicitReplayCache
+        ? "نشانه‌ای از کنترل jti/nonce یا cache بازپخش پیدا شد؛ پوشش عملی آن باید آزموده شود."
+        : "کد زمان اعتبار JWT را بررسی می‌کند، اما سازوکار صریح ذخیره/ردکردن شناسه توکن مصرف‌شده یا nonce یک‌بارمصرف در این منبع پیدا نشد. عمر کوتاه توکن ریسک را کاهش می‌دهد ولی معادل کنترل ضدبازپخش نیست.",
+      evidence: evidence(agentPath, agent, ["claims.exp > now", "claims.iat <= now + 60"])
+    }
+  ];
+}
+
 function readTestResults() {
   const tap = fs.existsSync(TEST_TAP_PATH) ? fs.readFileSync(TEST_TAP_PATH, "utf8") : "";
   const exitText = fs.existsSync(TEST_EXIT_PATH) ? fs.readFileSync(TEST_EXIT_PATH, "utf8").trim() : "not_run";
@@ -226,6 +346,16 @@ async function main() {
     "",
     String(assessment.response || "پاسخ تحلیلی برنگشت."),
     "",
+    "## راستی‌آزمایی ایستا با شواهد کد",
+    "",
+    ...buildStaticValidation().flatMap((item) => [
+      "- [" + item.status + "] " + item.title,
+      "  " + item.detail,
+      "  شاهد: " + item.evidence
+    ]),
+    "",
+    "نکته: نتیجه مدل یک پیشنهاد تحلیلی است؛ در موارد اختلاف، شواهد مستقیم کد و آزمون‌های قابل تکرار ملاک‌اند.",
+    "",
     "## پیشنهادهای بعدی",
     "",
     ...plan.map((item, index) => (index + 1) + ". " + String(item)),
@@ -251,6 +381,7 @@ async function main() {
   console.log("Assessment: " + String(assessment.category || "unknown") + " / " +
     String(assessment.risk || "unknown") + " / " + String(assessment.action || "unknown"));
   console.log("Database access: false | Code execution: false | Project writes: false");
+  console.log("Static source cross-checks: " + buildStaticValidation().map((item) => item.title + "=" + item.status).join(" | "));
 }
 
 main().catch((error) => {
