@@ -24,7 +24,10 @@ on:
       - .github/workflows/ai-center-patch-preview-test.yml
       - supabase/functions/ai-center-patch-preview-test/index.ts
       - scripts/ai-center-agent-patch-preview.mjs
+      - scripts/ai-center-patch-approval.mjs
       - tests/ai-center-agent-patch-preview.test.mjs
+      - tests/ai-center-patch-approval.test.mjs
+      - .github/workflows/ai-center-patch-apply-test.yml
 
 permissions:
   contents: read
@@ -80,6 +83,9 @@ jobs:
         working-directory: agent
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          PATCH_PREVIEW_SOURCE_BRANCH: ${{ github.ref_name }}
           PATCH_PREVIEW_REQUEST: ${{ inputs.request_text || 'در فایل docs/ai-center-settings.js یک توضیح فارسیِ کامنتی و بی‌اثر به تابع injectCard اضافه کن؛ هیچ رفتار برنامه را تغییر نده.' }}
           PATCH_PREVIEW_PATH: ${{ inputs.target_path || 'docs/ai-center-settings.js' }}
           TARGET_REPO_DIR: ../target
@@ -93,6 +99,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ai-center-patch-preview-report
-          path: ai-center-patch-preview.md
+          path: |
+            ai-center-patch-preview.md
+            ai-center-patch-preview.json
           if-no-files-found: warn
           retention-days: 7
