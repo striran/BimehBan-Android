@@ -142,6 +142,11 @@ test("workflow is read-only and writes only the report artifact", () => {
   assert.ok(workflowSource.includes("actions/upload-artifact@v4"));
   assert.ok(workflowSource.includes("SUPABASE_SERVICE_ROLE_KEY"));
   assert.ok(workflowSource.includes("AI_CENTER_TEST_RUNNER_KEY"));
+  assert.ok(workflowSource.includes("PATCH_PREVIEW_SOURCE_BRANCH"));
+  assert.ok(workflowSource.includes("ai-center-patch-preview.json"));
+  assert.ok(runnerSource.includes("createPatchManifest"));
+  assert.ok(runnerSource.includes("source_sha256"));
+  assert.ok(runnerSource.includes("manifest.patch_sha256"));
 });
 
 test("report wording distinguishes executed safety tests from non-executed generated patches", () => {
