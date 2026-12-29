@@ -22,6 +22,10 @@ const workflowSource = fs.readFileSync(
   path.join(root, ".github/workflows/ai-center-patch-preview-test.yml"),
   "utf8"
 );
+const readonlyWorkflowSource = fs.readFileSync(
+  path.join(root, ".github/workflows/ai-center-agent-readonly.yml"),
+  "utf8"
+);
 
 function makePreview(changes) {
   return {
@@ -135,6 +139,10 @@ test("unified diff is rendered in memory without applying or writing the patch",
 
 test("workflow is read-only and writes only the report artifact", () => {
   assert.ok(workflowSource.includes("contents: read"));
+  assert.ok(workflowSource.includes("if: github.actor == 'striran'"));
+  assert.ok(workflowSource.includes("ref: 7c0e6687b3175d8ef2085901f5414276dafdd42f"));
+  assert.ok(readonlyWorkflowSource.includes("if: github.actor == 'striran'"));
+  assert.ok(readonlyWorkflowSource.includes("ref: 7c0e6687b3175d8ef2085901f5414276dafdd42f"));
   assert.ok(!workflowSource.includes("contents: write"));
   assert.ok(!workflowSource.includes("pull-requests: write"));
   assert.ok(workflowSource.includes("persist-credentials: false"));
