@@ -1,4 +1,4 @@
-name: AI Center processor TEST - synthetic validation
+name: AI Center processor TEST - resilience matrix
 
 on:
   workflow_dispatch:
@@ -12,11 +12,11 @@ permissions:
   contents: read
 
 jobs:
-  synthetic-provider-test:
+  provider-resilience-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Call isolated test processor with synthetic input
+      - name: Exercise rate limits, temporary failures, timeouts and latency
         env:
           TEST_FUNCTION_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-processor-test
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -25,52 +25,105 @@ jobs:
           node --input-type=module <<'NODE'
           const apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
           const runnerKey = process.env.AI_CENTER_TEST_RUNNER_KEY || "";
-          if (!apiKey) {
-            console.error("Missing GitHub Actions secret: SUPABASE_SERVICE_ROLE_KEY");
+          if (!apiKey || !runnerKey) {
+            console.error("Required Actions secrets are missing.");
             process.exit(2);
           }
-          if (!runnerKey) {
-            console.error("Missing GitHub Actions secret: AI_CENTER_TEST_RUNNER_KEY");
-            process.exit(2);
-          }
-          const response = await fetch(process.env.TEST_FUNCTION_URL, {
-            method: "POST",
-            headers: {
-              apikey: apiKey,
-              "x-test-runner-key": runnerKey,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              messages: [{
-                role: "user",
-                content: "سلام. لطفاً یک پاسخ کوتاه فارسی بده و این مقادیر را رعایت کن: category=connection_test، risk=low، action=no_change."
-              }],
-              test_options: {
-                force_invalid_first_provider: true
+
+          const endpoint = process.env.TEST_FUNCTION_URL;
+          const prompt = "سلام. لطفاً یک پاسخ کوتاه فارسی بده و این مقادیر را رعایت کن: category=connection_test، risk=low، action=no_change.";
+
+          async function runCase(name, testOptions, check) {
+            const response = await fetch(endpoint, {
+              method: "POST",
+              headers: {
+                apikey: apiKey,
+                "x-test-runner-key": runnerKey,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                messages: [{ role: "user", content: prompt }],
+                test_options: testOptions
+              }),
+              signal: AbortSignal.timeout(75000)
+            });
+
+            const raw = await response.text();
+            let result = null;
+            try {
+              result = JSON.parse(raw);
+            } catch {
+              console.error(name + ": response was not valid JSON.");
+              process.exit(1);
+            }
+
+            const assessment = result?.assessment;
+            const validAssessment = response.ok &&
+              result?.ok === true &&
+              result?.diagnostic === "assessment_valid" &&
+              typeof assessment?.summary === "string" &&
+              assessment.summary.trim().length > 0 &&
+              assessment.category === "connection_test" &&
+              assessment.risk === "low" &&
+              assessment.action === "no_change";
+
+            if (!validAssessment || !check(result?.test_diagnostics?.provider_trace || [])) {
+              console.error(name + ": resilience assertion failed.");
+              console.log(JSON.stringify({
+                http_status: response.status,
+                error: result?.error || null,
+                assessment: assessment || null,
+                provider_trace: result?.test_diagnostics?.provider_trace || []
+              }, null, 2));
+              process.exit(1);
+            }
+
+            console.log(name + ": PASS");
+            console.log(JSON.stringify({
+              provider_trace: result.test_diagnostics.provider_trace,
+              assessment: {
+                category: assessment.category,
+                risk: assessment.risk,
+                action: assessment.action
               }
-            }),
-            signal: AbortSignal.timeout(90000)
-          });
-          const text = await response.text();
-          console.log("HTTP_STATUS=" + response.status);
-          let result = null;
-          try {
-            result = JSON.parse(text);
-            console.log(JSON.stringify(result, null, 2));
-          } catch {
-            console.log("Response was not valid JSON.");
+            }, null, 2));
           }
-          const assessment = result?.assessment;
-          const valid = response.ok &&
-            result?.ok === true &&
-            result?.diagnostic === "assessment_valid" &&
-            typeof assessment?.summary === "string" &&
-            assessment.summary.trim().length > 0 &&
-            assessment.category === "connection_test" &&
-            assessment.risk === "low" &&
-            assessment.action === "no_change";
-          if (!valid) {
-            console.error("Synthetic assessment assertion failed.");
-            process.exit(1);
-          }
+
+          const traceHas = (trace, provider, event, status) =>
+            trace.some(item =>
+              item.provider === provider &&
+              item.event === event &&
+              (status === undefined || item.status === status)
+            );
+
+          await runCase(
+            "429 and 503 retry plus latency",
+            {
+              simulate_rate_limit_first_provider: true,
+              simulate_service_unavailable_first_provider: true,
+              inject_first_provider_delay_ms: 120
+            },
+            trace =>
+              traceHas(trace, "cloudflare", "http_error", 429) &&
+              traceHas(trace, "cloudflare", "http_error", 503) &&
+              traceHas(trace, "cloudflare", "response_received") &&
+              traceHas(trace, "cloudflare", "provider_selected") &&
+              trace.some(item => item.event === "injected_latency" && item.delay_ms === 120)
+          );
+
+          await runCase(
+            "timeout fallback",
+            { simulate_timeout_first_provider: true },
+            trace =>
+              traceHas(trace, "cloudflare", "provider_fallback") &&
+              trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
+          );
+
+          await runCase(
+            "network failure fallback",
+            { simulate_network_error_first_provider: true },
+            trace =>
+              traceHas(trace, "cloudflare", "provider_fallback") &&
+              trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
+          );
           NODE
