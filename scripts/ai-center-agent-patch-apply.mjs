@@ -145,7 +145,8 @@ async function main() {
     }
 
     // Create and verify a remote backup at the exact reviewed main commit before touching source.
-    git(["push", "origin", baseCommit + ":refs/heads/" + backupBranch]);
+    git(["push", "--force-with-lease=refs/heads/" + backupBranch + ":", "origin",
+      baseCommit + ":refs/heads/" + backupBranch]);
     const verifiedBackupSha = remoteBranchSha("refs/heads/" + backupBranch);
     if (verifiedBackupSha !== baseCommit) {
       throw new Error("Remote backup branch could not be verified against the exact base commit");
@@ -178,7 +179,8 @@ async function main() {
     git(["add", "--", targetPath]);
     git(["commit", "-m", "Apply owner-approved AI Center patch " + patchHash.slice(0, 12)]);
     const testCommit = git(["rev-parse", "HEAD"]);
-    git(["push", "origin", "HEAD:refs/heads/" + testBranch]);
+    git(["push", "--force-with-lease=refs/heads/" + testBranch + ":", "origin",
+      "HEAD:refs/heads/" + testBranch]);
     const verifiedTestSha = remoteBranchSha("refs/heads/" + testBranch);
     if (!testCommit || verifiedTestSha !== testCommit) {
       throw new Error("Test branch push could not be verified against the tested commit");
