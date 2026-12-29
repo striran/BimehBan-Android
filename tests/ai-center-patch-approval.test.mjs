@@ -167,8 +167,10 @@ test("remote backup is verified before source mutation; test branch is pushed on
 test("apply workflow requires manual dispatch, exact prior artifact, owner-only runtime checks, and uploads a report", () => {
   assert.ok(applyWorkflowSource.includes("workflow_dispatch:"));
   assert.ok(applyWorkflowSource.includes("if: github.actor == 'striran'"));
-  const applyAgentRefs = [...applyWorkflowSource.matchAll(/^\\s+ref:\\s*(\\S+)\\s*$/gm)]
-    .map((match) => match[1])
+  const applyAgentRefs = applyWorkflowSource.split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("ref: "))
+    .map((line) => line.slice("ref: ".length).trim())
     .filter((value) => /^[0-9a-f]{40}$/i.test(value));
   assert.equal(applyAgentRefs.length, 1, "apply workflow must use exactly one immutable agent SHA");
   assert.ok(applyWorkflowSource.includes("actions: read"));
