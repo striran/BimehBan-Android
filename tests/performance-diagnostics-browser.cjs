@@ -148,7 +148,7 @@ const server = http.createServer((req, res) => {
       }));
       assert.equal(customerProbeAvailability.available, true, 'private customer diagnostics bridge must be available');
       await page.evaluate(() => window.BBPerfDiag.start());
-      await page.locator('[data-a="nav"][data-p="customers"]').first().click();
+      await page.evaluate(() => { location.hash = '#/customers'; });
       await page.waitForFunction(() =>
         (document.querySelector('#ptitle')?.textContent || '').includes('مشتری') &&
         document.querySelectorAll('#app .bb-customer-card').length > 0
@@ -185,7 +185,7 @@ const server = http.createServer((req, res) => {
       assert.ok(customerOperationProbe.operationCalls >= customerOperationProbe.callers.length,
         'operation summary must include the instrumented customer functions');
       assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore the private customer functions');
-      await page.evaluate(() => document.querySelector('[data-a="nav"][data-p="settings"]').click());
+      await page.evaluate(() => { location.hash = '#/settings'; });
       await page.waitForFunction(() => !!document.querySelector('#app .bb-settings-view.bb-settings-home'));
 
       await page.evaluate(() => {
