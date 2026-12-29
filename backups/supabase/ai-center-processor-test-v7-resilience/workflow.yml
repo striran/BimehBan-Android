@@ -1,0 +1,133 @@
+name: AI Center processor TEST - resilience matrix
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/ai-center-processor-v10-validation-diagnostics
+    paths:
+      - .github/workflows/ai-center-processor-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  provider-resilience-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exercise rate limits, temporary failures, timeouts and latency
+        env:
+          TEST_FUNCTION_URL: https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/ai-center-processor-test
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AI_CENTER_TEST_RUNNER_KEY: ${{ secrets.AI_CENTER_TEST_RUNNER_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          const apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+          const runnerKey = process.env.AI_CENTER_TEST_RUNNER_KEY || "";
+          if (!apiKey || !runnerKey) {
+            console.error("Required Actions secrets are missing.");
+            process.exit(2);
+          }
+
+          const endpoint = process.env.TEST_FUNCTION_URL;
+          const prompt = "سلام. لطفاً یک پاسخ کوتاه فارسی بده و این مقادیر را رعایت کن: category=connection_test، risk=low، action=no_change.";
+
+          async function runCase(name, testOptions, check) {
+            const response = await fetch(endpoint, {
+              method: "POST",
+              headers: {
+                apikey: apiKey,
+                "x-test-runner-key": runnerKey,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                messages: [{ role: "user", content: prompt }],
+                test_options: testOptions
+              }),
+              signal: AbortSignal.timeout(75000)
+            });
+
+            const raw = await response.text();
+            let result = null;
+            try {
+              result = JSON.parse(raw);
+            } catch {
+              console.error(name + ": response was not valid JSON.");
+              process.exit(1);
+            }
+
+            const assessment = result?.assessment;
+            const validAssessment = response.ok &&
+              result?.ok === true &&
+              result?.diagnostic === "assessment_valid" &&
+              typeof assessment?.summary === "string" &&
+              assessment.summary.trim().length > 0 &&
+              assessment.category === "connection_test" &&
+              assessment.risk === "low" &&
+              assessment.action === "no_change";
+
+            if (!validAssessment || !check(result?.test_diagnostics?.provider_trace || [])) {
+              console.error(name + ": resilience assertion failed.");
+              console.log(JSON.stringify({
+                http_status: response.status,
+                error: result?.error || null,
+                assessment: assessment || null,
+                provider_trace: result?.test_diagnostics?.provider_trace || []
+              }, null, 2));
+              process.exit(1);
+            }
+
+            console.log(name + ": PASS");
+            console.log(JSON.stringify({
+              provider_trace: result.test_diagnostics.provider_trace,
+              assessment: {
+                category: assessment.category,
+                risk: assessment.risk,
+                action: assessment.action
+              }
+            }, null, 2));
+          }
+
+          const traceHas = (trace, provider, event, status) =>
+            trace.some(item =>
+              item.provider === provider &&
+              item.event === event &&
+              (status === undefined || item.status === status)
+            );
+
+          await runCase(
+            "429 and 503 retry plus latency",
+            {
+              simulate_rate_limit_first_provider: true,
+              simulate_service_unavailable_first_provider: true,
+              inject_first_provider_delay_ms: 120
+            },
+            trace =>
+              traceHas(trace, "cloudflare", "http_error", 429) &&
+              traceHas(trace, "cloudflare", "http_error", 503) &&
+              trace.some(item => item.provider === "cloudflare" && item.event === "response_received" && item.attempts === 3 && Number.isFinite(item.elapsed_ms) && item.elapsed_ms >= 120) &&
+              trace.some(item => item.event === "provider_selected") &&
+              trace.some(item => item.event === "injected_latency" && item.delay_ms === 120)
+          );
+
+          await runCase(
+            "timeout fallback",
+            { simulate_timeout_first_provider: true },
+            trace =>
+              traceHas(trace, "cloudflare", "request_failed") &&
+              trace.some(item => item.provider === "cloudflare" && item.event === "request_failed" && item.outcome === "timeout") &&
+              traceHas(trace, "cloudflare", "provider_fallback") &&
+              trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
+          );
+
+          await runCase(
+            "network failure fallback",
+            { simulate_network_error_first_provider: true },
+            trace =>
+              traceHas(trace, "cloudflare", "request_failed") &&
+              trace.some(item => item.provider === "cloudflare" && item.event === "request_failed" && item.outcome === "network_error") &&
+              traceHas(trace, "cloudflare", "provider_fallback") &&
+              trace.some(item => item.event === "provider_selected" && item.provider !== "cloudflare")
+          );
+          NODE
