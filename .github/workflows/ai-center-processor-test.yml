@@ -43,8 +43,11 @@ jobs:
             body: JSON.stringify({
               messages: [{
                 role: "user",
-                content: "این فقط یک آزمون مصنوعی اتصال و اعتبارسنجی است. لطفاً بدون درخواست تغییر کد، یک پاسخ کوتاه فارسی با category برابر connection_test، risk برابر low و action برابر no_change تولید کن."
-              }]
+                content: "سلام. لطفاً یک پاسخ کوتاه فارسی بده و این مقادیر را رعایت کن: category=connection_test، risk=low، action=no_change."
+              }],
+              test_options: {
+                force_invalid_first_provider: true
+              }
             }),
             signal: AbortSignal.timeout(90000)
           });
@@ -56,5 +59,17 @@ jobs:
           } catch {
             console.log("Response was not valid JSON.");
           }
-          if (!response.ok) process.exit(1);
+          const assessment = result?.assessment;
+          const valid = response.ok &&
+            result?.ok === true &&
+            result?.diagnostic === "assessment_valid" &&
+            typeof assessment?.summary === "string" &&
+            assessment.summary.trim().length > 0 &&
+            assessment.category === "connection_test" &&
+            assessment.risk === "low" &&
+            assessment.action === "no_change";
+          if (!valid) {
+            console.error("Synthetic assessment assertion failed.");
+            process.exit(1);
+          }
           NODE
