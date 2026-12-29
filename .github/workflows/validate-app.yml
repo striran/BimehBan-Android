@@ -134,6 +134,43 @@ jobs:
         run: node tests/sync-v3-browser-smoke.cjs
 
 
+
+  oidc-replay-postgres:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/ai-center-oidc-replay-stage8-2026-12-29'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout the stage-8 test branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run migration and replay/concurrency/privilege integration tests
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: |
+          bash -n tests/ai-center-oidc-replay-postgres.test.sh
+          bash tests/ai-center-oidc-replay-postgres.test.sh
+
   package-html:
     runs-on: ubuntu-latest
     steps:
