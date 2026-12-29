@@ -8,7 +8,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const edge = fs.readFileSync(path.join(root, 'supabase/functions/ai-center-agent/index.ts'), 'utf8');
 const migrationPath = fs.readdirSync(path.join(root, 'supabase/migrations'))
-  .find((name) => /^\\d+_ai_center_oidc_jti_replay_guard\\.sql$/.test(name));
+  .find((name) => /^\d+_ai_center_oidc_jti_replay_guard\.sql$/.test(name));
 assert.ok(migrationPath, 'timestamped OIDC replay migration must exist');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations', migrationPath), 'utf8');
 const validationWorkflow = fs.readFileSync(path.join(root, '.github/workflows/validate-app.yml'), 'utf8');
@@ -19,7 +19,8 @@ test('OIDC jti is required only after the GitHub signature has been verified', (
   const validClaims = edge.indexOf('const validClaims =');
   assert.ok(signatureCheck >= 0 && validClaims > signatureCheck && jtiCheck > validClaims);
   assert.ok(edge.includes('claims.jti.length >= 1 && claims.jti.length <= 256'));
-  assert.ok(edge.includes('!/[\\\\u0000-\\\\u001f\\\\u007f]/.test(claims.jti)'));
+  assert.ok(edge.includes('char.charCodeAt(0) < 32'));
+  assert.ok(edge.includes('char.charCodeAt(0) === 127'));
 });
 
 test('the Edge Function hashes jti and persists no raw JWT or raw jti', () => {
@@ -51,12 +52,12 @@ test('replay guard runs after supported action/workflow validation and before pr
 });
 
 test('migration stores a unique digest and uses an atomic conflict-safe insert', () => {
-  assert.match(migration, /jti_hash text primary key/);
-  assert.match(migration, /jti_hash ~ '\\^\[0-9a-f\]\{64\}\$'/);
+  assert.ok(migration.includes('jti_hash text primary key'));
+  assert.ok(migration.includes("jti_hash ~ '^[0-9a-f]{64}$'"));
   assert.ok(migration.includes('on conflict (jti_hash) do nothing'));
   assert.ok(migration.includes('get diagnostics inserted_count = row_count'));
   assert.ok(migration.includes('return inserted_count = 1'));
-  assert.ok(migration.includes('expires_at < current_time - interval \'24 hours\''));
+  assert.ok(migration.includes("expires_at < v_now - interval '24 hours'"));
 });
 
 test('migration applies database privilege boundaries and fixed search_path', () => {
