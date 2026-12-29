@@ -110,3 +110,5 @@ jobs:
             ai-center-patch-preview.json
           if-no-files-found: warn
           retention-days: 7
+
+# Fresh preview trigger after the approval infrastructure was merged to main.
