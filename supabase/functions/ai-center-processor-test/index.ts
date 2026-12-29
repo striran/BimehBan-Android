@@ -1,11 +1,21 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
-const SERVICE_KEY = SECRET_KEYS.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const TEST_RUNNER_KEY = Deno.env.get("AI_CENTER_TEST_RUNNER_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const OPENAI_MODEL = (Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna").trim();
+
+const MAX_REQUEST_BYTES = 20_000;
+const MAX_MESSAGES = 24;
+const MAX_MESSAGE_CHARS = 4_000;
+const ALLOWED_REQUEST_FIELDS = new Set(["messages", "test_options"]);
+const ALLOWED_TEST_OPTION_FIELDS = new Set([
+  "force_invalid_first_provider",
+  "simulate_rate_limit_first_provider",
+  "simulate_service_unavailable_first_provider",
+  "simulate_timeout_first_provider",
+  "simulate_network_error_first_provider",
+  "inject_first_provider_delay_ms",
+]);
 
 function constantTimeEqual(left: string, right: string): boolean {
   const a = new TextEncoder().encode(left);
@@ -18,40 +28,50 @@ function constantTimeEqual(left: string, right: string): boolean {
   return difference === 0;
 }
 
-function json(data: unknown, status = 200) {
+function json(data: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...extraHeaders,
+    },
   });
 }
 
-function serviceHeaders(extra: Record<string, string> = {}) {
-  // Supabase secret API keys are sent only via apikey, never as a Bearer JWT.
-  return {
-    apikey: SERVICE_KEY,
-    "Content-Type": "application/json",
-    ...extra,
-  };
-}
-
-async function rest(path: string, method = "GET", body?: unknown, prefer?: string): Promise<any> {
-  const headers: Record<string, string> = serviceHeaders();
-  if (prefer) headers.Prefer = prefer;
-  const response = await fetch(PROJECT_URL + "/rest/v1/" + path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
-  });
-  const raw = await response.text();
-  let parsed: any = null;
-  try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
-  if (!response.ok) {
-    console.error("ai_center_processor_database_error", method, path.split("?")[0], response.status);
-    throw new Error("database_operation_failed");
+async function readRequestTextLimited(req: Request, maxBytes: number): Promise<string> {
+  const contentLength = req.headers.get("content-length");
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength)) throw new Error("invalid_content_length");
+    if (Number(contentLength) > maxBytes) throw new Error("payload_too_large");
   }
-  return parsed;
+
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("payload_too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const joined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(joined);
 }
 
 function extractOutputText(payload: any): string {
@@ -109,28 +129,13 @@ function validateAssessment(value: any, conversationText: string) {
   } else if (value.risk !== "low" && value.action === "no_change" && value.category !== "connection_test") {
     value.action = "approval_required";
   }
-  const mandatoryApproval = /(?:همگام.?سازی|sync(?:-v?3)?|firebase|احراز\s*هویت|ورود\s*امن|امنیت|مشتری|بیمه.?نامه|اقساط|پرداخت|مالی|حذف|پاک(?:سازی|کردن)|اصلاح|تغییر|ویرایش|اضافه|افزودن|ساخت|ایجاد|بازطراحی|انتشار|بهینه.?سازی|پیاده.?سازی|کد)/iu;
+  const mandatoryApproval = /(?:همگام.?سازی|\bsync\b|\bfirebase\b|احراز\s*هویت|ورود\s*امن|امنیت|مشتری|بیمه.?نامه|اقساط|پرداخت|مالی|حذف|پاک(?:سازی|کردن)|اصلاح|تغییر|ویرایش|اضافه|افزودن|ساخت|ایجاد|بازطراحی|انتشار|بهینه.?سازی|پیاده.?سازی|کد|\b(?:authentication|customer|policy|installment|payment|finance|delete|remove|modify|edit|change|deploy|publish|release|implementation|code|database|security|secret|credential|token|password)\b|api[\s_-]?key)/iu;
   if (mandatoryApproval.test(conversationText)) {
     value.risk = "high";
     value.action = "approval_required";
   }
   return value;
 }
-
-function formatAssistantMessage(assessment: any): string {
-  const parts = [assessment.response.trim()];
-  if (assessment.summary.trim()) parts.push("خلاصه: " + assessment.summary.trim());
-  if (assessment.plan.length) {
-    parts.push("برنامه پیشنهادی:\n" + assessment.plan.map((step: string, index: number) => (index + 1) + ". " + step).join("\n"));
-  }
-  if (assessment.questions.length) {
-    parts.push("موارد نیازمند پاسخ:\n" + assessment.questions.map((question: string, index: number) => (index + 1) + ". " + question).join("\n"));
-  }
-  if (assessment.action === "approval_required") parts.push("هیچ تغییری هنوز اجرا نشده است؛ برای شروع اجرا، تأیید شما لازم است.");
-  if (assessment.action === "clarification_required") parts.push("تا روشن‌شدن موارد بالا، هیچ تغییری اجرا نمی‌شود.");
-  return parts.join("\n\n").slice(0, 1780);
-}
-
 
 function openAIRetryDelayMs(response: Response, attempt: number): number | null {
   if (response.headers.get("x-should-retry")?.toLowerCase() === "false") return null;
@@ -539,45 +544,121 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>, te
   return payload;
 }
 
+function parseTestOptions(value: unknown): ProviderTestOptions {
+  if (value === undefined) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("invalid_test_options");
+  }
+  const supplied = value as Record<string, unknown>;
+  for (const key of Object.keys(supplied)) {
+    if (!ALLOWED_TEST_OPTION_FIELDS.has(key)) throw new Error("unsupported_test_option");
+  }
+
+  const booleanFields = [
+    "force_invalid_first_provider",
+    "simulate_rate_limit_first_provider",
+    "simulate_service_unavailable_first_provider",
+    "simulate_timeout_first_provider",
+    "simulate_network_error_first_provider",
+  ];
+  for (const key of booleanFields) {
+    if (key in supplied && typeof supplied[key] !== "boolean") {
+      throw new Error("invalid_test_option");
+    }
+  }
+  const delay = supplied.inject_first_provider_delay_ms;
+  if (delay !== undefined && (
+    typeof delay !== "number" ||
+    !Number.isSafeInteger(delay) ||
+    delay < 0 ||
+    delay > 1_500
+  )) {
+    throw new Error("invalid_test_option");
+  }
+
+  return {
+    forceInvalidFirstProvider: supplied.force_invalid_first_provider === true,
+    simulateRateLimitFirstProvider: supplied.simulate_rate_limit_first_provider === true,
+    simulateServiceUnavailableFirstProvider: supplied.simulate_service_unavailable_first_provider === true,
+    simulateTimeoutFirstProvider: supplied.simulate_timeout_first_provider === true,
+    simulateNetworkErrorFirstProvider: supplied.simulate_network_error_first_provider === true,
+    injectFirstProviderDelayMs: typeof delay === "number" ? delay : 0,
+  };
+}
+
 Deno.serve(async (req: Request) => {
-  if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+  if (req.method !== "POST") {
+    return json({ ok: false, error: "method_not_allowed" }, 405, { Allow: "POST" });
+  }
   if (!TEST_RUNNER_KEY) return json({ ok: false, error: "test_runner_not_configured" }, 503);
+
   const suppliedTestRunnerKey = req.headers.get("x-test-runner-key") ?? "";
-  if (!constantTimeEqual(suppliedTestRunnerKey, TEST_RUNNER_KEY)) return json({ ok: false, error: "unauthorized" }, 401);
+  if (suppliedTestRunnerKey.length > 256 || !constantTimeEqual(suppliedTestRunnerKey, TEST_RUNNER_KEY)) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+
   if (!hasConfiguredAiProvider()) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
+
+  const contentType = req.headers.get("content-type") ?? "";
+  if (!/^\s*application\/json(?:\s*;|$)/i.test(contentType)) {
+    return json({ ok: false, error: "unsupported_media_type" }, 415);
+  }
+
+  let rawBody: string;
+  try {
+    rawBody = await readRequestTextLimited(req, MAX_REQUEST_BYTES);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "";
+    if (reason === "payload_too_large") return json({ ok: false, error: "payload_too_large" }, 413);
+    if (reason === "invalid_content_length") return json({ ok: false, error: "invalid_content_length" }, 400);
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+
   let body: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (new TextEncoder().encode(raw).length > 20_000) return json({ ok: false, error: "payload_too_large" }, 413);
-    const parsed = raw ? JSON.parse(raw) : null;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid_json");
+    const parsed = rawBody ? JSON.parse(rawBody) : null;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ ok: false, error: "invalid_request_body" }, 400);
+    }
     body = parsed as Record<string, unknown>;
   } catch {
     return json({ ok: false, error: "invalid_json" }, 400);
   }
+
+  for (const key of Object.keys(body)) {
+    if (!ALLOWED_REQUEST_FIELDS.has(key)) {
+      return json({ ok: false, error: "unsupported_request_field" }, 400);
+    }
+  }
+
   const messages = body.messages;
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 24) return json({ ok: false, error: "messages_must_be_array_1_to_24" }, 400);
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > MAX_MESSAGES) {
+    return json({ ok: false, error: "messages_must_be_array_1_to_24" }, 400);
+  }
   const validMessages = messages.every((item: any) =>
-    item && typeof item === "object" && ["user", "assistant"].includes(item.role) &&
-    typeof item.content === "string" && item.content.length <= 4_000
+    item &&
+    typeof item === "object" &&
+    !Array.isArray(item) &&
+    Object.keys(item).every((key: string) => key === "role" || key === "content") &&
+    ["user", "assistant"].includes(item.role) &&
+    typeof item.content === "string" &&
+    item.content.trim().length > 0 &&
+    item.content.length <= MAX_MESSAGE_CHARS
   );
   if (!validMessages) return json({ ok: false, error: "invalid_message_shape" }, 400);
+
+  let testOptions: ProviderTestOptions;
   try {
-    const suppliedOptions = body.test_options && typeof body.test_options === "object" && !Array.isArray(body.test_options)
-      ? body.test_options as Record<string, unknown>
-      : {};
-    const providerTrace: Array<Record<string, unknown>> = [];
-    const testOptions: ProviderTestOptions = {
-      forceInvalidFirstProvider: suppliedOptions.force_invalid_first_provider === true,
-      simulateRateLimitFirstProvider: suppliedOptions.simulate_rate_limit_first_provider === true,
-      simulateServiceUnavailableFirstProvider: suppliedOptions.simulate_service_unavailable_first_provider === true,
-      simulateTimeoutFirstProvider: suppliedOptions.simulate_timeout_first_provider === true,
-      simulateNetworkErrorFirstProvider: suppliedOptions.simulate_network_error_first_provider === true,
-      injectFirstProviderDelayMs: typeof suppliedOptions.inject_first_provider_delay_ms === "number"
-        ? suppliedOptions.inject_first_provider_delay_ms
-        : 0,
-      trace: providerTrace,
-    };
+    testOptions = parseTestOptions(body.test_options);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "invalid_test_options";
+    return json({ ok: false, error: reason }, 400);
+  }
+
+  const providerTrace: Array<Record<string, unknown>> = [];
+  testOptions.trace = providerTrace;
+
+  try {
     const assessment = await callOpenAI(
       messages as Array<{ role: string; content: string }>,
       testOptions
@@ -586,11 +667,20 @@ Deno.serve(async (req: Request) => {
       ok: true,
       diagnostic: "assessment_valid",
       assessment,
+      test_controls: {
+        mode: "analysis_only",
+        database_access: false,
+        code_execution_enabled: false,
+        project_writes_enabled: false,
+        changes_require_approval: true,
+      },
       test_diagnostics: { provider_trace: providerTrace },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown_error";
-    const safeCode = /^(ai_provider_[a-z0-9_]+|ai_assessment_validation_failed:assessment_[a-z0-9_]+|ai_assessment_validation_failed:validation_error|all_ai_providers_unavailable)$/.test(message) ? message : "test_processor_failed";
+    const safeCode = /^(ai_provider_[a-z0-9_]+|ai_assessment_validation_failed:assessment_[a-z0-9_]+|ai_assessment_validation_failed:validation_error|all_ai_providers_unavailable)$/.test(message)
+      ? message
+      : "test_processor_failed";
     console.error("ai_center_processor_test_failed", { error_code: safeCode });
     return json({ ok: false, error: safeCode }, 502);
   }
