@@ -139,41 +139,24 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'the assistant top-bar control must not introduce horizontal page overflow');
       assert.equal(await page.evaluate(() => typeof window.fbGetToken === 'function' && typeof window.fbConfig === 'function'), true, 'the app Firebase auth helpers must be available to the isolated AI center');
 
-      // Customer list/dossier work is measured only in an explicitly started
-      // diagnostics session; the original function references must be restored.
-      const customerProbeAvailability = await page.evaluate(() => {
-        const names = ['pCustomers','custResults','refreshCust','filtered','drawDrawer'];
-        return {
-          available: names.every(name => typeof window[name] === 'function') &&
-            !!(window.PF && typeof window.PF.customers === 'function'),
-          count: (window.D && window.D().customers || []).length
-        };
-      });
-      assert.equal(customerProbeAvailability.available, true, 'customer runtime functions must be available for diagnostic probes');
-      assert.ok(customerProbeAvailability.count > 0, 'browser fixture must provide synthetic/local customer rows');
-      await page.evaluate(() => {
-        window.__bbpdOriginalOps = {
-          pCustomers: window.pCustomers,
-          pfCustomers: window.PF.customers,
-          custResults: window.custResults,
-          refreshCust: window.refreshCust,
-          filtered: window.filtered,
-          drawDrawer: window.drawDrawer
-        };
-        window.BBPerfDiag.start();
-        window.nav('customers');
-      });
+      // Customer operations live in the app's private IIFE. The only public
+      // surface is a bounded opt-in timing bridge; no record data is exposed.
+      const customerProbeAvailability = await page.evaluate(() => ({
+        available: !!(window.__BBPerfOperations &&
+          typeof window.__BBPerfOperations.start === 'function' &&
+          typeof window.__BBPerfOperations.active === 'function')
+      }));
+      assert.equal(customerProbeAvailability.available, true, 'private customer diagnostics bridge must be available');
+      await page.evaluate(() => window.BBPerfDiag.start());
+      await page.locator('[data-a="nav"][data-p="customers"]').first().click();
       await page.waitForFunction(() =>
         (document.querySelector('#ptitle')?.textContent || '').includes('مشتری') &&
         document.querySelectorAll('#app .bb-customer-card').length > 0
       );
-      await page.evaluate(() => {
-        window.refreshCust();
-        window.custResults();
-      });
-      const probeCustomerId = await page.locator('#app .bb-customer-card').first().getAttribute('data-id');
-      assert.ok(probeCustomerId, 'customer runtime probe must find a rendered customer card');
-      await page.evaluate(id => window.openDrawer(id), probeCustomerId);
+      const customerCard = page.locator('#app .bb-customer-card').first();
+      const customerName = await customerCard.locator('.bb-customer-card-identity b').innerText();
+      await page.locator('#cq').fill(customerName.slice(0, 3));
+      await customerCard.locator('.bb-customer-open').click();
       await page.waitForFunction(() => !!document.querySelector('#dwr.open .bb-customer-drawer'));
       await page.evaluate(() => window.BBPerfDiag.stop());
       const customerOperationProbe = await page.evaluate(() => {
@@ -185,19 +168,12 @@ const server = http.createServer((req, res) => {
         );
         const callers = Array.from(new Set(events.map(event => event.detail.caller)));
         const labels = Array.from(new Set(events.map(event => event.detail.page)));
-        const original = window.__bbpdOriginalOps;
         return {
           callers,
           labels,
           operationCalls: report.summary.operationCalls,
           slowOperations: report.summary.slowOperations,
-          restored: !!original &&
-            window.pCustomers === original.pCustomers &&
-            window.PF.customers === original.pfCustomers &&
-            window.custResults === original.custResults &&
-            window.refreshCust === original.refreshCust &&
-            window.filtered === original.filtered &&
-            window.drawDrawer === original.drawDrawer
+          restored: !window.__BBPerfOperations.active()
         };
       });
       for (const name of ['pCustomers','custResults','refreshCust','filtered','drawDrawer']) {
@@ -208,11 +184,8 @@ const server = http.createServer((req, res) => {
         'customer operation events must be attributed to the customer page');
       assert.ok(customerOperationProbe.operationCalls >= customerOperationProbe.callers.length,
         'operation summary must include the instrumented customer functions');
-      assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore every original customer function');
-      await page.evaluate(() => {
-        window.closeDrawer();
-        window.nav('settings');
-      });
+      assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore the private customer functions');
+      await page.evaluate(() => document.querySelector('[data-a="nav"][data-p="settings"]').click());
       await page.waitForFunction(() => !!document.querySelector('#app .bb-settings-view.bb-settings-home'));
 
       await page.evaluate(() => {
