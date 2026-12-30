@@ -106,3 +106,26 @@ test('PWA explicitly checks for service worker updates on startup and when retur
   assert.ok(index.includes("window.addEventListener('online',registerCurrentServiceWorker)"));
   assert.ok(index.includes("document.addEventListener('visibilitychange'"));
 });
+
+test('pinned topbar icon controls use one muted teal style without changing their actions', () => {
+  const marker = '<style id="bb-topbar-icon-refresh-r1">';
+  const start = index.indexOf(marker);
+  assert.notEqual(start, -1, 'dedicated pinned topbar icon style should exist');
+  const end = index.indexOf('</style>', start);
+  assert.notEqual(end, -1, 'topbar style should be closed');
+  const css = index.slice(start + marker.length, end);
+  assert.ok(css.includes('#top .ta>.ib'));
+  assert.ok(css.includes('#top .ta>#bb-ai-launcher'));
+  assert.ok(css.includes('--bb-topbar-icon'));
+  assert.ok(css.includes('html[data-theme="light"]'));
+  assert.ok(css.includes('prefers-reduced-motion'));
+  assert.ok(index.includes('id="docb" data-a="nav" data-p="docs"'));
+  assert.ok(index.includes('id="mini" data-a="searchopen"'));
+  assert.ok(index.includes('id="viewb" data-a="viewtoggle"'));
+  assert.ok(index.includes('id="thb" data-a="themetoggle"'));
+  assert.ok(index.includes('id="tbn" data-a="newcust"'));
+  assert.ok(!css.includes('#tbn'));
+  const assistant = fs.readFileSync(path.join(docs, 'ai-health-center.js'), 'utf8');
+  assert.ok(assistant.includes("launcher.id = 'bb-ai-launcher'"));
+  assert.ok(assistant.includes('topActions.insertBefore(launcher, themeToggle)'));
+});
