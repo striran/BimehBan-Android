@@ -194,7 +194,7 @@ const server = http.createServer((req, res) => {
         'operation summary must include the instrumented customer functions');
       assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore the private customer functions');
       assert.ok(customerOperationProbe.phaseCalls > 0, 'customer navigation must record render phase timings');
-      for (const phase of ['page-template','dom-insert','money-word-decoration','customer-drawer-render']) {
+      for (const phase of ['page-template','dom-insert','money-word-decoration','drawer-attachments']) {
         assert.ok(customerOperationProbe.phases.includes('phase:' + phase), 'missing customer render phase ' + phase + ' / ' + JSON.stringify(customerOperationProbe));
       }
       await page.evaluate(() => { location.hash = '#/settings'; });
