@@ -17,7 +17,7 @@ const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r281'), 'service worker cache must be bumped for customer runtime diagnostics');
+assert.ok(serviceWorkerSource.includes('dossier-r282'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -51,9 +51,9 @@ assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-9'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-9'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r281'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-10'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-10'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r282'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
@@ -256,6 +256,35 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the integrated panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
+      const loafSupported = await page.evaluate(() => (window.PerformanceObserver && PerformanceObserver.supportedEntryTypes || []).includes('long-animation-frame'));
+      if (loafSupported) {
+        await page.evaluate(() => {
+          const trigger = document.createElement('button');
+          trigger.addEventListener('click', function bbpdLoafSyntheticHandler() {
+            const started = performance.now();
+            while (performance.now() - started < 85) {}
+          });
+          document.body.appendChild(trigger);
+          trigger.click();
+          trigger.remove();
+        });
+        await page.waitForFunction(() => window.BBPerfDiag.report().events.some(e => e.type === 'long-animation-frame'), { timeout: 5000 });
+        const loafSample = await page.evaluate(() => {
+          const report = window.BBPerfDiag.report();
+          return {
+            frames: report.events.filter(e => e.type === 'long-animation-frame'),
+            scripts: report.events.filter(e => e.type === 'long-frame-script'),
+            support: report.events.find(e => e.type === 'long-frame-support')
+          };
+        });
+        assert.ok(loafSample.frames.length > 0, 'supported Chrome must report long animation frames');
+        assert.ok(loafSample.frames.some(e => e.detail.durationMs >= 50), 'LoAF events must retain the measured frame duration');
+        assert.equal(loafSample.support?.detail?.supported, true, 'LoAF support detection must be explicit');
+        for (const script of loafSample.scripts) {
+          assert.ok(typeof script.detail.source === 'string' && script.detail.source.length <= 120, 'script attribution source must be bounded and sanitized');
+          assert.ok(typeof script.detail.function === 'string' && script.detail.function.length <= 100, 'script function attribution must be bounded');
+        }
+      }
       await page.waitForTimeout(120); // Exclude the click/start update from the DOM-mutation baseline.
       const panelMutationCount = await page.evaluate(() => window.BBPerfDiag.report().events.filter(e => e.type === 'dom-batch').length);
       await page.evaluate(() => {
@@ -308,7 +337,7 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => /بایگانی شد/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.ok(uploadedPayload, 'secure upload button must POST a report after explicit confirmation');
       assert.equal(uploadedPayload.schemaVersion, 2);
-      assert.equal(uploadedPayload.tool.version, '1.4.0', 'the sanitizer must preserve the actual client diagnostics version');
+      assert.equal(uploadedPayload.tool.version, '1.5.0', 'the sanitizer must preserve the actual client diagnostics version');
       assert.equal(uploadedPayload.environment.userAgent, 'Chrome', 'browser family must be sent as a bounded enum');
       assert.equal(uploadedPayload.environment.platform, 'Linux', 'OS family must be sent separately from browser family');
       assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');
