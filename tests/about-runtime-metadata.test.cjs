@@ -116,6 +116,7 @@ test('pinned topbar icon controls use one muted teal style without changing thei
   const css = index.slice(start + marker.length, end);
   assert.ok(css.includes('#top .ta>.ib'));
   assert.ok(css.includes('#top .ta>#bb-ai-launcher'));
+  assert.ok(css.includes('#top .ta>#bb-ai-launcher{color:var(--bb-topbar-icon)!important;'));
   assert.ok(css.includes('--bb-topbar-icon'));
   assert.ok(css.includes('html[data-theme="light"]'));
   assert.ok(css.includes('prefers-reduced-motion'));
