@@ -17,7 +17,7 @@ const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r282'), 'service worker cache must be bumped for customer runtime diagnostics');
+assert.ok(serviceWorkerSource.includes('dossier-r283'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -51,9 +51,9 @@ assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-10'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-10'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r282'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-11'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-11'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r283'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region", "source", "function", "invoker"])'), 'server must preserve only allowlisted structural render/DOM and bounded script attribution labels');
@@ -252,6 +252,7 @@ const server = http.createServer((req, res) => {
       await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').click();
       await page.waitForFunction(() => document.querySelector('#bbpd-panel'), { timeout: 10000 });
       assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount inside the AI Center');
+      assert.equal(await page.locator('[data-pd-version]').innerText(), 'نسخه ابزار 1.5.0', 'diagnostics tool version must be readable in the panel');
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'diagnostics must be interactive while the AI Center is open');
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the integrated panel');
       await page.locator('[data-pd-start]').click();
