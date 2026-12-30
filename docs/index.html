@@ -6296,6 +6296,13 @@ html[data-theme="light"] #app .bb-inst-customer-card{
 }
 html[data-theme="light"] #app .bb-inst-customer-head{background:linear-gradient(112deg,rgba(139,92,246,.075),rgba(96,165,250,.025) 48%,transparent 78%)!important}
 html[data-theme="light"] #app .bb-inst-summary-stats>span{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 3px 9px rgba(51,65,85,.035)!important}
+@media(min-width:768px){
+  /* Desktop: stretch the three financial summary tiles to one shared grid-row height. */
+  #app .bb-inst-summary-stats>span{
+    align-self:stretch!important;height:100%!important;min-height:76px!important;
+    box-sizing:border-box!important;
+  }
+}
 @media(max-width:767px){
   #app .bb-inst-customer-card{border-radius:18px!important}
   #app .bb-inst-customer-card::before{border-radius:0 18px 18px 0}
@@ -14701,7 +14708,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.73';
+  var BB_APP_VERSION='14.0.74';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -16924,7 +16931,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r294',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r295',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
