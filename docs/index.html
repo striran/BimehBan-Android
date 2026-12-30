@@ -1442,7 +1442,9 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
   .bb-doc-item-fields{grid-template-columns:minmax(0,1fr) auto;margin:10px 0 9px;gap:7px}
   .bb-doc-required{font-size:.62rem;padding:5px 7px}
   .bb-doc-item-note{margin-left:0}
-  .bb-doc-addbar .btn{flex:1;justify-content:center}
+  .bb-doc-addbar{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:8px}
+  .bb-doc-addbar .btn{width:100%;min-width:0;min-height:40px;flex:none;justify-content:center;padding-inline:12px;white-space:normal;text-align:center;line-height:1.55}
+  .bb-doc-addbar .btn svg{flex:none}
   .bb-doc-copybar{grid-template-columns:1fr}
   .bb-doc-copybar>small{grid-column:auto}
   .bb-doc-preview-head{align-items:flex-start;flex-direction:column}
@@ -14553,7 +14555,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.71';
+  var BB_APP_VERSION='14.0.72';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -16776,7 +16778,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r292',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r293',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
