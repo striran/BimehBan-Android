@@ -15,8 +15,8 @@ const aiCenterPreAuthMigrationSource = fs.readFileSync(path.join(root, 'supabase
 const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
-assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
-assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
+assert.ok(htmlSource.includes('ai-health-center.js?v=ui-5'), 'HTML must load the current AI center UI');
+assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-5'), 'service worker must precache the current AI center UI');
 assert.ok(serviceWorkerSource.includes('dossier-r287'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
