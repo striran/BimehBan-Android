@@ -88,7 +88,7 @@ test('customer, policy and campaign entry forms use the shared full-screen mobil
     assert.ok(css.includes(token),'mobile fullscreen behavior must include '+token);
   assert.ok(!css.includes('font-family:'),'shared modal shell must not replace the app font');
   assert.ok(!css.includes('.inp{'),'shared modal shell must not restyle input fields');
-  assert.ok(html.includes("var BB_APP_VERSION='14.0.80';"));
-  assert.ok(html.includes("service-worker.js?v=sw-r301"));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r301'));
+  assert.ok(html.includes("var BB_APP_VERSION='14.0.81';"));
+  assert.ok(html.includes("service-worker.js?v=sw-r302"));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r302'));
 });
