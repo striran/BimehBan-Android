@@ -189,7 +189,7 @@ test('JSON and encrypted backups include hydrated files, and the worker caches t
   assert.match(html,/file-payload-store\.js\?v=file-store-1/);
   assert.match(worker,/bimehban-pro-enterprise-v140-customer-360-dossier-r294/);
   assert.match(worker,/file-payload-store\.js\?v=file-store-1/);
-  assert.match(html,/14\.0\.72/);
+  assert.match(html,/14\.0\.73/);
 });
 
 test('the private Edge Function requires Firebase identity and never exposes a public bucket',()=>{
