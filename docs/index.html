@@ -6441,6 +6441,92 @@ html[data-theme="light"] #top .ta{
   #top .ta>.ib,#top .ta>#bb-ai-launcher{transition:none}
 }
 </style>
+
+<style id="bb-dashboard-visual-effects-r300">
+/* Dashboard visual depth refresh: decorative CSS only; no render/data/sync changes. */
+html:not(.ui-glow-off):not(.ui-glow-high):not(.ui-depth-low):not(.ui-depth-high) #app .bb-executive-dashboard .bb-dash-card:not(.bb-dash-insight-card){
+  border-color:color-mix(in srgb,var(--ln2) 74%,rgba(var(--g1),.28));
+  background-image:
+    radial-gradient(ellipse at 100% 0,rgba(var(--g1),.075),transparent 54%),
+    linear-gradient(145deg,rgba(255,255,255,.035),transparent 64%);
+  box-shadow:0 14px 32px rgba(7,22,38,.09),0 3px 8px rgba(var(--g1),.035),inset 0 1px 0 rgba(255,255,255,.075);
+}
+html[data-theme="light"]:not(.ui-glow-off):not(.ui-glow-high):not(.ui-depth-low):not(.ui-depth-high) #app .bb-executive-dashboard .bb-dash-card:not(.bb-dash-insight-card){
+  border-color:color-mix(in srgb,#94a3b8 24%,rgba(var(--g1),.22));
+  background-image:
+    radial-gradient(ellipse at 100% 0,rgba(var(--g1),.065),transparent 56%),
+    linear-gradient(145deg,rgba(255,255,255,.92),rgba(239,246,255,.52));
+  box-shadow:0 13px 30px rgba(37,66,101,.085),inset 0 1px 0 rgba(255,255,255,.96);
+}
+html:not(.ui-glow-off):not(.ui-glow-high):not(.ui-depth-low):not(.ui-depth-high) #app .bb-executive-dashboard .bb-dash-insight-card{
+  box-shadow:0 15px 32px rgba(7,22,38,.085),inset 0 1px 0 rgba(255,255,255,.075);
+}
+html:not(.ui-glow-off):not(.ui-glow-high):not(.ui-depth-low):not(.ui-depth-high) #app .bb-executive-dashboard .bb-dash-kpi{
+  border-color:color-mix(in srgb,var(--dash-kpi-color) 25%,var(--ln));
+  background-image:
+    radial-gradient(ellipse at 100% 0,rgba(var(--dash-kpi-rgb),.145),transparent 62%),
+    linear-gradient(150deg,rgba(var(--dash-kpi-rgb),.095),var(--sf) 76%);
+  box-shadow:0 10px 24px rgba(var(--dash-kpi-rgb),.085),inset 0 1px 0 rgba(255,255,255,.12);
+}
+html:not(.ui-glow-off):not(.ui-glow-high):not(.ui-depth-low):not(.ui-depth-high) #app .bb-executive-dashboard .bb-dash-finance-card{
+  border-color:color-mix(in srgb,var(--dash-fin-color) 27%,var(--ln));
+  background-image:
+    radial-gradient(ellipse at 100% 0,rgba(var(--dash-fin-rgb),.15),transparent 62%),
+    linear-gradient(145deg,rgba(255,255,255,.065),transparent 68%);
+  box-shadow:0 11px 26px rgba(var(--dash-fin-rgb),.095),inset 0 1px 0 rgba(255,255,255,.12);
+}
+#app .bb-dash-ops-card .bb-rem-item{
+  border:1px solid color-mix(in srgb,var(--ln2) 76%,rgba(var(--g1),.24));
+  background:linear-gradient(115deg,rgba(var(--g1),.055),var(--sf2));
+  box-shadow:0 7px 18px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.055);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+html[data-theme="dark"] #app .bb-dash-ops-card .bb-rem-item{
+  background:linear-gradient(115deg,rgba(var(--g1),.105),rgba(12,28,44,.94));
+  border-color:rgba(var(--g1),.23);
+  box-shadow:0 8px 19px rgba(0,0,0,.19),inset 0 1px 0 rgba(255,255,255,.045);
+}
+#app .bb-dash-insight-card .db-tiles>div,
+#app .bb-dash-insight-card .db-row,
+#app .bb-dash-aging-row,
+#app .bb-dash-aging-summary,
+#app .bb-dash-forecast-summary{
+  box-shadow:0 4px 13px rgba(15,23,42,.045),inset 0 1px 0 rgba(255,255,255,.28);
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  html:not(.ui-motion-off) #app .bb-executive-dashboard .bb-dash-card:hover,
+  html:not(.ui-motion-off) #app .bb-executive-dashboard .bb-dash-finance-card:hover,
+  html:not(.ui-motion-off) #app .bb-executive-dashboard .bb-dash-insight-card:hover{
+    transform:translateY(-3px);
+    border-color:rgba(var(--g1),.42);
+    box-shadow:0 19px 39px rgba(var(--g1),.105),0 7px 18px rgba(7,22,38,.08),inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  html:not(.ui-motion-off) #app .bb-dash-ops-card .bb-rem-item:hover{
+    transform:translateY(-2px);
+    border-color:rgba(var(--g1),.42);
+    box-shadow:0 14px 27px rgba(7,22,38,.13),inset 0 1px 0 rgba(255,255,255,.1);
+  }
+}
+@media(max-width:767px){
+  html:not(.ui-glow-off):not(.ui-glow-high):not(.ui-depth-low):not(.ui-depth-high) #app .bb-executive-dashboard .bb-dash-card:not(.bb-dash-insight-card){
+    box-shadow:0 9px 22px rgba(7,22,38,.065),inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  #app .bb-dash-ops-card .bb-rem-item{
+    box-shadow:0 5px 13px rgba(7,22,38,.055),inset 0 1px 0 rgba(255,255,255,.045);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #app .bb-executive-dashboard .bb-dash-card:hover,
+  #app .bb-executive-dashboard .bb-dash-finance-card:hover,
+  #app .bb-executive-dashboard .bb-dash-insight-card:hover,
+  #app .bb-dash-ops-card .bb-rem-item:hover{transform:none!important}
+}
+html.ui-motion-off #app .bb-executive-dashboard .bb-dash-card:hover,
+html.ui-motion-off #app .bb-executive-dashboard .bb-dash-finance-card:hover,
+html.ui-motion-off #app .bb-executive-dashboard .bb-dash-insight-card:hover,
+html.ui-motion-off #app .bb-dash-ops-card .bb-rem-item:hover{transform:none!important}
+</style>
+
 </head>
 <body>
 <div id="err"></div>
@@ -14972,7 +15058,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.78';
+  var BB_APP_VERSION='14.0.79';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -15286,7 +15372,7 @@ try {
           '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('cloud',15)+' آخرین انتشار GitHub Pages</span><strong id="bb-about-published-build-value">در حال بررسی…</strong><small id="bb-about-published-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه ساخت و کامیت منتشرشده</small></div>'+
         '</div><div id="bb-about-release-status" class="bb-about-release-status" data-state="unknown"><span id="bb-about-release-status-text" class="bb-about-release-status-text">در حال مقایسه نسخه این دستگاه با آخرین انتشار موفق GitHub Pages…</span><button type="button" class="bb-about-release-check" data-a="bbaboutcheck">بررسی دوباره</button></div><section class="bb-about-build-history"><b class="bb-about-build-history-title">تاریخچه ۵ ساخت اخیر GitHub Pages</b><div id="bb-about-build-history-list" class="bb-about-build-history-list"><small>در حال دریافت از GitHub Pages…</small></div></section><p class="bb-about-runtime-note">شناسه ساخت و کامیت از سابقه واقعی انتشار GitHub Pages خوانده می‌شود؛ کش آفلاین از مرورگر همین دستگاه و نسخه موتور از فایل واقعی همگام‌سازی خوانده می‌شود. برچسب نسخه محصول به‌تنهایی معیار تشخیص به‌روز بودن نیست.</p>'+
         '<div class="bb-release-list">'+
-        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه '+fa(BB_APP_VERSION)+'</b><span class="badge b-ok">نسخه فعلی</span></div><p>• تقویت قفل نمایش عمودی در نسخه نصب‌شده PWA و هماهنگ‌سازی تنظیم جهت با نسخه اندروید.</p><p>• نمایش شناسه ساخت واقعی GitHub Pages و تطبیق دقیق فایل ذخیره‌شده روی دستگاه با آخرین انتشار موفق.</p><p>• بهینه‌سازی محاسبات داشبورد و جلوگیری از جابه‌جایی بی‌دلیل بخش‌ها.</p><p>• نمایش زنده شناسه کش آفلاین و نسخه واقعی موتور همگام‌سازی در پنجره درباره برنامه.</p><p>• بازطراحی مدیریت مدارک و فیلدهای اطلاعاتی با کنترل‌های مدرن و واکنش‌گرا.</p></section>'+
+        '<section class="bb-release current"><div class="bb-release-top"><b>نسخه '+fa(BB_APP_VERSION)+'</b><span class="badge b-ok">نسخه فعلی</span></div><p>• تقویت قفل نمایش عمودی در نسخه نصب‌شده PWA و هماهنگ‌سازی تنظیم جهت با نسخه اندروید.</p><p>• نمایش شناسه ساخت واقعی GitHub Pages و تطبیق دقیق فایل ذخیره‌شده روی دستگاه با آخرین انتشار موفق.</p><p>• بهینه‌سازی محاسبات داشبورد و جلوگیری از جابه‌جایی بی‌دلیل بخش‌ها.</p><p>• تقویت سایه، درخشش ملایم و جلوه شناور کارت‌های داشبورد و ردیف‌های یادآوری، با حفظ تنظیمات ظاهری و کاهش حرکت.</p><p>• نمایش زنده شناسه کش آفلاین و نسخه واقعی موتور همگام‌سازی در پنجره درباره برنامه.</p><p>• بازطراحی مدیریت مدارک و فیلدهای اطلاعاتی با کنترل‌های مدرن و واکنش‌گرا.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۶۲</b></div><p>• بازطراحی بصری پنل‌های تنظیمات با کارت‌های مستقل، سطوح رنگی، کنترل‌های خواناتر و چیدمان واکنش‌گرا؛ اصلاح قالب پیامک‌ها و ورودی تاریخ شمسی.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۹</b></div><p>• بازطراحی اجزای داخلی پنل‌های تنظیمات؛ کارت‌بندی کنترل‌ها و بهبود چیدمان بخش شرکت‌ها، ظاهر، پیامک و پشتیبان.</p></section>'+
         '<section class="bb-release"><div class="bb-release-top"><b>نسخه ۱۴.۰.۵۸</b></div><p>• بهبود پوسته و ساختار کلی فضای تنظیمات.</p></section>'+
@@ -17195,7 +17281,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r299',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r300',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
