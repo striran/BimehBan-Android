@@ -151,3 +151,15 @@ test('reminder folder visuals do not replace reminder actions, customer search, 
   for(const token of ['data-a="rdone"','data-a="rundo"','data-a="remedit"'])assert.ok(card.includes(token),'existing reminder action missing '+token);
   assert.ok(html.includes("case 'remedit': remForm(id); break;"),'manual reminder editing must remain wired');
 });
+
+test('only new manual reminder creation uses the shared full-screen mobile shell while edit mode and existing fields stay intact',()=>{
+  const form=bodyOf('function remForm(remId)', 'function viewForm(');
+  assert.ok(form.includes("layerClass: editing ? '' : 'bb-mobile-entry-modal bb-reminder-entry-modal'"),
+    'new reminder entry must use the shared mobile shell, while editing remains unchanged');
+  for(const token of ['id="frm"','id="r-t"','id="r-d"','id="r-c"','data-jd','data-a="pkopen"',
+    'data-a="mclose"','ثبت یادآوری'])
+    assert.ok(form.includes(token),'existing reminder form control must remain: '+token);
+  assert.ok(html.includes("var BB_APP_VERSION='14.0.76';"));
+  assert.ok(html.includes("service-worker.js?v=sw-r297"));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r297'));
+});
