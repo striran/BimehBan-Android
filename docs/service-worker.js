@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r283';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r284';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,12 +14,12 @@ const APP_SHELL = [
   './sync-v3-master.js',
   './sync-v3-outbox.js',
   './sync-v3-events.js',
-  './sync-v3-engine.js',
+  './sync-v3-engine.js?v=sync-v3-r61',
   './sync-v3-sender.js',
   './sync-v3-keyed-events.js',
   './sync-v3-session.js',
   './sync-v3-rollout.js',
-  './sync-v3-bootstrap.js',
+  './sync-v3-bootstrap.js?v=sync-v3-r61',
   './sync-v3-storage.js',
   './sync-v3-app-adapter.js',
   './sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6',

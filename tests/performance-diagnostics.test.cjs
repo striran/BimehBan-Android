@@ -13,11 +13,22 @@ const receiver = fs.readFileSync(path.join(__dirname, '../supabase/functions/rec
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
   assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-11"></script>'));
   assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
-  for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-engine.js','./sync-v3-session.js','./sync-v3-bootstrap.js']) {
+  for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-session.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
   assert.ok(sw.includes('./performance-diagnostics.js?v=diag-11'));
-  assert.ok(sw.includes('dossier-r283'), 'service worker cache must be bumped for the updated diagnostic client');
+  assert.ok(sw.includes('dossier-r284'), 'service worker cache must be bumped for the updated diagnostic client');
+});
+
+test('every versioned local script is precached with its exact query-string cache key', () => {
+  const scriptUrls = Array.from(html.matchAll(/<script\s+src=["']([^"']+)["']/g), match => match[1]);
+  const versionedLocalScripts = scriptUrls.filter(src => src.startsWith('./') && src.includes('?v='));
+  assert.ok(versionedLocalScripts.length > 0, 'versioned local scripts must be present in the app shell');
+  for (const asset of versionedLocalScripts) {
+    assert.ok(sw.includes("'" + asset + "'"), 'service worker must precache exact versioned URL: ' + asset);
+  }
+  assert.ok(sw.includes("'./sync-v3-engine.js?v=sync-v3-r61'"), 'r61 engine URL must be cached with its query string');
+  assert.ok(sw.includes("'./sync-v3-bootstrap.js?v=sync-v3-r61'"), 'r61 bootstrap URL must be cached with its query string');
 });
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
