@@ -84,7 +84,7 @@ test('About panel explicitly requests and verifies a service worker update from 
   assert.ok(index.includes('registration.installing.state===\'redundant\''));
   assert.ok(index.includes("setTimeout(inspect,500)"));
   assert.ok(index.includes('window.location.reload()'));
-  assert.ok(index.includes('بررسی سرویس‌ورکر انجام شد، اما کش جدید فعال نشد'));
+  assert.ok(index.includes('سرویس‌ورکر جدید هنوز فعال نشد'));
 });
 test('About panel chooses the highest cache revision when app cache names share the same app version',()=>{
   assert.ok(index.includes('function bbAboutCacheRevision(name)'));
