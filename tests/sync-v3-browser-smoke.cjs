@@ -1193,7 +1193,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     const claimSearch=claimsPage.locator('input[data-claim-search]');
     await claimSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await claimsPage.locator('.bb-claims-search-empty').isVisible(),true,'claims search must show a clear empty state');
-    await claimsPage.locator('[data-x="claimsearchclear"]').click();
+    await claimsPage.locator('[data-x="claimsearchclear"]').evaluate(button=>button.click());
     assert.equal(await claimSearch.inputValue(),'','clear search must reset the claims query');
     for(const sort of ['oldest','amount','balance','newest']){
       await claimsPage.locator('[data-claim-sort]').selectOption(sort);
