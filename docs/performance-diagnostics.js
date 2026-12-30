@@ -636,12 +636,33 @@
     // diagnostics upload stays below that server guard even on event-heavy phones.
     // Rank useful evidence first, but restore chronological order in the final report.
     if (JSON.stringify(payload).length > MAX_UPLOAD_CHARS) {
-      var ranked = eventsSafe.map(function (event, index) {
-        return { event: event, index: index, priority: priority(event) };
+      var groupsByType = Object.create(null);
+      eventsSafe.forEach(function (event, index) {
+        var type = String(event && event.type || 'unknown');
+        if (!groupsByType[type]) groupsByType[type] = [];
+        groupsByType[type].push({ event: event, index: index, priority: priority(event) });
       });
-      ranked.sort(function (a, b) {
-        return b.priority - a.priority || b.index - a.index;
+      var groups = Object.keys(groupsByType).map(function (type) {
+        return { type: type, priority: priority(groupsByType[type][0].event), entries: groupsByType[type].slice().reverse(), cursor: 0 };
       });
+      groups.sort(function (a, b) {
+        return b.priority - a.priority || (a.type < b.type ? -1 : a.type > b.type ? 1 : 0);
+      });
+      // Round-robin within event types: a frequent error stream must not crowd
+      // out the only long-frame or scroll samples that explain the slowdown.
+      var ranked = [];
+      var hasMore = true;
+      while (hasMore) {
+        hasMore = false;
+        groups.forEach(function (group) {
+          var entry = group.entries[group.cursor];
+          if (entry) {
+            ranked.push(entry);
+            group.cursor++;
+            hasMore = true;
+          }
+        });
+      }
       var limit = Math.min(1200, ranked.length);
       while (true) {
         var selected = ranked.slice(0, limit).sort(function (a, b) {
