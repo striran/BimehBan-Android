@@ -62,5 +62,29 @@ test('installments workspace has responsive mobile styling and an updated PWA ca
   for(const token of ['bb-installments-page','bb-inst-hero','bb-inst-kpis','bb-inst-customer-grid','bb-installments-accordion-css','bb-inst-summary-stats','bb-inst-row','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive installments style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier'),'service worker cache must be bumped for the new installments workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r294'),'service worker cache must be bumped for the new installments workspace');
+});
+
+test('installment customer accordions use premium identity and separated financial tiles in both themes',()=>{
+  const style=bodyOf('<style id="bb-installments-customer-cards-premium-css">','</style>');
+  for(const token of [
+    '#app .bb-inst-customer-card::before',
+    '#app .bb-inst-customer-card[open]',
+    'grid-template-columns:minmax(0,1.12fr) repeat(3,minmax(78px,.72fr)) 28px!important',
+    '#app .bb-inst-customer-identity',
+    'width:50px!important;height:50px!important',
+    '#app .bb-inst-summary-stats>span:nth-child(1)',
+    '#app .bb-inst-summary-stats>span:nth-child(2)',
+    '#app .bb-inst-summary-stats>span:nth-child(3)',
+    'background:linear-gradient(145deg,rgba(var(--bb-inst-stat-rgb),.115),var(--sf2) 82%)',
+    'html[data-theme="light"] #app .bb-inst-customer-card',
+    '@media(max-width:767px)',
+    'grid-template-columns:repeat(3,minmax(0,1fr))!important',
+    '@media(max-width:380px)',
+    'grid-template-columns:repeat(2,minmax(0,1fr))!important',
+    'prefers-reduced-motion:reduce'
+  ]) assert.ok(style.includes(token),'missing premium installment customer-card treatment '+token);
+  assert.ok(html.includes('var BB_APP_VERSION=\'14.0.73\';'));
+  assert.ok(html.includes('service-worker.js?v=sw-r294'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r294'));
 });
