@@ -165,7 +165,7 @@ function sanitizeMetrics(input: unknown): Record<string, unknown> {
 
 function sanitizeSummary(input: unknown): Record<string, unknown> {
   const s = input && typeof input === "object" ? input as Record<string, unknown> : {};
-  const keys = ["errors", "unhandledRejections", "longTasks", "frameStallsOver50ms", "frameStallsOver100ms", "renderCalls", "renderTotalMs", "slowRenders", "resourceErrors", "layoutShifts", "domMutationRecords", "clicks", "scrolls", "droppedEvents", "frameStallP95Ms", "slowInteractionGroups", "slowInteractionSamples"];
+  const keys = ["errors", "unhandledRejections", "longTasks", "frameStallsOver50ms", "frameStallsOver100ms", "renderCalls", "renderTotalMs", "slowRenders", "resourceErrors", "layoutShifts", "domMutationRecords", "clicks", "scrolls", "droppedEvents", "frameStallP95Ms", "slowInteractionGroups", "slowInteractionSamples", "renderPhaseCalls", "renderPhaseTotalMs", "slowRenderPhases"];
   const out: Record<string, unknown> = {};
   for (const key of keys) out[key] = finite(s[key], 0, 10_000_000) ?? 0;
   const callers = Array.isArray(s.topRenderCallers) ? s.topRenderCallers.slice(0, 6) : [];
@@ -175,6 +175,18 @@ function sanitizeSummary(input: unknown): Record<string, unknown> {
     const calls = finite((item as Record<string, unknown>).calls, 0, 10_000_000);
     return typeof caller === "string" && safeStructuralLabel.test(caller) && calls !== null
       ? [{ caller, calls }] : [];
+  });
+  const phases = Array.isArray(s.topRenderPhases) ? s.topRenderPhases.slice(0, 8) : [];
+  const allowedPhases = new Set(["navigation", "page-template", "dom-insert", "currency-labels", "money-words-refresh", "dashboard-layout", "order-editor-binding", "floating-action-button", "customer-drawer-render", "render-animation-scheduling", "traffic-central-start", "dashboard-metrics-start", "settings-side-work", "sync-extra-ui", "drawer-attachments", "money-word-decoration", "money-word-decoration-after-installments", "installment-group-decoration", "settings-live-decoration", "settings-nested-layout"]);
+  out.topRenderPhases = phases.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const phase = (item as Record<string, unknown>).phase;
+    const calls = finite((item as Record<string, unknown>).calls, 0, 10_000_000);
+    const totalMs = finite((item as Record<string, unknown>).totalMs, 0, 10_000_000);
+    const maxMs = finite((item as Record<string, unknown>).maxMs, 0, 10_000_000);
+    const slowCalls = finite((item as Record<string, unknown>).slowCalls, 0, 10_000_000);
+    return typeof phase === "string" && allowedPhases.has(phase) && calls !== null && totalMs !== null && maxMs !== null && slowCalls !== null
+      ? [{ phase, calls, totalMs, maxMs, slowCalls }] : [];
   });
   return out;
 }

@@ -17,7 +17,7 @@ const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r279'), 'service worker cache must be bumped for customer runtime diagnostics');
+assert.ok(serviceWorkerSource.includes('dossier-r280'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -51,15 +51,17 @@ assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-7'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-7'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r279'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-8'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-8'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r280'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
 assert.ok(edgeFunctionSource.includes('slowInteractionSamples'), 'server summary must preserve grouped slow interaction sample counts');
 assert.ok(edgeFunctionSource.includes('maxDurationMs') && edgeFunctionSource.includes('samples'), 'server must retain bounded grouped interaction metrics');
 assert.ok(htmlSource.includes('var bbPerfMeasuredRender=render;'), 'the app lexical render binding must be instrumented before it is exported');
+assert.ok(clientSource.includes('recordRenderPhase: function (name, durationMs)'), 'the diagnostics client must accept bounded per-phase measurements');
+assert.ok(edgeFunctionSource.includes('topRenderPhases'), 'the report receiver must preserve per-phase render aggregates');
 assert.ok(edgeFunctionSource.includes('const osInput = String(environment.platform ?? ua).slice(0, 100);'), 'server must read OS family from the separate platform field');
 assert.ok(edgeFunctionSource.includes('if (["Edge", "Firefox", "Chrome", "Safari", "Other"].includes(ua)) return ua;'), 'server must accept normalized browser-family enums');
 assert.ok(edgeFunctionSource.includes('os: osFamily(osInput)'), 'server must persist the OS family derived from platform');
@@ -173,7 +175,13 @@ const server = http.createServer((req, res) => {
           labels,
           operationCalls: report.summary.operationCalls,
           slowOperations: report.summary.slowOperations,
-          restored: !window.__BBPerfOperations.active()
+          restored: !window.__BBPerfOperations.active(),
+          phaseCalls: report.summary.renderPhaseCalls,
+          phases: Array.from(new Set(report.events.filter(event =>
+            (event.type === 'render' || event.type === 'slow-render') &&
+            typeof event.detail.caller === 'string' &&
+            event.detail.caller.indexOf('phase:') === 0
+          ).map(event => event.detail.caller)))
         };
       });
       for (const name of ['pCustomers','custResults','refreshCust','filtered','drawDrawer']) {
@@ -185,6 +193,10 @@ const server = http.createServer((req, res) => {
       assert.ok(customerOperationProbe.operationCalls >= customerOperationProbe.callers.length,
         'operation summary must include the instrumented customer functions');
       assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore the private customer functions');
+      assert.ok(customerOperationProbe.phaseCalls > 0, 'customer navigation must record render phase timings');
+      for (const phase of ['page-template','dom-insert','money-word-decoration','drawer-attachments']) {
+        assert.ok(customerOperationProbe.phases.includes('phase:' + phase), 'missing customer render phase ' + phase + ' / ' + JSON.stringify(customerOperationProbe));
+      }
       await page.evaluate(() => { location.hash = '#/settings'; });
       await page.waitForFunction(() => !!document.querySelector('#app .bb-settings-view.bb-settings-home'));
 
@@ -300,6 +312,8 @@ const server = http.createServer((req, res) => {
       assert.ok(!JSON.stringify(uploadedPayload).includes('synthetic diagnostic test error'), 'uploaded report must omit arbitrary error text');
       assert.ok(!JSON.stringify(uploadedPayload).includes('stack'), 'uploaded report must omit stack traces');
       assert.ok(uploadedPayload.events.some(e => e.detail && typeof e.detail.caller === 'string'), 'uploaded render events must retain only sanitized caller labels');
+      assert.ok(uploadedPayload.events.some(e => e.detail && typeof e.detail.caller === 'string' && e.detail.caller.indexOf('phase:') === 0), 'uploaded reports must preserve phase labels');
+      assert.ok(uploadedPayload.summary.renderPhaseCalls > 0 && Array.isArray(uploadedPayload.summary.topRenderPhases), 'uploaded report must retain bounded phase aggregates');
       assert.ok(uploadedPayload.events.every(e => !e.detail || !e.detail.roots || /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(e.detail.roots)), 'uploaded DOM roots must remain structural and bounded');
       await page.locator('[data-pd-send]').click();
       await page.waitForFunction(() => /قبلاً از همین نشست ارسال شده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
