@@ -66,3 +66,29 @@ test('campaign calculation and stored schema stay intact; PWA cache is updated',
   }
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier'));
 });
+
+test('customer, policy and campaign entry forms use the shared full-screen mobile shell without changing form behavior',()=>{
+  const policy=bodyOf('polForm','iconGrid');
+  assert.ok(policy.includes("layerClass: 'bb-mobile-entry-modal bb-policy-entry-modal'"));
+  for(const token of ['id="fp"','id="p-c"','id="p-pr"','id="instRows"','ذخیره بیمه‌نامه'])
+    assert.ok(policy.includes(token),'policy form hook must remain: '+token);
+  const campaign=bodyOf('cmpForm','duplicateCmp');
+  assert.ok(campaign.includes("layerClass: 'bb-cmp-modal bb-mobile-entry-modal'"));
+  for(const token of ['id="fcm"','data-cmp-step="1"','data-cmp-step="4"','id="bbCmpPrev"','id="bbCmpNext"','id="bbCmpSave"'])
+    assert.ok(campaign.includes(token),'campaign wizard hook must remain: '+token);
+  assert.ok(html.includes("modal(html,{size:'lg',layerClass:'bb-customer-modal bb-mobile-entry-modal'});"));
+  assert.ok(html.includes('id="fc" class="bb-customer-form"'));
+  assert.ok(html.includes('bb-customer-form-footer'));
+  assert.ok(html.includes('data-bb-customer-save'));
+  const start=html.indexOf('<style id="bb-mobile-entry-modal-fullscreen-r1">'),end=html.indexOf('</style>',start);
+  assert.ok(start>=0&&end>start,'shared mobile entry modal stylesheet must exist');
+  const css=html.slice(start,end);
+  for(const token of ['@media(max-width:767px)','height:100dvh!important','safe-area-inset-top','safe-area-inset-bottom',
+    'flex:0 0 auto!important','overflow-y:auto!important','overscroll-behavior-y:contain','.mft>.btn','scroll-margin-block:14px'])
+    assert.ok(css.includes(token),'mobile fullscreen behavior must include '+token);
+  assert.ok(!css.includes('font-family:'),'shared modal shell must not replace the app font');
+  assert.ok(!css.includes('.inp{'),'shared modal shell must not restyle input fields');
+  assert.ok(html.includes("var BB_APP_VERSION='14.0.75';"));
+  assert.ok(html.includes("service-worker.js?v=sw-r296"));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r296'));
+});
