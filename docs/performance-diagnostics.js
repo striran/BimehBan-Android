@@ -563,10 +563,10 @@
       return 'other';
     }
     function browserFamily(ua) {
-      if (/Edg\\//.test(ua)) return 'Edge';
-      if (/Firefox\\//.test(ua)) return 'Firefox';
-      if (/Chrome\\//.test(ua) && !/Chromium\\//.test(ua)) return 'Chrome';
-      if (/Safari\\//.test(ua) && !/Chrome\\//.test(ua)) return 'Safari';
+      if (/Edg\//.test(ua)) return 'Edge';
+      if (/Firefox\//.test(ua)) return 'Firefox';
+      if (/Chrome\//.test(ua) && !/Chromium\//.test(ua)) return 'Chrome';
+      if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return 'Safari';
       return 'Other';
     }
     function osFamily(ua) {
