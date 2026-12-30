@@ -8055,7 +8055,7 @@ function remForm(remId) {
       '<button type="button" class="pb" data-a="pkopen" data-for="r-d">' + ic('cal', 17) + '</button></div>', 1, 'تاریخ معتبر نیست') +
     fld('r-c', 'اتصال به مشتری (اختیاری)', '<select class="inp" id="r-c" name="customerId">' + customerOptions + '</select>') +
     '</div><div class="bb-rem-form-tip">' + ic('info', 14) + '<span>یادآوری دستی فقط برای پیگیری شخصی است؛ تاریخ سررسید اقساط و تمدیدهای خودکار از بیمه‌نامه‌ها گرفته می‌شود و با این فرم تغییر نمی‌کند.</span></div></div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
-    '<button type="submit" class="btn btn-p">' + ic('check', 16) + (editing ? ' ذخیره تغییرات' : ' ثبت یادآوری') + '</button></div></form>', { size: 'lg', layerClass: editing ? '' : 'bb-mobile-entry-modal bb-reminder-entry-modal' });
+    '<button type="submit" class="btn btn-p">' + ic('check', 16) + (editing ? ' ذخیره تغییرات' : ' ثبت یادآوری') + '</button></div></form>', { layerClass: editing ? '' : 'bb-mobile-entry-modal bb-reminder-entry-modal' });
   guardForm('frm');
 }
 function viewForm() {

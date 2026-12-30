@@ -154,6 +154,7 @@ test('reminder folder visuals do not replace reminder actions, customer search, 
 
 test('only new manual reminder creation uses the shared full-screen mobile shell while edit mode and existing fields stay intact',()=>{
   const form=bodyOf('function remForm(remId)', 'function viewForm(');
+  assert.ok(!form.includes("size: 'lg'"),'desktop reminder modal must retain its original standard width');
   assert.ok(form.includes("layerClass: editing ? '' : 'bb-mobile-entry-modal bb-reminder-entry-modal'"),
     'new reminder entry must use the shared mobile shell, while editing remains unchanged');
   for(const token of ['id="frm"','id="r-t"','id="r-d"','id="r-c"','data-jd','data-a="pkopen"',
