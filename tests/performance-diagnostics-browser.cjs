@@ -234,6 +234,26 @@ const server = http.createServer((req, res) => {
       });
       await page.locator('#bb-ai-launcher').click();
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'AI health center dialog must open');
+      await page.waitForTimeout(120);
+      const composerUi = await page.evaluate(() => {
+        const title = document.querySelector('#bb-ai-title');
+        const folder = document.querySelector('#bb-ai-folder');
+        const titleStyle = title ? getComputedStyle(title) : null;
+        const folderStyle = folder ? getComputedStyle(folder) : null;
+        return {
+          focusedRequest: document.activeElement === document.querySelector('#bb-ai-input'),
+          titleRadius: titleStyle && titleStyle.borderRadius,
+          folderRadius: folderStyle && folderStyle.borderRadius,
+          titleBorder: titleStyle && titleStyle.borderTopColor,
+          folderBorder: folderStyle && folderStyle.borderTopColor,
+          titleBackground: titleStyle && titleStyle.backgroundColor,
+          folderBackground: folderStyle && folderStyle.backgroundColor
+        };
+      });
+      assert.equal(composerUi.focusedRequest, false, 'opening the AI Center must not focus the request textarea or trigger the mobile keyboard');
+      assert.equal(composerUi.titleRadius, composerUi.folderRadius, 'title input must match the neighboring composer field radius');
+      assert.equal(composerUi.titleBorder, composerUi.folderBorder, 'title input must match the neighboring composer field border');
+      assert.equal(composerUi.titleBackground, composerUi.folderBackground, 'title input must match the neighboring composer field background');
       assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="chat"]').count(), 1, 'chat tab must be available');
       assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').count(), 1, 'integrated diagnostics tab must be available');
       await page.locator('#bb-ai-input').fill('تست تاریخچه مشترک');
