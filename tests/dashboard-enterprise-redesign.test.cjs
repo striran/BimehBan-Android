@@ -369,3 +369,13 @@ test('dashboard layout does not re-append sections when their requested order is
   assert.ok(layout.includes('shell.classList.toggle(\'bb-dash-editing\',!!ui.dashLayoutEdit)'),
     'dashboard edit mode must remain available');
 });
+
+test('dashboard cards regain refined depth and reminder-row surfaces while honoring visual and motion preferences',()=>{
+  const css=bodyOf('<style id="bb-dashboard-visual-effects-r300">','</style>');
+  for(const token of ['radial-gradient','box-shadow:0 14px 32px','bb-dash-ops-card .bb-rem-item','translateY(-3px)','prefers-reduced-motion:no-preference','ui-glow-off','ui-depth-low','ui-motion-off']) {
+    assert.ok(css.includes(token),'dashboard visual finish must include '+token);
+  }
+  assert.ok(html.includes("var BB_APP_VERSION='14.0.79';"));
+  assert.ok(html.includes("service-worker.js?v=sw-r300"));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r300'));
+});
