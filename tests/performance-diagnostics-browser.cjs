@@ -173,18 +173,24 @@ const server = http.createServer((req, res) => {
           labels,
           operationCalls: report.summary.operationCalls,
           slowOperations: report.summary.slowOperations,
-          restored: !window.__BBPerfOperations.active()
+          restored: !window.__BBPerfOperations.active(),
+          moneyBridgeRestored: !window.__BBPerfMoneyOperations.active()
         };
       });
       for (const name of ['pCustomers','custResults','refreshCust','filtered','drawDrawer']) {
         assert.ok(customerOperationProbe.callers.includes('operation:' + name),
           'diagnostics must time the real customer operation: ' + name + ' / ' + JSON.stringify(customerOperationProbe));
       }
+      for (const name of ['xafter','applyCurrencyLabels','refreshMoneyWords','bbApplyDashboardLayout','bbBindOrderEditors','fab','bbTrafficCentralStart','decorateMoney']) {
+        assert.ok(customerOperationProbe.callers.includes('operation:' + name),
+          'diagnostics must time the render phase: ' + name + ' / ' + JSON.stringify(customerOperationProbe));
+      }
       assert.ok(customerOperationProbe.labels.length > 0 && customerOperationProbe.labels.every(label => label === 'مشتریان'),
         'customer operation events must be attributed to the customer page');
       assert.ok(customerOperationProbe.operationCalls >= customerOperationProbe.callers.length,
         'operation summary must include the instrumented customer functions');
       assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore the private customer functions');
+      assert.equal(customerOperationProbe.moneyBridgeRestored, true, 'stopping diagnostics must restore the private money decorator');
       await page.evaluate(() => { location.hash = '#/settings'; });
       await page.waitForFunction(() => !!document.querySelector('#app .bb-settings-view.bb-settings-home'));
 
