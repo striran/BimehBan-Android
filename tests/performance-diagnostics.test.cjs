@@ -98,7 +98,7 @@ test('oversized upload keeps high-value events and stays below the receiver byte
   const functionStart = source.indexOf('  function uploadSafeReport()');
   const functionEnd = source.indexOf('  function sendReport()', functionStart);
   assert.ok(functionStart >= 0 && functionEnd > functionStart, 'upload sanitizer function must be present');
-  const sandbox = { report: () => raw, navigator: { userAgent: raw.environment.userAgent }, VERSION: '1.5.1' };
+  const sandbox = { report: () => raw, navigator: { userAgent: raw.environment.userAgent }, VERSION: '1.5.1', MAX_UPLOAD_CHARS: 240000 };
   vm.runInNewContext(source.slice(functionStart, functionEnd) + String.fromCharCode(10) + 'this.uploadSafeReport = uploadSafeReport;', sandbox);
   const payload = sandbox.uploadSafeReport();
   const body = JSON.stringify(payload);
