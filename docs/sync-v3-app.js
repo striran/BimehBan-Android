@@ -499,7 +499,7 @@
       };
       syncPerfEnd('trackLocal.prepare',prepareStarted);
       var trackStarted=syncPerfStart(),result;
-      try{result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings,{authorizedDeletes:deleteIntents);}
+      try{result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings,{authorizedDeletes:deleteIntents});}
       finally{syncPerfEnd('trackLocal.trackData',trackStarted);}
       // If a row vanished without a matching, persisted user-delete action,
       // restore its last synchronized copy locally instead of emitting a tombstone.
