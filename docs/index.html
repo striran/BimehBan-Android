@@ -14442,7 +14442,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.66';
+  var BB_APP_VERSION='14.0.67';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -14602,52 +14602,114 @@ try {
     if(!window.caches||typeof window.caches.keys!=='function'){
       return Promise.reject(new Error('Cache Storage در این مرورگر در دسترس نیست'));
     }
-    return window.caches.keys().then(function(beforeNames){
-      var beforeRevision=(beforeNames||[]).filter(function(name){
-        return /^bimehban-pro-enterprise-v\d+-/.test(name);
-      }).reduce(function(max,name){
-        return Math.max(max,bbAboutCacheRevision(name));
-      },0);
-      return navigator.serviceWorker.register('./service-worker.js?v=sw-r285',{scope:'./',updateViaCache:'none'}).then(function(registration){
-        return new Promise(function(resolve){
-          var started=Date.now();
-          function currentState(){
-            var active=registration.active;
-            return 'active='+(active?active.state:'none')+
-              ', activeScript='+(active?active.scriptURL:'none')+
-              ', installing='+(registration.installing?registration.installing.state:'none')+
-              ', waiting='+(registration.waiting?registration.waiting.state:'none');
-          }
-          function inspect(){
-            window.caches.keys().then(function(names){
-              var candidates=(names||[]).filter(function(name){
-                return /^bimehban-pro-enterprise-v\d+-/.test(name);
-              });
-              var newest=candidates.reduce(function(best,name){
-                return bbAboutCacheRevision(name)>bbAboutCacheRevision(best)?name:best;
-              },'');
-              var revision=bbAboutCacheRevision(newest);
-              var active=registration.active;
-              var activeScript=active&&active.scriptURL||'';
-              var activeIsCurrent=!!(active&&active.state==='activated'&&activeScript.indexOf('service-worker.js?v=sw-r285')!==-1);
-              if(revision>=285&&activeIsCurrent){
-                resolve({updated:revision>beforeRevision,current:true,cacheName:newest,state:currentState()});
-                return;
+    return bbAboutGetPublishedBuild(true).then(function(published){
+      var targetCacheName=String(published&&published.cacheName||'');
+      var targetRevision=bbAboutCacheRevision(targetCacheName);
+      var targetVersion=String(published&&published.cacheVersion||'');
+      if(!targetCacheName||!targetRevision||!/^r\d+$/.test(targetVersion)){
+        throw new Error('شناسه کش آخرین انتشار GitHub Pages قابل تشخیص نیست');
+      }
+      if(!published.indexFingerprint){
+        throw new Error('اثر انگشت فایل برنامه از انتشار آنلاین دریافت نشد');
+      }
+      var workerToken='sw-'+targetVersion;
+      var workerUrl='./service-worker.js?v='+encodeURIComponent(workerToken);
+      return Promise.all([
+        window.caches.keys(),
+        typeof navigator.serviceWorker.getRegistration==='function'
+          ?navigator.serviceWorker.getRegistration('./').catch(function(){return null;})
+          :Promise.resolve(null)
+      ]).then(function(parts){
+        var beforeNames=parts[0]||[];
+        var previousRegistration=parts[1];
+        var previousActive=previousRegistration&&previousRegistration.active;
+        var wasCurrent=!!(previousActive&&previousActive.state==='activated'&&
+          String(previousActive.scriptURL||'').indexOf(workerToken)!==-1&&
+          beforeNames.indexOf(targetCacheName)!==-1);
+        return navigator.serviceWorker.register(workerUrl,{scope:'./',updateViaCache:'none'}).then(function(registration){
+          var updateCheck=typeof registration.update==='function'?registration.update():Promise.resolve();
+          return Promise.resolve(updateCheck).catch(function(){return null;}).then(function(){
+            return new Promise(function(resolve){
+              var started=Date.now(),settled=false;
+              function finish(value){
+                if(settled)return;
+                settled=true;
+                resolve(value);
               }
-              if(registration.installing&&registration.installing.state==='redundant'){
-                resolve({updated:false,current:false,error:'سرویس‌ورکر جدید نصب نشد؛ نسخه قبلی حفظ شد',state:currentState()});
-                return;
+              function currentState(){
+                var active=registration.active;
+                return 'targetCache='+targetCacheName+
+                  ', active='+(active?active.state:'none')+
+                  ', activeScript='+(active?active.scriptURL:'none')+
+                  ', installing='+(registration.installing?registration.installing.state:'none')+
+                  ', waiting='+(registration.waiting?registration.waiting.state:'none');
               }
-              if(Date.now()-started>=20000){
-                resolve({updated:false,current:false,cacheName:newest,error:'سرویس‌ورکر r285 در این نوبت فعال نشد',state:currentState()});
-                return;
+              function inspect(){
+                window.caches.keys().then(function(names){
+                  names=names||[];
+                  var targetPresent=names.indexOf(targetCacheName)!==-1;
+                  var active=registration.active;
+                  var activeScript=active&&active.scriptURL||'';
+                  var activeIsTarget=!!(active&&active.state==='activated'&&
+                    activeScript.indexOf(workerUrl.slice(2))!==-1);
+                  if(targetPresent&&activeIsTarget){
+                    return window.caches.open(targetCacheName).then(function(cache){
+                      return cache.match('./index.html');
+                    }).then(function(response){
+                      if(!response)throw new Error('فایل index.html در کش هدف پیدا نشد');
+                      return response.text();
+                    }).then(function(source){
+                      return bbAboutFingerprint(source);
+                    }).then(function(fingerprint){
+                      if(fingerprint===published.indexFingerprint){
+                        finish({
+                          updated:!wasCurrent,
+                          current:true,
+                          cacheName:targetCacheName,
+                          state:currentState(),
+                          runNumber:published.runNumber
+                        });
+                      }else if(Date.now()-started>=45000){
+                        finish({
+                          updated:false,
+                          current:false,
+                          cacheName:targetCacheName,
+                          error:'کش هدف فعال شد، اما فایل برنامه داخل آن با آخرین انتشار GitHub Pages یکسان نیست',
+                          state:currentState()
+                        });
+                      }else{
+                        setTimeout(inspect,500);
+                      }
+                    }).catch(function(error){
+                      if(Date.now()-started>=45000){
+                        finish({updated:false,current:false,cacheName:targetCacheName,
+                          error:error&&error.message?String(error.message):'خواندن فایل کش هدف ناموفق بود',
+                          state:currentState()});
+                      }else{
+                        setTimeout(inspect,500);
+                      }
+                    });
+                  }
+                  if(registration.installing&&registration.installing.state==='redundant'){
+                    finish({updated:false,current:false,cacheName:targetCacheName,
+                      error:'سرویس‌ورکر جدید نصب نشد؛ نسخه قبلی حفظ شد',state:currentState()});
+                    return;
+                  }
+                  if(Date.now()-started>=45000){
+                    finish({updated:false,current:false,cacheName:targetCacheName,
+                      error:'کش هدف '+targetVersion+' در این نوبت فعال نشد',state:currentState()});
+                    return;
+                  }
+                  setTimeout(inspect,500);
+                }).catch(function(error){
+                  finish({updated:false,current:false,cacheName:targetCacheName,
+                    error:error&&error.message?String(error.message):'خواندن کش ناموفق بود',
+                    state:currentState()});
+                });
               }
-              setTimeout(inspect,500);
-            }).catch(function(error){
-              resolve({updated:false,current:false,error:error&&error.message?String(error.message):'خواندن کش ناموفق بود',state:currentState()});
+              inspect();
             });
-          }
-          inspect();
+          });
         });
       });
     });
@@ -16603,7 +16665,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r285',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r288',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
