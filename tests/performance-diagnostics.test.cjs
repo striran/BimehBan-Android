@@ -95,7 +95,7 @@ test('customer-page render probes use the private opt-in bridge and restore scop
   assert.ok(source.includes('operationCalls: operationEvents.length'));
   assert.ok(source.includes('slowOperations: slowOperations'));
   assert.ok(source.includes('topOperations: topOperations'));
-  assert.ok(source.includes('بازسازی سنگین بخش مشتریان'));
+  assert.ok(source.includes('عملیات سنگین رابط کاربری'));
 });
 
 test('the diagnostic interface mounts on demand inside the AI Center and remains responsive on phones', () => {
