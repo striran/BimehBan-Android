@@ -11,13 +11,13 @@ const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'u
 const receiver = fs.readFileSync(path.join(__dirname, '../supabase/functions/receive-performance-report/index.ts'), 'utf8');
 
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
-  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-11"></script>'));
+  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-12"></script>'));
   assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
   for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-session.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
-  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-11'));
-  assert.ok(sw.includes('dossier-r285'), 'service worker cache must be bumped for the updated diagnostic client');
+  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-12'));
+  assert.ok(sw.includes('dossier-r286'), 'service worker cache must be bumped for the updated diagnostic client');
 });
 
 test('every versioned local script is precached with its exact query-string cache key', () => {
@@ -33,7 +33,7 @@ test('every versioned local script is precached with its exact query-string cach
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.doesNotThrow(() => new vm.Script(source));
-  assert.match(source, /VERSION = '1.5.0'/);
+  assert.match(source, /VERSION = '1.5.1'/);
   assert.ok(source.includes('data-pd-version dir="ltr">نسخه ابزار '), 'tool version must be visible in the diagnostic panel');
   assert.ok(source.includes("' + VERSION + '</small>"), 'visible tool version must come from the runtime version constant');
   assert.match(source, /SESSION_MS\s*=\s*180000/);
@@ -61,6 +61,51 @@ test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.ok(receiver.includes('session_id=eq.'), 'server must query the stored session before inserting a report');
   assert.match(receiver, /duplicate: isDuplicate/);
   assert.match(receiver, /existingArchiveResponse/);
+});
+
+
+test('oversized upload keeps high-value events and stays below the receiver byte limit', () => {
+  const startedAt = '2026-12-30T08:00:00.000Z';
+  const types = ['scroll','long-animation-frame','long-frame-script','slow-render','frame-stall','javascript-error'];
+  const largeLabel = (char) => char.repeat(170);
+  const events = Array.from({ length: 1800 }, (_, index) => ({
+    t: index,
+    at: startedAt,
+    type: index === 0 ? 'session-start' : (index === 1 ? 'javascript-error' : types[index % types.length]),
+    page: 'customers',
+    detail: {
+      caller: largeLabel('c'),
+      roots: largeLabel('r'),
+      region: largeLabel('g'),
+      source: largeLabel('s'),
+      function: largeLabel('f'),
+      invoker: largeLabel('i'),
+      durationMs: 180
+    }
+  }));
+  const raw = {
+    tool: { version: '1.5.1' },
+    session: { id: 'pd-bulk-test-0001', startedAt, durationMs: 180000 },
+    environment: { userAgent: 'Mozilla/5.0 Chrome/138.0.0.0', platform: 'Linux' },
+    metrics: {},
+    summary: { droppedEvents: 0, topRenderCallers: [], topLongFrameScripts: [] },
+    events,
+    previousSession: null
+  };
+  const functionStart = source.indexOf('  function uploadSafeReport()');
+  const functionEnd = source.indexOf('  function sendReport()', functionStart);
+  assert.ok(functionStart >= 0 && functionEnd > functionStart, 'upload sanitizer function must be present');
+  const sandbox = { report: () => raw, navigator: { userAgent: raw.environment.userAgent }, VERSION: '1.5.1' };
+  vm.runInNewContext(source.slice(functionStart, functionEnd) + '\\nthis.uploadSafeReport = uploadSafeReport;', sandbox);
+  const payload = sandbox.uploadSafeReport();
+  const body = JSON.stringify(payload);
+  assert.ok(body.length <= 240000, 'upload JSON must stay below the 300 KB server limit with a safety margin');
+  assert.ok(payload.summary.droppedEvents > 0, 'trimmed events must be accounted for');
+  assert.ok(payload.events.some(event => event.type === 'session-start'), 'session marker must survive trimming');
+  assert.ok(payload.events.some(event => event.type === 'javascript-error'), 'JavaScript errors must survive trimming');
+  assert.ok(payload.events.some(event => event.type === 'long-frame-script'), 'long-frame attribution must survive trimming');
+  assert.ok(payload.events.some(event => event.type === 'scroll'), 'scroll evidence must survive trimming');
+  assert.ok(payload.events.length < events.length, 'only excess events should be trimmed');
 });
 
 test('privacy guards never serialize form field values or customer records', () => {
