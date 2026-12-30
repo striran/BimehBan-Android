@@ -162,7 +162,7 @@ test('Customer 360 cards retain identity, contact, insurer, financial, status an
   for(const token of [
     'bb-customer-card-360','bb-c360-contact','customer.phone','customer.city',
     'bb-c360-status','bb-c360-code','bb-c360-date','bb-c360-insurer-wrap',
-    'bbCustomerInsurerLine(metrics.policies,true)','policy.insurer',
+    'bbCustomerInsurerLine(metrics.policies,true)',
     'money(metrics.premium)','money(metrics.commission)','currencyUnit()',
     'metrics.policies.length','metrics.openInstallments','metrics.followups',
     'bb-customer-source','cActions(customer)','bb-customer-open'
@@ -170,6 +170,7 @@ test('Customer 360 cards retain identity, contact, insurer, financial, status an
   for(const token of ['bb-c360-stat-icon','bb-customer-stat-premium','bb-customer-stat-commission',
     'bb-customer-card-footer','data-a="delcust"','data-a="editcust"','data-a="smscust"'])
     assert.ok(module.includes(token),'Customer 360 card is missing '+token);
+  assert.ok(module.includes("String(policy.insurer||'').trim()"),'the shared insurer summary must read each policy.insurer value');
   assert.ok(html.includes('Customer 360 card refresh'),'Customer 360 responsive visual treatment must be installed');
   assert.ok(html.includes('@media(max-width:390px)'),'Customer 360 card must have a narrow-phone layout');
 });
