@@ -224,17 +224,41 @@
         var value = descriptor && descriptor.value;
         if (typeof value !== 'string' || value.indexOf('data:') !== 0) continue;
 
-        var parsed = dataUrlToBlob(value);
-        await putCached(record.id, field, parsed.blob, parsed.contentType);
         var refs = record.payloadRefs && record.payloadRefs[field];
-        if (!refs) {
-          pendingMap(record)[field] = { contentType: parsed.contentType, size: parsed.size };
-        }
+        var pending = record.payloadPending && record.payloadPending[field];
+        // A payload that is already hidden and has a verified cloud reference
+        // is not decoded or rewritten again on subsequent sync cycles.
+        if (!descriptor.enumerable && refs) continue;
+
         if (descriptor.enumerable) {
+          var parsed = dataUrlToBlob(value);
+          await putCached(record.id, field, parsed.blob, parsed.contentType);
+          var hadPending = !!pending;
+          var hadRef = !!refs;
+          if (!refs) pendingMap(record)[field] = { contentType: parsed.contentType, size: parsed.size };
           hiddenPayload(record, field, value);
           changed = true;
+          cacheChanges.push({ record: record, field: field, hadPending: hadPending, hadRef: hadRef });
+        } else if (pending && !refs) {
+          // New files adopted by the UI are already non-enumerable and cached;
+          // check the small local key only, rebuilding from memory if the cache
+          // was evicted before the cloud upload finished.
+          var cachedPending = await getCached(record.id, field);
+          if (!cachedPending || !(cachedPending.blob instanceof Blob)) {
+            var restored = dataUrlToBlob(value);
+            await putCached(record.id, field, restored.blob, restored.contentType);
+          }
+        } else if (!refs && !pending) {
+          // Recover a non-enumerable in-memory payload that has not yet acquired
+          // either a durable local marker or a remote reference.
+          var cachedUnmarked = await getCached(record.id, field);
+          if (!cachedUnmarked || !(cachedUnmarked.blob instanceof Blob)) {
+            var unmarked = dataUrlToBlob(value);
+            await putCached(record.id, field, unmarked.blob, unmarked.contentType);
+            pendingMap(record)[field] = { contentType: unmarked.contentType, size: unmarked.size };
+            changed = true;
+          }
         }
-        cacheChanges.push({ record: record, field: field, hadPending: !!(record.payloadPending && record.payloadPending[field]), hadRef: !!refs });
       }
     }
 
