@@ -296,8 +296,8 @@
     }
     startFrameProbe();
   }
-  // Probe only high-level customer-page render operations while a user explicitly
-  // records diagnostics. These wrappers are removed when recording stops.
+  // Probe customer-specific operations and render phases only while a user explicitly
+  // records diagnostics. All wrappers are removed when recording stops.
   var operationProbeStop = null;
   var operationProbeNames = ['pCustomers', 'custResults', 'refreshCust', 'filtered', 'drawDrawer', 'xafter', 'applyCurrencyLabels', 'refreshMoneyWords', 'bbApplyDashboardLayout', 'bbBindOrderEditors', 'fab', 'bbTrafficCentralStart', 'decorateMoney'];
   function recordOperation(name, durationMs) {
@@ -427,7 +427,7 @@
     if (m.slowRenders) out.push({ level: 'warning', title: 'رندر سنگین رابط کاربری', evidence: m.slowRenders + ' رندر اصلی بیش از ۵۰ میلی‌ثانیه طول کشیده است.' });
     if (m.slowOperations) {
       var operationNames = (m.topOperations || []).slice(0, 3).map(function (item) { return item.operation + ' (' + item.calls + ')'; }).join('، ');
-      out.push({ level: 'warning', title: 'بازسازی سنگین بخش مشتریان', evidence: m.slowOperations + ' اجرای تابع صفحه بیش از ۵۰ میلی‌ثانیه طول کشیده است.' + (operationNames ? ' توابع پرتکرار: ' + operationNames + '.' : '') });
+      out.push({ level: 'warning', title: 'عملیات سنگین رابط کاربری', evidence: m.slowOperations + ' اجرای تابع رابط بیش از ۵۰ میلی‌ثانیه طول کشیده است.' + (operationNames ? ' توابع پرتکرار: ' + operationNames + '.' : '') });
     }
     if (m.resourceErrors) out.push({ level: 'warning', title: 'خطا در بارگذاری منبع یا فایل', evidence: m.resourceErrors + ' خطای بارگذاری منبع ثبت شده است.' });
     if (m.layoutShifts) out.push({ level: 'info', title: 'پرش یا جابه‌جایی چیدمان', evidence: m.layoutShifts + ' تغییر چیدمان بدون ورودی اخیر کاربر ثبت شده است.' });
