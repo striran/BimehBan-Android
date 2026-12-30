@@ -11,13 +11,13 @@ const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'u
 const receiver = fs.readFileSync(path.join(__dirname, '../supabase/functions/receive-performance-report/index.ts'), 'utf8');
 
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
-  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-7"></script>'));
+  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-8"></script>'));
   assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
   for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-engine.js','./sync-v3-session.js','./sync-v3-bootstrap.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
-  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-7'));
-  assert.ok(sw.includes('dossier-r279'), 'service worker cache must be bumped for the updated diagnostic client');
+  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-8'));
+  assert.ok(sw.includes('dossier-r280'), 'service worker cache must be bumped for the updated diagnostic client');
 });
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
@@ -26,6 +26,10 @@ test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.match(source, /SESSION_MS\s*=\s*180000/);
   assert.match(source, /window\.BBPerfDiag\s*=/);
   assert.match(source, /function safeRenderCaller/);
+  assert.match(source, /recordRenderPhase: function \(name, durationMs\)/);
+  assert.match(source, /renderPhaseCalls/);
+  assert.match(receiver, /renderPhaseTotalMs/);
+  assert.match(receiver, /topRenderPhases/);
   assert.match(source, /slowEventGroups/);
   assert.match(source, /roots: roots\.join/);
   assert.match(source, /domScrollRegion/);
@@ -73,6 +77,10 @@ test('customer-page render probes use the private opt-in bridge and restore scop
     assert.ok(source.includes("'" + name + "'"), 'missing customer operation probe: ' + name);
   }
   assert.ok(html.includes('window.__BBPerfOperations ='));
+  for (const phase of ['page-template','dom-insert','currency-labels','money-words-refresh','dashboard-layout','sync-extra-ui','drawer-attachments','money-word-decoration','settings-live-decoration','settings-nested-layout']) {
+    assert.ok(html.includes("'" + phase + "'"), 'missing lexical render phase timing: ' + phase);
+  }
+  assert.ok(html.includes('function bbMeasureRenderPhase(name, operation)'));
   assert.ok(html.includes('PF.customers'));
   assert.ok(html.includes('custResults = fn'));
   assert.ok(html.includes('refreshCust = fn'));
