@@ -6395,6 +6395,50 @@ html[data-theme="light"] #app .bb-inst-summary-stats>span{box-shadow:inset 0 1px
   #mdr .ml.bb-mobile-entry-modal .mft>.btn{font-size:.72rem!important;padding-inline:5px!important}
 }
 </style>
+<style id="bb-topbar-icon-refresh-r1">
+/* Quiet, unified color treatment for the pinned top action icons. */
+#top .ta{
+  --bb-topbar-icon:#7faeac;
+  --bb-topbar-icon-rgb:127,174,172;
+}
+html[data-theme="light"] #top .ta{
+  --bb-topbar-icon:#668f8e;
+  --bb-topbar-icon-rgb:102,143,142;
+}
+#top .ta>.ib,
+#top .ta>#bb-ai-launcher{
+  color:var(--bb-topbar-icon);
+  border:1px solid rgba(var(--bb-topbar-icon-rgb),.25);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(var(--bb-topbar-icon-rgb),.15),rgba(var(--bb-topbar-icon-rgb),.07));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 3px 10px rgba(12,35,42,.055);
+  transition:transform .18s ease,color .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+#top .ta>.ib svg,
+#top .ta>#bb-ai-launcher svg{
+  width:18px;
+  height:18px;
+  stroke-width:1.9;
+}
+#top .ta>.ib:hover,
+#top .ta>#bb-ai-launcher:hover{
+  color:color-mix(in srgb,var(--bb-topbar-icon) 76%,var(--tx));
+  border-color:rgba(var(--bb-topbar-icon-rgb),.44);
+  background:linear-gradient(145deg,rgba(var(--bb-topbar-icon-rgb),.22),rgba(var(--bb-topbar-icon-rgb),.12));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 5px 13px rgba(12,35,42,.08);
+  transform:translateY(-1px);
+}
+#top .ta>.ib:active,
+#top .ta>#bb-ai-launcher:active{transform:scale(.94)}
+#top .ta>.ib:focus-visible,
+#top .ta>#bb-ai-launcher:focus-visible{
+  outline:2px solid rgba(var(--bb-topbar-icon-rgb),.48);
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  #top .ta>.ib,#top .ta>#bb-ai-launcher{transition:none}
+}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -14763,7 +14807,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.76';
+  var BB_APP_VERSION='14.0.77';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -16986,7 +17030,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r297',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r298',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
