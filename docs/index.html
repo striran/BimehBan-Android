@@ -10883,8 +10883,15 @@ function navs() {
 function fab() {
   var f = $('#fab');
   var show = ui.page !== 'settings' && ui.page !== 'docs' && ui.page !== 'installments' && ui.page !== 'tools' && !isCompact() && (phoneLayout() || window.innerWidth < 1024) && !(ui.bulk && Object.keys(ui.sel).length);
-  f.style.display = show ? 'flex' : 'none';
-  f.innerHTML = ic(ui.page === 'campaigns' ? 'gift' : 'plus', 25);
+  // At widths up to 1023px the existing stylesheet already displays the FAB.
+  // Leave the inline value empty there so we avoid needless style recalculation.
+  var nextDisplay = show ? (window.innerWidth < 1024 ? '' : 'flex') : 'none';
+  if (f.style.display !== nextDisplay) f.style.display = nextDisplay;
+  var nextIcon = ui.page === 'campaigns' ? 'gift' : 'plus';
+  if (f.__bbFabIconName !== nextIcon) {
+    f.__bbFabIconName = nextIcon;
+    f.innerHTML = ic(nextIcon, 25);
+  }
 }
 var lastCompact = null;
 function render() {
