@@ -14596,63 +14596,58 @@ try {
     return match?Number(match[1])||0:0;
   }
   function bbAboutRequestServiceWorkerUpdate(){
-    if(!('serviceWorker' in navigator)||typeof navigator.serviceWorker.getRegistration!=='function'){
+    if(!('serviceWorker' in navigator)||typeof navigator.serviceWorker.register!=='function'){
       return Promise.reject(new Error('Service Worker در این مرورگر در دسترس نیست'));
     }
     if(!window.caches||typeof window.caches.keys!=='function'){
       return Promise.reject(new Error('Cache Storage در این مرورگر در دسترس نیست'));
     }
-    return navigator.serviceWorker.getRegistration('./').then(function(registration){
-      if(!registration){
-        return navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'});
-      }
-      return registration;
-    }).then(function(registration){
-      if(!registration||typeof registration.update!=='function'){
-        throw new Error('ثبت Service Worker پیدا نشد');
-      }
-      return window.caches.keys().then(function(beforeNames){
-        var beforeRevision=(beforeNames||[]).filter(function(name){
-          return /^bimehban-pro-enterprise-v\d+-/.test(name);
-        }).reduce(function(max,name){
-          return Math.max(max,bbAboutCacheRevision(name));
-        },0);
-        return registration.update().then(function(){
-          return new Promise(function(resolve){
-            var started=Date.now();
-            function currentState(){
-              return 'active='+(registration.active?registration.active.state:'none')+
-                ', installing='+(registration.installing?registration.installing.state:'none')+
-                ', waiting='+(registration.waiting?registration.waiting.state:'none');
-            }
-            function inspect(){
-              window.caches.keys().then(function(names){
-                var candidates=(names||[]).filter(function(name){
-                  return /^bimehban-pro-enterprise-v\d+-/.test(name);
-                });
-                var newest=candidates.reduce(function(best,name){
-                  return bbAboutCacheRevision(name)>bbAboutCacheRevision(best)?name:best;
-                },'');
-                var revision=bbAboutCacheRevision(newest);
-                if(revision>beforeRevision){
-                  resolve({updated:true,cacheName:newest,state:currentState()});
-                  return;
-                }
-                if(registration.installing&&registration.installing.state==='redundant'){
-                  resolve({updated:false,error:'Service Worker جدید نصب نشد',state:currentState()});
-                  return;
-                }
-                if(Date.now()-started>=15000){
-                  resolve({updated:false,cacheName:newest,state:currentState()});
-                  return;
-                }
-                setTimeout(inspect,500);
-              }).catch(function(error){
-                resolve({updated:false,error:error&&error.message?String(error.message):'خواندن کش ناموفق بود',state:currentState()});
+    return window.caches.keys().then(function(beforeNames){
+      var beforeRevision=(beforeNames||[]).filter(function(name){
+        return /^bimehban-pro-enterprise-v\\d+-/.test(name);
+      }).reduce(function(max,name){
+        return Math.max(max,bbAboutCacheRevision(name));
+      },0);
+      return navigator.serviceWorker.register('./service-worker.js?v=sw-r285',{scope:'./',updateViaCache:'none'}).then(function(registration){
+        return new Promise(function(resolve){
+          var started=Date.now();
+          function currentState(){
+            var active=registration.active;
+            return 'active='+(active?active.state:'none')+
+              ', activeScript='+(active?active.scriptURL:'none')+
+              ', installing='+(registration.installing?registration.installing.state:'none')+
+              ', waiting='+(registration.waiting?registration.waiting.state:'none');
+          }
+          function inspect(){
+            window.caches.keys().then(function(names){
+              var candidates=(names||[]).filter(function(name){
+                return /^bimehban-pro-enterprise-v\\d+-/.test(name);
               });
-            }
-            inspect();
-          });
+              var newest=candidates.reduce(function(best,name){
+                return bbAboutCacheRevision(name)>bbAboutCacheRevision(best)?name:best;
+              },'');
+              var revision=bbAboutCacheRevision(newest);
+              var active=registration.active;
+              var activeScript=active&&active.scriptURL||'';
+              var activeIsCurrent=!!(active&&active.state==='activated'&&activeScript.indexOf('service-worker.js?v=sw-r285')!==-1);
+              if(revision>=285&&activeIsCurrent){
+                resolve({updated:revision>beforeRevision,current:true,cacheName:newest,state:currentState()});
+                return;
+              }
+              if(registration.installing&&registration.installing.state==='redundant'){
+                resolve({updated:false,current:false,error:'سرویس‌ورکر جدید نصب نشد؛ نسخه قبلی حفظ شد',state:currentState()});
+                return;
+              }
+              if(Date.now()-started>=20000){
+                resolve({updated:false,current:false,cacheName:newest,error:'سرویس‌ورکر r285 در این نوبت فعال نشد',state:currentState()});
+                return;
+              }
+              setTimeout(inspect,500);
+            }).catch(function(error){
+              resolve({updated:false,current:false,error:error&&error.message?String(error.message):'خواندن کش ناموفق بود',state:currentState()});
+            });
+          }
+          inspect();
         });
       });
     });
@@ -14669,10 +14664,12 @@ try {
       bbAboutRequestServiceWorkerUpdate().then(function(result){
         return bbAboutRefreshRuntimeInfo(true).then(function(){
           if(result.updated){
-            if(statusText)statusText.textContent='کش جدید '+result.cacheName+' دریافت شد؛ برنامه برای فعال‌شدن کامل نسخه تازه بازخوانی می‌شود.';
+            if(statusText)statusText.textContent='کش جدید '+result.cacheName+' فعال شد؛ برنامه بازخوانی می‌شود.';
             setTimeout(function(){window.location.reload();},900);
+          }else if(result.current){
+            if(statusText)statusText.textContent='سرویس‌ورکر جدید و کش '+result.cacheName+' همین حالا فعال هستند.';
           }else{
-            if(statusText)statusText.textContent='بررسی سرویس‌ورکر انجام شد، اما کش جدید فعال نشد. وضعیت: '+(result.state||'نامشخص')+(result.error?' • '+result.error:'');
+            if(statusText)statusText.textContent='سرویس‌ورکر جدید هنوز فعال نشد. وضعیت: '+(result.state||'نامشخص')+(result.error?' • '+result.error:'');
           }
         });
       }).catch(function(error){
@@ -16602,24 +16599,24 @@ window.render=render;
     if(typeof window.toast==='function')window.toast(msg,{type:'info',dur:8500});else alert(msg);
   });
   if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+    var registeringServiceWorker=false;
+    function registerCurrentServiceWorker(){
+      if(!navigator.onLine||registeringServiceWorker)return;
+      registeringServiceWorker=true;
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r285',{scope:'./',updateViaCache:'none'}).catch(function(e){
+        console.warn('PWA service worker registration/update failed:',e);
+      }).then(function(){
+        registeringServiceWorker=false;
+      });
+    }
     window.addEventListener('load',function(){
-      navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'}).then(function(registration){
-        var checkingForUpdate=false;
-        function checkForUpdate(){
-          if(!navigator.onLine||checkingForUpdate||!registration||typeof registration.update!=='function')return;
-          checkingForUpdate=true;
-          registration.update().catch(function(e){
-            console.warn('PWA service worker update check failed:',e);
-          }).then(function(){checkingForUpdate=false;});
-        }
-        // Existing installed apps can keep an old worker for hours; force a fresh
-        // script check on startup and whenever the app returns online/foreground.
-        if(registration.active)checkForUpdate();
-        window.addEventListener('online',checkForUpdate);
-        document.addEventListener('visibilitychange',function(){
-          if(!document.hidden)checkForUpdate();
-        });
-      }).catch(function(e){console.warn('PWA service worker registration failed:',e);});
+      registerCurrentServiceWorker();
+      // Re-register the same versioned script URL after connectivity returns or
+      // when the app is foregrounded. register() itself runs the update algorithm.
+      window.addEventListener('online',registerCurrentServiceWorker);
+      document.addEventListener('visibilitychange',function(){
+        if(!document.hidden)registerCurrentServiceWorker();
+      });
     });
   }
   // Show a manual install hint on supported browsers even before the install event is available.
