@@ -56,7 +56,7 @@ test('About panel verifies the cached HTML shell itself, not only a manually mai
   assert.ok(index.includes('published.indexFingerprint'));
   assert.ok(index.includes('localIndexFingerprint===published.indexFingerprint'));
   assert.ok(index.includes("run.head_sha+'/docs/'"));
-  assert.match(serviceWorker,/dossier-r284/);
+  assert.match(serviceWorker,/dossier-r285/);
 });
 
 test('About panel shows recent successful GitHub Pages builds as a real release history',()=>{
@@ -79,8 +79,9 @@ test('About panel explains whether the local cache or cached HTML differs from t
 
 test('About panel explicitly requests and verifies a service worker update from its retry control',()=>{
   assert.ok(index.includes('function bbAboutRequestServiceWorkerUpdate()'));
-  assert.ok(index.includes("navigator.serviceWorker.getRegistration('./')"));
-  assert.ok(index.includes('registration.update()'));
+  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r285',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(index.includes("activeScript.indexOf('service-worker.js?v=sw-r285')!==-1"));
+  assert.ok(index.includes('registration.installing.state===\'redundant\''));
   assert.ok(index.includes("setTimeout(inspect,500)"));
   assert.ok(index.includes('window.location.reload()'));
   assert.ok(index.includes('بررسی سرویس‌ورکر انجام شد، اما کش جدید فعال نشد'));
@@ -92,8 +93,9 @@ test('About panel chooses the highest cache revision when app cache names share 
   assert.ok(index.includes('return rx-ry'));
 });
 test('PWA explicitly checks for service worker updates on startup and when returning online or to foreground',()=>{
-  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'})"));
-  assert.ok(index.includes('registration.update()'));
+  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r285',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(index.includes('registerCurrentServiceWorker()'));
+  assert.ok(index.includes('registeringServiceWorker'));
   assert.ok(index.includes("window.addEventListener('online',checkForUpdate)"));
   assert.ok(index.includes("document.addEventListener('visibilitychange'"));
 });
