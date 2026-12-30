@@ -1162,7 +1162,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await claimDialog.locator('[name="paid"]').fill('2500000');
     await claimDialog.locator('[name="status"]').selectOption('approved');
     await claimDialog.locator('[name="desc"]').fill('آزمایش پرونده خسارت برای کنترل فیلترها و مدارک');
-    await claimDialog.locator('[name="chk"][value="کارت ملی"]').check();
+    await claimDialog.locator('[name="chk"][value="کارت ملی"]').evaluate(input=>input.closest('label').click());
     await claimDialog.locator('[data-x="claimsave"]').click();
     await claimDialog.waitFor({state:'detached',timeout:10000});
     const newClaim=claimsPage.locator('.bb-claim-card[data-claim-search*="آزمایش پرونده خسارت"]');
