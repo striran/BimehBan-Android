@@ -97,6 +97,9 @@ test('customer-page render probes use the private opt-in bridge and restore scop
   assert.ok(source.includes('topOperations: topOperations'));
   assert.ok(html.includes("var pageRenderers = ['dashboard','tools','customers','reminders','campaigns','installments','claims','docs','types','settings']"));
   assert.ok(html.includes("wrap('page:' + page"));
+  for (const name of ['page:dashboard','page:tools','page:customers','page:reminders','page:campaigns','page:installments','page:claims','page:docs','page:types','page:settings','navs','bbInvalidateRenderCaches']) {
+    assert.ok(source.includes("'" + name + "'"), 'missing diagnostic allowlist entry: ' + name);
+  }
   for (const name of ['navs','bbInvalidateRenderCaches']) {
     assert.ok(html.includes("wrap('" + name + "'"), 'missing pre-render probe: ' + name);
   }
