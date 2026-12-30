@@ -2,7 +2,7 @@
   'use strict';
   if (window.BBPerfDiag && window.BBPerfDiag.version) return;
 
-  var VERSION = '1.5.1';
+  var VERSION = '1.6.0';
   var MAX_UPLOAD_CHARS = 240000;
   var MAX_EVENTS = 1800;
   var MAX_PASSIVE = 100;
@@ -607,7 +607,7 @@
         if (numeric.indexOf(key) >= 0 && typeof value === 'number' && isFinite(value)) detail[key] = Math.max(0, Math.min(10000000, value));
         else if (['ctrl','alt','shift','valueCaptured','supported'].indexOf(key) >= 0 && typeof value === 'boolean') detail[key] = value;
         else if (enums[key] && enums[key].indexOf(value) >= 0) detail[key] = value;
-        else if (['caller','roots','region','source','function','invoker'].indexOf(key) >= 0 && typeof value === 'string' && /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(value)) detail[key] = value.slice(0, 220);
+        else if (['caller','roots','region','source','function','invoker','phase'].indexOf(key) >= 0 && typeof value === 'string' && /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(value)) detail[key] = value.slice(0, 220);
       });
       return { t: e.t, at: e.at, type: e.type, page: pageCategory(e.page), detail: detail };
     });
@@ -616,6 +616,7 @@
       if (['session-start','session-stop','environment','diagnostics-ready'].indexOf(type) >= 0) return 120;
       if (['javascript-error','app-reported-error','unhandled-rejection','resource-error','render-threw'].indexOf(type) >= 0) return 110;
       if (['long-animation-frame','long-frame-script','slow-render','slow-interaction','long-task'].indexOf(type) >= 0) return 100;
+      if (type === 'sync-phase') return 80;
       if (['frame-stall','scroll','layout-shift'].indexOf(type) >= 0) return 90;
       if (['dom-batch','resource-timing','render','orientation-change','viewport-resize','visibility','network-online','network-offline'].indexOf(type) >= 0) return 60;
       return 10;
@@ -975,6 +976,13 @@
     },
     recordRenderError: function (error) {
       if (active) record('render-threw', { message: safeError(error) }, false);
+    },
+    recordSyncPhase: function (phase, durationMs) {
+      if (!active) return;
+      var label = String(phase || '');
+      if (!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(label)) return;
+      var duration = Math.max(0, Number(durationMs) || 0);
+      record('sync-phase', { phase: label, durationMs: Math.round(duration * 10) / 10 }, false);
     },
     get active() { return active; },
     get summary() { return summary(); }
