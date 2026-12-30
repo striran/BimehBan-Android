@@ -300,6 +300,7 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => /بایگانی شد/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.ok(uploadedPayload, 'secure upload button must POST a report after explicit confirmation');
       assert.equal(uploadedPayload.schemaVersion, 2);
+      assert.equal(uploadedPayload.tool.version, '1.3.0', 'the sanitizer must preserve the actual client diagnostics version');
       assert.equal(uploadedPayload.environment.userAgent, 'Chrome', 'browser family must be sent as a bounded enum');
       assert.equal(uploadedPayload.environment.platform, 'Linux', 'OS family must be sent separately from browser family');
       assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');
