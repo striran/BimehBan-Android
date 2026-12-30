@@ -62,7 +62,7 @@ test('installments workspace has responsive mobile styling and an updated PWA ca
   for(const token of ['bb-installments-page','bb-inst-hero','bb-inst-kpis','bb-inst-customer-grid','bb-installments-accordion-css','bb-inst-summary-stats','bb-inst-row','@media(max-width:767px)','@media(max-width:380px)','prefers-reduced-motion:reduce']) {
     assert.ok(html.includes(token),'missing responsive installments style '+token);
   }
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r301'),'service worker cache must be bumped for the new installments workspace');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r302'),'service worker cache must be bumped for the new installments workspace');
 });
 
 test('installment customer accordions use premium identity and separated financial tiles in both themes',()=>{
@@ -84,9 +84,9 @@ test('installment customer accordions use premium identity and separated financi
     'grid-template-columns:repeat(2,minmax(0,1fr))!important',
     'prefers-reduced-motion:reduce'
   ]) assert.ok(style.includes(token),'missing premium installment customer-card treatment '+token);
-  assert.ok(html.includes('var BB_APP_VERSION=\'14.0.80\';'));
-  assert.ok(html.includes('service-worker.js?v=sw-r301'));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r301'));
+  assert.ok(html.includes('var BB_APP_VERSION=\'14.0.81\';'));
+  assert.ok(html.includes('service-worker.js?v=sw-r302'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r302'));
 });
 
 test('desktop installment customer financial summary tiles share the same height without changing the mobile layout',()=>{
@@ -103,7 +103,7 @@ test('desktop installment customer financial summary tiles share the same height
   const mobileCss=style.slice(mobileStart);
   assert.ok(mobileCss.includes('grid-template-columns:repeat(3,minmax(0,1fr))!important'));
   assert.ok(mobileCss.includes('@media(max-width:380px)'));
-  assert.ok(html.includes("var BB_APP_VERSION='14.0.80';"));
-  assert.ok(html.includes("service-worker.js?v=sw-r301"));
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r301'));
+  assert.ok(html.includes("var BB_APP_VERSION='14.0.81';"));
+  assert.ok(html.includes("service-worker.js?v=sw-r302"));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r302'));
 });

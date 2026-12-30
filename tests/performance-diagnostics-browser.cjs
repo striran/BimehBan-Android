@@ -157,6 +157,35 @@ const server = http.createServer((req, res) => {
         (document.querySelector('#ptitle')?.textContent || '').includes('مشتری') &&
         document.querySelectorAll('#app .bb-customer-card').length > 0
       );
+
+      const customerLayoutProbe = await page.evaluate(() => {
+        const workspace = document.querySelector('#app .bb-customer-workspace');
+        const kpiGrid = workspace && workspace.querySelector('.bb-customer-kpis');
+        const kpis = Array.from(workspace ? workspace.querySelectorAll('.bb-customer-kpi') : []);
+        const customerCards = Array.from(workspace ? workspace.querySelectorAll('.bb-customer-results .bb-customer-card') : []).slice(0, 8);
+        const rect = element => { const r = element.getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}; };
+        const overlaps = (a,b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+        const kpiRects = kpis.map(rect), cardRects = customerCards.map(rect);
+        const hasOverlap = list => list.some((a,i)=>list.slice(i+1).some(b=>overlaps(a,b)));
+        const bounds = workspace ? rect(workspace) : null;
+        return {
+          count:kpis.length,
+          columns:kpiGrid ? getComputedStyle(kpiGrid).gridTemplateColumns.split(' ').length : 0,
+          kpiOverlap:hasOverlap(kpiRects),
+          kpiOutside:kpiRects.some(r=>!bounds||r.width<=0||r.height<=0||r.left<bounds.left-1||r.right>bounds.right+1),
+          cardOverlap:hasOverlap(cardRects),
+          cardCount:customerCards.length,
+          pageWidth:document.documentElement.scrollWidth,
+          viewportWidth:document.documentElement.clientWidth
+        };
+      });
+      assert.equal(customerLayoutProbe.count,4,'all four customer overview cards must be rendered');
+      assert.equal(customerLayoutProbe.kpiOverlap,false,'customer overview KPI cards must never overlap');
+      assert.equal(customerLayoutProbe.kpiOutside,false,'customer overview KPI cards must stay inside the customer workspace');
+      assert.equal(customerLayoutProbe.cardOverlap,false,'customer result cards must not overlap');
+      assert.ok(customerLayoutProbe.cardCount>0,'customer result cards must remain visible');
+      assert.ok(customerLayoutProbe.pageWidth<=customerLayoutProbe.viewportWidth+1,'the full customer screen must not overflow horizontally: '+JSON.stringify(customerLayoutProbe));
+      assert.equal(customerLayoutProbe.columns,viewport.width<=767?2:4,'customer KPI columns must adapt to the viewport');
       const customerCard = page.locator('#app .bb-customer-card').first();
       const customerName = await customerCard.locator('.bb-customer-card-identity>b').innerText();
       await page.locator('#cq').fill(customerName.slice(0, 3));
