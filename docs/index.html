@@ -6340,6 +6340,61 @@ html[data-theme="light"] #app .bb-inst-summary-stats>span{box-shadow:inset 0 1px
   #app .bb-inst-customer-card,#app .bb-inst-customer-head,#app .bb-inst-expand-icon{transition:none!important;animation:none!important}
 }
 </style>
+
+<style id="bb-mobile-entry-modal-fullscreen-r1">
+/* Mobile-only full-screen shell for customer, policy and campaign entry forms.
+   Existing form markup, labels, fields, fonts, colors and validation hooks remain unchanged. */
+@media(max-width:767px){
+  #mdr>.ml.bb-mobile-entry-modal{
+    position:fixed!important;inset:0!important;
+    width:100vw!important;height:100vh!important;height:100dvh!important;
+    min-height:100dvh!important;margin:0!important;padding:0!important;
+    align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important;
+  }
+  #mdr>.ml.bb-mobile-entry-modal>.mwrap{
+    display:flex!important;flex:1 1 auto!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    height:100vh!important;height:100dvh!important;min-height:0!important;max-height:none!important;
+    margin:0!important;border-radius:0!important;box-shadow:none!important;
+  }
+  #mdr>.ml.bb-mobile-entry-modal>.mwrap>.mp{
+    display:flex!important;flex-direction:column!important;
+    width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+    border:0!important;border-radius:0!important;overflow:hidden!important;
+  }
+  #mdr .ml.bb-mobile-entry-modal .mh{
+    position:relative!important;z-index:2;flex:0 0 auto!important;
+    padding:calc(12px + env(safe-area-inset-top)) 15px 12px!important;
+  }
+  #mdr .ml.bb-mobile-entry-modal .mp>form{
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+    min-width:0!important;min-height:0!important;overflow:hidden!important;
+  }
+  #mdr .ml.bb-mobile-entry-modal .mbd{
+    flex:1 1 auto!important;min-width:0!important;min-height:0!important;max-height:none!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;
+    scroll-padding-block:18px;padding:14px 14px 20px!important;
+  }
+  #mdr .ml.bb-mobile-entry-modal .mft{
+    position:relative!important;z-index:3;inset:auto!important;flex:0 0 auto!important;
+    gap:7px!important;justify-content:stretch!important;flex-wrap:nowrap!important;
+    padding:11px 12px calc(11px + env(safe-area-inset-bottom))!important;
+  }
+  #mdr .ml.bb-mobile-entry-modal .mft>.btn{
+    flex:1 1 0!important;min-width:0!important;min-height:44px!important;
+    padding-inline:8px!important;white-space:normal!important;line-height:1.45!important;
+    overflow-wrap:anywhere;
+  }
+  #mdr .ml.bb-mobile-entry-modal .mft>.sp{display:none!important}
+  #mdr .ml.bb-mobile-entry-modal input,
+  #mdr .ml.bb-mobile-entry-modal select,
+  #mdr .ml.bb-mobile-entry-modal textarea{scroll-margin-block:14px}
+}
+@media(max-width:380px){
+  #mdr .ml.bb-mobile-entry-modal .mft>.btn{font-size:.72rem!important;padding-inline:5px!important}
+}
+</style>
 </head>
 <body>
 <div id="err"></div>
@@ -7907,7 +7962,7 @@ function polForm(pid, cid) {
     '<div class="sect">' + ic('tag', 15) + ' فیلدهای دلخواه بیمه‌نامه<button type="button" class="btn btn-s btn-xs" data-a="pfadd">' + ic('plus', 13) + ' افزودن فیلد</button></div>' +
     '<div id="pfRows">' + fieldsRows(d.fields, 'p') + '</div>' +
     '</div><div class="mft"><button type="button" class="btn btn-g" data-a="mclose">انصراف</button>' +
-    '<button type="submit" class="btn btn-p">' + ic('check', 16) + ' ذخیره بیمه‌نامه</button></div></form>', { size: 'lg' });
+    '<button type="submit" class="btn btn-p">' + ic('check', 16) + ' ذخیره بیمه‌نامه</button></div></form>', { size: 'lg', layerClass: 'bb-mobile-entry-modal bb-policy-entry-modal' });
   guardForm('fp', function () { return ui.pf; });
   premHint(); commHint(); decoratePolicyInputs();
 }
@@ -8164,7 +8219,7 @@ function cmpForm(id, seed) {
         '<button type="button" class="btn btn-p" id="bbCmpNext" data-a="kstep-next">ادامه' + ic('chevron-left', 15) + '</button>' +
         '<button type="submit" class="btn btn-p" id="bbCmpSave" hidden>' + ic('check', 16) + ' ثبت نهایی</button>' +
       '</div>' +
-    '</form>', { size: 'lg', layerClass: 'bb-cmp-modal' });
+    '</form>', { size: 'lg', layerClass: 'bb-cmp-modal bb-mobile-entry-modal' });
   guardForm('fcm', function () { return ui.cmp; });
   campaignWizardSet(1);
   kPrev();
@@ -14015,7 +14070,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       '</div>'+
       '<div class="mft bb-customer-form-footer"><button type="button" class="btn btn-g bb-customer-cancel" data-a="mclose" aria-label="انصراف از ثبت مشتری">انصراف</button><button type="button" class="btn btn-s bb-customer-prev" data-a="bbcust-prev" hidden>'+ic('cl',15)+' مرحله قبل</button><button type="button" class="btn btn-p bb-customer-next" data-a="bbcust-next">'+ic('cr',15)+' ادامه مرحله</button><button type="submit" class="btn btn-p bb-customer-save" data-bb-customer-save hidden>'+ic('check',16)+' ذخیره مشتری</button></div>'+
       '</form>';
-    modal(html,{size:'lg',layerClass:'bb-customer-modal'});
+    modal(html,{size:'lg',layerClass:'bb-customer-modal bb-mobile-entry-modal'});
     var form=$('#fc');if(form)bbCustomerShowStep(form,1);
     guardForm('fc',function(){return ui.cfld;});
   };
@@ -14708,7 +14763,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.74';
+  var BB_APP_VERSION='14.0.75';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -16931,7 +16986,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r295',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r296',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;

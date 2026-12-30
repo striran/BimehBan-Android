@@ -91,7 +91,21 @@ test('mobile shell fills the viewport, keeps six tabs, and uses one native scrol
 });
 
 test('customer app shell is versioned independently from the unchanged synchronization scripts',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r295'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r296'));
   for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
     assert.ok(sw.includes(token),'sync asset reference must remain '+token);
+});
+
+test('customer creation form opts into the mobile full-screen shell and retains its three-step controls',()=>{
+  assert.ok(html.includes("modal(html,{size:'lg',layerClass:'bb-customer-modal bb-mobile-entry-modal'});"));
+  for(const token of ['id="fc" class="bb-customer-form"','data-cust-step-panel="1"',
+    'data-cust-step-panel="2"','data-cust-step-panel="3"','bb-customer-form-footer',
+    'data-a="bbcust-prev"','data-a="bbcust-next"','data-bb-customer-save'])
+    assert.ok(html.includes(token),'customer form workflow must remain: '+token);
+  const start=html.indexOf('<style id="bb-mobile-entry-modal-fullscreen-r1">'),end=html.indexOf('</style>',start);
+  assert.ok(start>=0&&end>start);
+  const css=html.slice(start,end);
+  assert.ok(css.includes('@media(max-width:767px)'));
+  assert.ok(css.includes('max-width:none!important'));
+  assert.ok(css.includes('overflow-y:auto!important'));
 });
