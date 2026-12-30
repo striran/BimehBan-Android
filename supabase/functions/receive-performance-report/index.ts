@@ -74,7 +74,7 @@ const eventTypes = new Set([
   "javascript-error", "app-reported-error", "unhandled-rejection", "resource-error",
   "network-online", "network-offline", "visibility", "ui-click", "form-submit",
   "field-change", "keyboard-navigation", "field-interaction", "scroll",
-  "orientation-change", "viewport-resize", "diagnostics-ready", "slow-render",
+  "orientation-change", "viewport-resize", "diagnostics-ready", "slow-render", "sync-phase",
   "render", "render-threw", "report-exported", "long-animation-frame", "long-frame-script", "long-frame-support",
 ]);
 
@@ -85,7 +85,7 @@ const numericDetailKeys = new Set([
 ]);
 
 const booleanDetailKeys = new Set(["ctrl", "alt", "shift", "valueCaptured", "supported"]);
-const structuralDetailKeys = new Set(["caller", "roots", "region", "source", "function", "invoker"]);
+const structuralDetailKeys = new Set(["caller", "roots", "region", "source", "function", "invoker", "phase"]);
 const safeStructuralLabel = /^[A-Za-z0-9_.#>|:@ -]{1,220}$/;
 const enumDetailValues: Record<string, string[]> = {
   invokerType: ["event-listener", "resolve-promise", "reject-promise", "classic-script", "module-script", "unknown"],
