@@ -13509,6 +13509,13 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       wrap('refreshCust', function () { return refreshCust; }, function (fn) { refreshCust = fn; });
       wrap('filtered', function () { return filtered; }, function (fn) { filtered = fn; });
       wrap('drawDrawer', function () { return drawDrawer; }, function (fn) { drawDrawer = fn; });
+      wrap('xafter', function () { return xafter; }, function (fn) { xafter = fn; });
+      wrap('applyCurrencyLabels', function () { return applyCurrencyLabels; }, function (fn) { applyCurrencyLabels = fn; });
+      wrap('refreshMoneyWords', function () { return refreshMoneyWords; }, function (fn) { refreshMoneyWords = fn; });
+      wrap('bbApplyDashboardLayout', function () { return bbApplyDashboardLayout; }, function (fn) { bbApplyDashboardLayout = fn; });
+      wrap('bbBindOrderEditors', function () { return bbBindOrderEditors; }, function (fn) { bbBindOrderEditors = fn; });
+      wrap('fab', function () { return fab; }, function (fn) { fab = fn; });
+      wrap('bbTrafficCentralStart', function () { return bbTrafficCentralStart; }, function (fn) { bbTrafficCentralStart = fn; });
       var stopped = false;
       var restore = function () {
         if (stopped) return;
@@ -14274,6 +14281,35 @@ try {
       el.appendChild(sub);
     });
   }
+  // Opt-in timings for the local money decorator; the wrapper is restored on stop.
+  var bbMoneyPerfRestore = null;
+  window.__BBPerfMoneyOperations = {
+    start: function (measure) {
+      if (typeof measure !== 'function') return function () {};
+      if (bbMoneyPerfRestore) bbMoneyPerfRestore();
+      var original = decorateMoney;
+      var wrapped = function () {
+        var started = window.performance && performance.now ? performance.now() : Date.now();
+        try { return original.apply(this, arguments); }
+        finally {
+          var ended = window.performance && performance.now ? performance.now() : Date.now();
+          try { measure('decorateMoney', Math.max(0, ended - started)); } catch (_) {}
+        }
+      };
+      decorateMoney = wrapped;
+      var stopped = false;
+      var restore = function () {
+        if (stopped) return;
+        stopped = true;
+        if (decorateMoney === wrapped) decorateMoney = original;
+        if (bbMoneyPerfRestore === restore) bbMoneyPerfRestore = null;
+      };
+      bbMoneyPerfRestore = restore;
+      return restore;
+    },
+    stop: function () { if (bbMoneyPerfRestore) bbMoneyPerfRestore(); },
+    active: function () { return !!bbMoneyPerfRestore; }
+  };
   render=function(){oldRender();decorateMoney();};
   function refreshWords(el){if(!el)return;var txt=(el.value||el.textContent||'').replace(/[^0-9۰-۹]/g,'');var n=+(txt.replace(/[۰-۹]/g,function(ch){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(ch);}));var p=el.closest('.field')||el.parentNode;if(!p)return;var w=p.querySelector(':scope > .bb-input-words');if(!w){w=document.createElement('small');w.className='bb-input-words bb-words';p.appendChild(w);}w.textContent=n?wordsSmall(n):'';}
   var oldCmp=cmpForm;
@@ -16500,7 +16536,7 @@ window.render=render;
 <script src="./sync-v3-storage.js"></script>
 <script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5"></script>
 <script src="./sync-v3-event-log.js"></script>
-<script src="./performance-diagnostics.js?v=diag-7"></script>
+<script src="./performance-diagnostics.js?v=diag-8"></script>
 <script src="./ai-health-center.js?v=ui-4"></script>
 <script src="./ai-center-settings.js?v=1"></script>
 

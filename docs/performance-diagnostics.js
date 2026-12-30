@@ -2,7 +2,7 @@
   'use strict';
   if (window.BBPerfDiag && window.BBPerfDiag.version) return;
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var MAX_EVENTS = 1800;
   var MAX_PASSIVE = 100;
   var SESSION_MS = 180000;
@@ -296,10 +296,10 @@
     }
     startFrameProbe();
   }
-  // Probe only high-level customer-page render operations while a user explicitly
-  // records diagnostics. These wrappers are removed when recording stops.
+  // Probe customer-specific operations and render phases only while a user explicitly
+  // records diagnostics. All wrappers are removed when recording stops.
   var operationProbeStop = null;
-  var operationProbeNames = ['pCustomers', 'custResults', 'refreshCust', 'filtered', 'drawDrawer'];
+  var operationProbeNames = ['pCustomers', 'custResults', 'refreshCust', 'filtered', 'drawDrawer', 'xafter', 'applyCurrencyLabels', 'refreshMoneyWords', 'bbApplyDashboardLayout', 'bbBindOrderEditors', 'fab', 'bbTrafficCentralStart', 'decorateMoney'];
   function recordOperation(name, durationMs) {
     if (!active || operationProbeNames.indexOf(name) < 0) return;
     var duration = Math.max(0, Number(durationMs) || 0);
@@ -315,16 +315,28 @@
       try { operationProbeStop(); } catch (_) {}
     }
     operationProbeStop = null;
-    var bridge = window.__BBPerfOperations;
-    if (bridge && typeof bridge.stop === 'function') bridge.stop();
+    [window.__BBPerfOperations, window.__BBPerfMoneyOperations].forEach(function (bridge) {
+      if (bridge && typeof bridge.stop === 'function') bridge.stop();
+    });
   }
   function startOperationProbes() {
     stopOperationProbes();
-    var bridge = window.__BBPerfOperations;
-    if (!bridge || typeof bridge.start !== 'function') return false;
-    var restore = bridge.start(recordOperation);
-    operationProbeStop = typeof restore === 'function' ? restore : null;
-    return !!operationProbeStop;
+    var bridges = [window.__BBPerfOperations, window.__BBPerfMoneyOperations];
+    var restorers = [];
+    bridges.forEach(function (bridge) {
+      if (!bridge || typeof bridge.start !== 'function') return;
+      try {
+        var restore = bridge.start(recordOperation);
+        if (typeof restore === 'function') restorers.push(restore);
+      } catch (_) {}
+    });
+    if (!restorers.length) return false;
+    operationProbeStop = function () {
+      for (var i = restorers.length - 1; i >= 0; i--) {
+        try { restorers[i](); } catch (_) {}
+      }
+    };
+    return true;
   }
   function start() {
     if (active) return;
@@ -415,7 +427,7 @@
     if (m.slowRenders) out.push({ level: 'warning', title: 'رندر سنگین رابط کاربری', evidence: m.slowRenders + ' رندر اصلی بیش از ۵۰ میلی‌ثانیه طول کشیده است.' });
     if (m.slowOperations) {
       var operationNames = (m.topOperations || []).slice(0, 3).map(function (item) { return item.operation + ' (' + item.calls + ')'; }).join('، ');
-      out.push({ level: 'warning', title: 'بازسازی سنگین بخش مشتریان', evidence: m.slowOperations + ' اجرای تابع صفحه بیش از ۵۰ میلی‌ثانیه طول کشیده است.' + (operationNames ? ' توابع پرتکرار: ' + operationNames + '.' : '') });
+      out.push({ level: 'warning', title: 'عملیات سنگین رابط کاربری', evidence: m.slowOperations + ' اجرای تابع رابط بیش از ۵۰ میلی‌ثانیه طول کشیده است.' + (operationNames ? ' توابع پرتکرار: ' + operationNames + '.' : '') });
     }
     if (m.resourceErrors) out.push({ level: 'warning', title: 'خطا در بارگذاری منبع یا فایل', evidence: m.resourceErrors + ' خطای بارگذاری منبع ثبت شده است.' });
     if (m.layoutShifts) out.push({ level: 'info', title: 'پرش یا جابه‌جایی چیدمان', evidence: m.layoutShifts + ' تغییر چیدمان بدون ورودی اخیر کاربر ثبت شده است.' });
@@ -510,6 +522,7 @@
     });
     return {
       schemaVersion: 2,
+      tool: { name: 'BimehBan Performance Diagnostics', version: raw.tool && typeof raw.tool.version === 'string' ? raw.tool.version : VERSION },
       session: { id: sourceSession.id, active: false, startedAt: sourceSession.startedAt, durationMs: sourceSession.durationMs },
       environment: {
         userAgent: browserFamily(navigator.userAgent || ''),
