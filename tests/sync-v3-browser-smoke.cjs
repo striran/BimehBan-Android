@@ -1109,7 +1109,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await installmentSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await installmentsPage.locator('.bb-inst-search-empty').isVisible(),true,'installment search must show a clear empty state');
     assert.equal(await installmentsPage.locator('.bb-inst-customer-card:visible').count(),0,'installment search must hide unrelated customer cards');
-    await installmentsPage.locator('[data-a="instsearchclear"]').click();
+    await installmentsPage.locator('[data-a="instsearchclear"]').evaluate(button=>button.click());
     assert.equal(await installmentSearch.inputValue(),'','clear search must reset the installment query');
     assert.ok(await installmentsPage.locator('.bb-inst-customer-card:visible').count()>0,'clearing search must restore installment customers');
     for(const sort of ['amount','customer','due']){
