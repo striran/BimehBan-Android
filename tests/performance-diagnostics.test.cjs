@@ -11,13 +11,13 @@ const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'u
 const receiver = fs.readFileSync(path.join(__dirname, '../supabase/functions/receive-performance-report/index.ts'), 'utf8');
 
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
-  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-12"></script>'));
+  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-13"></script>'));
   assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
   for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-session.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
-  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-12'));
-  assert.ok(sw.includes('dossier-r288'), 'service worker cache must be bumped for the updated diagnostic client');
+  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-13'));
+  assert.ok(sw.includes('dossier-r289'), 'service worker cache must be bumped for the updated diagnostic client');
 });
 
 test('every versioned local script is precached with its exact query-string cache key', () => {
@@ -33,7 +33,7 @@ test('every versioned local script is precached with its exact query-string cach
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.doesNotThrow(() => new vm.Script(source));
-  assert.match(source, /VERSION = '1.5.1'/);
+  assert.match(source, /VERSION = '1.6.0'/);
   assert.match(source, /MAX_UPLOAD_CHARS\s*=\s*240000/);
   assert.match(source, /uploadBody\.length > MAX_UPLOAD_CHARS/);
   assert.match(source, /body: uploadBody/);
@@ -52,6 +52,8 @@ test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.match(source, /domScrollRegion/);
   assert.match(receiver, /maxDurationMs/);
   assert.match(receiver, /structuralDetailKeys/);
+  assert.match(source, /recordSyncPhase: function \(phase, durationMs\)/);
+  assert.match(receiver, /"sync-phase"/);
   assert.match(receiver, /slowInteractionSamples/);
   assert.match(receiver, /version: toolVersion/);
   assert.match(source, /data-pd-start/);
@@ -69,7 +71,7 @@ test('diagnostics code parses and exposes a versioned, opt-in API', () => {
 
 test('oversized upload keeps high-value events and stays below the receiver byte limit', () => {
   const startedAt = '2026-12-30T08:00:00.000Z';
-  const types = ['scroll','long-animation-frame','long-frame-script','slow-render','frame-stall','javascript-error'];
+  const types = ['scroll','long-animation-frame','long-frame-script','slow-render','frame-stall','javascript-error','sync-phase'];
   const largeLabel = (char) => char.repeat(170);
   const events = Array.from({ length: 1800 }, (_, index) => ({
     t: index,
@@ -83,11 +85,12 @@ test('oversized upload keeps high-value events and stays below the receiver byte
       source: largeLabel('s'),
       function: largeLabel('f'),
       invoker: largeLabel('i'),
+      phase: 'trackLocal.trackData',
       durationMs: 180
     }
   }));
   const raw = {
-    tool: { version: '1.5.1' },
+    tool: { version: '1.6.0' },
     session: { id: 'pd-bulk-test-0001', startedAt, durationMs: 180000 },
     environment: { userAgent: 'Mozilla/5.0 Chrome/138.0.0.0', platform: 'Linux' },
     metrics: {},
@@ -98,7 +101,7 @@ test('oversized upload keeps high-value events and stays below the receiver byte
   const functionStart = source.indexOf('  function uploadSafeReport()');
   const functionEnd = source.indexOf('  function sendReport()', functionStart);
   assert.ok(functionStart >= 0 && functionEnd > functionStart, 'upload sanitizer function must be present');
-  const sandbox = { report: () => raw, navigator: { userAgent: raw.environment.userAgent }, VERSION: '1.5.1', MAX_UPLOAD_CHARS: 240000 };
+  const sandbox = { report: () => raw, navigator: { userAgent: raw.environment.userAgent }, VERSION: '1.6.0', MAX_UPLOAD_CHARS: 240000 };
   vm.runInNewContext(source.slice(functionStart, functionEnd) + String.fromCharCode(10) + 'this.uploadSafeReport = uploadSafeReport;', sandbox);
   const payload = sandbox.uploadSafeReport();
   const body = JSON.stringify(payload);
@@ -108,6 +111,7 @@ test('oversized upload keeps high-value events and stays below the receiver byte
   assert.ok(payload.events.some(event => event.type === 'javascript-error'), 'JavaScript errors must survive trimming');
   assert.ok(payload.events.some(event => event.type === 'long-frame-script'), 'long-frame attribution must survive trimming');
   assert.ok(payload.events.some(event => event.type === 'scroll'), 'scroll evidence must survive trimming');
+  assert.ok(payload.events.some(event => event.type === 'sync-phase' && event.detail.phase === 'trackLocal.trackData' && event.detail.durationMs === 180), 'sync phase names and durations must survive upload sanitization');
   assert.ok(payload.events.length < events.length, 'only excess events should be trimmed');
 });
 
