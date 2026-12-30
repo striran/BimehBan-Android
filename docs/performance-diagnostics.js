@@ -671,6 +671,13 @@
     }
 
     var safePayload = uploadSafeReport();
+    var uploadBody = JSON.stringify(safePayload);
+    // All uploaded strings are normalized to ASCII labels/ISO timestamps, so
+    // this character count equals the UTF-8 request byte count.
+    if (uploadBody.length > MAX_UPLOAD_CHARS) {
+      setUploadStatus('حجم گزارش پس از پالایش هنوز از حد امن بیشتر است؛ گزارش ارسال نشد و اطلاعات برنامه تغییری نکرده‌اند.', 'error');
+      return;
+    }
     var reportSessionId = safePayload && safePayload.session ? String(safePayload.session.id || '') : '';
     var sentKey = reportSessionId ? 'bbpd-sent-report:' + reportSessionId : '';
     var wasSent = !!(reportSessionId && lastSentSessionId === reportSessionId);
@@ -694,7 +701,7 @@
         'Content-Type': 'application/json',
         'apikey': 'sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA'
       },
-      body: JSON.stringify(safePayload)
+      body: uploadBody
     }).then(function (response) {
       return response.json().then(function (data) {
         if (!response.ok || !data || !data.ok) throw new Error(data && data.error ? data.error : 'ارسال ناموفق بود');
