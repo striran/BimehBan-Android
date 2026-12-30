@@ -10,6 +10,9 @@
   var V3={bootstrap:null,session:null,clock:null,meta:null,metaStore:null,metaStorePromise:null,runtimePromise:null,outbox:null,sender:null,shared:null,transport:null,rollout:null,applying:false,appAdapter:null,uiBeforeRemoteSnapshot:null,uiRefreshTimer:null};
   root.BB_SYNC_V3=V3;
   function status(message){if(typeof xstat==='function')xstat(message);var el=document.getElementById('bbv3status');if(el)el.textContent=message;renderConflicts();}
+  function syncPerfNow(){return root.performance&&typeof root.performance.now==='function'?root.performance.now():Date.now();}
+  function syncPerfStart(){var diag=root.BBPerfDiag;return diag&&diag.active&&typeof diag.recordSyncPhase==='function'?syncPerfNow():null;}
+  function syncPerfEnd(name,started){if(started===null||started===undefined)return;var diag=root.BBPerfDiag;if(!diag||typeof diag.recordSyncPhase!=='function')return;try{diag.recordSyncPhase(name,Math.max(0,syncPerfNow()-started));}catch(_){}}
   function uiRefreshFingerprint(value){
     var serialized;
     try{
@@ -381,9 +384,10 @@
               while(true){var observed=trackLocalQueue;await observed;if(observed===trackLocalQueue)break;}
             },
             applyRemoteState:async function(state,meta,changeContext){
+              var phaseStarted=syncPerfStart();
               V3.applying=true;FB.applying=true;
               try{V3.appAdapter.applyRemoteState(state,changeContext);}
-              finally{FB.applying=false;V3.applying=false;}
+              finally{FB.applying=false;V3.applying=false;syncPerfEnd('remote.applyState',phaseStarted);}
             },
             afterApply:async function(){if(FB.v3Active){try{await trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}},
             onStatus:function(s){status('همگام‌سازی کم‌مصرف: '+s);},
@@ -400,11 +404,17 @@
     try{return await V3.runtimePromise;}catch(error){V3.runtimePromise=null;throw error;}
   }
   async function persistMeta(meta){
-    await ensureMetaStore();
-    await V3.metaStore.set(meta,'meta');
-    V3.meta=meta;
-    renderConflicts();
-    return meta;
+    var totalStarted=syncPerfStart();
+    try{
+      var phaseStarted=syncPerfStart();
+      try{await ensureMetaStore();}finally{syncPerfEnd('meta.ensureStore',phaseStarted);}
+      phaseStarted=syncPerfStart();
+      try{await V3.metaStore.set(meta,'meta');}finally{syncPerfEnd('meta.indexedDBWrite',phaseStarted);}
+      V3.meta=meta;
+      phaseStarted=syncPerfStart();
+      try{renderConflicts();}finally{syncPerfEnd('meta.renderConflicts',phaseStarted);}
+      return meta;
+    }finally{syncPerfEnd('meta.total',totalStarted);}
   }
   var LOCAL_DIRTY_KEY='bb_sync_v3_local_dirty';
   function verifyTrackedLocalData(data,meta){
@@ -472,10 +482,14 @@
   }
   var trackLocalQueue=Promise.resolve();
   function trackLocal(skipFlush){
+    var totalStarted=syncPerfStart();
     async function run(){
+      var runStarted=syncPerfStart();
+      if(totalStarted!==null&&runStarted!==null)syncPerfEnd('trackLocal.queueWait',totalStarted);
       if(FB.applying||!V3.clock||!V3.outbox)return 0;
       var meta=V3.meta;
       if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
+      var prepareStarted=syncPerfStart();
       var deleteIntents=readDeleteIntents();
       var beforeRows={
         customers:Array.isArray(ST.data.customers)?ST.data.customers.slice():[],
@@ -483,7 +497,10 @@
         rem:Array.isArray(ST.data.rem)?ST.data.rem.slice():[],
         order:Array.isArray(ST.data.order)?ST.data.order.slice():ST.data.order
       };
-      var result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings,{authorizedDeletes:deleteIntents});
+      syncPerfEnd('trackLocal.prepare',prepareStarted);
+      var trackStarted=syncPerfStart(),result;
+      try{result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings,{authorizedDeletes:deleteIntents);}
+      finally{syncPerfEnd('trackLocal.trackData',trackStarted);}
       // If a row vanished without a matching, persisted user-delete action,
       // restore its last synchronized copy locally instead of emitting a tombstone.
       var hasRestored=!!(result.restored&&result.restored.length),hasCascaded=!!(result.cascaded&&result.cascaded.length);
@@ -496,13 +513,17 @@
       }
       // Verify every live collection row is represented by the durable V3
       // metadata before any peer snapshot is allowed to replace local state.
-      verifyTrackedLocalData(ST.data,result.meta);
+      var verifyStarted=syncPerfStart();
+      try{verifyTrackedLocalData(ST.data,result.meta);}finally{syncPerfEnd('trackLocal.verify',verifyStarted);}
       await persistMeta(result.meta);
-      var pending=BBSyncV3Engine.pendingOperations(result.meta,V3.bootstrap.getDeviceId());
+      var pendingStarted=syncPerfStart(),pending;
+      try{pending=BBSyncV3Engine.pendingOperations(result.meta,V3.bootstrap.getDeviceId());}finally{syncPerfEnd('trackLocal.pendingOperations',pendingStarted);}
       // The durable metadata is authoritative. Drop obsolete queue entries and
       // rebuild the outbox from every change that is still unacknowledged.
-      V3.outbox.reconcile(pending);
-      clearProcessedDeleteIntents(result);
+      var reconcileStarted=syncPerfStart();
+      try{V3.outbox.reconcile(pending);}finally{syncPerfEnd('trackLocal.outboxReconcile',reconcileStarted);}
+      var cleanupStarted=syncPerfStart();
+      try{clearProcessedDeleteIntents(result);}finally{syncPerfEnd('trackLocal.deleteCleanup',cleanupStarted);}
       // Clear the synchronous dirty marker only after metadata, outbox and
       // deletion-intent cleanup have all been safely persisted.
       try{localStorage.removeItem(LOCAL_DIRTY_KEY);}catch(_){}
@@ -520,7 +541,8 @@
     }
     var task=trackLocalQueue.then(run,run);
     trackLocalQueue=task.then(function(){},function(){});
-    return task;
+    if(totalStarted===null)return task;
+    return task.then(function(value){syncPerfEnd('trackLocal.total',totalStarted);return value;},function(error){syncPerfEnd('trackLocal.total',totalStarted);throw error;});
   }
   function showDiagnosticReport(output){
     var previous=document.getElementById('bbv3-report-dialog');
