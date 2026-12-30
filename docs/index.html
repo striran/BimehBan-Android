@@ -1296,6 +1296,19 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
 @media(hover:hover) and (pointer:fine){#mdr .ml.bb-type-modal .bb-type-panel{transition:border-color .2s ease,box-shadow .2s ease}#mdr .ml.bb-type-modal .bb-type-panel:hover{border-color:rgba(var(--g1),.3);box-shadow:0 10px 24px -22px #000}}
 @media(prefers-reduced-motion:reduce){#mdr .ml.bb-type-modal *{transition:none!important;animation:none!important}}
 </style>
+<script id="bb-wife-doc-render-compat-init">
+(function(){
+  try{
+    var deviceId=String(localStorage.getItem('bb_sync_v3_device')||'');
+    var mobile=typeof window.matchMedia==='function'
+      ?window.matchMedia('(max-width:767px)').matches
+      :Number(window.innerWidth||0)<768;
+    var android=typeof navigator!=='undefined'&&/Android/i.test(navigator.userAgent||'');
+    if(deviceId.slice(-6)==='a993ab'&&android&&mobile)
+      document.documentElement.classList.add('bb-wife-doc-render-compat');
+  }catch(_){}
+})();
+</script>
 <style id="bb-docs-manager-redesign">
 .bb-doc-page{display:flex;flex-direction:column;gap:15px;min-width:0}
 .bb-doc-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 24px;border:1px solid rgba(var(--g1),.28);border-radius:20px;background:linear-gradient(115deg,rgba(var(--g1),.11),rgba(var(--b1),.075) 58%,rgba(var(--p1),.08));box-shadow:0 12px 30px rgba(0,0,0,.08)}
@@ -1435,6 +1448,22 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
   .bb-doc-preview-head{align-items:flex-start;flex-direction:column}
   .bb-doc-preview-actions{width:100%}
   .bb-doc-preview-actions .btn{flex:1;justify-content:center}
+}
+</style>
+<style id="bb-wife-doc-render-compat-css">
+/* Avoid Android compositor flashes on the enrolled A15, only inside the docs manager. */
+html.bb-wife-doc-render-compat #app .bb-doc-page [data-st]{
+  animation:none!important;
+  opacity:1!important;
+  transform:none!important;
+  transition:none!important;
+}
+html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-type:hover,
+html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-item:hover,
+html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-item-modern:hover,
+html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-action:hover{
+  transform:none!important;
+  transition:none!important;
 }
 </style>
 
@@ -14489,7 +14518,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.69';
+  var BB_APP_VERSION='14.0.70';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -16712,7 +16741,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r290',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r291',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
