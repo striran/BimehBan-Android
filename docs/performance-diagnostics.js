@@ -363,8 +363,12 @@
     var operationEvents = allRenderEvents.filter(function (item) {
       return !!(item.detail && typeof item.detail.caller === 'string' && item.detail.caller.indexOf('operation:') === 0);
     });
+    var phaseEvents = allRenderEvents.filter(function (item) {
+      return !!(item.detail && typeof item.detail.caller === 'string' && item.detail.caller.indexOf('phase:') === 0);
+    });
     var renderEvents = allRenderEvents.filter(function (item) {
-      return !(item.detail && typeof item.detail.caller === 'string' && item.detail.caller.indexOf('operation:') === 0);
+      var caller = item.detail && item.detail.caller;
+      return !(typeof caller === 'string' && (caller.indexOf('operation:') === 0 || caller.indexOf('phase:') === 0));
     });
     var callerCounts = {};
     renderEvents.forEach(function (item) {
@@ -382,6 +386,24 @@
       return { operation: operation, calls: operationCounts[operation] };
     }).sort(function (a, b) { return b.calls - a.calls; }).slice(0, 5);
     var slowOperations = operationEvents.filter(function (item) { return (+item.detail.durationMs || 0) > 50; }).length;
+    var phaseStats = {};
+    phaseEvents.forEach(function (item) {
+      var phase = String(item.detail.caller || '').slice('phase:'.length);
+      if (!phase) return;
+      var stats = phaseStats[phase] || (phaseStats[phase] = { phase: phase, calls: 0, totalMs: 0, maxMs: 0, slowCalls: 0 });
+      var duration = +item.detail.durationMs || 0;
+      stats.calls++;
+      stats.totalMs += duration;
+      stats.maxMs = Math.max(stats.maxMs, duration);
+      if (duration > 50) stats.slowCalls++;
+    });
+    var topRenderPhases = Object.keys(phaseStats).map(function (phase) {
+      var stats = phaseStats[phase];
+      stats.totalMs = Math.round(stats.totalMs);
+      stats.maxMs = Math.round(stats.maxMs);
+      return stats;
+    }).sort(function (a, b) { return b.totalMs - a.totalMs; }).slice(0, 8);
+    var slowRenderPhases = phaseEvents.filter(function (item) { return (+item.detail.durationMs || 0) > 50; }).length;
     var slowInteractionEvents = ofType('slow-interaction');
     return {
       errors: ofType('javascript-error').length + ofType('app-reported-error').length,
@@ -396,6 +418,10 @@
       operationCalls: operationEvents.length,
       slowOperations: slowOperations,
       topOperations: topOperations,
+      renderPhaseCalls: phaseEvents.length,
+      renderPhaseTotalMs: Math.round(phaseEvents.reduce(function (sum, e) { return sum + (+e.detail.durationMs || 0); }, 0)),
+      slowRenderPhases: slowRenderPhases,
+      topRenderPhases: topRenderPhases,
       slowInteractionGroups: slowInteractionEvents.length,
       slowInteractionSamples: slowInteractionEvents.reduce(function (sum, item) { return sum + (+item.detail.samples || 1); }, 0),
       resourceErrors: ofType('resource-error').length,
@@ -804,6 +830,13 @@
       counts.renderTotalMs += duration;
       var caller = safeRenderCaller(stack);
       record(duration > 50 ? 'slow-render' : 'render', { durationMs: Math.round(duration), page: pageName(), caller: caller || null }, false);
+    },
+    recordRenderPhase: function (name, durationMs) {
+      if (!active) return;
+      var allowed = ['navigation','page-template','dom-insert','currency-labels','money-words-refresh','dashboard-layout','order-editor-binding','floating-action-button','customer-drawer-render','render-animation-scheduling','traffic-central-start','dashboard-metrics-start','settings-side-work','sync-extra-ui','drawer-attachments','money-word-decoration','money-word-decoration-after-installments','installment-group-decoration','settings-live-decoration','settings-nested-layout'];
+      if (allowed.indexOf(name) < 0) return;
+      var duration = Math.max(0, Number(durationMs) || 0);
+      record(duration > 50 ? 'slow-render' : 'render', { durationMs: Math.round(duration), page: pageName(), caller: 'phase:' + name }, false);
     },
     recordRenderError: function (error) {
       if (active) record('render-threw', { message: safeError(error) }, false);
