@@ -388,7 +388,7 @@
             afterApply:async function(){if(FB.v3Active){try{await trackLocal();}catch(e){status('تغییرات تکمیلی در صف ارسال باقی ماند: '+errorMessage(e));}}},
             onStatus:function(s){status('همگام‌سازی کم‌مصرف: '+s);},
             onError:function(e){invalidateExpiredToken(e);status('خطای همگام‌سازی: '+errorMessage(e));},
-            onConflict:function(list){if(typeof toast==='function')toast('تعارض اطلاعات شناسایی شد؛ هیچ‌کدام از نسخه‌ها خودکار حذف نشدند. بررسی لازم است.',{type:'warn'});}
+            onConflict:function(list){var count=Array.isArray(list)?list.length:0;status('تعارض اطلاعات شناسایی شد؛ '+count+' مورد در بخش «تعارض‌های همگام‌سازی» همین پنل برای بررسی شما ثبت شده است.');}
           });
           return V3.session;
         },
