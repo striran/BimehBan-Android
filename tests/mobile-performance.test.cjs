@@ -189,3 +189,13 @@ test('PWA shell cache advances for render diagnostics without changing sync-engi
   assert.ok(!sw.includes('sync-v3-engine.js?v=r17')&&!sw.includes('sync-v3-session.js?v=r17'),
     'the performance release must not replace or version-bump sync engine modules');
 });
+
+test('floating action button avoids repeated style and SVG writes without changing responsive visibility',()=>{
+  const fab=section('function fab() {','var lastCompact = null');
+  assert.ok(fab.includes("var nextDisplay = show ? (window.innerWidth < 1024 ? '' : 'flex') : 'none'"));
+  assert.ok(fab.includes('if (f.style.display !== nextDisplay) f.style.display = nextDisplay'));
+  assert.ok(fab.includes("var nextIcon = ui.page === 'campaigns' ? 'gift' : 'plus'"));
+  assert.ok(fab.includes('if (f.__bbFabIconName !== nextIcon)'));
+  assert.ok(fab.includes('f.innerHTML = ic(nextIcon, 25)'));
+  assert.match(sw, /@media\(max-width:1023px\)[\s\S]*?#fab\{display:flex\}/);
+});
