@@ -7307,9 +7307,33 @@ function crmForm(id) {
 }
 function addCustomerFile(cid, file) {
   if(!file)return; var used=(D().files||[]).reduce(function(n,x){return n+(+x.size||0);},0); if(file.size>1024*1024){toast('برای پایداری ذخیره‌سازی محلی، حجم هر فایل حداکثر ۱ مگابایت باشد.',{type:'warn'});return;} if(used+file.size>2*1024*1024){toast('فضای آرشیو محلی به سقف ۲ مگابایت رسیده است؛ ابتدا فایل‌های غیرضروری را حذف کنید.',{type:'warn'});return;}
-  var rd=new FileReader(); rd.onload=function(){var rec={id:uid(),customerId:cid,name:file.name,type:file.type||'application/octet-stream',size:file.size,date:fj(today()),data:rd.result};D().files.push(rec);if(JSON.stringify(ST).length>4200000){D().files.pop();toast('حجم کل اطلاعات به سقف امن ذخیره‌سازی محلی نزدیک شده است؛ فایل اضافه نشد.',{type:'warn'});return;}commit();toast('مدرک به پرونده مشتری اضافه شد ✓');}; rd.onerror=function(){toast('خواندن فایل ناموفق بود',{type:'bad'});}; rd.readAsDataURL(file);
+  var rd=new FileReader(); rd.onload=function(){
+    var rec={id:uid(),customerId:cid,name:file.name,type:file.type||'application/octet-stream',size:file.size,date:fj(today()),data:rd.result};
+    Promise.resolve().then(async function(){
+      var store=window.BBFilePayloadStore;
+      if(store&&window.FB&&window.FB.v3Active===true&&typeof store.adoptNewRecord==='function'){
+        try{await store.adoptNewRecord(rec,'data',rd.result);}
+        catch(error){try{Object.defineProperty(rec,'data',{configurable:true,enumerable:true,writable:true,value:rd.result});}catch(_){}}
+      }
+      D().files.push(rec);
+      if(JSON.stringify(ST).length>4200000){
+        D().files.pop();
+        if(store&&typeof store.discardRecordPayload==='function')store.discardRecordPayload(rec).catch(function(){});
+        toast('حجم کل اطلاعات متنی به سقف امن ذخیره‌سازی محلی نزدیک شده است؛ فایل اضافه نشد.',{type:'warn'});return;
+      }
+      commit();toast('مدرک به پرونده مشتری اضافه شد ✓');
+    }).catch(function(){toast('ذخیره محلی مدرک ناموفق بود؛ فایل اضافه نشد.',{type:'bad'});});
+  };
+  rd.onerror=function(){toast('خواندن فایل ناموفق بود',{type:'bad'});}; rd.readAsDataURL(file);
 }
-function openCustomerFile(id) { var f=(D().files||[]).filter(function(x){return x.id===id;})[0];if(!f||!f.data)return;var a=document.createElement('a');a.href=f.data;a.download=f.name||'document';a.target='_blank';document.body.appendChild(a);a.click();a.remove(); }
+function openCustomerFile(id) {
+  var f=(D().files||[]).filter(function(x){return x.id===id;})[0];if(!f)return;
+  function launch(){if(!f.data){toast('محتوای مدرک در این دستگاه در دسترس نیست.',{type:'warn'});return;}var a=document.createElement('a');a.href=f.data;a.download=f.name||'document';a.target='_blank';document.body.appendChild(a);a.click();a.remove();}
+  if(!f.data&&window.BBFilePayloadStore&&(f.payloadRefs&&f.payloadRefs.data||f.payloadPending&&f.payloadPending.data)){
+    window.BBFilePayloadStore.hydrateRecord(id,'data').then(launch).catch(function(error){toast(error.message||'دریافت مدرک ناموفق بود',{type:'bad'});});return;
+  }
+  launch();
+}
 /* ---------- Financial engine + grounded predictive insights ---------- */
 function financeStats() {
   var cfg=ST.settings.finance||{}, fixed=Math.max(0,+cfg.fixedMonthly||0), variable=Math.max(0,Math.min(100,+cfg.variablePct||0));
@@ -11198,18 +11222,21 @@ function encryptedBackup(pass){
   var filename=targetInfo?targetInfo.filename:'bimehban-encrypted-'+today()+'.bbenc';
   var handle=targetInfo?targetInfo.handle:null;
   if(!handle)toast('انتخاب محل ذخیره در این مرورگر پشتیبانی نمی‌شود؛ فایل در پوشه دانلودها قرار می‌گیرد.',{type:'warn'});
-  var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),te=new TextEncoder(),
-    payload={app:'bimehban',format:'bimehban-aes-gcm',version:1,at:new Date().toISOString(),settings:ST.settings,data:ST.data};
-  crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey'])
-    .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt']);})
-    .then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,te.encode(JSON.stringify(payload)));})
-    .then(function(ct){
-      var out={app:'bimehban-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:xb64(salt),iv:xb64(iv),ciphertext:xb64(ct)};
-      var blob=new Blob([JSON.stringify(out)],{type:'application/octet-stream'});
-      return writeBackupBlob(blob,filename,handle);
-    })
-    .then(function(){toast('پشتیبان رمزنگاری‌شده ساخته و ذخیره شد ✓');})
-    .catch(backupSaveFailed);
+  var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),te=new TextEncoder();
+  var backupDataPromise=window.BBFilePayloadStore?window.BBFilePayloadStore.createBackupData(ST.data):Promise.resolve(ST.data);
+  Promise.resolve(backupDataPromise).then(function(backupData){
+    var payload={app:'bimehban',format:'bimehban-aes-gcm',version:1,at:new Date().toISOString(),settings:ST.settings,data:backupData};
+    return crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']).then(function(k){
+      return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt']);
+    }).then(function(k){
+      return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,te.encode(JSON.stringify(payload)));
+    });
+  }).then(function(ct){
+    var out={app:'bimehban-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:xb64(salt),iv:xb64(iv),ciphertext:xb64(ct)};
+    var blob=new Blob([JSON.stringify(out)],{type:'application/octet-stream'});
+    return writeBackupBlob(blob,filename,handle);
+  }).then(function(){toast('پشتیبان رمزنگاری‌شده ساخته و ذخیره شد ✓');})
+    .catch(function(error){toast(error&&error.message?error.message:'ساخت پشتیبان رمزنگاری‌شده ناموفق بود.',{type:'bad'});});
 }
 function decryptBackup(file,pass){if(!file||!window.crypto||!crypto.subtle){toast('بازیابی رمزنگاری‌شده در این مرورگر پشتیبانی نمی‌شود',{type:'warn'});return;}var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(o.app!=='bimehban-encrypted'||o.cipher!=='AES-256-GCM'||o.iterations!==310000)throw 0;var te=new TextEncoder();crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:xunb64(o.salt),iterations:o.iterations,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);}).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:xunb64(o.iv)},k,xunb64(o.ciphertext));}).then(function(buf){var j=JSON.parse(new TextDecoder().decode(buf)),d=j.data;if(!d||!d.customers||!d.policies||!d.types)throw 0;confirmD({title:'بازیابی پشتیبان رمزنگاری‌شده',icon:'shield',msg:'اطلاعات فایل پس از رمزگشایی جایگزین اطلاعات فعلی می‌شود. ادامه می‌دهید؟',ok:'بازیابی'}).then(function(ok){if(!ok)return;if(!authorizeReplacementDeletes(d))return;ST.data=Object.assign(emptyD(),d);ST.settings=Object.assign(defS(),j.settings||ST.settings);migrate();xrebuild();commit();apply();toast('بازیابی امن با موفقیت انجام شد ✓');});}).catch(function(){toast('گذرواژه اشتباه است یا فایل آسیب دیده است',{type:'bad'});});}catch(e){toast('ساختار فایل رمزنگاری‌شده معتبر نیست',{type:'bad'});}};rd.readAsText(file);}
 
@@ -11219,14 +11246,19 @@ function backup() {
   catch(err){backupSaveFailed(err);return;}
   Promise.resolve(target).then(function(handle){
     if(!handle)toast('انتخاب محل ذخیره در این مرورگر پشتیبانی نمی‌شود؛ فایل در پوشه دانلودها قرار می‌گیرد.',{type:'warn'});
-    var payload={app:'bimehban',v:6,at:new Date().toISOString(),settings:ST.settings,data:ST.data};
-    var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-    return writeBackupBlob(blob,filename,handle);
+    var dataPromise=window.BBFilePayloadStore?window.BBFilePayloadStore.createBackupData(ST.data):Promise.resolve(ST.data);
+    return Promise.resolve(dataPromise).then(function(data){
+      var payload={app:'bimehban',v:6,at:new Date().toISOString(),settings:ST.settings,data:data};
+      var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+      return writeBackupBlob(blob,filename,handle);
+    });
   }).then(function(){
     ST.settings.last=today();save();
     var l=$('#lbk');if(l)l.textContent=fj(today());
     toast('فایل پشتیبان ذخیره شد 📥');
-  }).catch(backupSaveFailed);
+  }).catch(function(error){
+    if(error&&error.message)toast('پشتیبان ساخته نشد: '+error.message,{type:'bad'});else backupSaveFailed(error);
+  });
 }
 function restore(file) {
   var rd = new FileReader();
@@ -12946,20 +12978,35 @@ function ximg(file, max, q, png) {
 function xfiles(cid, claim) { return D().files.filter(function (f) { return f.cid === cid && (f.claim || '') === (claim || ''); }); }
 function xthumbs(list) {
   return '<div class="xths">' + list.map(function (f) {
-    return '<button class="xth" data-x="view" data-id="' + f.id + '" title="' + esc(f.cat || f.name) + '"><img src="' + f.img + '" alt=""></button>';
+    return '<button class="xth" data-x="view" data-id="' + f.id + '" title="' + esc(f.cat || f.name) + '"><img data-bb-file-id="' + esc(f.id) + '" data-bb-file-field="img" src="' + (f.img || '') + '" alt=""></button>';
   }).join('') + '</div>';
 }
 function xaddFiles(files, tg) {
   var arr = Array.prototype.slice.call(files || []);
   if (!arr.length) return;
   toast('در حال افزودن تصویر…', { type: 'info' });
-  Promise.all(arr.map(function (f) { return ximg(f, 1400, .72); })).then(function (imgs) {
-    imgs.forEach(function (im, i) { D().files.push({ id: uid(), cid: tg.cid, claim: tg.claim || '', cat: tg.cat || '', name: arr[i].name, img: im, t: today() }); });
-    commit(); toast(fa(imgs.length) + ' تصویر اضافه شد ✓');
-  }).catch(function () { toast('تصویر خوانده نشد', { type: 'bad' }); });
+  Promise.all(arr.map(function (f) { return ximg(f, 1400, .72); })).then(async function (imgs) {
+    var records=await Promise.all(imgs.map(async function(im,i){
+      var record={id:uid(),cid:tg.cid,claim:tg.claim||'',cat:tg.cat||'',name:arr[i].name,img:im,t:today()};
+      var store=window.BBFilePayloadStore;
+      if(store&&window.FB&&window.FB.v3Active===true&&typeof store.adoptNewRecord==='function'){
+        try{await store.adoptNewRecord(record,'img',im);}
+        catch(error){try{Object.defineProperty(record,'img',{configurable:true,enumerable:true,writable:true,value:im});}catch(_){}}
+      }
+      return record;
+    }));
+    records.forEach(function(record){D().files.push(record);});
+    commit();
+    if(window.BBFilePayloadStore)window.BBFilePayloadStore.scheduleImageScan();
+    toast(fa(imgs.length) + ' تصویر اضافه شد ✓');
+  }).catch(function () { toast('تصویر خوانده نشد یا در حافظه محلی ذخیره نشد', { type: 'bad' }); });
 }
 function xview(id) {
   var f = D().files.filter(function (x) { return x.id === id; })[0]; if (!f) return;
+  if(!f.img&&window.BBFilePayloadStore&&(f.payloadRefs&&f.payloadRefs.img||f.payloadPending&&f.payloadPending.img)){
+    window.BBFilePayloadStore.hydrateRecord(id,'img').then(function(){xview(id);}).catch(function(error){toast(error.message||'دریافت تصویر ناموفق بود',{type:'bad'});});return;
+  }
+  if(!f.img){toast('محتوای تصویر در این دستگاه در دسترس نیست.',{type:'warn'});return;}
   var c = cust(f.cid);
   xdlg('<div class="xdh"><b>' + esc(f.cat || 'تصویر') + (c ? ' — ' + esc(c.name) : '') + '</b><button class="ib sm" data-x="close">✕</button></div>' +
     '<img class="xv" src="' + f.img + '" alt=""><div class="xft"><a class="btn btn-g btn-sm" download="' + esc((f.cat || 'doc') + '-' + f.t) + '.jpg" href="' + f.img + '">' + ic('down', 15) + ' دانلود</a>' +
@@ -14442,7 +14489,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.68';
+  var BB_APP_VERSION='14.0.69';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -16665,7 +16712,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r289',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r290',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
@@ -16710,6 +16757,7 @@ window.render=render;
 <script src="./sync-v3-bootstrap.js?v=sync-v3-r61"></script>
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
+<script src="./file-payload-store.js?v=file-store-1"></script>
 <script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6"></script>
 <script src="./sync-v3-event-log.js"></script>
 <script src="./performance-diagnostics.js?v=diag-13"></script>
