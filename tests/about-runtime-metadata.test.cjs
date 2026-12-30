@@ -77,6 +77,20 @@ test('About panel explains whether the local cache or cached HTML differs from t
   assert.ok(index.includes('شناسه کش با انتشار فعلی یکسان است، اما محتوای فایل برنامه متفاوت است.'));
 });
 
+test('About panel explicitly requests and verifies a service worker update from its retry control',()=>{
+  assert.ok(index.includes('function bbAboutRequestServiceWorkerUpdate()'));
+  assert.ok(index.includes("navigator.serviceWorker.getRegistration('./')"));
+  assert.ok(index.includes('registration.update()'));
+  assert.ok(index.includes("setTimeout(inspect,500)"));
+  assert.ok(index.includes('window.location.reload()'));
+  assert.ok(index.includes('بررسی سرویس‌ورکر انجام شد، اما کش جدید فعال نشد'));
+});
+test('About panel chooses the highest cache revision when app cache names share the same app version',()=>{
+  assert.ok(index.includes('function bbAboutCacheRevision(name)'));
+  assert.ok(index.includes('var rx=bbAboutCacheRevision(x)'));
+  assert.ok(index.includes('var ry=bbAboutCacheRevision(y)'));
+  assert.ok(index.includes('return rx-ry'));
+});
 test('PWA explicitly checks for service worker updates on startup and when returning online or to foreground',()=>{
   assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'})"));
   assert.ok(index.includes('registration.update()'));

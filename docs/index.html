@@ -14516,7 +14516,10 @@ try {
         found.sort(function(x,y){
           var ax=+(x.match(/-v(\d+)-/)||[])[1]||0;
           var ay=+(y.match(/-v(\d+)-/)||[])[1]||0;
-          return ax-ay;
+          if(ax!==ay)return ax-ay;
+          var rx=bbAboutCacheRevision(x);
+          var ry=bbAboutCacheRevision(y);
+          return rx-ry;
         });
         localCacheName=found.length?found[found.length-1]:'';
         var version=localCacheName.match(/-dossier-(r\d+)$/);
@@ -14588,14 +14591,95 @@ try {
       });
     });
   }
+  function bbAboutCacheRevision(name){
+    var match=String(name||'').match(/-dossier-r(\d+)$/);
+    return match?Number(match[1])||0:0;
+  }
+  function bbAboutRequestServiceWorkerUpdate(){
+    if(!('serviceWorker' in navigator)||typeof navigator.serviceWorker.getRegistration!=='function'){
+      return Promise.reject(new Error('Service Worker در این مرورگر در دسترس نیست'));
+    }
+    if(!window.caches||typeof window.caches.keys!=='function'){
+      return Promise.reject(new Error('Cache Storage در این مرورگر در دسترس نیست'));
+    }
+    return navigator.serviceWorker.getRegistration('./').then(function(registration){
+      if(!registration){
+        return navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'});
+      }
+      return registration;
+    }).then(function(registration){
+      if(!registration||typeof registration.update!=='function'){
+        throw new Error('ثبت Service Worker پیدا نشد');
+      }
+      return window.caches.keys().then(function(beforeNames){
+        var beforeRevision=(beforeNames||[]).filter(function(name){
+          return /^bimehban-pro-enterprise-v\d+-/.test(name);
+        }).reduce(function(max,name){
+          return Math.max(max,bbAboutCacheRevision(name));
+        },0);
+        return registration.update().then(function(){
+          return new Promise(function(resolve){
+            var started=Date.now();
+            function currentState(){
+              return 'active='+(registration.active?registration.active.state:'none')+
+                ', installing='+(registration.installing?registration.installing.state:'none')+
+                ', waiting='+(registration.waiting?registration.waiting.state:'none');
+            }
+            function inspect(){
+              window.caches.keys().then(function(names){
+                var candidates=(names||[]).filter(function(name){
+                  return /^bimehban-pro-enterprise-v\d+-/.test(name);
+                });
+                var newest=candidates.reduce(function(best,name){
+                  return bbAboutCacheRevision(name)>bbAboutCacheRevision(best)?name:best;
+                },'');
+                var revision=bbAboutCacheRevision(newest);
+                if(revision>beforeRevision){
+                  resolve({updated:true,cacheName:newest,state:currentState()});
+                  return;
+                }
+                if(registration.installing&&registration.installing.state==='redundant'){
+                  resolve({updated:false,error:'Service Worker جدید نصب نشد',state:currentState()});
+                  return;
+                }
+                if(Date.now()-started>=15000){
+                  resolve({updated:false,cacheName:newest,state:currentState()});
+                  return;
+                }
+                setTimeout(inspect,500);
+              }).catch(function(error){
+                resolve({updated:false,error:error&&error.message?String(error.message):'خواندن کش ناموفق بود',state:currentState()});
+              });
+            }
+            inspect();
+          });
+        });
+      });
+    });
+  }
   var clickWithVersion=onClick;
   onClick=function(e){
     var check=e.target.closest&&e.target.closest('[data-a="bbaboutcheck"]');
     if(check){
       e.preventDefault();
       check.disabled=true;
-      check.textContent='در حال بررسی…';
-      bbAboutRefreshRuntimeInfo(true).finally(function(){
+      check.textContent='در حال به‌روزرسانی…';
+      var statusText=document.getElementById('bb-about-release-status-text');
+      if(statusText)statusText.textContent='در حال درخواست مستقیم بررسی به‌روزرسانی سرویس‌ورکر…';
+      bbAboutRequestServiceWorkerUpdate().then(function(result){
+        return bbAboutRefreshRuntimeInfo(true).then(function(){
+          if(result.updated){
+            if(statusText)statusText.textContent='کش جدید '+result.cacheName+' دریافت شد؛ برنامه برای فعال‌شدن کامل نسخه تازه بازخوانی می‌شود.';
+            setTimeout(function(){window.location.reload();},900);
+          }else{
+            if(statusText)statusText.textContent='بررسی سرویس‌ورکر انجام شد، اما کش جدید فعال نشد. وضعیت: '+(result.state||'نامشخص')+(result.error?' • '+result.error:'');
+          }
+        });
+      }).catch(function(error){
+        return bbAboutRefreshRuntimeInfo(true).finally(function(){
+          if(statusText)statusText.textContent='بررسی به‌روزرسانی سرویس‌ورکر ناموفق بود: '+(error&&error.message?String(error.message).slice(0,140):'خطای نامشخص')+'. اتصال اینترنت را بررسی کنید؛ داده‌های برنامه تغییری نکرده‌اند.';
+        });
+      }).finally(function(){
         if(check.isConnected){check.disabled=false;check.textContent='بررسی دوباره';}
       });
       return;
