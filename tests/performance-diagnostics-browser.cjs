@@ -15,9 +15,9 @@ const aiCenterPreAuthMigrationSource = fs.readFileSync(path.join(root, 'supabase
 const clientSource = fs.readFileSync(path.join(root, 'docs/performance-diagnostics.js'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
-assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
-assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r286'), 'service worker cache must be bumped for customer runtime diagnostics');
+assert.ok(htmlSource.includes('ai-health-center.js?v=ui-5'), 'HTML must load the current AI center UI');
+assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-5'), 'service worker must precache the current AI center UI');
+assert.ok(serviceWorkerSource.includes('dossier-r287'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -53,7 +53,7 @@ assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI cent
 
 assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-12'), 'HTML must request the bumped diagnostic asset URL');
 assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-12'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r286'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(serviceWorkerSource.includes('dossier-r287'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region", "source", "function", "invoker"])'), 'server must preserve only allowlisted structural render/DOM and bounded script attribution labels');
@@ -234,6 +234,26 @@ const server = http.createServer((req, res) => {
       });
       await page.locator('#bb-ai-launcher').click();
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'AI health center dialog must open');
+      await page.waitForTimeout(120);
+      const composerUi = await page.evaluate(() => {
+        const title = document.querySelector('#bb-ai-title');
+        const folder = document.querySelector('#bb-ai-folder');
+        const titleStyle = title ? getComputedStyle(title) : null;
+        const folderStyle = folder ? getComputedStyle(folder) : null;
+        return {
+          focusedRequest: document.activeElement === document.querySelector('#bb-ai-input'),
+          titleRadius: titleStyle && titleStyle.borderRadius,
+          folderRadius: folderStyle && folderStyle.borderRadius,
+          titleBorder: titleStyle && titleStyle.borderTopColor,
+          folderBorder: folderStyle && folderStyle.borderTopColor,
+          titleBackground: titleStyle && titleStyle.backgroundColor,
+          folderBackground: folderStyle && folderStyle.backgroundColor
+        };
+      });
+      assert.equal(composerUi.focusedRequest, false, 'opening the AI Center must not focus the request textarea or trigger the mobile keyboard');
+      assert.equal(composerUi.titleRadius, composerUi.folderRadius, 'title input must match the neighboring composer field radius');
+      assert.equal(composerUi.titleBorder, composerUi.folderBorder, 'title input must match the neighboring composer field border');
+      assert.equal(composerUi.titleBackground, composerUi.folderBackground, 'title input must match the neighboring composer field background');
       assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="chat"]').count(), 1, 'chat tab must be available');
       assert.equal(await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').count(), 1, 'integrated diagnostics tab must be available');
       await page.locator('#bb-ai-input').fill('تست تاریخچه مشترک');

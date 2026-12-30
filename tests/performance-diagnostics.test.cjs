@@ -17,7 +17,7 @@ test('diagnostics module is loaded after the app and sync modules without changi
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
   assert.ok(sw.includes('./performance-diagnostics.js?v=diag-12'));
-  assert.ok(sw.includes('dossier-r286'), 'service worker cache must be bumped for the updated diagnostic client');
+  assert.ok(sw.includes('dossier-r287'), 'service worker cache must be bumped for the updated diagnostic client');
 });
 
 test('every versioned local script is precached with its exact query-string cache key', () => {
