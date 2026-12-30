@@ -56,7 +56,7 @@ test('About panel verifies the cached HTML shell itself, not only a manually mai
   assert.ok(index.includes('published.indexFingerprint'));
   assert.ok(index.includes('localIndexFingerprint===published.indexFingerprint'));
   assert.ok(index.includes("run.head_sha+'/docs/'"));
-  assert.match(serviceWorker,/dossier-r281/);
+  assert.match(serviceWorker,/dossier-r282/);
 });
 
 test('About panel shows recent successful GitHub Pages builds as a real release history',()=>{

@@ -75,19 +75,21 @@ const eventTypes = new Set([
   "network-online", "network-offline", "visibility", "ui-click", "form-submit",
   "field-change", "keyboard-navigation", "field-interaction", "scroll",
   "orientation-change", "viewport-resize", "diagnostics-ready", "slow-render",
-  "render", "render-threw", "report-exported",
+  "render", "render-threw", "report-exported", "long-animation-frame", "long-frame-script", "long-frame-support",
 ]);
 
 const numericDetailKeys = new Set([
   "durationMs", "maxDurationMs", "samples", "startMs", "intervalMs", "value", "mutationRecords", "addedNodes",
   "removedNodes", "transferBytes", "responseStatus", "scrollY", "viewportHeight",
-  "width", "height", "line", "column", "interactionId",
+  "width", "height", "line", "column", "interactionId", "blockingDurationMs", "renderStartMs", "styleAndLayoutStartMs", "styleDurationMs", "layoutDurationMs", "scriptCount", "frameDurationMs", "scriptDurationMs", "executionStartMs", "forcedStyleAndLayoutDurationMs", "forcedStyleDurationMs", "forcedLayoutDurationMs", "pauseDurationMs", "scriptCharPosition",
 ]);
 
-const booleanDetailKeys = new Set(["ctrl", "alt", "shift", "valueCaptured"]);
-const structuralDetailKeys = new Set(["caller", "roots", "region"]);
+const booleanDetailKeys = new Set(["ctrl", "alt", "shift", "valueCaptured", "supported"]);
+const structuralDetailKeys = new Set(["caller", "roots", "region", "source", "function", "invoker"]);
 const safeStructuralLabel = /^[A-Za-z0-9_.#>|:@ -]{1,220}$/;
 const enumDetailValues: Record<string, string[]> = {
+  invokerType: ["event-listener", "resolve-promise", "reject-promise", "classic-script", "module-script", "unknown"],
+  windowAttribution: ["self", "same-origin-descendant", "cross-origin-descendant", "unknown"],
   severity: ["high", "medium", "low"],
   tag: ["button", "a", "input", "textarea", "select", "div", "span", "form", "section", "nav", "li", "svg", "path"],
   kind: ["script", "css", "img", "link", "xmlhttprequest", "fetch", "font", "other", "unknown"],
@@ -165,7 +167,7 @@ function sanitizeMetrics(input: unknown): Record<string, unknown> {
 
 function sanitizeSummary(input: unknown): Record<string, unknown> {
   const s = input && typeof input === "object" ? input as Record<string, unknown> : {};
-  const keys = ["errors", "unhandledRejections", "longTasks", "frameStallsOver50ms", "frameStallsOver100ms", "renderCalls", "renderTotalMs", "slowRenders", "resourceErrors", "layoutShifts", "domMutationRecords", "clicks", "scrolls", "droppedEvents", "frameStallP95Ms", "slowInteractionGroups", "slowInteractionSamples"];
+  const keys = ["errors", "unhandledRejections", "longTasks", "longAnimationFrames", "longFrameScripts", "longFrameBlockingDurationMs", "longFrameStyleDurationMs", "longFrameLayoutDurationMs", "frameStallsOver50ms", "frameStallsOver100ms", "renderCalls", "renderTotalMs", "slowRenders", "resourceErrors", "layoutShifts", "domMutationRecords", "clicks", "scrolls", "droppedEvents", "frameStallP95Ms", "slowInteractionGroups", "slowInteractionSamples"];
   const out: Record<string, unknown> = {};
   for (const key of keys) out[key] = finite(s[key], 0, 10_000_000) ?? 0;
   const callers = Array.isArray(s.topRenderCallers) ? s.topRenderCallers.slice(0, 6) : [];
@@ -175,6 +177,23 @@ function sanitizeSummary(input: unknown): Record<string, unknown> {
     const calls = finite((item as Record<string, unknown>).calls, 0, 10_000_000);
     return typeof caller === "string" && safeStructuralLabel.test(caller) && calls !== null
       ? [{ caller, calls }] : [];
+  });
+  const frameScripts = Array.isArray(s.topLongFrameScripts) ? s.topLongFrameScripts.slice(0, 5) : [];
+  out.topLongFrameScripts = frameScripts.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const source = row.source;
+    const functionName = row.function;
+    const invokerType = safeEnum(row.invokerType, ["event-listener", "resolve-promise", "reject-promise", "classic-script", "module-script", "unknown"]);
+    const calls = finite(row.calls, 0, 10_000_000);
+    const totalDurationMs = finite(row.totalDurationMs, 0, 10_000_000);
+    const maxDurationMs = finite(row.maxDurationMs, 0, 10_000_000);
+    const forcedStyleAndLayoutMs = finite(row.forcedStyleAndLayoutMs, 0, 10_000_000);
+    return typeof source === "string" && safeStructuralLabel.test(source) &&
+      typeof functionName === "string" && safeStructuralLabel.test(functionName) &&
+      calls !== null && totalDurationMs !== null && maxDurationMs !== null && forcedStyleAndLayoutMs !== null
+      ? [{ source, function: functionName, invokerType, calls, totalDurationMs, maxDurationMs, forcedStyleAndLayoutMs }]
+      : [];
   });
   return out;
 }
