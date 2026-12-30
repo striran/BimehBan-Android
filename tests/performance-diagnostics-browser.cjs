@@ -17,7 +17,7 @@ const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-5'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-5'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r288'), 'service worker cache must be bumped for customer runtime diagnostics');
+assert.ok(serviceWorkerSource.includes('dossier-r289'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -51,12 +51,12 @@ assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-12'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-12'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r288'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-13'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-13'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r289'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
-assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region", "source", "function", "invoker"])'), 'server must preserve only allowlisted structural render/DOM and bounded script attribution labels');
+assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region", "source", "function", "invoker", "phase"])'), 'server must preserve only allowlisted structural render/DOM and bounded script attribution labels');
 assert.ok(edgeFunctionSource.includes('slowInteractionSamples'), 'server summary must preserve grouped slow interaction sample counts');
 assert.ok(edgeFunctionSource.includes('maxDurationMs') && edgeFunctionSource.includes('samples'), 'server must retain bounded grouped interaction metrics');
 assert.ok(htmlSource.includes('var bbPerfMeasuredRender=render;'), 'the app lexical render binding must be instrumented before it is exported');
@@ -272,11 +272,12 @@ const server = http.createServer((req, res) => {
       await page.locator('#bb-ai-tabs [data-bb-ai-tab="diagnostics"]').click();
       await page.waitForFunction(() => document.querySelector('#bbpd-panel'), { timeout: 10000 });
       assert.equal(await page.locator('#bbpd-panel').count(), 1, 'diagnostics panel must mount inside the AI Center');
-      assert.equal(await page.locator('[data-pd-version]').innerText(), 'نسخه ابزار 1.5.1', 'diagnostics tool version must be readable in the panel');
+      assert.equal(await page.locator('[data-pd-version]').innerText(), 'نسخه ابزار 1.6.0', 'diagnostics tool version must be readable in the panel');
       assert.equal(await page.locator('#bb-ai-overlay.open').count(), 1, 'diagnostics must be interactive while the AI Center is open');
       assert.equal(await page.locator('[data-pd-diagnosis]').count(), 1, 'quick diagnosis area must be visible in the integrated panel');
       await page.locator('[data-pd-start]').click();
       await page.waitForFunction(() => window.BBPerfDiag.active);
+      await page.evaluate(() => window.BBPerfDiag.recordSyncPhase('trackLocal.trackData', 17.5));
       const loafSupported = await page.evaluate(() => (window.PerformanceObserver && PerformanceObserver.supportedEntryTypes || []).includes('long-animation-frame'));
       if (loafSupported) {
         await page.evaluate(() => {
@@ -333,6 +334,7 @@ const server = http.createServer((req, res) => {
       assert.ok(result.events.some(e => e.type === 'javascript-error'), 'window errors must be captured');
       assert.ok(result.events.some(e => e.type === 'session-start'), 'session start must be traced');
       assert.ok(result.events.some(e => e.type === 'session-stop'), 'session stop must be traced');
+      assert.ok(result.events.some(e => e.type === 'sync-phase' && e.detail.phase === 'trackLocal.trackData' && e.detail.durationMs === 17.5), 'sync phase timing must be captured locally');
       assert.ok(result.events.some(e => e.type === 'scroll' && e.detail.region === 'document'), 'scroll events must identify the structural scroll region');
       assert.ok(Array.isArray(result.diagnosis) && result.diagnosis.length > 0, 'report must include quick evidence-based diagnosis');
       assert.equal(result.privacy.fieldValuesCaptured, false);
@@ -358,13 +360,14 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => /بایگانی شد/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.ok(uploadedPayload, 'secure upload button must POST a report after explicit confirmation');
       assert.equal(uploadedPayload.schemaVersion, 2);
-      assert.equal(uploadedPayload.tool.version, '1.5.1', 'the sanitizer must preserve the actual client diagnostics version');
+      assert.equal(uploadedPayload.tool.version, '1.6.0', 'the sanitizer must preserve the actual client diagnostics version');
       assert.equal(uploadedPayload.environment.userAgent, 'Chrome', 'browser family must be sent as a bounded enum');
       assert.equal(uploadedPayload.environment.platform, 'Linux', 'OS family must be sent separately from browser family');
       assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');
       assert.ok(!JSON.stringify(uploadedPayload).includes('synthetic diagnostic test error'), 'uploaded report must omit arbitrary error text');
       assert.ok(!JSON.stringify(uploadedPayload).includes('stack'), 'uploaded report must omit stack traces');
       assert.ok(uploadedPayload.events.some(e => e.detail && typeof e.detail.caller === 'string'), 'uploaded render events must retain only sanitized caller labels');
+      assert.ok(uploadedPayload.events.some(e => e.type === 'sync-phase' && e.detail.phase === 'trackLocal.trackData' && e.detail.durationMs === 17.5), 'uploaded reports must retain sanitized sync phase durations');
       assert.ok(uploadedPayload.events.every(e => !e.detail || !e.detail.roots || /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(e.detail.roots)), 'uploaded DOM roots must remain structural and bounded');
       await page.locator('[data-pd-send]').click();
       await page.waitForFunction(() => /قبلاً از همین نشست ارسال شده/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
