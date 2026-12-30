@@ -13523,6 +13523,14 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       wrap('bbBindOrderEditors', function () { return bbBindOrderEditors; }, function (fn) { bbBindOrderEditors = fn; });
       wrap('fab', function () { return fab; }, function (fn) { fab = fn; });
       wrap('bbTrafficCentralStart', function () { return bbTrafficCentralStart; }, function (fn) { bbTrafficCentralStart = fn; });
+      // Measure each page template separately from the outer DOM replacement.
+      // These wrappers are installed only during an explicit diagnostic session.
+      var pageRenderers = ['dashboard','tools','customers','reminders','campaigns','installments','claims','docs','types','settings'];
+      pageRenderers.forEach(function (page) {
+        wrap('page:' + page, function () { return PF[page]; }, function (fn) { PF[page] = fn; });
+      });
+      wrap('navs', function () { return navs; }, function (fn) { navs = fn; });
+      wrap('bbInvalidateRenderCaches', function () { return bbInvalidateRenderCaches; }, function (fn) { bbInvalidateRenderCaches = fn; });
       var stopped = false;
       var restore = function () {
         if (stopped) return;
@@ -16561,7 +16569,7 @@ window.render=render;
 <script src="./sync-v3-storage.js"></script>
 <script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r5"></script>
 <script src="./sync-v3-event-log.js"></script>
-<script src="./performance-diagnostics.js?v=diag-8"></script>
+<script src="./performance-diagnostics.js?v=diag-9"></script>
 <script src="./ai-health-center.js?v=ui-4"></script>
 <script src="./ai-center-settings.js?v=1"></script>
 

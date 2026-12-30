@@ -17,7 +17,7 @@ const htmlSource = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'docs/service-worker.js'), 'utf8');
 assert.ok(htmlSource.includes('ai-health-center.js?v=ui-4'), 'HTML must load the current AI center UI');
 assert.ok(serviceWorkerSource.includes('ai-health-center.js?v=ui-4'), 'service worker must precache the current AI center UI');
-assert.ok(serviceWorkerSource.includes('dossier-r280'), 'service worker cache must be bumped for customer runtime diagnostics');
+assert.ok(serviceWorkerSource.includes('dossier-r281'), 'service worker cache must be bumped for customer runtime diagnostics');
 assert.ok(aiCenterFunctionSource.includes('accounts:lookup?key='), 'AI center must validate Firebase ID tokens with Identity Toolkit');
 assert.ok(aiCenterFunctionSource.includes('EXPECTED_FIREBASE_UID'), 'AI center must bind requests to the authorized Firebase UID');
 assert.ok(aiCenterFunctionSource.includes('preAuthRateLimit'), 'AI center must rate-limit callers before Firebase token verification');
@@ -51,9 +51,9 @@ assert.ok(aiCenterPreAuthMigrationSource.includes('request_count >= 120'), 'pre-
 assert.ok(aiCenterMigrationSource.includes('enable row level security'), 'AI center tables must enable RLS');
 assert.ok(aiCenterMigrationSource.includes('from anon, authenticated'), 'AI center tables must revoke browser-role access');
 
-assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-8'), 'HTML must request the bumped diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-8'), 'service worker app shell must precache the same diagnostic asset URL');
-assert.ok(serviceWorkerSource.includes('dossier-r280'), 'service worker cache name must be bumped to activate the updated app shell');
+assert.ok(htmlSource.includes('performance-diagnostics.js?v=diag-9'), 'HTML must request the bumped diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('performance-diagnostics.js?v=diag-9'), 'service worker app shell must precache the same diagnostic asset URL');
+assert.ok(serviceWorkerSource.includes('dossier-r281'), 'service worker cache name must be bumped to activate the updated app shell');
 assert.ok(clientSource.includes('Ignore mutations produced by this diagnostics panel itself'), 'DOM observer must exclude its own diagnostics UI');
 assert.ok(clientSource.includes('recordRender: function (durationMs, stack)'), 'diagnostics API must accept measured lexical render timings');
 assert.ok(edgeFunctionSource.includes('structuralDetailKeys = new Set(["caller", "roots", "region"])'), 'server must preserve only allowlisted structural render/DOM labels');
@@ -148,6 +148,10 @@ const server = http.createServer((req, res) => {
       }));
       assert.equal(customerProbeAvailability.available, true, 'private customer diagnostics bridge must be available');
       await page.evaluate(() => window.BBPerfDiag.start());
+      await page.evaluate(() => { location.hash = '#/dashboard'; });
+      await page.waitForFunction(() => !!document.querySelector('#app .bb-executive-dashboard'));
+      await page.evaluate(() => { location.hash = '#/reminders'; });
+      await page.waitForFunction(() => !!document.querySelector('#app .bb-reminders-page'));
       await page.evaluate(() => { location.hash = '#/customers'; });
       await page.waitForFunction(() =>
         (document.querySelector('#ptitle')?.textContent || '').includes('مشتری') &&
@@ -185,8 +189,12 @@ const server = http.createServer((req, res) => {
         assert.ok(customerOperationProbe.callers.includes('operation:' + name),
           'diagnostics must time the render phase: ' + name + ' / ' + JSON.stringify(customerOperationProbe));
       }
-      assert.ok(customerOperationProbe.labels.length > 0 && customerOperationProbe.labels.every(label => label === 'مشتریان'),
-        'customer operation events must be attributed to the customer page');
+      for (const name of ['page:dashboard','page:reminders','page:customers','navs','bbInvalidateRenderCaches']) {
+        assert.ok(customerOperationProbe.callers.includes('operation:' + name),
+          'diagnostics must time page generation and pre-render phases: ' + name + ' / ' + JSON.stringify(customerOperationProbe));
+      }
+      assert.ok(['داشبورد','یادآوری‌ها','مشتریان'].every(label => customerOperationProbe.labels.includes(label)),
+        'per-page render operations must retain their route attribution: ' + JSON.stringify(customerOperationProbe));
       assert.ok(customerOperationProbe.operationCalls >= customerOperationProbe.callers.length,
         'operation summary must include the instrumented customer functions');
       assert.equal(customerOperationProbe.restored, true, 'stopping diagnostics must restore the private customer functions');
@@ -300,7 +308,7 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => /بایگانی شد/.test(document.querySelector('[data-pd-upload-status]')?.textContent || ''));
       assert.ok(uploadedPayload, 'secure upload button must POST a report after explicit confirmation');
       assert.equal(uploadedPayload.schemaVersion, 2);
-      assert.equal(uploadedPayload.tool.version, '1.3.0', 'the sanitizer must preserve the actual client diagnostics version');
+      assert.equal(uploadedPayload.tool.version, '1.4.0', 'the sanitizer must preserve the actual client diagnostics version');
       assert.equal(uploadedPayload.environment.userAgent, 'Chrome', 'browser family must be sent as a bounded enum');
       assert.equal(uploadedPayload.environment.platform, 'Linux', 'OS family must be sent separately from browser family');
       assert.ok(uploadedPayload.events.every(e => typeof e.page === 'string' && !/https?:|@|\\d{7}/.test(e.page)), 'uploaded page labels must be category-only');

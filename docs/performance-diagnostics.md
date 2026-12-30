@@ -1,7 +1,7 @@
 # پایش و عیب‌یابی عملکرد
 
 ## اجزا و رفتار
-- `performance-diagnostics.js`: ماژول مستقل و نسخه‌دار پایش؛ نسخه فعلی شاخه آزمایشی ۱٫۳٫۰ است.
+- `performance-diagnostics.js`: ماژول مستقل و نسخه‌دار پایش؛ نسخه فعلی ابزار ۱٫۴٫۰ است.
 - پنل پایش فقط هنگام بازکردن دستیار هوشمند و تب «پایش و عیب‌یابی» به رابط اضافه می‌شود.
 - شروع ثبت با اقدام دستی کاربر است و هر جلسه پس از ۳ دقیقه خودکار متوقف می‌شود.
 - گزارش شامل رخدادها، زمان رندر، مکث فریم‌ها، long task، تغییرات DOM، خطاهای JavaScript/Promise، وضعیت شبکه و مشخصات فنی مرورگر است.
@@ -10,6 +10,8 @@
 در طول ثبت دستی، ماژول مدت اجرای توابع زیر را ثبت می‌کند:
 - بخش مشتریان: `pCustomers`، `custResults`، `refreshCust`، `filtered` و `drawDrawer`.
 - تکمیل رندر و رابط: `xafter`، `applyCurrencyLabels`، `refreshMoneyWords`، `bbApplyDashboardLayout`، `bbBindOrderEditors`، `fab` و `bbTrafficCentralStart`.
+- ساخت قالب صفحه به تفکیک: `page:dashboard`، `page:customers`، `page:reminders`، `page:installments`، `page:claims`، `page:tools`، `page:campaigns`، `page:docs`، `page:types` و `page:settings`.
+- مراحل پیش از رندر: `navs` و `bbInvalidateRenderCaches`.
 - پردازش مبالغ: `decorateMoney` که در زنجیره فعلی رندر بیش از یک بار فراخوانی می‌شود.
 
 برای هر عملیات فقط نام تابع، نام بخش برنامه و زمان اجرا ثبت می‌شود؛ آرگومان‌ها، مقدار بازگشتی و محتوای پرونده‌ها ذخیره نمی‌شوند. پوشش اندازه‌گیری فقط هنگام شروع ثبت فعال است و با توقف یا پایان خودکار، ارجاع اصلی همه توابع بازگردانده می‌شود.

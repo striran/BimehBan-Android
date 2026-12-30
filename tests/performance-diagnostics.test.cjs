@@ -11,18 +11,18 @@ const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'u
 const receiver = fs.readFileSync(path.join(__dirname, '../supabase/functions/receive-performance-report/index.ts'), 'utf8');
 
 test('diagnostics module is loaded after the app and sync modules without changing sync URLs', () => {
-  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-8"></script>'));
+  assert.ok(html.includes('<script src="./performance-diagnostics.js?v=diag-9"></script>'));
   assert.ok(html.indexOf('sync-v3-event-log.js') < html.indexOf('performance-diagnostics.js'));
   for (const asset of ['./sync-v3-core.js','./sync-v3-transport.js','./sync-v3-engine.js','./sync-v3-session.js','./sync-v3-bootstrap.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'existing sync asset preserved: ' + asset);
   }
-  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-8'));
-  assert.ok(sw.includes('dossier-r280'), 'service worker cache must be bumped for the updated diagnostic client');
+  assert.ok(sw.includes('./performance-diagnostics.js?v=diag-9'));
+  assert.ok(sw.includes('dossier-r281'), 'service worker cache must be bumped for the updated diagnostic client');
 });
 
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.doesNotThrow(() => new vm.Script(source));
-  assert.match(source, /VERSION = '1.3.0'/);
+  assert.match(source, /VERSION = '1.4.0'/);
   assert.match(source, /SESSION_MS\s*=\s*180000/);
   assert.match(source, /window\.BBPerfDiag\s*=/);
   assert.match(source, /function safeRenderCaller/);
@@ -95,6 +95,14 @@ test('customer-page render probes use the private opt-in bridge and restore scop
   assert.ok(source.includes('operationCalls: operationEvents.length'));
   assert.ok(source.includes('slowOperations: slowOperations'));
   assert.ok(source.includes('topOperations: topOperations'));
+  assert.ok(html.includes("var pageRenderers = ['dashboard','tools','customers','reminders','campaigns','installments','claims','docs','types','settings']"));
+  assert.ok(html.includes("wrap('page:' + page"));
+  for (const name of ['page:dashboard','page:tools','page:customers','page:reminders','page:campaigns','page:installments','page:claims','page:docs','page:types','page:settings','navs','bbInvalidateRenderCaches']) {
+    assert.ok(source.includes("'" + name + "'"), 'missing diagnostic allowlist entry: ' + name);
+  }
+  for (const name of ['navs','bbInvalidateRenderCaches']) {
+    assert.ok(html.includes("wrap('" + name + "'"), 'missing pre-render probe: ' + name);
+  }
   assert.ok(source.includes('عملیات سنگین رابط کاربری'));
 });
 
