@@ -158,7 +158,7 @@ const server = http.createServer((req, res) => {
         document.querySelectorAll('#app .bb-customer-card').length > 0
       );
       const customerCard = page.locator('#app .bb-customer-card').first();
-      const customerName = await customerCard.locator('.bb-customer-card-identity b').innerText();
+      const customerName = await customerCard.locator('.bb-customer-card-identity>b').innerText();
       await page.locator('#cq').fill(customerName.slice(0, 3));
       await customerCard.locator('.bb-customer-open').click();
       await page.waitForFunction(() => !!document.querySelector('#dwr.open .bb-customer-drawer'));
