@@ -197,5 +197,5 @@ test('floating action button avoids repeated style and SVG writes without changi
   assert.ok(fab.includes("var nextIcon = ui.page === 'campaigns' ? 'gift' : 'plus'"));
   assert.ok(fab.includes('if (f.__bbFabIconName !== nextIcon)'));
   assert.ok(fab.includes('f.innerHTML = ic(nextIcon, 25)'));
-  assert.match(sw, /@media\(max-width:1023px\)[\s\S]*?#fab\{display:flex\}/);
+  assert.match(html, /@media\(max-width:1023px\)[\s\S]*?#fab\{display:flex\}/);
 });
