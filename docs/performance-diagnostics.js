@@ -2,7 +2,7 @@
   'use strict';
   if (window.BBPerfDiag && window.BBPerfDiag.version) return;
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var MAX_EVENTS = 1800;
   var MAX_PASSIVE = 100;
   var SESSION_MS = 180000;
@@ -14,10 +14,11 @@
   var rafId = 0;
   var lastFrame = 0;
   var observer = null;
+  var longFrameObserver = null;
   var resourceObserver = null;
   var mutationObserver = null;
   var sessionId = '';
-  var counts = { errors: 0, unhandled: 0, longTasks: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
+  var counts = { errors: 0, unhandled: 0, longTasks: 0, longAnimationFrames: 0, slowFrames: 0, verySlowFrames: 0, renders: 0, renderTotalMs: 0, mutations: 0, clicks: 0, scrolls: 0, droppedEvents: 0 };
   var slowEventGroups = Object.create(null);
   var slowEventGroupOrder = [];
   var previousSession = null;
@@ -134,6 +135,18 @@
       return (u.origin + parts.join('/')).slice(0, 150);
     } catch (_) { return '[resource]'; }
   }
+  function safeAttributionSource(value) {
+    if (!value) return 'inline';
+    try {
+      var u = new URL(String(value));
+      var file = u.pathname.split('/').filter(Boolean).pop() || 'inline';
+      file = scrub(file).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 70) || 'script';
+      return ((u.hostname || 'other') + ':' + file).slice(0, 120);
+    } catch (_) { return 'other'; }
+  }
+  function safeAttributionToken(value) {
+    return scrub(value).replace(/[^A-Za-z0-9_.#>|:@ -]/g, '').slice(0, 100) || 'anonymous';
+  }
   function safeStack(error) {
     try {
       if (!error || !error.stack) return null;
@@ -197,6 +210,7 @@
   }
   function stopObservers() {
     if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
+    if (longFrameObserver) { try { longFrameObserver.disconnect(); } catch (_) {} longFrameObserver = null; }
     if (resourceObserver) { try { resourceObserver.disconnect(); } catch (_) {} resourceObserver = null; }
     if (mutationObserver) { try { mutationObserver.disconnect(); } catch (_) {} mutationObserver = null; }
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -253,6 +267,53 @@
         });
         resourceObserver.observe({ type: 'resource', buffered: false });
       } catch (_) { resourceObserver = null; }
+      try {
+        var supportedTypes = PerformanceObserver.supportedEntryTypes || [];
+        if (supportedTypes.indexOf('long-animation-frame') >= 0) {
+          longFrameObserver = new PerformanceObserver(function (list) {
+            list.getEntries().forEach(function (entry) {
+              counts.longAnimationFrames++;
+              var scripts = [];
+              try { scripts = Array.prototype.slice.call(entry.scripts || []); } catch (_) { scripts = []; }
+              record('long-animation-frame', {
+                durationMs: Math.round(entry.duration || 0),
+                blockingDurationMs: Math.round(entry.blockingDuration || 0),
+                renderStartMs: Math.round(entry.renderStart || 0),
+                styleAndLayoutStartMs: Math.round(entry.styleAndLayoutStart || 0),
+                styleDurationMs: Math.round(entry.styleDuration || 0),
+                layoutDurationMs: Math.round(entry.layoutDuration || 0),
+                scriptCount: scripts.length
+              }, false);
+              scripts.sort(function (a, b) { return (+b.duration || 0) - (+a.duration || 0); }).slice(0, 2).forEach(function (script) {
+                var invokerType = ['event-listener','resolve-promise','reject-promise','classic-script','module-script'].indexOf(String(script.invokerType || '')) >= 0 ? String(script.invokerType) : 'unknown';
+                var windowAttribution = ['self','same-origin-descendant','cross-origin-descendant'].indexOf(String(script.windowAttribution || '')) >= 0 ? String(script.windowAttribution) : 'unknown';
+                record('long-frame-script', {
+                  frameDurationMs: Math.round(entry.duration || 0),
+                  scriptDurationMs: Math.round(script.duration || 0),
+                  executionStartMs: Math.round(script.executionStart || 0),
+                  forcedStyleAndLayoutDurationMs: Math.round(script.forcedStyleAndLayoutDuration || 0),
+                  forcedStyleDurationMs: Math.round(script.forcedStyleDuration || 0),
+                  forcedLayoutDurationMs: Math.round(script.forcedLayoutDuration || 0),
+                  pauseDurationMs: Math.round(script.pauseDuration || 0),
+                  scriptCharPosition: Math.max(0, Math.round(script.sourceCharPosition || 0)),
+                  source: safeAttributionSource(script.sourceURL),
+                  function: safeAttributionToken(script.sourceFunctionName || ''),
+                  invoker: safeAttributionToken(script.invoker || ''),
+                  invokerType: invokerType,
+                  windowAttribution: windowAttribution
+                }, false);
+              });
+            });
+          });
+          longFrameObserver.observe({ type: 'long-animation-frame', buffered: false });
+          record('long-frame-support', { supported: true }, false);
+        } else {
+          record('long-frame-support', { supported: false }, false);
+        }
+      } catch (_) {
+        longFrameObserver = null;
+        record('long-frame-support', { supported: false }, false);
+      }
     }
     var app = document.getElementById('app');
     if (app && window.MutationObserver) {
@@ -395,10 +456,31 @@
     }).sort(function (a, b) { return b.calls - a.calls; }).slice(0, 5);
     var slowOperations = operationEvents.filter(function (item) { return (+item.detail.durationMs || 0) > 50; }).length;
     var slowInteractionEvents = ofType('slow-interaction');
+    var longFrameEvents = ofType('long-animation-frame');
+    var longFrameScriptEvents = ofType('long-frame-script');
+    var longFrameScriptGroups = Object.create(null);
+    longFrameScriptEvents.forEach(function (item) {
+      var d = item.detail || {};
+      var key = [d.source || '', d.function || '', d.invokerType || ''].join('|');
+      var group = longFrameScriptGroups[key] || (longFrameScriptGroups[key] = { source: d.source || 'unknown', function: d.function || 'anonymous', invokerType: d.invokerType || 'unknown', calls: 0, totalDurationMs: 0, maxDurationMs: 0, forcedStyleAndLayoutMs: 0 });
+      var duration = +d.scriptDurationMs || 0;
+      group.calls++;
+      group.totalDurationMs += duration;
+      group.maxDurationMs = Math.max(group.maxDurationMs, duration);
+      group.forcedStyleAndLayoutMs += +d.forcedStyleAndLayoutDurationMs || 0;
+    });
+    var topLongFrameScripts = Object.keys(longFrameScriptGroups).map(function (key) { return longFrameScriptGroups[key]; })
+      .sort(function (a, b) { return b.totalDurationMs - a.totalDurationMs; }).slice(0, 5);
     return {
       errors: ofType('javascript-error').length + ofType('app-reported-error').length,
       unhandledRejections: ofType('unhandled-rejection').length,
       longTasks: ofType('long-task').length,
+      longAnimationFrames: longFrameEvents.length,
+      longFrameScripts: longFrameScriptEvents.length,
+      longFrameBlockingDurationMs: Math.round(longFrameEvents.reduce(function (sum, e) { return sum + (+e.detail.blockingDurationMs || 0); }, 0)),
+      longFrameStyleDurationMs: Math.round(longFrameEvents.reduce(function (sum, e) { return sum + (+e.detail.styleDurationMs || 0); }, 0)),
+      longFrameLayoutDurationMs: Math.round(longFrameEvents.reduce(function (sum, e) { return sum + (+e.detail.layoutDurationMs || 0); }, 0)),
+      topLongFrameScripts: topLongFrameScripts,
       frameStallsOver50ms: sorted.length,
       frameStallsOver100ms: sorted.filter(function (n) { return n > 100; }).length,
       renderCalls: renderEvents.length,
@@ -425,6 +507,12 @@
     if (m.unhandledRejections) out.push({ level: 'critical', title: 'خطای Promise بدون مدیریت', evidence: m.unhandledRejections + ' رد شدن Promise ثبت شده است.' });
     if (m.longTasks || m.frameStallsOver100ms) out.push({ level: 'warning', title: 'احتمال اشغال شدن رشته اصلی مرورگر', evidence: m.longTasks + ' کار طولانی و ' + m.frameStallsOver100ms + ' مکث فریم بالای ۱۰۰ میلی‌ثانیه.' });
     if (m.slowRenders) out.push({ level: 'warning', title: 'رندر سنگین رابط کاربری', evidence: m.slowRenders + ' رندر اصلی بیش از ۵۰ میلی‌ثانیه طول کشیده است.' });
+    if (m.longAnimationFrames) {
+      var topFrameScript = (m.topLongFrameScripts || [])[0];
+      var frameEvidence = m.longAnimationFrames + ' فریم طولانی ثبت شد؛ زمان style/layout برابر ' + (m.longFrameStyleDurationMs || 0) + '/' + (m.longFrameLayoutDurationMs || 0) + ' میلی‌ثانیه است.';
+      if (topFrameScript) frameEvidence += ' سهم پرتکرارتر: ' + topFrameScript.source + ' • ' + topFrameScript.function + ' (' + topFrameScript.totalDurationMs + ' ms).';
+      out.push({ level: 'info', title: 'منشأ فریم‌های طولانی', evidence: frameEvidence });
+    }
     if (m.slowOperations) {
       var operationNames = (m.topOperations || []).slice(0, 3).map(function (item) { return item.operation + ' (' + item.calls + ')'; }).join('، ');
       out.push({ level: 'warning', title: 'عملیات سنگین رابط کاربری', evidence: m.slowOperations + ' اجرای تابع رابط بیش از ۵۰ میلی‌ثانیه طول کشیده است.' + (operationNames ? ' توابع پرتکرار: ' + operationNames + '.' : '') });
@@ -488,8 +576,10 @@
       if (/Linux/i.test(ua)) return 'Linux';
       return 'Other';
     }
-    var numeric = ['durationMs','maxDurationMs','samples','startMs','intervalMs','value','mutationRecords','addedNodes','removedNodes','transferBytes','responseStatus','scrollY','viewportHeight','width','height','line','column','interactionId'];
+    var numeric = ['durationMs','maxDurationMs','samples','startMs','intervalMs','value','mutationRecords','addedNodes','removedNodes','transferBytes','responseStatus','scrollY','viewportHeight','width','height','line','column','interactionId','blockingDurationMs','renderStartMs','styleAndLayoutStartMs','styleDurationMs','layoutDurationMs','scriptCount','frameDurationMs','scriptDurationMs','executionStartMs','forcedStyleAndLayoutDurationMs','forcedStyleDurationMs','forcedLayoutDurationMs','pauseDurationMs','scriptCharPosition'];
     var enums = {
+      invokerType:['event-listener','resolve-promise','reject-promise','classic-script','module-script','unknown'],
+      windowAttribution:['self','same-origin-descendant','cross-origin-descendant','unknown'],
       severity:['high','medium','low'],
       tag:['button','a','input','textarea','select','div','span','form','section','nav','li','svg','path'],
       kind:['script','css','img','link','xmlhttprequest','fetch','font','other','unknown'],
@@ -514,9 +604,9 @@
       Object.keys(e.detail || {}).forEach(function (key) {
         var value = e.detail[key];
         if (numeric.indexOf(key) >= 0 && typeof value === 'number' && isFinite(value)) detail[key] = Math.max(0, Math.min(10000000, value));
-        else if (['ctrl','alt','shift','valueCaptured'].indexOf(key) >= 0 && typeof value === 'boolean') detail[key] = value;
+        else if (['ctrl','alt','shift','valueCaptured','supported'].indexOf(key) >= 0 && typeof value === 'boolean') detail[key] = value;
         else if (enums[key] && enums[key].indexOf(value) >= 0) detail[key] = value;
-        else if (['caller','roots','region'].indexOf(key) >= 0 && typeof value === 'string' && /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(value)) detail[key] = value.slice(0, 220);
+        else if (['caller','roots','region','source','function','invoker'].indexOf(key) >= 0 && typeof value === 'string' && /^[A-Za-z0-9_.#>|:@ -]{1,220}$/.test(value)) detail[key] = value.slice(0, 220);
       });
       return { t: e.t, at: e.at, type: e.type, page: pageCategory(e.page), detail: detail };
     });
