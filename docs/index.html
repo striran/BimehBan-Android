@@ -16503,7 +16503,25 @@ window.render=render;
     if(typeof window.toast==='function')window.toast(msg,{type:'info',dur:8500});else alert(msg);
   });
   if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-    window.addEventListener('load',function(){navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(function(e){console.warn('PWA service worker registration failed:',e);});});
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'}).then(function(registration){
+        var checkingForUpdate=false;
+        function checkForUpdate(){
+          if(!navigator.onLine||checkingForUpdate||!registration||typeof registration.update!=='function')return;
+          checkingForUpdate=true;
+          registration.update().catch(function(e){
+            console.warn('PWA service worker update check failed:',e);
+          }).then(function(){checkingForUpdate=false;});
+        }
+        // Existing installed apps can keep an old worker for hours; force a fresh
+        // script check on startup and whenever the app returns online/foreground.
+        if(registration.active)checkForUpdate();
+        window.addEventListener('online',checkForUpdate);
+        document.addEventListener('visibilitychange',function(){
+          if(!document.hidden)checkForUpdate();
+        });
+      }).catch(function(e){console.warn('PWA service worker registration failed:',e);});
+    });
   }
   // Show a manual install hint on supported browsers even before the install event is available.
   if(!/iphone|ipad|ipod/i.test(navigator.userAgent))setTimeout(function(){if(!deferred&&!standalone&&navigator.onLine)show();},1800);

@@ -76,3 +76,10 @@ test('About panel explains whether the local cache or cached HTML differs from t
   assert.ok(index.includes("کش این دستگاه '+(localCacheVersion||'نامشخص')+' است، اما آخرین انتشار GitHub Pages از کش '"));
   assert.ok(index.includes('شناسه کش با انتشار فعلی یکسان است، اما محتوای فایل برنامه متفاوت است.'));
 });
+
+test('PWA explicitly checks for service worker updates on startup and when returning online or to foreground',()=>{
+  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(index.includes('registration.update()'));
+  assert.ok(index.includes("window.addEventListener('online',checkForUpdate)"));
+  assert.ok(index.includes("document.addEventListener('visibilitychange'"));
+});
