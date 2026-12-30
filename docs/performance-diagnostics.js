@@ -299,7 +299,7 @@
   // Probe customer-specific operations and render phases only while a user explicitly
   // records diagnostics. All wrappers are removed when recording stops.
   var operationProbeStop = null;
-  var operationProbeNames = ['pCustomers', 'custResults', 'refreshCust', 'filtered', 'drawDrawer', 'xafter', 'applyCurrencyLabels', 'refreshMoneyWords', 'bbApplyDashboardLayout', 'bbBindOrderEditors', 'fab', 'bbTrafficCentralStart', 'decorateMoney'];
+  var operationProbeNames = ['pCustomers', 'custResults', 'refreshCust', 'filtered', 'drawDrawer', 'xafter', 'applyCurrencyLabels', 'refreshMoneyWords', 'bbApplyDashboardLayout', 'bbBindOrderEditors', 'fab', 'bbTrafficCentralStart', 'decorateMoney', 'page:dashboard', 'page:tools', 'page:customers', 'page:reminders', 'page:campaigns', 'page:installments', 'page:claims', 'page:docs', 'page:types', 'page:settings', 'navs', 'bbInvalidateRenderCaches'];
   function recordOperation(name, durationMs) {
     if (!active || operationProbeNames.indexOf(name) < 0) return;
     var duration = Math.max(0, Number(durationMs) || 0);
