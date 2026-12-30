@@ -166,6 +166,7 @@
       '.bb-ai-intro{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px;padding:14px;border:1px solid rgba(45,212,191,.2);border-radius:16px;background:linear-gradient(135deg,rgba(45,212,191,.09),rgba(56,189,248,.045))}.bb-ai-intro .bb-ai-intro-icon{color:#2dd4bf;flex:none}.bb-ai-intro b{display:block;font-size:12px}.bb-ai-intro p{margin-top:5px;color:var(--tx2,#a9bdd6);font-size:10px;line-height:1.9}',
       '.bb-ai-bubble{max-width:92%;margin:12px 0;padding:12px 14px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:16px;background:var(--sf, #101d2e);font-size:12px;line-height:1.95;overflow-wrap:anywhere}.bb-ai-bubble.user{margin-right:auto;border-color:rgba(45,212,191,.22);background:rgba(45,212,191,.09)}.bb-ai-bubble.assistant{margin-left:auto}.bb-ai-bubble small{display:block;margin-top:7px;color:var(--tx3,#8299b5);font-size:9px}',
       '#bb-ai-compose{padding:12px 14px calc(13px + env(safe-area-inset-bottom));border-top:1px solid var(--ln,rgba(150,192,235,.13));background:var(--sf,#101d2e)}#bb-ai-compose label{display:block;margin-bottom:7px;color:var(--tx2,#a9bdd6);font-size:10px;font-weight:800}#bb-ai-input{display:block;width:100%;min-height:78px;max-height:150px;resize:vertical;padding:12px;border:1px solid var(--ln2,rgba(150,192,235,.26));border-radius:13px;outline:none;background:var(--bg,#070d16);color:var(--tx,#e9f1fa);font:12px/1.9 var(--font,Vazirmatn),Tahoma,sans-serif}#bb-ai-input:focus{border-color:rgba(45,212,191,.65);box-shadow:0 0 0 3px rgba(45,212,191,.1)}',
+      '#bb-ai-compose-title{margin-bottom:9px}#bb-ai-title{display:block;box-sizing:border-box;width:100%;min-width:0;margin-top:5px;padding:8px 9px;border:1px solid var(--ln2,rgba(150,192,235,.26));border-radius:10px;outline:none;background:var(--bg,#070d16);color:var(--tx,#e9f1fa);font:10px var(--font,Vazirmatn),sans-serif;text-align:right}#bb-ai-title:focus{border-color:rgba(45,212,191,.65);box-shadow:0 0 0 3px rgba(45,212,191,.1)}',
       '#bb-ai-compose-foot{display:flex;align-items:center;gap:10px;margin-top:9px}#bb-ai-submit{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;font:800 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}#bb-ai-submit:disabled{opacity:.5;cursor:not-allowed}#bb-ai-compose-foot small{flex:1;color:var(--tx3,#8299b5);font-size:9px;line-height:1.7}',
       '.bb-ai-history-item{display:block;width:100%;margin:8px 0;padding:13px;border:1px solid var(--ln,rgba(150,192,235,.13));border-radius:14px;background:var(--sf,#101d2e);color:var(--tx,#e9f1fa);text-align:right;cursor:pointer}.bb-ai-history-item b{display:block;font-size:11px;line-height:1.8}.bb-ai-history-item small{display:block;margin-top:5px;color:var(--tx3,#8299b5);font-size:9px}.bb-ai-status{display:inline-flex;margin-top:7px;padding:4px 8px;border-radius:99px;background:rgba(251,191,36,.12);color:#fbbf24;font-size:9px;font-weight:800}.bb-ai-empty{text-align:center;padding:35px 12px;color:var(--tx2,#a9bdd6);font-size:11px;line-height:2}.bb-ai-empty strong{display:block;margin-bottom:5px;color:var(--tx,#e9f1fa);font-size:13px}',
       '.bb-ai-approval{margin:14px 0;padding:14px;border:1px solid rgba(45,212,191,.32);border-radius:15px;background:linear-gradient(135deg,rgba(45,212,191,.1),rgba(56,189,248,.045))}.bb-ai-approval b{display:block;font-size:12px}.bb-ai-approval small{display:block;margin:6px 0 11px;color:var(--tx2,#a9bdd6);font-size:10px;line-height:1.8}.bb-ai-approval button{min-height:40px;padding:9px 14px;border:1px solid rgba(45,212,191,.42);border-radius:11px;background:linear-gradient(135deg,#0f766e,#0891b2);color:#fff;font:800 11px var(--font,Vazirmatn),sans-serif;cursor:pointer}.bb-ai-approval button:disabled{opacity:.55;cursor:wait}',
@@ -426,8 +427,8 @@
     updateTabs();
     updateBody();
     if (remoteStatus === 'not-loaded') refreshHistory();
-    var input = root.querySelector('#bb-ai-input');
-    if (input) setTimeout(function () { input.focus({ preventScroll:true }); }, 80);
+    // Do not auto-focus the request textarea on open; mobile keyboards should
+    // appear only after the user deliberately taps an input.
   }
   function closePanel() {
     if (root) root.classList.remove('open');
@@ -609,7 +610,6 @@
         updateTabs(); updateBody();
         if (activeTab === 'history') refreshHistory();
         if (activeTab === 'findings') refreshFindings();
-        if (activeTab === 'chat') { var input = root.querySelector('#bb-ai-input'); if (input) input.focus(); }
         return;
       }
       if (target.hasAttribute('data-bb-ai-open')) {
