@@ -755,7 +755,7 @@
       panel.id = 'bbpd-panel';
       panel.className = 'card sec';
       panel.innerHTML =
-        '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p><small class="bbpd-version" data-pd-version dir="ltr">نسخه ابزار 1.5.0</small></div><span data-pd-status>ثبت غیرفعال</span></div>' +
+        '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p><small class="bbpd-version" data-pd-version dir="ltr">نسخه ابزار ' + VERSION + '</small></div><span data-pd-status>ثبت غیرفعال</span></div>' +
         '<div class="bbpd-metrics" data-pd-metrics></div>' +
         '<div class="bbpd-diagnosis"><b>برداشت اولیه از شواهد</b><div data-pd-diagnosis></div></div>' +
         '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-p" data-pd-send>ارسال امن گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
