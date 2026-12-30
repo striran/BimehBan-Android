@@ -158,6 +158,16 @@ test('large sync metadata is committed to IndexedDB rather than consuming localS
   assert.match(bootstrap,/observedClock=Object\.keys\(clocks\)\.reduce[\s\S]*?core\.createClock\(id\(\),Math\.max\(savedClock,observedClock\)\)/);
 });
 
+test('repeated sync conflicts stay in the dedicated review panel instead of creating toast popups',()=>{
+  const start=source.indexOf('onConflict:function(list)');
+  const end=source.indexOf('\\n          });',start);
+  assert.ok(start>=0&&end>start,'conflict callback must exist');
+  const callback=source.slice(start,end);
+  assert.match(callback,/status\\(/,'conflict callback must update the sync panel status');
+  assert.match(callback,/تعارض‌های همگام‌سازی/,'conflict callback must direct the user to the dedicated conflict panel');
+  assert.doesNotMatch(callback,/toast/,'repeated conflict detection must not show popup notifications');
+  assert.match(source,/function status\\(message\\)\\{[^\\n]*renderConflicts\\(\\);/,'panel status update must render the persistent conflict list');
+});
 test('conflicts are rendered with safe text nodes and require an explicit local-or-remote choice',()=>{
   assert.match(source,/function renderConflicts\(/);
   assert.match(source,/host\.textContent=''/);
