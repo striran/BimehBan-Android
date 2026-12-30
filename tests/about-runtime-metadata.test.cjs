@@ -96,6 +96,6 @@ test('PWA explicitly checks for service worker updates on startup and when retur
   assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r285',{scope:'./',updateViaCache:'none'})"));
   assert.ok(index.includes('registerCurrentServiceWorker()'));
   assert.ok(index.includes('registeringServiceWorker'));
-  assert.ok(index.includes("window.addEventListener('online',checkForUpdate)"));
+  assert.ok(index.includes("window.addEventListener('online',registerCurrentServiceWorker)"));
   assert.ok(index.includes("document.addEventListener('visibilitychange'"));
 });
