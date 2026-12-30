@@ -10,7 +10,7 @@ const serviceWorker = fs.readFileSync(path.join(docs, 'service-worker.js'), 'utf
 const bootstrap = fs.readFileSync(path.join(docs, 'sync-v3-bootstrap.js'), 'utf8');
 
 test('About panel uses the current user-facing app release version', () => {
-  assert.match(index, /var BB_APP_VERSION='14\.0\.76'/);
+  assert.match(index, /var BB_APP_VERSION='14\.0\.77'/);
   assert.ok(index.includes('نسخه فعلی بیمه‌بان پرو: \'+fa(BB_APP_VERSION)'));
   assert.ok(index.includes('bb-about-runtime-grid'));
   assert.ok(index.includes('bb-about-cache-value'));
@@ -56,7 +56,7 @@ test('About panel verifies the cached HTML shell itself, not only a manually mai
   assert.ok(index.includes('published.indexFingerprint'));
   assert.ok(index.includes('localIndexFingerprint===published.indexFingerprint'));
   assert.ok(index.includes("run.head_sha+'/docs/'"));
-  assert.match(serviceWorker,/dossier-r297/);
+  assert.match(serviceWorker,/dossier-r298/);
 });
 
 test('About panel shows recent successful GitHub Pages builds as a real release history',()=>{
@@ -100,9 +100,33 @@ test('About panel chooses the highest cache revision when app cache names share 
   assert.ok(index.includes('return rx-ry'));
 });
 test('PWA explicitly checks for service worker updates on startup and when returning online or to foreground',()=>{
-  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r297',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r298',{scope:'./',updateViaCache:'none'})"));
   assert.ok(index.includes('registerCurrentServiceWorker()'));
   assert.ok(index.includes('registeringServiceWorker'));
   assert.ok(index.includes("window.addEventListener('online',registerCurrentServiceWorker)"));
   assert.ok(index.includes("document.addEventListener('visibilitychange'"));
+});
+
+test('pinned topbar icon controls use one muted teal style without changing their actions', () => {
+  const marker = '<style id="bb-topbar-icon-refresh-r1">';
+  const start = index.indexOf(marker);
+  assert.notEqual(start, -1, 'dedicated pinned topbar icon style should exist');
+  const end = index.indexOf('</style>', start);
+  assert.notEqual(end, -1, 'topbar style should be closed');
+  const css = index.slice(start + marker.length, end);
+  assert.ok(css.includes('#top .ta>.ib'));
+  assert.ok(css.includes('#top .ta>#bb-ai-launcher'));
+  assert.ok(css.includes('#top .ta>#bb-ai-launcher{color:var(--bb-topbar-icon)!important;'));
+  assert.ok(css.includes('--bb-topbar-icon'));
+  assert.ok(css.includes('html[data-theme="light"]'));
+  assert.ok(css.includes('prefers-reduced-motion'));
+  assert.ok(index.includes('id="docb" data-a="nav" data-p="docs"'));
+  assert.ok(index.includes('id="mini" data-a="searchopen"'));
+  assert.ok(index.includes('id="viewb" data-a="viewtoggle"'));
+  assert.ok(index.includes('id="thb" data-a="themetoggle"'));
+  assert.ok(index.includes('id="tbn" data-a="newcust"'));
+  assert.ok(!css.includes('#tbn'));
+  const assistant = fs.readFileSync(path.join(docs, 'ai-health-center.js'), 'utf8');
+  assert.ok(assistant.includes("launcher.id = 'bb-ai-launcher'"));
+  assert.ok(assistant.includes('topActions.insertBefore(launcher, themeToggle)'));
 });
