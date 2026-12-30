@@ -148,9 +148,24 @@ test('customer workspace uses a single static style layer and preserves premium 
 });
 
 test('app shell cache advances for the customer workspace rebuild without changing sync assets',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r300'),'new customer workspace requires a fresh app shell cache');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r301'),'new customer workspace requires a fresh app shell cache');
   for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
     assert.ok(sw.includes(token),'existing sync asset must remain unchanged '+token);
+});
+
+
+test('the four customer overview KPIs are larger, vertically centered and closer to square across screen sizes',()=>{
+  const module=customerModule();
+  for(const token of [
+    'display:flex;flex-direction:column;align-items:center;justify-content:center',
+    'min-height:155px;aspect-ratio:1.65/1',
+    'width:44px;height:44px',
+    'font-size:1.34rem',
+    'aspect-ratio:1.8/1',
+    'aspect-ratio:1.25/1',
+    'grid-template-columns:repeat(2,minmax(0,1fr))'
+  ]) assert.ok(module.includes(token),'customer KPI sizing must include '+token);
+  for(const label of ['کل مشتریان','دارای بیمه‌نامه','بدون بیمه‌نامه','پیگیری در ۳۰ روز']) assert.ok(module.includes(label),'customer KPI label must remain '+label);
 });
 
 test('Customer 360 cards retain identity, contact, insurer, financial, status and quick-count information',()=>{

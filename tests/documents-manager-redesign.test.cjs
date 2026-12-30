@@ -16,7 +16,7 @@ test('document manager fields stay responsive and support active theme surfaces'
   assert.ok(html.includes('@media(max-width:767px)'),'phone layout must exist');
   assert.ok(html.includes('@media(max-width:370px)'),'narrow phone layout must exist');
   assert.ok(html.includes('background:var(--sf2)'),'fields must use active theme surfaces');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r300'),'PWA cache must refresh');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r301'),'PWA cache must refresh');
 });
 
 test('mobile document manager action buttons stack full width with readable centered labels',()=>{

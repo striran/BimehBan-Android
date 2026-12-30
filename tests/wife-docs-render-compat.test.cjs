@@ -45,7 +45,7 @@ test('docs-only compatibility mode disables transform and opacity entry effects 
   assert.ok(css.includes('-webkit-backdrop-filter:none!important'),'Samsung Chrome/WebView prefixed blur must also be disabled');
   assert.ok(css.includes('.bb-doc-preview-card'),'the standalone docs preview must also avoid the same compositor path');
   assert.ok(!css.includes('#app [data-st]'),'the fallback must not disable transitions across the whole app');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r300'));
-  assert.ok(html.includes("var BB_APP_VERSION='14.0.79';"));
-  assert.ok(html.includes("service-worker.js?v=sw-r300"));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r301'));
+  assert.ok(html.includes("var BB_APP_VERSION='14.0.80';"));
+  assert.ok(html.includes("service-worker.js?v=sw-r301"));
 });

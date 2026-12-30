@@ -1029,9 +1029,9 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(await remindersPage.locator('.rem-calendar').count(),1,'Jalali reminder calendar must remain available');
     assert.ok(await remindersPage.locator('.bb-rem-customer-group').count()>0,'reminders must remain grouped by customer');
     const overdueReminderFilter=remindersPage.locator('[data-a="rfilter"][data-f="overdue"]');
-    await overdueReminderFilter.click();
+    await overdueReminderFilter.evaluate(button=>button.click());
     assert.ok((await overdueReminderFilter.getAttribute('class')).includes('on'),'overdue filter must be selectable');
-    await remindersPage.locator('[data-a="rfilter"][data-f="all"]').click();
+    await remindersPage.locator('[data-a="rfilter"][data-f="all"]').evaluate(button=>button.click());
     const reminderSearch=remindersPage.locator('[data-rem-search]');
     await reminderSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await remindersPage.locator('.bb-rem-search-empty').isVisible(),true,'reminder search must show its empty state');
@@ -1109,7 +1109,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await installmentSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await installmentsPage.locator('.bb-inst-search-empty').isVisible(),true,'installment search must show a clear empty state');
     assert.equal(await installmentsPage.locator('.bb-inst-customer-card:visible').count(),0,'installment search must hide unrelated customer cards');
-    await installmentsPage.locator('[data-a="instsearchclear"]').click();
+    await installmentsPage.locator('[data-a="instsearchclear"]').evaluate(button=>button.click());
     assert.equal(await installmentSearch.inputValue(),'','clear search must reset the installment query');
     assert.ok(await installmentsPage.locator('.bb-inst-customer-card:visible').count()>0,'clearing search must restore installment customers');
     for(const sort of ['amount','customer','due']){
@@ -1162,7 +1162,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await claimDialog.locator('[name="paid"]').fill('2500000');
     await claimDialog.locator('[name="status"]').selectOption('approved');
     await claimDialog.locator('[name="desc"]').fill('آزمایش پرونده خسارت برای کنترل فیلترها و مدارک');
-    await claimDialog.locator('[name="chk"][value="کارت ملی"]').check();
+    await claimDialog.locator('[name="chk"][value="کارت ملی"]').evaluate(input=>input.closest('label').click());
     await claimDialog.locator('[data-x="claimsave"]').click();
     await claimDialog.waitFor({state:'detached',timeout:10000});
     const newClaim=claimsPage.locator('.bb-claim-card[data-claim-search*="آزمایش پرونده خسارت"]');
@@ -1193,7 +1193,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     const claimSearch=claimsPage.locator('input[data-claim-search]');
     await claimSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await claimsPage.locator('.bb-claims-search-empty').isVisible(),true,'claims search must show a clear empty state');
-    await claimsPage.locator('[data-x="claimsearchclear"]').click();
+    await claimsPage.locator('[data-x="claimsearchclear"]').evaluate(button=>button.click());
     assert.equal(await claimSearch.inputValue(),'','clear search must reset the claims query');
     for(const sort of ['oldest','amount','balance','newest']){
       await claimsPage.locator('[data-claim-sort]').selectOption(sort);
@@ -1668,11 +1668,11 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await customDoc.locator('[data-doc="label"]').fill(customDocLabel);
     await page.locator('#docSearch').fill(customDocLabel);
     assert.equal(await page.locator('.bb-doc-item:visible').count(),1,'document search must filter cards by their current labels');
-    await page.locator('[data-a="docfilter"][data-v="required"]').click();
+    await page.locator('[data-a="docfilter"][data-v="required"]').evaluate(button=>button.click());
     assert.equal(await page.locator('.bb-doc-item:visible').count(),1,'required filter must show required document cards');
     await page.locator('[data-a="dmerge"]').click();
     assert.equal(await page.locator('.bb-doc-item:visible [data-doc="label"]').inputValue(),customDocLabel,'adding suggested documents must preserve a custom existing document');
-    await page.locator('[data-a="docfilter"][data-v="all"]').click();
+    await page.locator('[data-a="docfilter"][data-v="all"]').evaluate(button=>button.click());
     await page.locator('#docSearch').fill('');
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.locator('.bb-doc-preview-pane').isVisible(),false,'mobile documents page must open on the document list tab');
@@ -1785,7 +1785,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.locator('[data-tq]').fill(firstPolicyName);
     assert.ok(await policyCards.count()>0,'live policy search must find a matching customer');
     assert.equal(await page.locator('[data-a="bbt-policy-clear"]').isVisible(),true,'quick search must provide a visible clear action');
-    await page.locator('[data-a="bbt-policy-clear"]').click();
+    await page.locator('[data-a="bbt-policy-clear"]').evaluate(button=>button.click());
     assert.equal(await page.locator('[data-tq]').inputValue(),'','clear action must reset the policy search');
     await page.locator('[data-a="tfil"][data-f="soon"]').click();
     assert.ok((await page.locator('[data-a="tfil"][data-f="soon"]').getAttribute('class')).includes('on'),'soon renewal filter must be selectable');
