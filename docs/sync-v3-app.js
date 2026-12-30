@@ -487,6 +487,16 @@
       var runStarted=syncPerfStart();
       if(totalStarted!==null&&runStarted!==null)syncPerfEnd('trackLocal.queueWait',totalStarted);
       if(FB.applying||!V3.clock||!V3.outbox)return 0;
+      var filePayloadStarted=syncPerfStart();
+      try{
+        if(root.BBFilePayloadStore&&typeof root.BBFilePayloadStore.prepareForSync==='function'){
+          var filePayloadResult=await root.BBFilePayloadStore.prepareForSync();
+          if(filePayloadResult&&filePayloadResult.deferred){
+            status('پیوست‌های جدید به‌صورت امن روی همین گوشی نگه داشته شدند؛ پس از اتصال اینترنت منتقل می‌شوند.');
+            return 0;
+          }
+        }
+      }finally{syncPerfEnd('filePayload.prepare',filePayloadStarted);}
       var meta=V3.meta;
       if(!meta)throw new Error('اطلاعات داخلی همگام‌سازی پیدا نشد؛ داده محلی دست‌نخورده باقی ماند.');
       var prepareStarted=syncPerfStart();
