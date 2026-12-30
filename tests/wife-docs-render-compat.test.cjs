@@ -7,8 +7,8 @@ const vm=require('node:vm');
 
 const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
 const sw=fs.readFileSync(path.join(__dirname,'../docs/service-worker.js'),'utf8');
-const initMatch=html.match(/<script id="bb-wife-doc-render-compat-init">([\\s\\S]*?)<\\/script>/);
-const cssMatch=html.match(/<style id="bb-wife-doc-render-compat-css">([\\s\\S]*?)<\\/style>/);
+const initMatch=html.match(/<script id="bb-wife-doc-render-compat-init">([\s\S]*?)<\/script>/);
+const cssMatch=html.match(/<style id="bb-wife-doc-render-compat-css">([\s\S]*?)<\/style>/);
 
 function compatEnabled(deviceId,userAgent,width){
   const classes=new Set();
