@@ -148,7 +148,28 @@ test('customer workspace uses a single static style layer and preserves premium 
 });
 
 test('app shell cache advances for the customer workspace rebuild without changing sync assets',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r298'),'new customer workspace requires a fresh app shell cache');
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r299'),'new customer workspace requires a fresh app shell cache');
   for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
     assert.ok(sw.includes(token),'existing sync asset must remain unchanged '+token);
+});
+
+test('Customer 360 cards retain identity, contact, insurer, financial, status and quick-count information',()=>{
+  const module=customerModule();
+  const start=module.indexOf('cCard=function(customer,index)');
+  const end=module.indexOf('cRow=function(customer,index)',start);
+  assert.ok(start>=0&&end>start,'Customer 360 card renderer must be present');
+  const card=module.slice(start,end);
+  for(const token of [
+    'bb-customer-card-360','bb-c360-contact','customer.phone','customer.city',
+    'bb-c360-status','bb-c360-code','bb-c360-date','bb-c360-insurer-wrap',
+    'bbCustomerInsurerLine(metrics.policies,true)','policy.insurer',
+    'money(metrics.premium)','money(metrics.commission)','currencyUnit()',
+    'metrics.policies.length','metrics.openInstallments','metrics.followups',
+    'bb-customer-source','cActions(customer)','bb-customer-open'
+  ]) assert.ok(card.includes(token),'Customer 360 card must preserve '+token);
+  for(const token of ['bb-c360-stat-icon','bb-customer-stat-premium','bb-customer-stat-commission',
+    'bb-customer-card-footer','data-a="delcust"','data-a="editcust"','data-a="smscust"'])
+    assert.ok(module.includes(token),'Customer 360 card is missing '+token);
+  assert.ok(html.includes('Customer 360 card refresh'),'Customer 360 responsive visual treatment must be installed');
+  assert.ok(html.includes('@media(max-width:390px)'),'Customer 360 card must have a narrow-phone layout');
 });

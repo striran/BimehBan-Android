@@ -56,7 +56,7 @@ test('About panel verifies the cached HTML shell itself, not only a manually mai
   assert.ok(index.includes('published.indexFingerprint'));
   assert.ok(index.includes('localIndexFingerprint===published.indexFingerprint'));
   assert.ok(index.includes("run.head_sha+'/docs/'"));
-  assert.match(serviceWorker,/dossier-r298/);
+  assert.match(serviceWorker,/dossier-r299/);
 });
 
 test('About panel shows recent successful GitHub Pages builds as a real release history',()=>{
@@ -100,7 +100,7 @@ test('About panel chooses the highest cache revision when app cache names share 
   assert.ok(index.includes('return rx-ry'));
 });
 test('PWA explicitly checks for service worker updates on startup and when returning online or to foreground',()=>{
-  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r298',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r299',{scope:'./',updateViaCache:'none'})"));
   assert.ok(index.includes('registerCurrentServiceWorker()'));
   assert.ok(index.includes('registeringServiceWorker'));
   assert.ok(index.includes("window.addEventListener('online',registerCurrentServiceWorker)"));

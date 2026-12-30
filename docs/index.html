@@ -14008,24 +14008,28 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     var last=(customer.interactions||[]).slice().sort(function(a,b){return (b.at||0)-(a.at||0);})[0];
     var status=metrics.followups?'نیازمند پیگیری':metrics.active?'مشتری فعال':'بدون بیمه فعال';
     var code=String(customer.customerCode||customer.code||customer.id||'').slice(-6).toUpperCase();
-    return '<article class="ccard bb-customer-card bb-cw-card'+(selected?' sel':'')+'" data-a="open" data-id="'+esc(customer.id)+'" style="--btr:'+tintRgb(customer.platform)+';--i:'+Math.min(index||0,10)+'">'+
+    var lastActivity=last?(last.date||last.subject||'ثبت‌شده'):(customer.createdAt?fj(customer.createdAt):'—');
+    return '<article class="ccard bb-customer-card bb-cw-card bb-customer-card-360'+(selected?' sel':'')+'" data-a="open" data-id="'+esc(customer.id)+'" style="--btr:'+tintRgb(customer.platform)+';--i:'+Math.min(index||0,10)+'">'+
       '<div class="bb-customer-card-head bb-cw-card-head">'+bbCustomerAvatar(customer)+
-        '<div class="bb-customer-card-identity"><b>'+esc(customer.name)+'</b><small class="num">'+fa(customer.phone)+'</small><small>'+esc(customer.city||'شهر ثبت نشده')+'</small></div>'+
-        '<span class="bb-customer-card-brand">'+brandLogo(customer.platform,34)+'</span></div>'+
+        '<div class="bb-customer-card-identity"><b>'+esc(customer.name)+'</b>'+
+          '<span class="bb-c360-contact"><small class="bb-c360-phone">'+ic('phone',12)+'<b class="num">'+fa(customer.phone)+'</b></small>'+
+          '<small class="bb-c360-city">'+ic('pin',12)+'<b>'+esc(customer.city||'شهر ثبت نشده')+'</b></small></span></div>'+
+        '<span class="bb-customer-card-brand">'+brandLogo(customer.platform,36)+'</span></div>'+
       '<div class="bb-c360-meta"><span class="bb-c360-status '+(metrics.followups?'needs':metrics.active?'active':'empty')+'"><i></i>'+status+'</span>'+
-        '<span class="bb-c360-code">شناسه <b class="num" dir="ltr">'+esc(code)+'</b></span>'+
-        '<span class="bb-c360-date">آخرین فعالیت <b>'+esc(last?(last.date||last.subject||'ثبت‌شده'):(customer.createdAt?fj(customer.createdAt):'—'))+'</b></span></div>'+
-      '<div class="bb-customer-card-stats bb-c360-stats bb-cw-card-stats">'+
-        '<div><b class="num">'+fa(metrics.policies.length)+'</b><small>بیمه‌نامه</small></div>'+
-        '<div><b class="num">'+fa(metrics.openInstallments)+'</b><small>قسط باز</small></div>'+
-        '<div><b class="num">'+fa(metrics.followups)+'</b><small>پیگیری</small></div>'+
-      '</div>'+
+        '<span class="bb-c360-code">'+ic('id-card',12)+' شناسه <b class="num" dir="ltr">'+esc(code)+'</b></span>'+
+        '<span class="bb-c360-date">'+ic('clock',12)+' <span>آخرین فعالیت</span><b>'+esc(lastActivity)+'</b></span></div>'+
+      '<div class="bb-c360-insurer-wrap">'+bbCustomerInsurerLine(metrics.policies,true)+'</div>'+
       '<div class="bb-customer-money-row">'+
-        '<span class="bb-customer-stat-premium"><small>مبلغ کل بیمه</small><b class="num">'+money(metrics.premium)+'</b></span>'+
-        '<span class="bb-customer-stat-commission"><small>کارمزد نمایندگی</small><b class="num">'+money(metrics.commission)+'</b></span>'+
+        '<span class="bb-customer-stat-premium"><small>'+ic('shield-check',14)+' مبلغ کل بیمه</small><b class="num">'+money(metrics.premium)+'</b><em>'+currencyUnit()+'</em></span>'+
+        '<span class="bb-customer-stat-commission"><small>'+ic('coins',14)+' کارمزد نمایندگی</small><b class="num">'+money(metrics.commission)+'</b><em>'+currencyUnit()+'</em></span>'+
       '</div>'+
-      '<div class="bb-customer-card-footer"><span>'+brandLogo(customer.platform,22)+' '+esc(brand.name)+'</span>'+cActions(customer)+
-        '<button type="button" class="bb-customer-open" data-a="open" data-id="'+esc(customer.id)+'">'+ic('user',14)+' مشاهده پرونده کامل</button></div>'+
+      '<div class="bb-customer-card-stats bb-c360-stats bb-cw-card-stats">'+
+        '<div><span class="bb-c360-stat-icon">'+ic('files',14)+'</span><b class="num">'+fa(metrics.policies.length)+'</b><small>بیمه‌نامه</small></div>'+
+        '<div><span class="bb-c360-stat-icon">'+ic('wallet',14)+'</span><b class="num">'+fa(metrics.openInstallments)+'</b><small>قسط باز</small></div>'+
+        '<div><span class="bb-c360-stat-icon">'+ic('bell',14)+'</span><b class="num">'+fa(metrics.followups)+'</b><small>پیگیری</small></div>'+
+      '</div>'+
+      '<div class="bb-customer-card-footer"><span class="bb-customer-source"><span class="bb-customer-source-mark">'+brandLogo(customer.platform,22)+'</span><small>بستر معرفی</small><b>'+esc(brand.name)+'</b></span>'+cActions(customer)+
+        '<button type="button" class="bb-customer-open" data-a="open" data-id="'+esc(customer.id)+'">'+ic('user-round',14)+' مشاهده پرونده کامل</button></div>'+
       (ui.bulk?'<label class="ck bb-customer-select" data-a="bsel" data-id="'+esc(customer.id)+'"><input type="checkbox"'+(selected?' checked':'')+'></label>':'')+
     '</article>';
   };
@@ -14600,6 +14604,165 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
     workspaceStyle.textContent+='#app.anim .bb-customer-card[data-st],#app.anim .bb-customer-row[data-st]{animation:none!important}';
      workspaceStyle.textContent+='#dwr .bb-customer-dossier-layout.nav-collapsed{grid-template-columns:76px minmax(0,1fr)}#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-dossier-side{padding:9px}#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-dossier-nav-title{padding:2px 0 8px}#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-dossier-nav-title-row{justify-content:center}#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-dossier-nav-title-row>b,#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-dossier-nav-title>small{display:none}#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-drawer-tabs button{justify-content:center;padding:8px 4px}#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-drawer-tabs button>span{display:none}#dwr .bb-customer-dossier-layout.nav-collapsed .bb-customer-drawer-tabs button>b{position:absolute;top:3px;left:4px;min-width:15px;padding:1px 3px;font-size:.48rem}';
     workspaceStyle.textContent+='#app .bb-customer-card:hover{transform:none!important;border-color:rgba(var(--g1),.48)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 13px 28px rgba(var(--g1),.12)!important}#app .bb-customer-card{transition:border-color .18s,box-shadow .18s!important}#app .bb-customer-card-footer{display:grid!important;grid-template-columns:minmax(0,1fr) 34px auto!important;align-items:center!important;justify-content:initial!important;gap:8px!important}#app .bb-customer-card-footer>span{min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .bb-customer-card-footer>.bb-customer-actions-menu{position:relative!important;z-index:120!important;display:flex!important;align-items:center;justify-content:center;flex:0 0 34px!important;width:34px!important;height:34px!important;margin:0!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important}#app .bb-customer-card-footer>.bb-customer-actions-menu .bb-customer-menu-trigger{position:relative!important;z-index:1;width:34px;height:34px;scroll-margin-top:calc(var(--top) + 48px)}#app .bb-customer-card-footer>.bb-customer-actions-menu .bb-customer-menu-popover{top:auto!important;bottom:calc(100% + 7px)!important;left:0!important;transform:translateY(5px)}#app .bb-customer-card-footer>.bb-customer-actions-menu.is-open .bb-customer-menu-popover{transform:none}@media(max-width:390px){#app .bb-customer-card-footer{gap:6px!important}#app .bb-customer-card-open{font-size:.58rem;padding:6px 6px}}';
+
+    workspaceStyle.textContent+=`
+      /* Customer 360 card refresh: keep all data and actions, improve hierarchy only. */
+      #app .bb-customer-card-360{
+        gap:11px!important;padding:15px!important;border-radius:21px!important;
+        border:1px solid color-mix(in srgb,rgb(var(--btr)) 25%,var(--ln2))!important;
+        background:
+          radial-gradient(ellipse at 100% 0,rgba(var(--btr),.15),transparent 43%),
+          linear-gradient(150deg,var(--sf),var(--sf2) 92%)!important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.52),0 9px 24px rgba(8,28,48,.075)!important;
+      }
+      #app .bb-customer-card-360:before{
+        height:4px!important;opacity:.95!important;
+        background:linear-gradient(90deg,rgba(var(--btr),.38),rgb(var(--btr)),rgba(var(--g2),.72))!important;
+      }
+      #app .bb-customer-card-360 .bb-customer-card-head{gap:11px;align-items:center}
+      #app .bb-customer-card-360 .bb-customer-avatar{
+        width:49px;height:49px;border-radius:16px;font-size:1.04rem;
+        box-shadow:0 7px 17px rgba(var(--btr),.22),inset 0 1px 0 rgba(255,255,255,.28)!important;
+      }
+      #app .bb-customer-card-360 .bb-customer-card-identity{gap:5px}
+      #app .bb-customer-card-360 .bb-customer-card-identity>b{font-size:.91rem;line-height:1.45;letter-spacing:-.2px}
+      #app .bb-c360-contact{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+      #app .bb-c360-contact>small{
+        display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;
+        padding:3px 7px;border:1px solid var(--ln);border-radius:8px;
+        background:color-mix(in srgb,var(--sf2) 84%,transparent);
+        color:var(--tx2);font-size:.61rem;line-height:1.5;
+      }
+      #app .bb-c360-contact>small>svg{width:12px;height:12px;color:rgb(var(--pt))}
+      #app .bb-c360-contact>small>b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+      #app .bb-customer-card-360 .bb-customer-card-brand{
+        display:grid;place-items:center;flex:none;width:42px;height:42px;
+        border:1px solid var(--ln);border-radius:13px;
+        background:linear-gradient(145deg,var(--sf2),rgba(var(--btr),.07));
+      }
+      #app .bb-customer-card-360 .bb-customer-card-brand .brand{width:32px;height:32px}
+      #app .bb-customer-card-360 .bb-c360-meta{
+        display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+        padding:9px 0;border-top:1px solid rgba(var(--btr),.16);
+        border-bottom:1px solid rgba(var(--btr),.16);font-size:.6rem;
+      }
+      #app .bb-customer-card-360 .bb-c360-status,
+      #app .bb-customer-card-360 .bb-c360-code,
+      #app .bb-customer-card-360 .bb-c360-date{
+        display:inline-flex;align-items:center;gap:5px;min-height:26px;
+        padding:4px 7px;border:1px solid var(--ln);border-radius:8px;
+        background:var(--sf2);color:var(--tx2);line-height:1.45;
+      }
+      #app .bb-customer-card-360 .bb-c360-status{font-weight:900}
+      #app .bb-customer-card-360 .bb-c360-status i{width:7px;height:7px;border-radius:50%;background:#38bdf8}
+      #app .bb-customer-card-360 .bb-c360-status.needs{color:var(--wnT);border-color:rgba(var(--wnF),.28);background:rgba(var(--wnF),.07)}
+      #app .bb-customer-card-360 .bb-c360-status.needs i{background:var(--wnT)}
+      #app .bb-customer-card-360 .bb-c360-status.empty{color:var(--tx3)}
+      #app .bb-customer-card-360 .bb-c360-status.empty i{background:#94a3b8}
+      #app .bb-customer-card-360 .bb-c360-code{margin-inline-start:auto}
+      #app .bb-customer-card-360 .bb-c360-code>svg,
+      #app .bb-customer-card-360 .bb-c360-date>svg{width:12px;height:12px;color:rgb(var(--pt))}
+      #app .bb-customer-card-360 .bb-c360-code b,
+      #app .bb-customer-card-360 .bb-c360-date b{color:var(--tx);font-weight:850}
+      #app .bb-customer-card-360 .bb-c360-date{max-width:100%;flex-wrap:wrap}
+      #app .bb-c360-insurer-wrap{
+        min-width:0;padding:8px 10px;border:1px solid var(--ln);
+        border-radius:12px;background:linear-gradient(120deg,rgba(var(--btr),.055),var(--sf2));
+      }
+      #app .bb-c360-insurer-wrap .bb-customer-insurers{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;font-size:.61rem}
+      #app .bb-c360-insurer-wrap .bb-customer-insurers>small{font-size:.59rem;font-weight:850;color:var(--tx3);white-space:nowrap}
+      #app .bb-c360-insurer-wrap .bb-customer-insurer-list{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+      #app .bb-c360-insurer-wrap .bb-customer-insurer-chip{
+        display:inline-flex;align-items:center;gap:4px;padding:4px 7px;
+        border:1px solid rgba(var(--btr),.2);border-radius:8px;
+        background:rgba(var(--btr),.075);color:var(--tx2);font-size:.59rem;font-weight:800;
+      }
+      #app .bb-c360-insurer-wrap .bb-customer-insurer-chip svg{width:11px;height:11px;color:rgb(var(--pt))}
+      #app .bb-c360-insurer-wrap .bb-customer-insurer-empty,
+      #app .bb-c360-insurer-wrap .bb-customer-insurer-more{font-size:.59rem;color:var(--tx3)}
+      #app .bb-customer-card-360 .bb-customer-money-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      #app .bb-customer-card-360 .bb-customer-money-row>span{
+        position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;
+        align-items:center;gap:5px 8px;min-width:0;padding:10px 11px;
+        border:1px solid var(--ln);border-radius:13px;
+        background:linear-gradient(145deg,var(--sf2),color-mix(in srgb,var(--sf) 76%,transparent));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.42);
+      }
+      #app .bb-customer-card-360 .bb-customer-money-row>span>small{
+        grid-column:1/-1;display:flex;align-items:center;gap:6px;
+        font-size:.61rem;font-weight:850;color:var(--tx2);
+      }
+      #app .bb-customer-card-360 .bb-customer-money-row>span>small svg{width:14px;height:14px}
+      #app .bb-customer-card-360 .bb-customer-stat-premium>small svg{color:#39a4c7}
+      #app .bb-customer-card-360 .bb-customer-stat-commission>small svg{color:#b88a35}
+      #app .bb-customer-card-360 .bb-customer-money-row>span>b{
+        font-size:.82rem;font-weight:950;line-height:1.45;letter-spacing:-.1px;overflow-wrap:anywhere;
+      }
+      #app .bb-customer-card-360 .bb-customer-money-row>span>em{
+        justify-self:end;font-size:.58rem;font-style:normal;color:var(--tx3);font-weight:750;
+      }
+      #app .bb-customer-card-360 .bb-customer-stat-premium{border-color:rgba(56,189,248,.26)!important}
+      #app .bb-customer-card-360 .bb-customer-stat-commission{border-color:rgba(217,160,63,.28)!important}
+      #app .bb-customer-card-360 .bb-customer-card-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      #app .bb-customer-card-360 .bb-customer-card-stats>div{
+        display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto;
+        align-items:center;justify-items:start;gap:1px 7px;min-width:0;padding:9px 8px;
+        border:1px solid var(--ln);border-radius:12px;
+        background:linear-gradient(145deg,var(--sf2),rgba(var(--btr),.045));
+        text-align:right;
+      }
+      #app .bb-customer-card-360 .bb-c360-stat-icon{
+        grid-column:1;grid-row:1/3;display:grid;place-items:center;
+        width:27px;height:27px;border:1px solid rgba(var(--btr),.17);
+        border-radius:9px;background:rgba(var(--btr),.09);color:rgb(var(--pt));
+      }
+      #app .bb-customer-card-360 .bb-c360-stat-icon svg{width:14px;height:14px}
+      #app .bb-customer-card-360 .bb-customer-card-stats>div>b{
+        grid-column:2;grid-row:1;font-size:.82rem;font-weight:950;line-height:1.3;
+      }
+      #app .bb-customer-card-360 .bb-customer-card-stats>div>small{
+        grid-column:2;grid-row:2;font-size:.57rem;color:var(--tx3);white-space:nowrap;
+      }
+      #app .bb-customer-card-360 .bb-customer-card-stats>div:nth-child(1)>b{color:rgb(var(--pt))}
+      #app .bb-customer-card-360 .bb-customer-card-stats>div:nth-child(2)>b{color:var(--okT)}
+      #app .bb-customer-card-360 .bb-customer-card-stats>div:nth-child(3)>b{color:var(--wnT)}
+      #app .bb-customer-card-360 .bb-customer-card-footer{
+        display:grid!important;grid-template-columns:minmax(0,1fr) 34px auto!important;
+        align-items:center!important;gap:8px!important;margin-top:1px;padding-top:10px;
+        border-top:1px solid rgba(var(--btr),.16);
+      }
+      #app .bb-customer-card-360 .bb-customer-source{
+        display:grid!important;grid-template-columns:27px auto minmax(0,1fr);
+        align-items:center;justify-content:start!important;gap:2px 6px!important;
+        min-width:0;overflow:visible!important;
+      }
+      #app .bb-customer-card-360 .bb-customer-source-mark{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--ln);border-radius:8px;background:var(--sf2)}
+      #app .bb-customer-card-360 .bb-customer-source>small{grid-column:2;grid-row:1;font-size:.53rem;color:var(--tx3);line-height:1.2}
+      #app .bb-customer-card-360 .bb-customer-source>b{grid-column:2/4;grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.62rem;color:var(--tx2);line-height:1.35}
+      #app .bb-customer-card-360 .bb-customer-actions-menu{position:relative!important;top:auto!important;left:auto!important;right:auto!important;align-self:center}
+      #app .bb-customer-card-360 .bb-customer-open{min-height:38px;padding:7px 10px;font-size:.63rem}
+      @media(max-width:767px){
+        #app .bb-customer-card-360{gap:10px!important;padding:12px!important}
+        #app .bb-customer-card-360 .bb-customer-avatar{width:44px;height:44px}
+        #app .bb-customer-card-360 .bb-customer-money-row>span{padding:9px}
+        #app .bb-customer-card-360 .bb-customer-card-footer{gap:6px!important}
+        #app .bb-customer-card-360 .bb-customer-open{padding-inline:7px;font-size:.59rem}
+      }
+      @media(max-width:390px){
+        #app .bb-customer-card-360 .bb-customer-card-head{gap:8px}
+        #app .bb-customer-card-360 .bb-customer-card-identity>b{font-size:.84rem}
+        #app .bb-customer-card-360 .bb-c360-meta{gap:5px}
+        #app .bb-customer-card-360 .bb-c360-date{flex-basis:100%;margin-inline-start:0}
+        #app .bb-customer-card-360 .bb-customer-card-stats>div{grid-template-columns:24px minmax(0,1fr);gap:1px 5px;padding:8px 5px}
+        #app .bb-customer-card-360 .bb-c360-stat-icon{width:24px;height:24px}
+        #app .bb-customer-card-360 .bb-customer-card-stats>div>small{font-size:.54rem}
+        #app .bb-customer-card-360 .bb-customer-money-row>span>b{font-size:.74rem}
+        #app .bb-customer-card-360 .bb-customer-open{font-size:.56rem;padding-inline:5px}
+      }
+      @media(prefers-reduced-motion:reduce){
+        #app .bb-customer-card-360{transition:none!important}
+      }
+    `;
     document.head.appendChild(workspaceStyle);
   }
 
@@ -14809,7 +14972,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.77';
+  var BB_APP_VERSION='14.0.78';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -17032,7 +17195,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r298',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r299',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
