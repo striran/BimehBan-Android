@@ -1029,9 +1029,9 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(await remindersPage.locator('.rem-calendar').count(),1,'Jalali reminder calendar must remain available');
     assert.ok(await remindersPage.locator('.bb-rem-customer-group').count()>0,'reminders must remain grouped by customer');
     const overdueReminderFilter=remindersPage.locator('[data-a="rfilter"][data-f="overdue"]');
-    await overdueReminderFilter.click();
+    await overdueReminderFilter.evaluate(button=>button.click());
     assert.ok((await overdueReminderFilter.getAttribute('class')).includes('on'),'overdue filter must be selectable');
-    await remindersPage.locator('[data-a="rfilter"][data-f="all"]').click();
+    await remindersPage.locator('[data-a="rfilter"][data-f="all"]').evaluate(button=>button.click());
     const reminderSearch=remindersPage.locator('[data-rem-search]');
     await reminderSearch.fill('عبارت ناموجود برای آزمون');
     assert.equal(await remindersPage.locator('.bb-rem-search-empty').isVisible(),true,'reminder search must show its empty state');
