@@ -10,7 +10,7 @@ const serviceWorker = fs.readFileSync(path.join(docs, 'service-worker.js'), 'utf
 const bootstrap = fs.readFileSync(path.join(docs, 'sync-v3-bootstrap.js'), 'utf8');
 
 test('About panel uses the current user-facing app release version', () => {
-  assert.match(index, /var BB_APP_VERSION='14\.0\.71'/);
+  assert.match(index, /var BB_APP_VERSION='14\.0\.72'/);
   assert.ok(index.includes('نسخه فعلی بیمه‌بان پرو: \'+fa(BB_APP_VERSION)'));
   assert.ok(index.includes('bb-about-runtime-grid'));
   assert.ok(index.includes('bb-about-cache-value'));
@@ -56,7 +56,7 @@ test('About panel verifies the cached HTML shell itself, not only a manually mai
   assert.ok(index.includes('published.indexFingerprint'));
   assert.ok(index.includes('localIndexFingerprint===published.indexFingerprint'));
   assert.ok(index.includes("run.head_sha+'/docs/'"));
-  assert.match(serviceWorker,/dossier-r292/);
+  assert.match(serviceWorker,/dossier-r293/);
 });
 
 test('About panel shows recent successful GitHub Pages builds as a real release history',()=>{
@@ -100,7 +100,7 @@ test('About panel chooses the highest cache revision when app cache names share 
   assert.ok(index.includes('return rx-ry'));
 });
 test('PWA explicitly checks for service worker updates on startup and when returning online or to foreground',()=>{
-  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r292',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r293',{scope:'./',updateViaCache:'none'})"));
   assert.ok(index.includes('registerCurrentServiceWorker()'));
   assert.ok(index.includes('registeringServiceWorker'));
   assert.ok(index.includes("window.addEventListener('online',registerCurrentServiceWorker)"));
