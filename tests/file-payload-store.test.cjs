@@ -196,7 +196,7 @@ test('the private Edge Function requires Firebase identity and never exposes a p
   assert.match(edge,/accounts:lookup/);
   assert.match(edge,/EXPECTED_FIREBASE_UID/);
   assert.match(edge,/BUCKET = "bimehban-private-files"/);
-  assert.match(edge,/Bearer "\\s*\\+\\s*SERVICE_KEY/);
+  assert.ok(edge.includes('authorization: "Bearer " + SERVICE_KEY'));
   assert.match(edge,/Access-Control-Allow-Origin/);
   assert.match(edge,/MAX_BYTES = 8 \* 1024 \* 1024/);
   assert.doesNotMatch(edge,/console\.log\(/);
