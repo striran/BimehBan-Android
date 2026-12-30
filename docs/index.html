@@ -14604,7 +14604,7 @@ try {
     }
     return window.caches.keys().then(function(beforeNames){
       var beforeRevision=(beforeNames||[]).filter(function(name){
-        return /^bimehban-pro-enterprise-v\\d+-/.test(name);
+        return /^bimehban-pro-enterprise-v\d+-/.test(name);
       }).reduce(function(max,name){
         return Math.max(max,bbAboutCacheRevision(name));
       },0);
@@ -14621,7 +14621,7 @@ try {
           function inspect(){
             window.caches.keys().then(function(names){
               var candidates=(names||[]).filter(function(name){
-                return /^bimehban-pro-enterprise-v\\d+-/.test(name);
+                return /^bimehban-pro-enterprise-v\d+-/.test(name);
               });
               var newest=candidates.reduce(function(best,name){
                 return bbAboutCacheRevision(name)>bbAboutCacheRevision(best)?name:best;
