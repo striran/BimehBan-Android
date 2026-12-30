@@ -2,7 +2,7 @@
   'use strict';
   if (window.BBPerfDiag && window.BBPerfDiag.version) return;
 
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var MAX_EVENTS = 1800;
   var MAX_PASSIVE = 100;
   var SESSION_MS = 180000;
