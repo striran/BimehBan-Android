@@ -39,8 +39,13 @@ test('docs-only compatibility mode disables transform and opacity entry effects 
   assert.ok(css.includes('transform:none!important'));
   assert.ok(css.includes('.bb-doc-type:hover'));
   assert.ok(css.includes('.bb-doc-item-modern:hover'));
+  assert.ok(css.includes('#dwr.open .drw.bb-customer-drawer'),'customer Documents drawer must have a scoped compositor fallback');
+  assert.ok(css.includes('.bb-customer-pane[data-bb-pane="documents"]'),'only the customer Documents pane should receive this tab-specific fallback');
+  assert.ok(css.includes('backdrop-filter:none!important'),'device-specific fallback must remove nested glass blur layers');
+  assert.ok(css.includes('-webkit-backdrop-filter:none!important'),'Samsung Chrome/WebView prefixed blur must also be disabled');
+  assert.ok(css.includes('.bb-doc-preview-card'),'the standalone docs preview must also avoid the same compositor path');
   assert.ok(!css.includes('#app [data-st]'),'the fallback must not disable transitions across the whole app');
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r291'));
-  assert.ok(html.includes("var BB_APP_VERSION='14.0.70';"));
-  assert.ok(html.includes("service-worker.js?v=sw-r291"));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r292'));
+  assert.ok(html.includes("var BB_APP_VERSION='14.0.71';"));
+  assert.ok(html.includes("service-worker.js?v=sw-r292"));
 });

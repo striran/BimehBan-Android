@@ -1451,7 +1451,7 @@ button:active,.btn:active,.ib:active{transform:scale(.97)}
 }
 </style>
 <style id="bb-wife-doc-render-compat-css">
-/* Avoid Android compositor flashes on the enrolled A15, only inside the docs manager. */
+/* Galaxy A15: avoid scroll/compositor flicker on both document surfaces only. */
 html.bb-wife-doc-render-compat #app .bb-doc-page [data-st]{
   animation:none!important;
   opacity:1!important;
@@ -1464,6 +1464,41 @@ html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-item-modern:hover,
 html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-action:hover{
   transform:none!important;
   transition:none!important;
+}
+/* The dedicated customer Documents tab is a nested scroll area inside a
+   full-screen drawer. Remove only its translucent compositor layers; keep
+   the existing gradients, borders, layout and native scrolling. */
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer,
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-main,
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer .bb-customer-pane[data-bb-pane="documents"],
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer .bb-customer-pane[data-bb-pane="documents"] *,
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer .bb-customer-docs-photo-slot,
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer .bb-customer-docs-photo-slot *,
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer .bb-customer-pane[data-bb-pane="documents"] .xatt,
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer .bb-customer-pane[data-bb-pane="documents"] .xth{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+  animation:none!important;
+  transition:none!important;
+  will-change:auto!important;
+}
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer{
+  transform:none!important;
+  backface-visibility:visible!important;
+}
+html.bb-wife-doc-render-compat #dwr.open .drw.bb-customer-drawer .bb-customer-dossier-main{
+  transform:none!important;
+  backface-visibility:visible!important;
+}
+html.bb-wife-doc-render-compat #app .bb-doc-page .card,
+html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-preview-card,
+html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-manager-card,
+html.bb-wife-doc-render-compat #app .bb-doc-page .bb-doc-output-settings{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+  will-change:auto!important;
 }
 </style>
 
@@ -14518,7 +14553,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.70';
+  var BB_APP_VERSION='14.0.71';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -16741,7 +16776,7 @@ window.render=render;
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r291',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r292',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
