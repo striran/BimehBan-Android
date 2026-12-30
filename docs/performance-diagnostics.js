@@ -755,7 +755,7 @@
       panel.id = 'bbpd-panel';
       panel.className = 'card sec';
       panel.innerHTML =
-        '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p></div><span data-pd-status>ثبت غیرفعال</span></div>' +
+        '<div class="bbpd-head"><div><div class="bbpd-kicker">SYSTEM OBSERVABILITY</div><h3>مرکز پایش و عیب‌یابی</h3><p>ثبت هوشمند خطاها، لگ اسکرول، رندر و رویدادهای رابط کاربری</p><small class="bbpd-version" data-pd-version dir="ltr">نسخه ابزار 1.5.0</small></div><span data-pd-status>ثبت غیرفعال</span></div>' +
         '<div class="bbpd-metrics" data-pd-metrics></div>' +
         '<div class="bbpd-diagnosis"><b>برداشت اولیه از شواهد</b><div data-pd-diagnosis></div></div>' +
         '<div class="bbpd-actions"><button type="button" class="btn btn-p" data-pd-start>شروع ثبت ۳ دقیقه‌ای</button><button type="button" class="btn btn-g" data-pd-stop disabled>توقف ثبت</button><button type="button" class="btn btn-s" data-pd-export>دانلود گزارش JSON</button><button type="button" class="btn btn-g" data-pd-copy>کپی گزارش</button><button type="button" class="btn btn-p" data-pd-send>ارسال امن گزارش</button><button type="button" class="btn btn-g" data-pd-repo>پوشه گزارش‌ها در GitHub</button></div>' +
@@ -775,6 +775,7 @@
       '#bbpd-panel{margin:18px 0 28px!important;padding:20px!important;border:1px solid rgba(45,212,191,.24)!important;background:linear-gradient(145deg,rgba(45,212,191,.08),var(--sf))!important;border-radius:20px!important;box-shadow:0 12px 30px rgba(0,0,0,.12)!important}' +
       '#bbpd-panel .bbpd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}' +
       '#bbpd-panel .bbpd-kicker{font-size:10px;letter-spacing:1.6px;color:var(--b1);font-weight:900}' +
+      '#bbpd-panel .bbpd-version{display:inline-flex;margin-top:3px;padding:2px 8px;border:1px solid var(--ln);border-radius:999px;color:var(--tx2);font-size:.68rem;font-weight:800;direction:ltr;unicode-bidi:isolate}' +
       '#bbpd-panel h3{font-size:1.05rem;font-weight:950;color:var(--tx);margin:5px 0}' +
       '#bbpd-panel p,#bbpd-panel .bbpd-note span,#bbpd-panel .bbpd-foot{font-size:.78rem;line-height:1.9;color:var(--tx2)}' +
       '#bbpd-panel [data-pd-status]{padding:7px 12px;border-radius:999px;background:rgba(45,212,191,.12);color:var(--b1);font-size:.72rem;font-weight:900}' +
