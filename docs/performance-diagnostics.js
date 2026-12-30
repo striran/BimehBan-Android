@@ -522,6 +522,7 @@
     });
     return {
       schemaVersion: 2,
+      tool: { name: 'BimehBan Performance Diagnostics', version: raw.tool && typeof raw.tool.version === 'string' ? raw.tool.version : VERSION },
       session: { id: sourceSession.id, active: false, startedAt: sourceSession.startedAt, durationMs: sourceSession.durationMs },
       environment: {
         userAgent: browserFamily(navigator.userAgent || ''),
