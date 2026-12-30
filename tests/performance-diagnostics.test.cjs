@@ -21,7 +21,7 @@ test('diagnostics module is loaded after the app and sync modules without changi
 });
 
 test('every versioned local script is precached with its exact query-string cache key', () => {
-  const scriptUrls = Array.from(html.matchAll(/<script\\s+src=["']([^"']+)["']/g), match => match[1]);
+  const scriptUrls = Array.from(html.matchAll(/<script\s+src=["']([^"']+)["']/g), match => match[1]);
   const versionedLocalScripts = scriptUrls.filter(src => src.startsWith('./') && src.includes('?v='));
   assert.ok(versionedLocalScripts.length > 0, 'versioned local scripts must be present in the app shell');
   for (const asset of versionedLocalScripts) {
