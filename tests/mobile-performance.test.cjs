@@ -145,8 +145,10 @@ test('settings panel decoration runs on the live DOM without detached HTML parse
   assert.ok(!wrapper.includes('host.innerHTML')&&!wrapper.includes('return host.innerHTML'),
     'pSettings must return its original markup without a temporary detached DOM round-trip');
   const render=section('function render() {','function apply() {');
-  const insertion=render.indexOf('root.innerHTML = PF[ui.page]();');
-  assert.ok(insertion>=0,'the main renderer must keep one app HTML insertion');
+  const insertions=render.match(/root\.innerHTML\s*=/g)||[];
+  assert.equal(insertions.length,1,'the main renderer must keep one app HTML insertion');
+  assert.match(render,/var pageMarkup = bbMeasureRenderPhase\('page-template', function \(\) \{ return PF\[ui\.page\]\(\); \}\);/,'page template generation must be measured independently');
+  assert.match(render,/bbMeasureRenderPhase\('dom-insert', function \(\) \{ root\.innerHTML = pageMarkup; \}\);/,'the single live DOM insertion must be measured independently');
   assert.ok(!render.includes('bbApplySettingsPanelEnhancements')&&!render.includes('bbNestedApply()'),
     'settings-only helpers must not be called from the outer renderer scope');
   const postRender=section('var bbNestedPreviousRender=render;', 'document.addEventListener(\'click\',function(e){');
