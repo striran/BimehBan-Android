@@ -34,6 +34,9 @@ test('every versioned local script is precached with its exact query-string cach
 test('diagnostics code parses and exposes a versioned, opt-in API', () => {
   assert.doesNotThrow(() => new vm.Script(source));
   assert.match(source, /VERSION = '1.5.1'/);
+  assert.match(source, /MAX_UPLOAD_CHARS\s*=\s*240000/);
+  assert.match(source, /uploadBody\.length > MAX_UPLOAD_CHARS/);
+  assert.match(source, /body: uploadBody/);
   assert.ok(source.includes('data-pd-version dir="ltr">نسخه ابزار '), 'tool version must be visible in the diagnostic panel');
   assert.ok(source.includes("' + VERSION + '</small>"), 'visible tool version must come from the runtime version constant');
   assert.match(source, /SESSION_MS\s*=\s*180000/);
