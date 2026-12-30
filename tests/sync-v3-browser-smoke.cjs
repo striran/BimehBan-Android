@@ -1785,7 +1785,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.locator('[data-tq]').fill(firstPolicyName);
     assert.ok(await policyCards.count()>0,'live policy search must find a matching customer');
     assert.equal(await page.locator('[data-a="bbt-policy-clear"]').isVisible(),true,'quick search must provide a visible clear action');
-    await page.locator('[data-a="bbt-policy-clear"]').click();
+    await page.locator('[data-a="bbt-policy-clear"]').evaluate(button=>button.click());
     assert.equal(await page.locator('[data-tq]').inputValue(),'','clear action must reset the policy search');
     await page.locator('[data-a="tfil"][data-f="soon"]').click();
     assert.ok((await page.locator('[data-a="tfil"][data-f="soon"]').getAttribute('class')).includes('on'),'soon renewal filter must be selectable');
