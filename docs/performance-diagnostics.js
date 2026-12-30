@@ -2,7 +2,8 @@
   'use strict';
   if (window.BBPerfDiag && window.BBPerfDiag.version) return;
 
-  var VERSION = '1.5.0';
+  var VERSION = '1.5.1';
+  var MAX_UPLOAD_CHARS = 240000;
   var MAX_EVENTS = 1800;
   var MAX_PASSIVE = 100;
   var SESSION_MS = 180000;
@@ -562,10 +563,10 @@
       return 'other';
     }
     function browserFamily(ua) {
-      if (/Edg\//.test(ua)) return 'Edge';
-      if (/Firefox\//.test(ua)) return 'Firefox';
-      if (/Chrome\//.test(ua) && !/Chromium\//.test(ua)) return 'Chrome';
-      if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return 'Safari';
+      if (/Edg\\//.test(ua)) return 'Edge';
+      if (/Firefox\\//.test(ua)) return 'Firefox';
+      if (/Chrome\\//.test(ua) && !/Chromium\\//.test(ua)) return 'Chrome';
+      if (/Safari\\//.test(ua) && !/Chrome\\//.test(ua)) return 'Safari';
       return 'Other';
     }
     function osFamily(ua) {
@@ -610,7 +611,16 @@
       });
       return { t: e.t, at: e.at, type: e.type, page: pageCategory(e.page), detail: detail };
     });
-    return {
+    function priority(event) {
+      var type = String(event && event.type || '');
+      if (['session-start','session-stop','environment','diagnostics-ready'].indexOf(type) >= 0) return 120;
+      if (['javascript-error','app-reported-error','unhandled-rejection','resource-error','render-threw'].indexOf(type) >= 0) return 110;
+      if (['long-animation-frame','long-frame-script','slow-render','slow-interaction','long-task'].indexOf(type) >= 0) return 100;
+      if (['frame-stall','scroll','layout-shift'].indexOf(type) >= 0) return 90;
+      if (['dom-batch','resource-timing','render','orientation-change','viewport-resize','visibility','network-online','network-offline'].indexOf(type) >= 0) return 60;
+      return 10;
+    }
+    var payload = {
       schemaVersion: 2,
       tool: { name: 'BimehBan Performance Diagnostics', version: raw.tool && typeof raw.tool.version === 'string' ? raw.tool.version : VERSION },
       session: { id: sourceSession.id, active: false, startedAt: sourceSession.startedAt, durationMs: sourceSession.durationMs },
@@ -622,6 +632,32 @@
       summary: sourceSummary,
       events: eventsSafe
     };
+    // The receiver rejects JSON bodies above 300 KB. Keep a margin so the
+    // diagnostics upload stays below that server guard even on event-heavy phones.
+    // Rank useful evidence first, but restore chronological order in the final report.
+    if (JSON.stringify(payload).length > MAX_UPLOAD_CHARS) {
+      var ranked = eventsSafe.map(function (event, index) {
+        return { event: event, index: index, priority: priority(event) };
+      });
+      ranked.sort(function (a, b) {
+        return b.priority - a.priority || b.index - a.index;
+      });
+      var limit = Math.min(1200, ranked.length);
+      while (true) {
+        var selected = ranked.slice(0, limit).sort(function (a, b) {
+          return a.index - b.index;
+        }).map(function (item) { return item.event; });
+        var summaryCopy = Object.assign({}, sourceSummary || {});
+        summaryCopy.droppedEvents = (Number(summaryCopy.droppedEvents) || 0) + eventsSafe.length - selected.length;
+        var candidate = Object.assign({}, payload, { summary: summaryCopy, events: selected });
+        if (JSON.stringify(candidate).length <= MAX_UPLOAD_CHARS || limit === 0) {
+          payload = candidate;
+          break;
+        }
+        limit = Math.max(0, Math.floor(limit * 0.75));
+      }
+    }
+    return payload;
   }
   function sendReport() {
     if (active) {
