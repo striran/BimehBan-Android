@@ -7311,7 +7311,7 @@ function addCustomerFile(cid, file) {
     var rec={id:uid(),customerId:cid,name:file.name,type:file.type||'application/octet-stream',size:file.size,date:fj(today()),data:rd.result};
     Promise.resolve().then(async function(){
       var store=window.BBFilePayloadStore;
-      if(store&&typeof store.adoptNewRecord==='function'){
+      if(store&&window.FB&&window.FB.v3Active===true&&typeof store.adoptNewRecord==='function'){
         try{await store.adoptNewRecord(rec,'data',rd.result);}
         catch(error){try{Object.defineProperty(rec,'data',{configurable:true,enumerable:true,writable:true,value:rd.result});}catch(_){}}
       }
@@ -12989,7 +12989,7 @@ function xaddFiles(files, tg) {
     var records=await Promise.all(imgs.map(async function(im,i){
       var record={id:uid(),cid:tg.cid,claim:tg.claim||'',cat:tg.cat||'',name:arr[i].name,img:im,t:today()};
       var store=window.BBFilePayloadStore;
-      if(store&&typeof store.adoptNewRecord==='function'){
+      if(store&&window.FB&&window.FB.v3Active===true&&typeof store.adoptNewRecord==='function'){
         try{await store.adoptNewRecord(record,'img',im);}
         catch(error){try{Object.defineProperty(record,'img',{configurable:true,enumerable:true,writable:true,value:im});}catch(_){}}
       }
