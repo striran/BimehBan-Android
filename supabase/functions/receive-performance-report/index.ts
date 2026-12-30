@@ -191,11 +191,14 @@ function sanitizeReport(input: unknown) {
   const ua = String(environment.userAgent ?? "").slice(0, 300);
   const osInput = String(environment.platform ?? ua).slice(0, 100);
   const summary = sanitizeSummary(r.summary);
+  const toolInput = r.tool && typeof r.tool === "object" ? r.tool as Record<string, unknown> : {};
+  const toolVersion = typeof toolInput.version === "string" && /^\d+\.\d+\.\d+$/.test(toolInput.version)
+    ? toolInput.version : "unknown";
   const startedAt = typeof session.startedAt === "string" && !Number.isNaN(Date.parse(session.startedAt))
     ? new Date(session.startedAt).toISOString() : null;
   const report = {
     schemaVersion: 2,
-    tool: { name: "BimehBan Performance Diagnostics", version: "1.1.0" },
+    tool: { name: "BimehBan Performance Diagnostics", version: toolVersion },
     session: {
       id: sessionId,
       startedAt,
