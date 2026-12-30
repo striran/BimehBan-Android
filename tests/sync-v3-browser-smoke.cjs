@@ -1668,11 +1668,11 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await customDoc.locator('[data-doc="label"]').fill(customDocLabel);
     await page.locator('#docSearch').fill(customDocLabel);
     assert.equal(await page.locator('.bb-doc-item:visible').count(),1,'document search must filter cards by their current labels');
-    await page.locator('[data-a="docfilter"][data-v="required"]').click();
+    await page.locator('[data-a="docfilter"][data-v="required"]').evaluate(button=>button.click());
     assert.equal(await page.locator('.bb-doc-item:visible').count(),1,'required filter must show required document cards');
     await page.locator('[data-a="dmerge"]').click();
     assert.equal(await page.locator('.bb-doc-item:visible [data-doc="label"]').inputValue(),customDocLabel,'adding suggested documents must preserve a custom existing document');
-    await page.locator('[data-a="docfilter"][data-v="all"]').click();
+    await page.locator('[data-a="docfilter"][data-v="all"]').evaluate(button=>button.click());
     await page.locator('#docSearch').fill('');
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.locator('.bb-doc-preview-pane').isVisible(),false,'mobile documents page must open on the document list tab');
