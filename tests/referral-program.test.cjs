@@ -85,3 +85,29 @@ test('a reward record preserves the rule snapshot when the active rule later cha
   assert.equal(reward.status, 'available');
   assert.match(reward.expiresAt, /^2027-/);
 });
+
+test('a referral loses qualification when its only qualifying policy is refunded or reversed', () => {
+  const customer = { id: 'new-customer', referral: { referrerCustomerId: 'referrer', createdAt: '2026-12-10T10:00:00.000Z' } };
+  const rule = { id: 'rule-1', effectiveFrom: '2026-12-01', qualificationTypeIds: [] };
+  const paid = { customerId: 'new-customer', typeId: 'fire', createdAt: '2026-12-11T10:00:00.000Z', payType: 'cash' };
+  assert.equal(referral.isReferralQualified(customer, [rule], [paid]), true);
+  assert.equal(referral.isReferralQualified(customer, [rule], [{ ...paid, paymentStatus: 'refunded' }]), false);
+  assert.equal(referral.isReferralQualified(customer, [rule], [{ ...paid, status: 'cancelled' }]), false);
+  assert.equal(referral.isReferralQualified(customer, [rule], [{ ...paid, paid: false }]), false);
+});
+
+test('an unused reward is revoked when qualification falls below its threshold and restored if payment is corrected', () => {
+  const reward = { status: 'available', snapshot: { threshold: 2 } };
+  assert.equal(referral.reconcileRewardQualification(reward, 1, '2026-12-31T12:00:00.000Z'), true);
+  assert.equal(reward.status, 'revoked');
+  assert.equal(reward.revokedReason, 'qualification-reversed');
+  assert.equal(referral.reconcileRewardQualification(reward, 2, '2026-12-31T12:05:00.000Z'), true);
+  assert.equal(reward.status, 'available');
+  assert.equal('revokedReason' in reward, false);
+});
+
+test('a consumed reward is never silently revoked after later policy changes', () => {
+  const reward = { status: 'used', usedPolicyId: 'policy-1', snapshot: { threshold: 1 } };
+  assert.equal(referral.reconcileRewardQualification(reward, 0), false);
+  assert.equal(reward.status, 'used');
+});
