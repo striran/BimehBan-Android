@@ -11361,7 +11361,7 @@ var PF = {
   dashboard: dashShell, tools: pTools,
   customers: pCustomers, reminders: pReminders, campaigns: pCampaigns, installments: pInstallments, claims: pClaims, docs: pDocs, types: pTypes, settings: pSettings
 };
-function bbDefaultNavOrder(){return ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'];}
+function bbDefaultNavOrder(){return ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings','customer-feedback'];}
 function bbDefaultDashOrder(){return ['kpis','performance','finance','income','awards','campaigns','operations','health','management','quick'];}
 function bbNormalizeOrder(key,defaults,validIds){
   var raw=ST&&ST.settings&&Array.isArray(ST.settings[key])?ST.settings[key]:[],out=[];
