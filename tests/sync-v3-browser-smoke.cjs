@@ -95,6 +95,26 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       await page.waitForTimeout(220);
     }
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    const referralInstallProbe=await page.evaluate(()=>({
+      module:!!window.BBReferralProgram&&typeof window.BBReferralProgram.codeFor==='function',
+      nav:!!document.querySelector('#bn>.bi[data-p="referrals"]'),
+      core:!!window.BBReferralProgramCore&&typeof window.BBReferralProgramCore.isReferralQualified==='function'
+    }));
+    assert.deepEqual(referralInstallProbe,{module:true,nav:true,core:true},
+      'referral module must load and register its dedicated navigation destination');
+    await page.locator('#bn>.bi[data-p="referrals"]').evaluate(el=>el.click());
+    await page.waitForSelector('#app .bb-referral-page',{timeout:5000});
+    for(const tab of ['network','rewards','rules','reports','overview']){
+      await page.locator('#app .bb-rp-tabs [data-rp-action="tab"][data-tab="'+tab+'"]').click();
+      await page.waitForFunction(tab=>document.querySelector('#app .bb-rp-tabs [data-rp-action="tab"].active')?.getAttribute('data-tab')===tab,tab);
+      assert.equal(await page.locator('#app .bb-referral-page').count(),1,'referral '+tab+' tab must remain mounted');
+    }
+    await page.locator('#bn>.bi[data-p="customers"]').evaluate(el=>el.click());
+    await page.locator('#fab').click();
+    await page.waitForFunction(()=>!!document.querySelector('#fc [name="referrerCode"]'),{timeout:5000});
+    assert.equal(await page.locator('#fc [name="referrerCode"]').count(),1,
+      'new customer form must expose an optional referral-code field');
+    await page.locator('.ml:not(.closing) [data-a="mclose"]').last().click();
     const remoteUiSignatureProbe=await page.evaluate(()=>{
       const fingerprint=window.__BB_TEST_UI_REFRESH_FINGERPRINT__;
       const changed=window.__BB_TEST_REMOTE_UI_STATE_CHANGED__;
@@ -165,10 +185,10 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.match(desktopPerfProbe.sidebarBlur,/blur\(28px\)/,'desktop sidebar glass blur must remain unchanged');
     assert.match(desktopPerfProbe.foldBlur,/blur\(18px\)/,'desktop sidebar-fold glass blur must remain unchanged');
     await page.setViewportSize({width:390,height:844});
-    // Verify all ten destinations live in one horizontally swipeable mobile dock.
-    const expectedDockIds=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'];
+    // Verify all eleven destinations live in one horizontally swipeable mobile dock.
+    const expectedDockIds=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings','referrals'];
     const initialDockIds=await page.locator('#bn > .bi[data-p]').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
-    assert.deepEqual(initialDockIds,expectedDockIds,'the mobile dock must expose all ten main destinations directly');
+    assert.deepEqual(initialDockIds,expectedDockIds,'the mobile dock must expose all eleven main destinations directly, including referrals');
     await page.setViewportSize({width:320,height:844});
     const compactDockFit=await page.evaluate(()=>{
       const nav=document.querySelector('#bnav'),grid=document.querySelector('#bn');
@@ -485,7 +505,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
     await page.locator('#app .bb-settings-view[data-category="appearance"] [data-a="bbsettingssection"][data-section="appearance-advanced"]').click();
     await page.locator('#app [data-order-list="navOrder"]').waitFor({state:'attached',timeout:5000});
-    assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),10,'advanced appearance settings must expose all ten reorderable navigation destinations');
+    assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),11,'advanced appearance settings must expose all eleven reorderable navigation destinations, including referrals');
     await page.locator('[data-order-list="navOrder"] [data-order-item]').first().locator('[data-a="order-move"][data-d="1"]').click();
     const reorderedDock=await page.locator('#bn>.bi').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
     assert.equal(reorderedDock[0],'customers','navigation order changes must immediately apply to the mobile dock');

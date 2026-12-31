@@ -8071,6 +8071,7 @@ function polForm(pid, cid) {
     fld('p-e', 'تاریخ پایان (خودکار)', '<div class="dw"><input class="inp num" id="p-e" name="end" data-jd value="' + fj(e) + '" style="text-align:right" placeholder="مثلاً ۱۴۰۵/۰۱/۱۵" inputmode="numeric" maxlength="10">' +
       '<button type="button" class="pb" data-a="pkopen" data-for="p-e">' + ic('cal', 17) + '</button></div><span class="hint" id="endHint">یک سال بعد از شروع — قابل ویرایش</span>', 1, 'پایان باید بعد از شروع باشد') +
     fld('p-pr', 'قیمت بیمه صادرشده (' + currencyUnit() + ')', '<input class="inp num" id="p-pr" name="premium" data-money inputmode="numeric" value="' + (p && p.premium ? money(p.premium) : '') + '" placeholder="۴٬۸۵۰٬۰۰۰" style="text-align:right"><span class="hint" id="prh"></span>', 1, 'مبلغ را وارد کنید') +
+    (window.BBReferralProgram ? window.BBReferralProgram.policyRewardField(sc, p) : '') +
     '<div class="field"><label>کارمزد من</label><div style="display:flex;gap:7px;align-items:center">' +
     '<div class="seg sm" style="flex:none"><button type="button" class="' + (d.mode === 'amount' ? 'on' : '') + '" data-a="commmode" data-m="amount">مبلغ</button>' +
     '<button type="button" class="' + (d.mode === 'pct' ? 'on' : '') + '" data-a="commmode" data-m="pct">درصد</button></div>' +
@@ -12549,10 +12550,24 @@ function onSubmit(e) {
     var fields = (ui.cfld || []).filter(function (x) { return x.label.trim(); })
       .map(function (x) { return { id: x.id || uid(), label: x.label.trim(), value: x.value, show: !!x.show }; });
     var id = f.getAttribute('data-id');
+    var requestedReferrerCodeEl = f.querySelector('[name="referrerCode"]');
+    var requestedReferrerCode = requestedReferrerCodeEl ? requestedReferrerCodeEl.value.trim() : '';
+    var resolvedReferrer = null;
+    if (requestedReferrerCode && window.BBReferralProgram) {
+      var referrerLookup = window.BBReferralProgram.resolveCode(requestedReferrerCode, id || '');
+      if (referrerLookup.status !== 'ok') { bad(f, 'c-referrer-code', referrerLookup.status === 'ambiguous' ? 'این کد معرف یکتا نیست؛ با مدیر برنامه تماس بگیرید.' : 'کد معرف معتبر پیدا نشد.'); return; }
+      resolvedReferrer = referrerLookup.customer;
+    }
     var previousCustomerState = clone(ST.data);
     if (id) {
       var c = cust(id);
-      if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.address = f.address.value.trim(); c.plate = f.plate.value.trim(); c.followDate = f.followDate.value.trim() ? pj(f.followDate.value) : ''; c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields; window.syncCustomerFollow(c); }
+      if (c) { c.name = nm; c.phone = ph; c.national = nt; c.city = f.city.value.trim(); c.address = f.address.value.trim(); c.plate = f.plate.value.trim(); c.followDate = f.followDate.value.trim() ? pj(f.followDate.value) : ''; c.note = f.note.value.trim(); c.platform = f.platform.value; c.fields = fields;
+        if (resolvedReferrer && !c.referral) {
+          c.referral = { referrerCustomerId: String(resolvedReferrer.id), referrerCode: window.BBReferralProgram.codeFor(resolvedReferrer), createdAt: new Date().toISOString(), status: 'pending' };
+          c.referralHistory = Array.isArray(c.referralHistory) ? c.referralHistory : [];
+          c.referralHistory.push({ id: uid(), at: new Date().toISOString(), action: 'assigned', previousReferrerId: '', nextReferrerId: String(resolvedReferrer.id), reason: 'ثبت کد معرف در فرم مشتری' });
+        }
+        window.syncCustomerFollow(c); }
       if (commit() === false) {
         ST.data = previousCustomerState; xrebuild(); render();
         toast('ذخیره مشتری تأیید نشد؛ اطلاعات قبلی حفظ شد. دوباره پس از بررسی فضای ذخیره‌سازی تلاش کنید.', { type: 'bad' });
@@ -12561,6 +12576,10 @@ function onSubmit(e) {
       closeTop(); toast('تغییرات ذخیره شد ✓');
     } else {
       var nc = { id: uid(), name: nm, phone: ph, national: nt, city: f.city.value.trim(), address: f.address.value.trim(), plate: f.plate.value.trim(), followDate: f.followDate.value.trim() ? pj(f.followDate.value) : '', note: f.note.value.trim(), platform: f.platform.value, createdAt: today(), fields: fields };
+      if (resolvedReferrer) {
+        nc.referral = { referrerCustomerId: String(resolvedReferrer.id), referrerCode: window.BBReferralProgram.codeFor(resolvedReferrer), createdAt: new Date().toISOString(), status: 'pending' };
+        nc.referralHistory = [{ id: uid(), at: new Date().toISOString(), action: 'assigned', previousReferrerId: '', nextReferrerId: String(resolvedReferrer.id), reason: 'ثبت کد معرف در فرم مشتری' }];
+      }
       D().customers.push(nc); window.syncCustomerFollow(nc); D().order.unshift(nc.id);
       var ap = f.addp && f.addp.checked;
       if (commit() === false) {
@@ -12590,14 +12609,27 @@ function onSubmit(e) {
     }) : [];
     var fields2 = (ui.pf.fields || []).filter(function (x) { return x.label.trim(); })
       .map(function (x) { return { id: x.id || uid(), label: x.label.trim(), value: x.value, show: !!x.show }; });
+    var pid = f.getAttribute('data-id');
+    var previousPolicyForReward = pid ? pol(pid) : null;
+    var rewardInput = f.querySelector('[name="referralRewardId"]');
+    var selectedReferralRewardId = rewardInput ? rewardInput.value : (previousPolicyForReward ? previousPolicyForReward.referralRewardId : '');
+    var referralReward = selectedReferralRewardId && window.BBReferralProgram ? window.BBReferralProgram.preparePolicyReward(cid, tid, prem, comm, selectedReferralRewardId, pid || '', previousPolicyForReward ? previousPolicyForReward.referralDiscountAmount : 0) : null;
+    if (referralReward && referralReward.ok === false) { toast(referralReward.reason || 'پاداش انتخاب‌شده قابل استفاده نیست.', { type: 'warn' }); return; }
     var d = { customerId: cid, typeId: tid, number: f.number.value.trim(), insurer: f.insurer.value.trim(),
       start: s, end: e2, premium: prem, commission: comm, commPct: pc, payType: ui.pf.payType, down: down,
-      installments: inst, note: f.note.value.trim(), fields: fields2 };
-    var pid = f.getAttribute('data-id');
+      installments: inst, note: f.note.value.trim(), fields: fields2,
+      referralRewardId: referralReward ? referralReward.rewardId : (previousPolicyForReward ? previousPolicyForReward.referralRewardId || null : null),
+      referralDiscountAmount: referralReward ? referralReward.amount : (previousPolicyForReward ? (+previousPolicyForReward.referralDiscountAmount || 0) : 0),
+      createdAt: previousPolicyForReward ? (previousPolicyForReward.createdAt || previousPolicyForReward.issuedAt || null) : new Date().toISOString() };
+    var savedPolicy = null;
     if (pid) {
       var p = pol(pid);
-      if (p) { var ch = p.end !== e2; Object.assign(p, d); if (ch) { p.done = false; p.doneAt = null; } if (!p.remDays) p.remDays = 7; }
-    } else D().policies.push(Object.assign({ id: uid(), remDays: ST.settings.remDays, done: false, doneAt: null }, d));
+      if (p) { var ch = p.end !== e2; Object.assign(p, d); if (ch) { p.done = false; p.doneAt = null; } if (!p.remDays) p.remDays = 7; savedPolicy = p; }
+    } else {
+      savedPolicy = Object.assign({ id: uid(), remDays: ST.settings.remDays, done: false, doneAt: null }, d);
+      D().policies.push(savedPolicy);
+    }
+    if (savedPolicy && window.BBReferralProgram) window.BBReferralProgram.onPolicySaved(savedPolicy);
     commit(); closeTop(); toast('بیمه‌نامه ذخیره شد ✓ کارمزد ' + money(comm) + ' تومان');
   } else if (f.id === 'ft') {
     var tn = f.name.value.trim();
@@ -14434,6 +14466,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
         '</div></section>'+
         '<section class="bb-customer-step-panel" data-cust-step-panel="3" hidden><div class="bb-customer-step-title"><b>یادداشت و اطلاعات اختصاصی</b><small>نیازها و توافق‌های مهم مشتری را برای مراجعه بعدی ثبت کن.</small></div>'+
           fld('c-note','یادداشت و سوابق مهم','<textarea class="inp" id="c-note" name="note" rows="4" placeholder="ترجیحات تماس، نیاز بیمه‌ای، مدارک در انتظار و نکات مهم...">'+esc(c?c.note:'')+'</textarea>')+
+          (window.BBReferralProgram?window.BBReferralProgram.referralInputHtml(c?c.id:''):'')+
           '<div class="bb-customer-custom-head"><div><b>فیلدهای دلخواه</b><small>اطلاعات اختصاصی خودت را به پرونده اضافه کن.</small></div><button type="button" class="btn btn-s btn-sm" data-a="cfadd">'+ic('plus',14)+' افزودن فیلد</button></div>'+
           '<div id="cfRows">'+fieldsRows(ui.cfld,'c')+'</div>'+
           '<div class="bb-customer-ocr-row"><input type="file" id="c-ocr-file" accept="image/*" hidden><button type="button" class="btn btn-g btn-sm" data-a="ocrpick">'+ic('scan',14)+' استخراج متن از تصویر (آزمایشی)</button><small>در مرورگرهای دارای TextDetector</small></div>'+
@@ -14617,6 +14650,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
       (customer.followDate?bbCustomerDetail('پیگیری بعدی','<span class="num">'+fj(customer.followDate)+'</span>','calendar-clock'):'')+
       (customer.email?bbCustomerDetail('ایمیل','<span>'+esc(customer.email)+'</span>','mail'):'')+
       (customer.fields||[]).filter(function(field){return field.label;}).map(function(field){return bbCustomerDetail(esc(field.label),esc(field.value||'—'),field.show?'eye':'tag');}).join('')+
+      (window.BBReferralProgram?window.BBReferralProgram.customerInfoHtml(customer):'')+
     '</div>';
     var profile='<section class="bb-customer-pane'+(active==='profile'?' is-active':'')+'" id="bb-customer-pane-profile" data-bb-pane="profile"'+(active==='profile'?'':' hidden')+'>'+
       '<div class="bb-customer-pane-heading"><div><small>اطلاعات پایه</small><h3>مشخصات مشتری</h3></div><span class="bb-customer-pane-count">'+ic('user',16)+' پرونده اصلی</span></div>'+
@@ -17839,6 +17873,25 @@ render=function(){
   finally{var diag=window.BBPerfDiag;if(diag&&diag.recordRender){var endedAt=(window.performance&&performance.now)?performance.now():Date.now();var callerStack='';if(diag.active){try{callerStack=(new Error()).stack||'';}catch(_){}}diag.recordRender(endedAt-startedAt,callerStack);}}
 };
 window.render=render;
+window.BBAppBridge={
+  registerPage:function(id,label,iconName,shortLabel,subtitle,renderer){
+    var item=PGS.filter(function(page){return page.id===id;})[0];
+    if(!item){item={id:id,l:label,i:iconName,s:subtitle||label};PGS.push(item);}
+    else{item.l=label;item.i=iconName;item.s=subtitle||label;}
+    PF[id]=renderer;SHORT[id]=shortLabel||label;
+    return true;
+  },
+  commit:function(){return commit();},
+  refresh:function(){return render();},
+  toast:toast,
+  money:money,
+  displayAmount:displayAmount,
+  parseMoney:parseMoney,
+  currencyUnit:currencyUnit,
+  parseJalali:pj,
+  formatJalali:fj,
+  getPage:function(){return ui.page;}
+};
 })();
 </script>
 
@@ -17920,6 +17973,7 @@ window.render=render;
 <script src="./ai-health-center.js?v=ui-5"></script>
 <script src="./ai-center-settings.js?v=1"></script>
 <script src="./sensitive-controls-guard.js?v=2"></script>
+<script src="./referral-program.js?v=referral-r1"></script>
 
 
 
