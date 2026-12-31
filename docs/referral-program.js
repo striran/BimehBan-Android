@@ -314,9 +314,22 @@
       var direct = customer.referral && customer.referral.referrerCustomerId ? findCustomer(customer.referral.referrerCustomerId) : null;
       var code = codeFor(customer);
       var status = customer.referral && customer.referral.status === 'qualified' ? 'معرفی موفق' : customer.referral ? 'در انتظار خرید واجد شرایط' : 'بدون معرف ثبت‌شده';
+      var referred = getReferrals(customer.id);
+      var referredHtml = referred.length ? '<div class="bb-rp-profile-referrals"><b>افرادی که با کد این مشتری معرفی شده‌اند · ' + fa(referred.length) + '</b>' +
+        referred.slice(0, 6).map(function(child) {
+          var sales = referralSales(child.id), names = [];
+          sales.forEach(function(policy) {
+            var type = types().filter(function(row) { return String(row.id) === String(policy.typeId); })[0];
+            var label = type ? String(type.name || '') : '';
+            if (label && names.indexOf(label) < 0) names.push(label);
+          });
+          return '<div><span><strong>' + esc(child.name || 'مشتری بدون نام') + '</strong><small>' +
+            (child.referral && child.referral.status === 'qualified' ? 'معرفی موفق' : 'در انتظار خرید واجد شرایط') +
+            '</small></span><em>' + esc(names.length ? names.join('، ') : (sales.length ? 'بیمه‌نامه ثبت شده' : 'هنوز بیمه‌نامه‌ای ثبت نشده')) + '</em></div>';
+        }).join('') + (referred.length > 6 ? '<small>و ' + fa(referred.length - 6) + ' معرفی دیگر…</small>' : '') + '</div>' : '';
       return '<section class="bb-rp-customer-info"><div><small>کد اختصاصی مشتری</small><b dir="ltr">' + esc(code) + '</b></div>' +
         '<div><small>وضعیت معرفی</small><strong>' + esc(status) + '</strong></div>' +
-        (direct ? '<div><small>معرف مستقیم</small><strong>' + esc(direct.name) + '</strong></div>' : '') + '</section>';
+        (direct ? '<div><small>معرف مستقیم</small><strong>' + esc(direct.name) + '</strong></div>' : '') + referredHtml + '</section>';
     }
     function policyRewardField(customerId, policy) {
       var rewards = availableRewards(customerId, policy && policy.id);
