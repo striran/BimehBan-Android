@@ -64,7 +64,7 @@
     var relevantCases=(cases||[]).filter(function(row){return String(row.campaign_id)===id;});
     var count=function(status){return inv.filter(function(row){return row.send_status===status;}).length;};
     var queued=count('queued'),sent=count('sent'),delivered=count('delivered'),failed=count('failed'),skipped=count('skipped');
-    var answered=inv.filter(function(row){return row.response_status==='completed';}).length;
+    var answered=ans.length;
     var rated=ans.filter(function(row){return Number.isInteger(Number(row.overall_rating));});
     var average=rated.length?Math.round(rated.reduce(function(sum,row){return sum+Number(row.overall_rating);},0)/rated.length*100)/100:0;
     var npsRows=ans.filter(function(row){return row.nps_score!==null&&row.nps_score!==undefined&&row.nps_score!=='';});
