@@ -659,6 +659,7 @@
         ui.tab === 'rules' ? renderRules() : ui.tab === 'reports' ? renderReports() : renderOverview();
       var tabs = [['overview', 'نمای کلی', 'layout-dashboard'], ['network', 'شبکه معرفی', 'network'],
         ['rewards', 'پاداش‌ها', 'gift'], ['rules', 'قوانین پاداش', 'sliders-horizontal'], ['reports', 'گزارش‌ها', 'chart-no-axes-combined']];
+      scheduleCenterActiveTab();
       return '<section class="bb-referral-page"><header class="bb-rp-hero"><div><span class="bb-rp-kicker">CUSTOMER GROWTH • REFERRAL CLUB</span>' +
         '<h2>باشگاه مشتریان و معرفی هوشمند</h2><p>جذب مشتری از طریق اعتماد مشتریان فعلی، با کد اختصاصی، قوانین منعطف و گزارش قابل پیگیری.</p></div>' +
         '<button type="button" class="bb-rp-hero-status" data-rp-action="toggle-program"><span class="bb-rp-live-dot"></span>' + (cfg.enabled ? 'سامانه فعال · توقف موقت' : 'سامانه غیرفعال · فعال‌سازی') + '</button></header>' +
@@ -678,11 +679,89 @@
 #app .bb-rp-kicker{display:inline-flex;color:var(--v4);font-size:.62rem;font-weight:900;letter-spacing:.08em}
 #app .bb-rp-hero-status{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:9px 13px;border:1px solid var(--ln);border-radius:999px;background:var(--sf);font-size:.72rem;font-weight:900}
 #app .bb-rp-live-dot{width:8px;height:8px;border-radius:50%;background:#20b981;box-shadow:0 0 0 4px rgba(32,185,129,.12)}
-#app .bb-rp-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#app .bb-rp-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px max(10px,calc(50% - 78px)) 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-inline:50%;scroll-behavior:smooth;overscroll-behavior-inline:contain}
 #app .bb-rp-tabs::-webkit-scrollbar{display:none}
-#app .bb-rp-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:43px;padding:8px 13px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);color:var(--tx2);font:inherit;font-size:.73rem;font-weight:850;cursor:pointer}
+#app .bb-rp-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:43px;padding:8px 13px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);color:var(--tx2);font:inherit;font-size:.73rem;font-weight:850;cursor:pointer;scroll-snap-align:center;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
 #app .bb-rp-tabs button svg{width:17px;height:17px}
-#app .bb-rp-tabs button.active{border-color:rgba(var(--g1),.45);background:rgba(var(--g1),.11);color:var(--tx);box-shadow:inset 0 0 0 1px rgba(var(--g1),.08)}
+#app .bb-rp-tabs button.active{border-color:rgba(var(--g1),.55);background:linear-gradient(135deg,rgba(var(--g1),.16),rgba(var(--g2),.11));color:var(--tx);box-shadow:inset 0 0 0 1px rgba(var(--g1),.1),0 5px 16px rgba(8,22,38,.07)}
+#app .bb-rp-tabs button.active:after{content:'';position:absolute;bottom:-1px;left:50%;width:20px;height:3px;border-radius:4px;background:rgb(var(--g1));transform:translateX(-50%)}
+#app .bb-rp-rules-head{align-items:flex-start}
+#app .bb-rp-rules-head>div{min-width:0;flex:1}
+#app .bb-rp-add-rule-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;min-height:46px;padding:10px 17px;border-radius:14px;white-space:nowrap;font-weight:900}
+#app .bb-rp-add-rule-icon{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.18);font-size:1.25rem;line-height:1}
+#app .bb-rp-dashboard-charts{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;min-width:0}
+#app .bb-rp-chart-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:15px;border:1px solid var(--ln);border-radius:19px;background:linear-gradient(155deg,var(--sf2),var(--bg));box-shadow:0 8px 22px rgba(8,22,38,.045)}
+#app .bb-rp-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#app .bb-rp-chart-head h3{margin:0 0 4px;font-size:.84rem;font-weight:950}
+#app .bb-rp-chart-head p{margin:0;color:var(--tx2);font-size:.63rem;line-height:1.8}
+#app .bb-rp-chart-head>strong{font-size:.76rem;color:var(--v4);text-align:left;overflow-wrap:anywhere}
+#app .bb-rp-chart-body{display:flex;align-items:center;justify-content:space-evenly;gap:16px;min-height:124px}
+#app .bb-rp-donut-wrap{display:grid;place-items:center;flex:none;width:112px;height:112px}
+#app .bb-rp-status-donut{width:100%;height:100%;overflow:visible}
+#app .bb-rp-donut-track{fill:none;stroke:var(--ln);stroke-width:10}
+#app .bb-rp-donut-success{fill:none;stroke:rgb(var(--g1));stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .3s}
+#app .bb-rp-donut-value{fill:var(--tx);font-size:17px;font-weight:950;text-anchor:middle}
+#app .bb-rp-donut-caption{fill:var(--tx2);font-size:8px;font-weight:800;text-anchor:middle}
+#app .bb-rp-chart-legend{display:flex;flex-direction:column;gap:12px;min-width:90px}
+#app .bb-rp-chart-legend>span{display:grid;grid-template-columns:10px auto 1fr;align-items:center;gap:7px}
+#app .bb-rp-chart-legend i{width:9px;height:9px;border-radius:50%;background:rgb(var(--g1))}
+#app .bb-rp-chart-legend i.pending{background:#d9a441}
+#app .bb-rp-chart-legend b{font-size:.83rem}
+#app .bb-rp-chart-legend small{font-size:.62rem;color:var(--tx2)}
+#app .bb-rp-sales-chart-wrap{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app .bb-rp-sales-chart{display:block;width:100%;height:auto;min-height:118px;overflow:visible}
+#app .bb-rp-chart-axis{stroke:var(--ln);stroke-width:1}
+#app .bb-rp-sales-bar{fill:rgba(var(--g1),.78)}
+#app .bb-rp-sales-bar.is-empty{fill:var(--ln)}
+#app .bb-rp-sales-label{fill:var(--tx2);font-size:9px;text-anchor:middle}
+#app .bb-rp-chart-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--ln)}
+#app .bb-rp-chart-total small,#app .bb-rp-chart-foot{color:var(--tx2);font-size:.61rem}
+#app .bb-rp-chart-total b{font-size:.77rem;color:var(--v4);text-align:left}
+#app .bb-rp-chart-foot{padding-top:5px}
+#app .bb-rp-progress-section{display:flex;flex-direction:column;gap:11px;min-width:0}
+#app .bb-rp-progress-section>.bb-rp-section-head{margin-bottom:0}
+#app .bb-rp-progress-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;min-width:0}
+#app .bb-rp-progress-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;border:1px solid var(--ln);border-radius:18px;background:linear-gradient(155deg,var(--sf2),var(--bg));box-shadow:0 8px 20px rgba(8,22,38,.045)}
+#app .bb-rp-progress-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+#app .bb-rp-progress-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app .bb-rp-progress-head>div>b{font-size:.82rem;overflow-wrap:anywhere}
+#app .bb-rp-progress-head>div>small{font-size:.6rem;color:var(--tx2)}
+#app .bb-rp-progress-kicker{font-size:.57rem;color:var(--v4);font-weight:900}
+#app .bb-rp-progress-count{flex:none;padding:6px 9px;border-radius:10px;background:rgba(var(--g1),.1);font-size:.64rem;font-weight:900;white-space:nowrap}
+#app .bb-rp-progress-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#app .bb-rp-progress-stats>span{display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 6px;border:1px solid var(--ln);border-radius:11px;background:var(--sf)}
+#app .bb-rp-progress-stats small{font-size:.57rem;color:var(--tx2)}
+#app .bb-rp-progress-stats b{font-size:.9rem;overflow-wrap:anywhere}
+#app .bb-rp-next-milestone{padding:11px;border:1px solid rgba(var(--g1),.25);border-radius:14px;background:rgba(var(--g1),.045)}
+#app .bb-rp-next-top{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#app .bb-rp-next-top>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+#app .bb-rp-next-top small{color:var(--tx2);font-size:.59rem}
+#app .bb-rp-next-top b{font-size:.72rem;line-height:1.7;overflow-wrap:anywhere}
+#app .bb-rp-next-top>strong{flex:none;color:var(--v4);font-size:1.08rem}
+#app .bb-rp-next-track,.bb-rp-stage-track{height:8px;overflow:hidden;border-radius:99px;background:var(--ln);margin-top:9px}
+#app .bb-rp-next-track>i,.bb-rp-stage-track>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2)))}
+#app .bb-rp-next-foot{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--tx2);font-size:.57rem;line-height:1.7}
+#app .bb-rp-progress-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#app .bb-rp-stage{min-width:0;padding:9px;border:1px solid var(--ln);border-radius:11px;background:var(--sf)}
+#app .bb-rp-stage-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#app .bb-rp-stage-top b{font-size:.62rem;overflow-wrap:anywhere}
+#app .bb-rp-stage-top span{flex:none;color:var(--tx2);font-size:.56rem}
+#app .bb-rp-stage-track{height:5px;margin-top:7px}
+#app .bb-rp-stage.completed{border-color:rgba(var(--g1),.32)}
+#app .bb-rp-stage.completed .bb-rp-stage-top span{color:var(--v4);font-weight:900}
+#app .bb-rp-stage>small{display:block;margin-top:6px;color:var(--tx2);font-size:.56rem}
+#app .bb-rp-progress-people{display:flex;flex-direction:column;gap:0;padding-top:8px;border-top:1px solid var(--ln)}
+#app .bb-rp-progress-people-title{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+#app .bb-rp-progress-people-title b{font-size:.66rem}
+#app .bb-rp-progress-people-title small{font-size:.58rem;color:var(--tx2)}
+#app .bb-rp-progress-person{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 0;border-bottom:1px dashed var(--ln)}
+#app .bb-rp-progress-person:last-child{border-bottom:0}
+#app .bb-rp-progress-person-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+#app .bb-rp-progress-person-copy b{font-size:.65rem;overflow-wrap:anywhere}
+#app .bb-rp-progress-person-copy small{font-size:.56rem;color:var(--tx2);line-height:1.7}
+#app .bb-rp-progress-status{flex:none;padding:5px 7px;border-radius:9px;font-size:.56rem;font-weight:900}
+#app .bb-rp-progress-status.qualified{color:#0b977a;background:rgba(16,185,129,.12)}
+#app .bb-rp-progress-status.pending{color:#ad7a20;background:rgba(217,164,65,.13)}
 #app .bb-rp-content{display:flex;flex-direction:column;gap:16px;min-width:0}
 #app .bb-rp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #app .bb-rp-kpis article{display:flex;flex-direction:column;gap:6px;min-width:0;padding:15px;border:1px solid var(--ln);border-radius:18px;background:linear-gradient(160deg,var(--sf2),var(--bg));box-shadow:0 7px 18px rgba(8,22,38,.045)}
@@ -794,7 +873,8 @@
 #app .bb-rp-policy-reward{padding:11px;border:1px solid rgba(var(--g1),.22);border-radius:13px;background:rgba(var(--g1),.035)}
 #app .bb-rp-policy-reward>.hint{line-height:1.8}
 @media(max-width:900px){#app .bb-rp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#app .bb-rp-overview-grid{grid-template-columns:1fr}#app .bb-rp-overview-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#app .bb-rp-overview-aside .bb-rp-aside-note{grid-column:1/-1}}
-@media(max-width:767px){#app .bb-rp-hero{align-items:flex-start;flex-direction:column;border-radius:19px;padding:15px}#app .bb-rp-tabs button{padding:8px 10px;min-height:41px}#app .bb-rp-form-grid,#app .bb-rp-rules-grid,#app .bb-rp-rewards-grid,#app .bb-rp-report-filters{grid-template-columns:1fr}#app .bb-rp-form-foot{align-items:stretch;flex-direction:column}#app .bb-rp-form-foot>.btn{width:100%}#app .bb-rp-overview-main,#app .bb-rp-overview-aside{padding:12px;border-radius:16px}#app .bb-rp-network-children{padding-right:10px}#app .bb-rp-network-child{align-items:flex-start;flex-wrap:wrap}#app .bb-rp-network-child>strong{margin-right:40px}#app .bb-rp-report-totals{grid-template-columns:1fr}}
+@media(max-width:900px){#app .bb-rp-dashboard-charts{grid-template-columns:1fr}#app .bb-rp-progress-list{grid-template-columns:1fr}}
+@media(max-width:767px){#app .bb-rp-hero{align-items:flex-start;flex-direction:column;border-radius:19px;padding:15px}#app .bb-rp-tabs button{padding:8px 10px;min-height:41px}#app .bb-rp-rules-head{align-items:stretch;flex-direction:column;gap:10px}#app .bb-rp-add-rule-btn{width:100%;min-height:48px;white-space:normal}#app .bb-rp-form-grid,#app .bb-rp-rules-grid,#app .bb-rp-rewards-grid,#app .bb-rp-report-filters{grid-template-columns:1fr}#app .bb-rp-form-foot{align-items:stretch;flex-direction:column}#app .bb-rp-form-foot>.btn{width:100%}#app .bb-rp-overview-main,#app .bb-rp-overview-aside{padding:12px;border-radius:16px}#app .bb-rp-network-children{padding-right:10px}#app .bb-rp-network-child{align-items:flex-start;flex-wrap:wrap}#app .bb-rp-network-child>strong{margin-right:40px}#app .bb-rp-report-totals{grid-template-columns:1fr}#app .bb-rp-chart-body{justify-content:space-around;gap:8px}#app .bb-rp-progress-stats{grid-template-columns:repeat(4,minmax(0,1fr))}#app .bb-rp-progress-card{padding:11px}}
 @media print{
   @page{margin:12mm}
   body *{visibility:hidden!important}
@@ -927,7 +1007,26 @@
       }
       notify('رابطه معرفی ثبت شد و تاریخچه آن در پرونده مشتری نگهداری شد.', 'success');
     }
-    function updateTab(next) { ui.tab = next; ui.editRule = ''; ui.showRuleForm = false; bridge.refresh(); }
+    function centerActiveTab() {
+      var nav = app.document.querySelector('#app .bb-rp-tabs');
+      var active = nav && nav.querySelector('button.active');
+      if (!nav || !active) return;
+      var navRect = nav.getBoundingClientRect(), activeRect = active.getBoundingClientRect();
+      var target = nav.scrollLeft + activeRect.left - navRect.left - (nav.clientWidth - activeRect.width) / 2;
+      target = Math.max(0, Math.min(target, nav.scrollWidth - nav.clientWidth));
+      if (typeof nav.scrollTo === 'function') nav.scrollTo({ left: target, behavior: 'smooth' });
+      else nav.scrollLeft = target;
+    }
+    function scheduleCenterActiveTab() {
+      if (typeof app.requestAnimationFrame === 'function') {
+        app.requestAnimationFrame(function() { app.requestAnimationFrame(centerActiveTab); });
+      } else if (typeof app.setTimeout === 'function') app.setTimeout(centerActiveTab, 70);
+    }
+    function updateTab(next) {
+      ui.tab = next; ui.editRule = ''; ui.showRuleForm = false;
+      bridge.refresh();
+      scheduleCenterActiveTab();
+    }
     function renderRefresh() { if (bridge.getPage && bridge.getPage() === 'referrals') bridge.refresh(); }
     function handleClick(event) {
       var button = event.target && event.target.closest ? event.target.closest('[data-rp-action]') : null;
