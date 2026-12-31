@@ -31,7 +31,7 @@ const APP_SHELL = [
   './sensitive-controls-guard.js?v=2',
   './referral-program.js?v=referral-r3',
   './customer-feedback-core.js?v=feedback-core-r1',
-  './customer-feedback-admin.js?v=feedback-admin-r1',
+  './customer-feedback-admin.js?v=feedback-admin-r2',
   './feedback.html',
   './customer-feedback.js?v=feedback-r1'
 ];

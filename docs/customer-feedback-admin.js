@@ -148,7 +148,7 @@
   async function actions(button){
     var action=button.getAttribute('data-cf-action'),id=button.getAttribute('data-id')||'';
     if(action==='tab'){ui.tab=button.getAttribute('data-tab');ui.selectedCampaign='all';ui.error='';ui.success='';bridge.refresh();return;}
-    if(action==='new-campaign'){ui.tab='campaigns';ui.showCampaignForm=true;bridge.refresh();app.setTimeout(function(){bindCampaignForm();},40);return;}
+    if(action==='new-campaign'){ui.tab='campaigns';ui.showCampaignForm=true;bridge.refresh();return;}
     if(action==='cancel-campaign'){ui.showCampaignForm=false;bridge.refresh();return;}
     if(action==='campaign-open'){ui.selectedCampaign=id;ui.tab='campaigns';bridge.refresh();return;}
     if(action==='campaign-back'){ui.selectedCampaign='all';bridge.refresh();return;}
@@ -179,5 +179,6 @@
   app.document.addEventListener('input',handleInput,true);
   app.document.addEventListener('submit',handleSubmit,true);
   app.addEventListener('bimehban:customer-feedback-refresh',renderRefresh);
-  if(bridge.getPage&&bridge.getPage()==='customer-feedback')bridge.refresh();
+  // The shell renders before this late-loaded module registers its page. Re-render once after registration so the navigation item is always visible.
+  bridge.refresh();
 });
