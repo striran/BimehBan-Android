@@ -117,7 +117,7 @@ test('resource monitoring center transfers the three existing resource tools and
   assert.equal((html.match(/bbResourcePanel\(\)/g)||[]).length,2,'legacy resource panel must have one definition and one Settings call only');
   for(const token of ["id:'resources'","data-a=\"bb-resource-open\"","data-a=\"bb-resource-refresh-all\"",
     "cloudflare:'Cloudflare Workers AI'","groq:'GroqCloud'","openai:'OpenAI API'","supabase:'Supabase'",
-    "6 * 60 * 60 * 1000","bbResourceMonitorLoad(false)"])
+    "6 * 60 * 60 * 1000","bbResourceMonitorLoad(false)","data-a=\"bb-resource-range\"","bbRmDailyChart","desiredDays"])
     assert.ok(html.includes(token),'resource center is missing '+token);
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
   for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
