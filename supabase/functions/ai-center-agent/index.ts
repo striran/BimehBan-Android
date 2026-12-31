@@ -1,5 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
+
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
 const SERVICE_KEY = SECRET_KEYS.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -171,6 +173,31 @@ async function rest(path: string, method = "GET", body?: unknown, prefer?: strin
     throw new Error("database_operation_failed");
   }
   return parsed;
+}
+
+function queueProviderUsage(row: Record<string, unknown>) {
+  const task = (async () => {
+    try {
+      await rest("ai_center_provider_usage", "POST", { owner_uid: OWNER_UID, ...row }, "return=minimal");
+    } catch {
+      console.warn("ai_center_provider_usage_persist_failed", { provider: row.provider, status: row.status });
+    }
+  })();
+  try { EdgeRuntime.waitUntil(task); } catch { void task; }
+}
+
+function providerRateLimits(headers: Headers): Record<string, string> {
+  const names = [
+    "x-ratelimit-limit-requests", "x-ratelimit-remaining-requests", "x-ratelimit-reset-requests",
+    "x-ratelimit-limit-tokens", "x-ratelimit-remaining-tokens", "x-ratelimit-reset-tokens",
+    "retry-after",
+  ];
+  const result: Record<string, string> = {};
+  for (const name of names) {
+    const value = headers.get(name);
+    if (value) result[name] = value.slice(0, 80);
+  }
+  return result;
 }
 
 async function addEvent(requestId: string, kind: string, status: string, message: string) {
@@ -445,8 +472,23 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
       signal: AbortSignal.timeout(45_000),
     });
     const payload = await response.json().catch(() => null);
-    if (response.ok && payload) return payload;
+    if (response.ok && payload) {
+      const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
+      queueProviderUsage({
+        provider: "openai", model: typeof payload.model === "string" ? payload.model : OPENAI_MODEL,
+        operation, status: "success", http_status: response.status,
+        input_tokens: Number.isFinite(usage.input_tokens) ? usage.input_tokens : null,
+        output_tokens: Number.isFinite(usage.output_tokens) ? usage.output_tokens : null,
+        total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null,
+        rate_limit: providerRateLimits(response.headers),
+      });
+      return payload;
+    }
 
+    queueProviderUsage({
+      provider: "openai", model: OPENAI_MODEL, operation, status: "error",
+      http_status: response.status, rate_limit: providerRateLimits(response.headers),
+    });
     const providerError = payload?.error ?? {};
     const code = typeof providerError.code === "string" ? providerError.code : "unknown";
     const type = typeof providerError.type === "string" ? providerError.type : "unknown";

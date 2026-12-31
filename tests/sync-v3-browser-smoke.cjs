@@ -1249,7 +1249,13 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.ok(await dashboard.locator('.bb-dash-portfolio-card .bb-dash-donut svg').isVisible(),'portfolio composition must render as a donut chart');
     assert.ok(await dashboard.locator('.bb-dash-ops-card').count()>=3,'daily operations must include renewals, installments and claims');
     assert.ok(await dashboard.locator('.bb-dash-management-grid .ai-pro').count()>=2,'existing financial/target management panels must remain visible');
-    const dashboardTraffic=dashboard.locator('#bb-traffic-central-panel');
+    assert.equal(await dashboard.locator('#bb-traffic-central-panel').count(),0,'resource usage panel must be removed from the dashboard');
+    await page.locator('#bn [data-p="settings"]').click();
+    await page.waitForFunction(()=>location.hash==='#/settings');
+    await page.locator('[data-a="bbsettingscat"][data-cat="resources"]').click();
+    const resourcesView=page.locator('.bb-settings-view[data-category="resources"]');
+    await resourcesView.waitFor({state:'visible',timeout:10000});
+    const dashboardTraffic=resourcesView.locator('#bb-traffic-central-panel');
     await dashboardTraffic.waitFor({state:'visible',timeout:10000});
     assert.equal(await dashboardTraffic.locator('.bb-traffic-stat').count(),4,'traffic meter must show four advanced statistics');
     assert.equal(await dashboardTraffic.locator('.bb-traffic-range button').count(),4,'traffic meter must offer today, 7-day, 30-day and monthly ranges');
@@ -1264,7 +1270,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.ok((await dashboardTraffic.innerText()).includes('مجموع دستگاه‌ها'),'traffic meter must expose the central aggregate device view');
     assert.ok((await dashboardTraffic.innerText()).includes('مقایسه مصرف دستگاه‌ها'),'traffic meter must show per-device usage comparison');
     assert.equal(await dashboardTraffic.locator('.bb-traffic-device-tab').count()>=1,true,'traffic meter must provide device selectors');
-    const githubTraffic=dashboard.locator('#bb-gh-api-traffic-panel');
+    const githubTraffic=resourcesView.locator('#bb-gh-api-traffic-panel');
     await githubTraffic.waitFor({state:'visible',timeout:10000});
     assert.equal(await githubTraffic.locator('.bb-traffic-stat').count(),4,'GitHub API traffic must show four advanced statistics');
     assert.equal(await githubTraffic.locator('.bb-traffic-range button').count(),4,'GitHub API traffic must offer four reporting ranges');
@@ -1277,10 +1283,51 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       assert.ok((await button.getAttribute('class')).includes('on'),'GitHub API range '+range+' must be selectable');
     }
     assert.equal(await githubTraffic.locator('.bb-traffic-device-tab').count()>=1,true,'GitHub API traffic must show device selectors');
-    assert.equal(await dashboard.locator('.bb-gh-plan-grid>div').count(),4,'GitHub panel must show four plan storage references');
-    assert.equal(await dashboard.locator('.bb-gh-storage-donut').count(),1,'GitHub panel must show repository/artifact storage composition');
-    assert.ok((await dashboard.locator('.bb-gh-resource').innerText()).includes('طرح فعلی حساب از API عمومی مخزن قابل تشخیص نیست'),'GitHub panel must not invent the current account plan');
+    assert.equal(await resourcesView.locator('.bb-gh-plan-grid>div').count(),4,'GitHub panel must show four plan storage references');
+    assert.equal(await resourcesView.locator('.bb-gh-storage-donut').count(),1,'GitHub panel must show repository/artifact storage composition');
+    assert.ok((await resourcesView.locator('.bb-gh-resource').innerText()).includes('طرح فعلی حساب از API عمومی مخزن قابل تشخیص نیست'),'GitHub panel must not invent the current account plan');
 
+    assert.ok(await resourcesView.locator('.bb-resource-center').isVisible(),'Firebase and GitHub resource center must be visible in Settings');
+    await page.waitForFunction(()=>{
+      const repo=document.querySelector('#bb-gh-repo-size');
+      const artifacts=document.querySelector('#bb-gh-artifact-size');
+      const state=document.querySelector('#bb-gh-state');
+      const metricsLoaded=repo&&artifacts&&repo.textContent!=='در انتظار دریافت'&&artifacts.textContent!=='در انتظار دریافت';
+      const metricsFailed=state&&state.textContent.indexOf('به‌روزرسانی نشد')>=0;
+      return metricsLoaded||metricsFailed;
+    },{timeout:15000});
+    const resourceText=await resourcesView.locator('.bb-resource-center').innerText();
+    const artifactMeter=resourceText.match(/([0-9۰-۹٠-٩]+) فایل فعال از ([0-9۰-۹٠-٩]+) فایل/);
+    const normalizeDigits=value=>String(value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const artifactMetricsAvailable=!!artifactMeter;
+    var activeArtifacts=0,totalArtifacts=0;
+    if(artifactMetricsAvailable){
+      activeArtifacts=Number(normalizeDigits(artifactMeter[1]));
+      totalArtifacts=Number(normalizeDigits(artifactMeter[2]));
+      assert.ok(activeArtifacts>0&&activeArtifacts<=totalArtifacts,'active artifact count must be positive and cannot exceed total artifacts: '+artifactMeter[0]);
+    }else{
+      const metricsState=await resourcesView.locator('#bb-gh-state').innerText();
+      assert.match(metricsState,/به‌روزرسانی نشد/,'when the public GitHub API is unavailable, the resource panel must show an explicit fetch error instead of waiting indefinitely');
+    }
+    assert.ok((await resourcesView.locator('#bb-gh-repo-size').innerText()).length>0,'GitHub repository size must be displayed');
+    assert.ok((await resourcesView.locator('#bb-fb-download-size').innerText()).length>0,'per-device Firebase download counter must be displayed');
+    assert.ok(resourceText.includes('تعداد clone و بازدید ۱۴ روز گذشته را گزارش می‌کند'),'GitHub resource caveat must clarify that official traffic is a count, not device-specific bytes');
+    await page.locator('[data-a="bbmetrics-refresh"]').click();
+    if(artifactMetricsAvailable){
+      await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی:'),{timeout:15000});
+    }else{
+      await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی نشد'),{timeout:15000});
+    }
+    await page.setViewportSize({width:1366,height:900});
+    var resourceTrafficDesktopOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
+    var resourceDesktopColumns=await resourcesView.locator('.bb-resource-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    await page.setViewportSize({width:320,height:844});
+    var resourceTrafficMobileOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
+    var resourceMobileColumns=await resourcesView.locator('.bb-resource-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    await page.locator('#bn [data-p="dashboard"]').click();
+    await page.waitForFunction(()=>location.hash==='#/dashboard');
+    await dashboard.waitFor({state:'visible',timeout:10000});
+    await page.setViewportSize({width:1366,height:900});
     assert.equal(await dashboard.locator('.bb-dash-management-grid>.bb-mgmt-card').count(),4,'management area must render four independently styled modules');
     for(const cls of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target'])assert.equal(await dashboard.locator('.bb-dash-management-grid .'+cls).count(),1,'management module '+cls+' must be rendered');
     const commissionBarColors=await dashboard.locator('.bb-dash-bar-col>i').evaluateAll(els=>new Set(els.map(el=>el.style.getPropertyValue('--bar-top')).filter(Boolean)).size);
@@ -1289,7 +1336,6 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       assert.ok(await control.evaluate(el=>el.getBoundingClientRect().height>=38),'dashboard chart and portfolio controls must be at least 38px tall');
     }
 
-    assert.ok(await dashboard.locator('.bb-resource-center').isVisible(),'Firebase and GitHub resource center must be visible on the dashboard');
     for(const metric of ['comm','n','prem']){
       const button=dashboard.locator('[data-a="dashmetric"][data-m="'+metric+'"]');
       await button.click();
@@ -1310,37 +1356,8 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       await button.click();
       assert.ok((await button.getAttribute('class')).includes('on'),'commission metric '+metric+' must be selectable');
     }
-    await page.waitForFunction(()=>{
-      const repo=document.querySelector('#bb-gh-repo-size');
-      const artifacts=document.querySelector('#bb-gh-artifact-size');
-      const state=document.querySelector('#bb-gh-state');
-      const metricsLoaded=repo&&artifacts&&repo.textContent!=='در انتظار دریافت'&&artifacts.textContent!=='در انتظار دریافت';
-      const metricsFailed=state&&state.textContent.indexOf('به‌روزرسانی نشد')>=0;
-      return metricsLoaded||metricsFailed;
-    },{timeout:15000});
-    const resourceText=await page.locator('.bb-resource-center').innerText();
-    const artifactMeter=resourceText.match(/([0-9۰-۹٠-٩]+) فایل فعال از ([0-9۰-۹٠-٩]+) فایل/);
-    const normalizeDigits=value=>String(value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-    const artifactMetricsAvailable=!!artifactMeter;
-    var activeArtifacts=0,totalArtifacts=0;
-    if(artifactMetricsAvailable){
-      activeArtifacts=Number(normalizeDigits(artifactMeter[1]));
-      totalArtifacts=Number(normalizeDigits(artifactMeter[2]));
-      assert.ok(activeArtifacts>0&&activeArtifacts<=totalArtifacts,'active artifact count must be positive and cannot exceed total artifacts: '+artifactMeter[0]);
-    }else{
-      const metricsState=await page.locator('#bb-gh-state').innerText();
-      assert.match(metricsState,/به‌روزرسانی نشد/,'when the public GitHub API is unavailable, the resource panel must show an explicit fetch error instead of waiting indefinitely');
-    }
-    assert.ok((await page.locator('#bb-gh-repo-size').innerText()).length>0,'GitHub repository size must be displayed');
-    assert.ok((await page.locator('#bb-fb-download-size').innerText()).length>0,'per-device Firebase download counter must be displayed');
-    assert.ok(resourceText.includes('تعداد clone و بازدید ۱۴ روز گذشته را گزارش می‌کند'),'GitHub resource caveat must clarify that official traffic is a count, not device-specific bytes');
-    await page.locator('[data-a="bbmetrics-refresh"]').click();
-    if(artifactMetricsAvailable){
-      await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی:'),{timeout:15000});
-    }else{
-      await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی نشد'),{timeout:15000});
-    }
-    await page.setViewportSize({width:1366,height:900});
+
+
     const desktopInsightCharts=await dashboard.evaluate(el=>{
       const display=s=>getComputedStyle(el.querySelector(s)).display;
       return {agingMobileHidden:display('.bb-dash-aging-mobile-chart')==='none',agingLegacyVisible:display('.bb-dash-aging-list')!=='none',
@@ -1387,22 +1404,22 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(desktopInstallmentLayout.display,'grid','desktop installment rows must wrap into a clear multi-row layout');
     assert.equal(desktopInstallmentLayout.actionsBelow,true,'desktop installment actions must sit below the description');
     assert.equal(desktopInstallmentLayout.overflow,false,'desktop installment rows must not overflow their card');
-    const desktopRefinementMetrics=await dashboard.evaluate(el=>{
-      const traffic=el.querySelector('.bb-traffic-body'),stats=traffic&&traffic.querySelector('.bb-traffic-stats'),management=el.querySelector('.bb-dash-management-grid');
+    const desktopRefinementMetrics=await dashboard.evaluate((el,trafficStatsOverflow)=>{
+      const management=el.querySelector('.bb-dash-management-grid');
       const cards=management?Array.from(management.children):[],overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
-      return {dashboardOverflow:overflow(el),trafficStatsOverflow:overflow(stats),managementOverflow:cards.some(overflow)};
-    });
+      return {dashboardOverflow:overflow(el),trafficStatsOverflow:trafficStatsOverflow,managementOverflow:cards.some(overflow)};
+    },resourceTrafficDesktopOverflow);
     assert.equal(desktopRefinementMetrics.dashboardOverflow,false,'desktop dashboard must not overflow horizontally');
     assert.equal(desktopRefinementMetrics.trafficStatsOverflow,false,'desktop traffic statistics must not overlap or overflow');
     assert.equal(desktopRefinementMetrics.managementOverflow,false,'desktop management cards must not overflow');
-    const desktopDashboard=await dashboard.evaluate(el=>{
+    const desktopDashboard=await dashboard.evaluate((el,resourceColumns)=>{
       const widths=selector=>Array.from(el.querySelectorAll(selector)).map(node=>node.getBoundingClientRect().width);
       const spread=values=>values.length?Math.max(...values)-Math.min(...values):Infinity;
       const words=el.querySelector('.bb-dash-kpi-words');
       return {overflow:el.scrollWidth>el.clientWidth,
         kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
         chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
-        resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length,
+        resourceColumns:resourceColumns,
         operationsColumns:getComputedStyle(el.querySelector('.bb-dash-ops-grid')).gridTemplateColumns.split(' ').length,
         insightColumns:getComputedStyle(el.querySelector('.bb-dash-insight-grid')).gridTemplateColumns.split(' ').length,
         operationsGridAutoRows:getComputedStyle(el.querySelector('.bb-dash-ops-grid')).gridAutoRows,
@@ -1412,7 +1429,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         insightWidthsEqual:spread(widths('.bb-dash-insight-card'))<1.5,
         debtWordsPresent:!!words&&words.textContent.trim().length>0,
         debtWordsOverflow:!!words&&words.scrollWidth>words.clientWidth+2};
-    });
+    },resourceDesktopColumns);
     assert.equal(desktopDashboard.overflow,false,'executive dashboard must not overflow on desktop');
     assert.equal(desktopDashboard.kpiColumns,6,'desktop dashboard must show six KPI columns');
     assert.equal(desktopDashboard.chartColumns,2,'desktop dashboard must show two analytics columns');
@@ -1448,23 +1465,23 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(mobileInstallmentLayout.display,'grid','mobile installment rows must wrap into a clear multi-row layout');
     assert.equal(mobileInstallmentLayout.actionsBelow,true,'mobile installment actions must sit below the description');
     assert.equal(mobileInstallmentLayout.overflow,false,'mobile installment rows must not overflow their card');
-    const mobileRefinementMetrics=await dashboard.evaluate(el=>{
-      const traffic=el.querySelector('.bb-traffic-body'),stats=traffic&&traffic.querySelector('.bb-traffic-stats'),management=el.querySelector('.bb-dash-management-grid');
+    const mobileRefinementMetrics=await dashboard.evaluate((el,trafficStatsOverflow)=>{
+      const management=el.querySelector('.bb-dash-management-grid');
       const cards=management?Array.from(management.children):[],overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
-      return {dashboardOverflow:overflow(el),trafficStatsOverflow:overflow(stats),managementOverflow:cards.some(overflow)};
-    });
+      return {dashboardOverflow:overflow(el),trafficStatsOverflow:trafficStatsOverflow,managementOverflow:cards.some(overflow)};
+    },resourceTrafficMobileOverflow);
     assert.equal(mobileRefinementMetrics.dashboardOverflow,false,'mobile dashboard must not overflow horizontally');
     assert.equal(mobileRefinementMetrics.trafficStatsOverflow,false,'mobile traffic statistics must not overlap or overflow');
     assert.equal(mobileRefinementMetrics.managementOverflow,false,'mobile management cards must not overflow');
-    const mobileDashboard=await dashboard.evaluate(el=>{
+    const mobileDashboard=await dashboard.evaluate((el,resourceColumns)=>{
       const words=el.querySelector('.bb-dash-kpi-words');
       return {overflow:el.scrollWidth>el.clientWidth,
         kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
         chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
-        resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length,
+        resourceColumns:resourceColumns,
         insightColumns:getComputedStyle(el.querySelector('.bb-dash-insight-grid')).gridTemplateColumns.split(' ').length,
         debtWordsOverflow:!!words&&words.scrollWidth>words.clientWidth+2};
-    });
+    },resourceMobileColumns);
     assert.equal(mobileDashboard.overflow,false,'executive dashboard must not overflow on narrow phones');
     assert.equal(mobileDashboard.kpiColumns,2,'mobile dashboard must show two KPI columns');
     assert.equal(mobileDashboard.chartColumns,1,'mobile analytics cards must stack vertically');

@@ -91,7 +91,7 @@ test('mobile shell fills the viewport, keeps six tabs, and uses one native scrol
 });
 
 test('customer app shell is versioned independently from the unchanged synchronization scripts',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304'));
   for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
     assert.ok(sw.includes(token),'sync asset reference must remain '+token);
 });
@@ -108,4 +108,42 @@ test('customer creation form opts into the mobile full-screen shell and retains 
   assert.ok(css.includes('@media(max-width:767px)'));
   assert.ok(css.includes('max-width:none!important'));
   assert.ok(css.includes('overflow-y:auto!important'));
+});
+
+
+test('resource monitoring center transfers the three existing resource tools and adds four independent providers',()=>{
+  assert.ok(html.includes("h += bbResourcePanel();"),'the existing resource panel must be rendered from Settings');
+  assert.ok(html.includes("h += bbProviderResourcePanel();"),'the four new provider pages must be rendered from Settings');
+  assert.equal((html.match(/bbResourcePanel\(\)/g)||[]).length,2,'legacy resource panel must have one definition and one Settings call only');
+  for(const token of ["id:'resources'","data-a=\"bb-resource-open\"","data-a=\"bb-resource-refresh-all\"",
+    "cloudflare:'Cloudflare Workers AI'","groq:'GroqCloud'","openai:'OpenAI API'","supabase:'Supabase'",
+    "6 * 60 * 60 * 1000","bbResourceMonitorLoad(false)","data-a=\"bb-resource-range\"","bbRmDailyChart","desiredDays"])
+    assert.ok(html.includes(token),'resource center is missing '+token);
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
+  for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
+    assert.ok(sw.includes(token),'sync asset reference must remain '+token);
+});
+
+test('resource telemetry is private and records provider usage without prompts',()=>{
+  const migration=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261231092447_create_resource_monitor_provider_usage.sql'),'utf8');
+  const processor=fs.readFileSync(path.join(__dirname,'../supabase/functions/ai-center-processor/index.ts'),'utf8');
+  const agent=fs.readFileSync(path.join(__dirname,'../supabase/functions/ai-center-agent/index.ts'),'utf8');
+  const monitor=fs.readFileSync(path.join(__dirname,'../supabase/functions/resource-monitor/index.ts'),'utf8');
+  assert.ok(migration.includes('enable row level security'));
+  assert.ok(migration.includes('p_owner_uid text'));
+  assert.ok(!migration.includes('zmQxrCA4zYRpo70HfcmSrH9Gtpk2'));
+  assert.ok(!processor.includes('zmQxrCA4zYRpo70HfcmSrH9Gtpk2'));
+  assert.ok(migration.includes('revoke all on table public.ai_center_provider_usage from anon, authenticated'));
+  assert.ok(processor.includes('queueProviderUsage'));
+  assert.ok(processor.includes('ai_center_provider_usage'));
+  assert.ok(agent.includes('queueProviderUsage'));
+  assert.ok(agent.includes('provider: "openai"'));
+  assert.ok(!processor.includes('prompt_text:')&&!processor.includes('message_content:'));
+  assert.ok(monitor.includes('verifyFirebaseUser'));
+  assert.ok(monitor.includes('cloudflareUsage'));
+  assert.ok(monitor.includes('openaiUsage'));
+  assert.ok(monitor.includes('resource_monitor_snapshot'));
+  assert.ok(monitor.includes('verifyResourceMonitorAccess'));
+  assert.ok(monitor.includes('supabaseManagementUsage'));
+  assert.ok(html.includes('تعداد درخواست‌های رسمی API'));
 });
