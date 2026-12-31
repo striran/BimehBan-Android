@@ -23,6 +23,8 @@ test('a qualifying referral requires a paid policy of the selected type after ru
   const customer = { id: 'c2', referral: { referrerCustomerId: 'c1', createdAt: '2026-12-10T10:00:00.000Z' } };
   const rule = { effectiveFrom: '2026-12-01', qualificationTypeIds: ['fire'] };
   assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-11', payType: 'cash' }, rule), true);
+  const renewedRule = { effectiveFrom: '2026-12-20', qualificationTypeIds: ['fire'] };
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-25', payType: 'cash' }, renewedRule), true);
   assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-05', payType: 'cash' }, rule), false);
   assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'third-party', start: '2026-12-11', payType: 'cash' }, rule), false);
   assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-11-30', payType: 'cash' }, rule), false);

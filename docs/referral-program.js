@@ -6,7 +6,7 @@
   function install(app) {
     if (!app || !app.document || !app.BBAppBridge || !app.ST || app.BBReferralProgram) return;
     var bridge = app.BBAppBridge;
-    var ui = { tab: 'overview', selectedCustomer: '', search: '', editRule: '', showRuleForm: false, reportType: 'all' };
+    var ui = { tab: 'overview', selectedCustomer: '', search: '', editRule: '', showRuleForm: false, reportType: 'all', fromDate: '', toDate: '' };
     var stylesAdded = false;
     function clone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
     function state() { return app.ST; }
@@ -28,9 +28,12 @@
       return String(value == null ? '' : value).replace(/\d/g, function(d) { return digits[+d]; });
     }
     function number(value) { var n = Number(value); return isFinite(n) ? n : 0; }
+    function displayAmount(value) { return bridge.displayAmount ? bridge.displayAmount(number(value)) : number(value); }
+    function currencyUnit() { return bridge.currencyUnit ? bridge.currencyUnit() : 'تومان'; }
+    function parseAmount(value) { return bridge.parseMoney ? bridge.parseMoney(value) : number(value); }
     function money(value) {
-      var amount = Math.round(number(value));
-      return fa(String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, '٬')) + ' تومان';
+      var amount = bridge.money ? bridge.money(number(value)) : fa(String(Math.round(number(value))).replace(/\B(?=(\d{3})+(?!\d))/g, '٬'));
+      return amount + ' ' + currencyUnit();
     }
     function dateOnly(value) {
       if (!value) return '';
@@ -89,9 +92,9 @@
     }
     function referralStartedForRule(referral, policy, rule) {
       var from = dateOnly(rule && (rule.effectiveFrom || rule.createdAt));
-      if (!from) return true;
       var referralDate = dateOnly(referral && referral.createdAt), policyDate = dateOnly(policy && policy.start);
-      return referralDate >= from && policyDate >= from && policyDate >= referralDate;
+      if (!referralDate || !policyDate || policyDate < referralDate) return false;
+      return !from || policyDate >= from;
     }
     function hasQualifyingPolicy(customer, rule, allPolicies) {
       if (!customer) return false;
@@ -366,8 +369,8 @@
         '<label class="bb-rp-control"><span>عنوان قانون</span><input class="inp" name="name" required minlength="2" value="' + esc(selected.name || '') + '" placeholder="مثلاً سفیر طلایی"></label>' +
         '<label class="bb-rp-control"><span>تعداد معرفی موفق لازم</span><input class="inp" name="threshold" type="number" min="1" max="10000" required value="' + esc(selected.threshold || 1) + '"></label>' +
         '<label class="bb-rp-control"><span>نوع پاداش</span><select class="inp" name="rewardType"><option value="percent"' + (selected.rewardType === 'percent' || !selected.rewardType ? ' selected' : '') + '>تخفیف درصدی</option><option value="fixed"' + (selected.rewardType === 'fixed' ? ' selected' : '') + '>اعتبار مبلغ ثابت</option><option value="free"' + (selected.rewardType === 'free' ? ' selected' : '') + '>هدیه تا سقف حق‌بیمه</option></select></label>' +
-        '<label class="bb-rp-control"><span>مقدار پاداش (درصد یا تومان)</span><input class="inp" name="rewardValue" type="number" min="0" max="1000000000000" step="0.5" value="' + esc(selected.rewardValue == null ? 5 : selected.rewardValue) + '"></label>' +
-        '<label class="bb-rp-control"><span>سقف مبلغ هدیه (تومان؛ صفر = بدون سقف مستقل)</span><input class="inp" name="maxAmount" type="number" min="0" value="' + esc(selected.maxAmount || 0) + '"></label>' +
+        '<label class="bb-rp-control"><span>مقدار پاداش (درصد یا ' + esc(currencyUnit()) + ')</span><input class="inp" name="rewardValue" type="number" min="0" max="1000000000000" step="0.5" value="' + esc(selected.rewardValue == null ? 5 : (selected.rewardType === 'fixed' ? displayAmount(selected.rewardValue) : selected.rewardValue)) + '"></label>' +
+        '<label class="bb-rp-control"><span>سقف مبلغ هدیه (' + esc(currencyUnit()) + '؛ صفر = بدون سقف مستقل)</span><input class="inp" name="maxAmount" type="number" min="0" value="' + esc(displayAmount(selected.maxAmount || 0)) + '"></label>' +
         '<label class="bb-rp-control"><span>اعتبار پاداش (روز؛ صفر = بدون انقضا)</span><input class="inp" name="validDays" type="number" min="0" max="3650" value="' + esc(selected.validDays == null ? 180 : selected.validDays) + '"></label>' +
         typeSelect('qualificationTypes', selected.qualificationTypeIds) + typeSelect('rewardTypes', selected.rewardTypeIds) +
         '</div><div class="bb-rp-form-foot"><span>معرفی موفق = حداقل یک بیمه‌نامه صادرشده و تسویه کامل؛ معرفی تکراری هر مشتری فقط یک‌بار شمرده می‌شود.</span><button type="submit" class="btn btn-p">ذخیره نسخه قانون</button></div></form>';
@@ -392,7 +395,13 @@
         if (q && String(referrer.name || '').toLowerCase().indexOf(q) < 0 && codeFor(referrer).toLowerCase().indexOf(q) < 0) return;
         var policyList = [];
         referrals.forEach(function(c) {
-          referralSales(c.id).forEach(function(p) { if (ui.reportType === 'all' || String(p.typeId) === String(ui.reportType)) policyList.push(p); });
+          referralSales(c.id).forEach(function(p) {
+            var policyDate = dateOnly(p.start);
+            if (ui.reportType !== 'all' && String(p.typeId) !== String(ui.reportType)) return;
+            if (ui.fromDate && policyDate < ui.fromDate) return;
+            if (ui.toDate && policyDate > ui.toDate) return;
+            policyList.push(p);
+          });
         });
         result.push({
           customer: referrer, referrals: referrals.length, qualified: valid.length, policies: policyList.length,
@@ -407,7 +416,9 @@
       return '<div class="bb-rp-section-head"><div><h3>گزارش عملکرد معرفی‌ها</h3><p>فروش بیمه‌نامه‌های مشتریان معرفی‌شده، تفکیک‌شده بر اساس معرف مستقیم.</p></div><button type="button" class="btn btn-g" data-rp-action="export">خروجی CSV</button></div>' +
         '<div class="bb-rp-report-filters"><label class="bb-rp-control"><span>نوع بیمه</span><select class="inp" data-rp-filter="type"><option value="all">همه انواع</option>' +
         types().map(function(t) { return '<option value="' + esc(t.id) + '"' + (ui.reportType === String(t.id) ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') +
-        '</select></label><label class="bb-rp-control"><span>جست‌وجوی معرف</span><input class="inp" data-rp-filter="search" value="' + esc(ui.search) + '" placeholder="نام یا کد معرف"></label></div>' +
+        '</select></label><label class="bb-rp-control"><span>جست‌وجوی معرف</span><input class="inp" data-rp-filter="search" value="' + esc(ui.search) + '" placeholder="نام یا کد معرف"></label>' +
+        '<label class="bb-rp-control"><span>از تاریخ صدور</span><input class="inp" type="date" data-rp-filter="from" value="' + esc(ui.fromDate) + '"></label>' +
+        '<label class="bb-rp-control"><span>تا تاریخ صدور</span><input class="inp" type="date" data-rp-filter="to" value="' + esc(ui.toDate) + '"></label></div>' +
         '<div class="bb-rp-report-totals"><span><small>فروش منتسب</small><b>' + money(totalPremium) + '</b></span><span><small>کارمزد ثبت‌شده</small><b>' + money(totalCommission) + '</b></span><span><small>معرف فعال</small><b>' + fa(rows.length) + '</b></span></div>' +
         '<div class="bb-rp-table-wrap"><table class="bb-rp-table"><thead><tr><th>معرف</th><th>معرفی موفق</th><th>بیمه‌نامه</th><th>حق‌بیمه</th><th>کارمزد</th></tr></thead><tbody>' +
         (rows.length ? rows.map(function(r) { return '<tr><td><b>' + esc(r.customer.name) + '</b><small dir="ltr">' + esc(codeFor(r.customer)) + '</small></td><td>' + fa(r.qualified) + ' / ' + fa(r.referrals) + '</td><td>' + fa(r.policies) + '</td><td>' + money(r.premium) + '</td><td>' + money(r.commission) + '</td></tr>'; }).join('') :
@@ -627,7 +638,8 @@
     function saveRule(form) {
       var cfg = config(), editingId = form.elements.editingId.value, old = editingId ? cfg.rules.filter(function(r) { return String(r.id) === String(editingId); })[0] : null;
       var name = form.elements.name.value.trim(), threshold = Math.floor(number(form.elements.threshold.value)), rewardType = form.elements.rewardType.value;
-      var rewardValue = number(form.elements.rewardValue.value), maxAmount = Math.max(0, number(form.elements.maxAmount.value)), validDays = Math.max(0, Math.floor(number(form.elements.validDays.value)));
+      var rewardValue = form.elements.rewardType.value === 'fixed' ? parseAmount(form.elements.rewardValue.value) : number(form.elements.rewardValue.value);
+      var maxAmount = Math.max(0, parseAmount(form.elements.maxAmount.value)), validDays = Math.max(0, Math.floor(number(form.elements.validDays.value)));
       if (name.length < 2 || threshold < 1 || threshold > 10000) { notify('عنوان یا تعداد معرفی قانون معتبر نیست.', 'warn'); return; }
       if (rewardType === 'percent' && (rewardValue <= 0 || rewardValue > 100)) { notify('درصد پاداش باید بیشتر از صفر و حداکثر ۱۰۰ باشد.', 'warn'); return; }
       if (rewardType === 'fixed' && rewardValue <= 0) { notify('مبلغ پاداش باید بیشتر از صفر باشد.', 'warn'); return; }
@@ -692,23 +704,13 @@
         if (host) host.innerHTML = renderCodeCard(findCustomer(ui.selectedCustomer));
       }
       if (el.getAttribute && el.getAttribute('data-rp-filter') === 'type') { ui.reportType = el.value || 'all'; bridge.refresh(); }
+      if (el.getAttribute && el.getAttribute('data-rp-filter') === 'from') { ui.fromDate = el.value || ''; bridge.refresh(); }
+      if (el.getAttribute && el.getAttribute('data-rp-filter') === 'to') { ui.toDate = el.value || ''; bridge.refresh(); }
       if (el.getAttribute && el.getAttribute('data-rp-filter') === 'search') { ui.search = el.value || ''; if (ui.tab === 'reports' || ui.tab === 'network') bridge.refresh(); }
     }
-    var searchTimer = null;
     function handleInput(event) {
       var el = event.target;
-      if (el && el.getAttribute && el.getAttribute('data-rp-filter') === 'search') {
-        ui.search = el.value || '';
-        if (ui.tab === 'network' || ui.tab === 'reports') {
-          if (searchTimer) clearTimeout(searchTimer);
-          searchTimer = setTimeout(function() {
-            var pos = el.selectionStart;
-            bridge.refresh();
-            var replacement = app.document.querySelector('[data-rp-filter="search"]');
-            if (replacement) { replacement.focus(); try { replacement.setSelectionRange(pos, pos); } catch (_) {} }
-          }, 180);
-        }
-      }
+      if (el && el.getAttribute && el.getAttribute('data-rp-filter') === 'search') ui.search = el.value || '';
     }
     function handlePolicyPayment(event) {
       var trigger = event.target && event.target.closest ? event.target.closest('[data-a="instpay"],[data-a="rdone"],[data-a="rundo"]') : null;
@@ -716,7 +718,9 @@
       setTimeout(function() { if (reconcile(true)) bridge.commit(); }, 80);
     }
     function handlePageKey(event) {
-      if (event.key === 'Enter' && event.target && event.target.matches && event.target.matches('[data-rp-filter="search"]')) event.preventDefault();
+      if (event.key === 'Enter' && event.target && event.target.matches && event.target.matches('[data-rp-filter="search"]')) {
+        event.preventDefault(); ui.search = event.target.value || ''; bridge.refresh();
+      }
     }
 
     app.BBReferralProgram = {
