@@ -229,9 +229,8 @@
       if (!rewardId) return null;
       var reward = policyForReward(customerId, rewardId);
       if (!reward) return { ok: false, reason: 'پاداش انتخاب‌شده پیدا نشد.' };
-      if (reward.status === 'used' && String(reward.usedPolicyId || '') === String(policyId || '')) {
-        return { ok: true, rewardId: reward.id, amount: Math.max(0, number(existingAmount)), snapshot: clone(reward.snapshot), ownerCustomerId: String(customerId) };
-      }
+      // Recalculate even when this same policy already consumed the reward:
+      // edits to policy type/premium/commission must not bypass the original caps.
       var result = calculateDiscount(reward, premium, commission, typeId, policyId);
       if (!result.ok) return result;
       return { ok: true, rewardId: reward.id, amount: result.amount, capped: result.capped, snapshot: clone(reward.snapshot), ownerCustomerId: String(customerId) };
@@ -663,21 +662,37 @@
       if (rewardType === 'percent' && (rewardValue <= 0 || rewardValue > 100)) { notify('درصد پاداش باید بیشتر از صفر و حداکثر ۱۰۰ باشد.', 'warn'); return; }
       if (rewardType === 'fixed' && rewardValue <= 0) { notify('مبلغ پاداش باید بیشتر از صفر باشد.', 'warn'); return; }
       if (rewardType === 'free') rewardValue = 100;
+      var oldArchivedAt = old && old.archivedAt;
       if (old) { old.active = false; old.archivedAt = now(); }
       var qualificationTypes = Array.prototype.map.call(form.elements.qualificationTypes.selectedOptions, function(o) { return String(o.value); });
       var rewardTypes = Array.prototype.map.call(form.elements.rewardTypes.selectedOptions, function(o) { return String(o.value); });
       cfg.rules.push({ id: uid(), name: name, threshold: threshold, rewardType: rewardType, rewardValue: rewardValue,
         maxAmount: maxAmount, qualificationTypeIds: qualificationTypes, rewardTypeIds: rewardTypes, validDays: validDays,
         active: true, createdAt: now(), effectiveFrom: new Date().toISOString().slice(0, 10), supersedes: old ? old.id : null });
-      ui.editRule = ''; ui.showRuleForm = false; save();
+      if (!save()) {
+        cfg.rules.pop();
+        if (old) { old.active = true; if (oldArchivedAt === undefined) delete old.archivedAt; else old.archivedAt = oldArchivedAt; }
+        ui.editRule = editingId || ''; ui.showRuleForm = true;
+        bridge.refresh();
+        notify('ذخیره قانون انجام نشد؛ نسخه قبلی حفظ شد.', 'bad');
+        return;
+      }
+      ui.editRule = ''; ui.showRuleForm = false;
       notify(old ? 'نسخه تازه قانون ذخیره شد؛ جوایز قبلی بدون تغییر ماندند.' : 'قانون پاداش ذخیره شد.', 'success');
     }
     function assignRelation(form) {
       var customerId = form.elements.customerId.value, referrerId = form.elements.referrerId.value, reason = form.elements.reason.value.trim();
+      var customerBefore = clone(findCustomer(customerId));
       var result = setReferral(customerId, referrerId, reason);
       if (!result.ok) { notify(result.message, 'warn'); return; }
       if (!result.changed) { notify('این رابطه از قبل ثبت شده است.', 'info'); return; }
-      if (!save()) return;
+      if (!save()) {
+        var current = findCustomer(customerId);
+        if (current && customerBefore) Object.keys(current).forEach(function(key) { delete current[key]; });
+        if (current && customerBefore) Object.assign(current, customerBefore);
+        bridge.refresh();
+        return;
+      }
       notify('رابطه معرفی ثبت شد و تاریخچه آن در پرونده مشتری نگهداری شد.', 'success');
     }
     function updateTab(next) { ui.tab = next; ui.editRule = ''; ui.showRuleForm = false; bridge.refresh(); }
@@ -699,11 +714,23 @@
       else if (action === 'archive-rule') {
         event.preventDefault(); event.stopImmediatePropagation();
         var rule = config().rules.filter(function(r) { return String(r.id) === String(button.getAttribute('data-id')); })[0];
-        if (rule) { rule.active = false; rule.archivedAt = now(); save(); notify('قانون بایگانی شد؛ پاداش‌های صادرشده حفظ شدند.', 'success'); }
+        if (rule) {
+          var wasActive = rule.active, oldArchiveDate = rule.archivedAt;
+          rule.active = false; rule.archivedAt = now();
+          if (!save()) {
+            rule.active = wasActive;
+            if (oldArchiveDate === undefined) delete rule.archivedAt; else rule.archivedAt = oldArchiveDate;
+            bridge.refresh();
+            return;
+          }
+          notify('قانون بایگانی شد؛ پاداش‌های صادرشده حفظ شدند.', 'success');
+        }
       } else if (action === 'toggle-program') {
         event.preventDefault(); event.stopImmediatePropagation();
-        config().enabled = config().enabled === false;
-        save(); notify(config().enabled ? 'باشگاه مشتریان فعال شد.' : 'باشگاه مشتریان موقتاً غیرفعال شد؛ سوابق و پاداش‌ها حفظ شدند.', 'success');
+        var previousEnabled = config().enabled !== false;
+        config().enabled = !previousEnabled;
+        if (!save()) { config().enabled = previousEnabled; bridge.refresh(); return; }
+        notify(config().enabled ? 'باشگاه مشتریان فعال شد.' : 'باشگاه مشتریان موقتاً غیرفعال شد؛ سوابق و پاداش‌ها حفظ شدند.', 'success');
       } else if (action === 'export') { event.preventDefault(); event.stopImmediatePropagation(); openCsv(); }
       else if (action === 'print') { event.preventDefault(); event.stopImmediatePropagation(); if (typeof app.print === 'function') app.print(); }
     }
