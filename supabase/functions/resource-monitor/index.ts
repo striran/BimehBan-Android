@@ -210,7 +210,7 @@ Deno.serve(async (req: Request) => {
       fetched_at: new Date().toISOString(),
       days,
       providers: summarize(rows, days),
-      provider_history: rows.slice(0,120),
+      provider_history: rows.slice(0,2000),
       cloudflare_account_usage: cloudflareAccountUsage,
       openai_account_usage: openaiAccountUsage,
       supabase: {
