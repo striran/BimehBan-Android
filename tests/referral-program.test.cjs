@@ -24,15 +24,15 @@ test('cash policies count as settled; installment policies require every install
 test('a qualifying referral requires a paid policy of the selected type after rule effective date', () => {
   const customer = { id: 'c2', referral: { referrerCustomerId: 'c1', createdAt: '2026-12-10T10:00:00.000Z' } };
   const rule = { effectiveFrom: '2026-12-01', qualificationTypeIds: ['fire'] };
-  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-11', createdAt: '2026-12-10T10:01:00.000Z', payType: 'cash' }, rule), true);
-  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-11', createdAt: '2026-12-10T09:59:00.000Z', payType: 'cash' }, rule), false);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', number: 'F-1', start: '2026-12-11', createdAt: '2026-12-10T10:01:00.000Z', payType: 'cash' }, rule), true);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', number: 'F-2', start: '2026-12-11', createdAt: '2026-12-10T09:59:00.000Z', payType: 'cash' }, rule), false);
   assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-11', payType: 'cash' }, rule), false);
   const renewedRule = { effectiveFrom: '2026-12-20', qualificationTypeIds: ['fire'] };
-  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-25', createdAt: '2026-12-25T10:00:00.000Z', payType: 'cash' }, renewedRule), true);
-  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-05', payType: 'cash' }, rule), false);
-  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'third-party', start: '2026-12-11', payType: 'cash' }, rule), false);
-  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-11-30', payType: 'cash' }, rule), false);
-  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-11', payType: 'inst', installments: [{ paid: false }] }, rule), false);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', number: 'F-3', start: '2026-12-25', createdAt: '2026-12-25T10:00:00.000Z', payType: 'cash' }, renewedRule), true);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', number: 'F-4', start: '2026-12-05', payType: 'cash' }, rule), false);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'third-party', number: 'F-5', start: '2026-12-11', payType: 'cash' }, rule), false);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', number: 'F-6', start: '2026-11-30', payType: 'cash' }, rule), false);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', number: 'F-7', start: '2026-12-11', createdAt: '2026-12-11T10:00:00.000Z', payType: 'inst', installments: [{ paid: false }] }, rule), false);
 });
 
 test('a referred customer is counted once even when they have several qualifying policies', () => {
@@ -43,9 +43,9 @@ test('a referred customer is counted once even when they have several qualifying
     { id: 'c3', referral: { referrerCustomerId: 'c1', createdAt: '2026-12-03' } }
   ];
   const policies = [
-    { customerId: 'c2', typeId: 'fire', start: '2026-12-04', createdAt: '2026-12-04T10:00:00.000Z', payType: 'cash' },
-    { customerId: 'c2', typeId: 'auto', start: '2026-12-05', createdAt: '2026-12-05T10:00:00.000Z', payType: 'cash' },
-    { customerId: 'c3', typeId: 'fire', start: '2026-12-06', createdAt: '2026-12-06T10:00:00.000Z', payType: 'inst', installments: [{ paid: true }] }
+    { customerId: 'c2', typeId: 'fire', number: 'F-8', start: '2026-12-04', createdAt: '2026-12-04T10:00:00.000Z', payType: 'cash' },
+    { customerId: 'c2', typeId: 'auto', number: 'A-9', start: '2026-12-05', createdAt: '2026-12-05T10:00:00.000Z', payType: 'cash' },
+    { customerId: 'c3', typeId: 'fire', number: 'F-10', start: '2026-12-06', createdAt: '2026-12-06T10:00:00.000Z', payType: 'inst', installments: [{ paid: true }] }
   ];
   assert.equal(referral.qualifyingCount('c1', rule, rows, policies), 2);
 });
@@ -89,8 +89,10 @@ test('a reward record preserves the rule snapshot when the active rule later cha
 test('a referral loses qualification when its only qualifying policy is refunded or reversed', () => {
   const customer = { id: 'new-customer', referral: { referrerCustomerId: 'referrer', createdAt: '2026-12-10T10:00:00.000Z' } };
   const rule = { id: 'rule-1', effectiveFrom: '2026-12-01', qualificationTypeIds: [] };
-  const paid = { customerId: 'new-customer', typeId: 'fire', createdAt: '2026-12-11T10:00:00.000Z', payType: 'cash' };
+  const paid = { customerId: 'new-customer', typeId: 'fire', number: 'F-11', createdAt: '2026-12-11T10:00:00.000Z', payType: 'cash' };
   assert.equal(referral.isReferralQualified(customer, [rule], [paid]), true);
+  assert.equal(referral.isReferralQualified(customer, [rule], [{ ...paid, number: '' }]), false,
+    'a paid draft without an issued policy number must not count as a successful referral');
   assert.equal(referral.isReferralQualified(customer, [rule], [{ ...paid, paymentStatus: 'refunded' }]), false);
   assert.equal(referral.isReferralQualified(customer, [rule], [{ ...paid, status: 'cancelled' }]), false);
   assert.equal(referral.isReferralQualified(customer, [rule], [{ ...paid, paid: false }]), false);
