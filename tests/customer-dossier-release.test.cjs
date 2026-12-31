@@ -127,11 +127,14 @@ test('resource monitoring center transfers the three existing resource tools and
 test('resource telemetry is private and records provider usage without prompts',()=>{
   const migration=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261231092447_create_resource_monitor_provider_usage.sql'),'utf8');
   const processor=fs.readFileSync(path.join(__dirname,'../supabase/functions/ai-center-processor/index.ts'),'utf8');
+  const agent=fs.readFileSync(path.join(__dirname,'../supabase/functions/ai-center-agent/index.ts'),'utf8');
   const monitor=fs.readFileSync(path.join(__dirname,'../supabase/functions/resource-monitor/index.ts'),'utf8');
   assert.ok(migration.includes('enable row level security'));
   assert.ok(migration.includes('revoke all on table public.ai_center_provider_usage from anon, authenticated'));
   assert.ok(processor.includes('queueProviderUsage'));
   assert.ok(processor.includes('ai_center_provider_usage'));
+  assert.ok(agent.includes('queueProviderUsage'));
+  assert.ok(agent.includes('provider: "openai"'));
   assert.ok(!processor.includes('prompt_text:')&&!processor.includes('message_content:'));
   assert.ok(monitor.includes('verifyFirebaseUser'));
   assert.ok(monitor.includes('cloudflareUsage'));
