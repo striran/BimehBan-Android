@@ -57,6 +57,11 @@ function startOfDay(daysAgo: number): Date {
   return d;
 }
 
+async function verifyResourceMonitorAccess(ownerUid: string) {
+  const rows = await rest("ai_center_requests?select=id&owner_uid=eq." + encodeURIComponent(ownerUid) + "&limit=1");
+  return Array.isArray(rows) && rows.length > 0;
+}
+
 async function providerRows(ownerUid: string, days: number) {
   const from = startOfDay(days).toISOString();
   const params = new URLSearchParams({
@@ -189,6 +194,7 @@ Deno.serve(async (req: Request) => {
   if (origin && origin !== ALLOWED_ORIGIN) return json({ ok:false, error:"origin_not_allowed" },403);
   const ownerUid = await verifyFirebaseUser(req).catch(() => null);
   if (!ownerUid) return json({ ok:false, error:"firebase_auth_required" },401);
+  if (!(await verifyResourceMonitorAccess(ownerUid))) return json({ ok:false, error:"resource_monitor_forbidden" },403);
   let body: any = {};
   try {
     const raw = await req.text();
