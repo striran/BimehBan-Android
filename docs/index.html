@@ -9661,14 +9661,15 @@ function bbRmRecentTable(provider) {
 function bbRmDailyChart(provider) {
   var cache=xl(BB_RESOURCE_MONITOR_CACHE_KEY,null)||{}, days=Number(cache.days)||30, rows=bbRmProviderRows(provider);
   var count=days===1?24:(days===7?7:14), buckets=[];
+  function keyOf(d,hourly){var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+day+(hourly?'T'+String(d.getHours()).padStart(2,'0'):'');}
   for(var i=count-1;i>=0;i--){
     var d=new Date(); if(days===1)d.setHours(d.getHours()-i);else d.setDate(d.getDate()-i);
-    var key=days===1?d.toISOString().slice(0,13):d.toISOString().slice(0,10);
+    var key=keyOf(d,days===1);
     buckets.push({key:key,label:days===1?d.toLocaleTimeString('fa-IR',{hour:'2-digit'}):d.toLocaleDateString('fa-IR',{day:'numeric',month:'short'}),requests:0,tokens:0});
   }
   var map={};buckets.forEach(function(x){map[x.key]=x;});
   rows.forEach(function(row){
-    var d=new Date(row.created_at||0),key=days===1?d.toISOString().slice(0,13):d.toISOString().slice(0,10),bucket=map[key];
+    var d=new Date(row.created_at||0),key=keyOf(d,days===1),bucket=map[key];
     if(bucket){bucket.requests++;bucket.tokens+=Number(row.total_tokens)||0;}
   });
   var max=Math.max(1,...buckets.map(function(x){return x.tokens||x.requests;}));
