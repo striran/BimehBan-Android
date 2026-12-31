@@ -17,6 +17,14 @@ const { chromium } = require('playwright');
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light' });
     const received = [];
     await page.route('https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/customer-feedback', async route => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers: {
+          'Access-Control-Allow-Origin': 'http://127.0.0.1:4174',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'apikey, content-type'
+        }});
+        return;
+      }
       const body = route.request().postDataJSON();
       received.push(body);
       const payload = body.action === 'public_view'
@@ -27,7 +35,7 @@ const { chromium } = require('playwright');
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4174', 'Access-Control-Allow-Headers': 'apikey, content-type' },
+        headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4174', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'apikey, content-type' },
         body: JSON.stringify(payload)
       });
     });
@@ -59,7 +67,7 @@ const { chromium } = require('playwright');
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4174', 'Access-Control-Allow-Headers': 'apikey, content-type' },
+        headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4174', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'apikey, content-type' },
         body: JSON.stringify({ ok: true, alreadyAnswered: true, title: 'صدای مشتری' })
       });
     });
