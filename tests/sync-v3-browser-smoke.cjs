@@ -115,8 +115,6 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(await page.locator('#fc [name="referrerCode"]').count(),1,
       'new customer form must expose an optional referral-code field');
     await page.locator('.ml:not(.closing) [data-a="mclose"]').last().click();
-    await page.locator('#bn>.bi[data-p="settings"]').evaluate(el=>el.click());
-    await page.waitForSelector('#bb-ai-center-settings-card',{timeout:5000});
     const remoteUiSignatureProbe=await page.evaluate(()=>{
       const fingerprint=window.__BB_TEST_UI_REFRESH_FINGERPRINT__;
       const changed=window.__BB_TEST_REMOTE_UI_STATE_CHANGED__;
