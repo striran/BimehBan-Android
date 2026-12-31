@@ -106,7 +106,7 @@
       if (!customer) return false;
       var rows = Array.isArray(allPolicies) ? allPolicies : policies();
       return rows.some(function(policy) {
-        return policy && String(policy.customerId) === String(customer.id) && isPolicyPaid(policy) &&
+        return policy && String(policy.customerId) === String(customer.id) && !!String(policy.number || '').trim() && isPolicyPaid(policy) &&
           policyMatchesTypes(policy, rule && rule.qualificationTypeIds) && referralStartedForRule(customer.referral, policy, rule);
       });
     }
@@ -915,7 +915,7 @@
       return installments.length > 0 && installments.every(function(item) { return !!(item && item.paid); });
     },
     policyEligible: function(customer, policy, rule) {
-      if (!customer || !policy || String(policy.customerId) !== String(customer.id)) return false;
+      if (!customer || !policy || String(policy.customerId) !== String(customer.id) || !String(policy.number || '').trim()) return false;
       if (!this.isPolicyPaid(policy)) return false;
       var types = rule && rule.qualificationTypeIds;
       if (Array.isArray(types) && types.length && types.indexOf(String(policy.typeId)) < 0) return false;
