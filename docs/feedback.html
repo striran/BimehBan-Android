@@ -66,24 +66,24 @@
     </section>
     <div id="state" class="state show" role="status" aria-live="polite"><div class="state-icon">…</div><strong>در حال آماده‌سازی نظرسنجی</strong>لطفاً چند لحظه صبر کنید.</div>
     <form id="survey-form" class="form-card" hidden>
-      <section class="question">
+      <section class="question" data-survey-question="overall">
         <h2 class="question-title"><span class="q-number">۱</span><span>در مجموع چقدر از خدمات بیمه‌بان رضایت دارید؟</span></h2>
         <div class="stars" data-rating="overall" role="group" aria-label="رضایت کلی از یک تا پنج ستاره"></div>
       </section>
-      <section class="question">
+      <section class="question" data-survey-question="consultation">
         <h2 class="question-title"><span class="q-number">۲</span><span>مشاوره و توضیحات کارشناس چقدر مفید بود؟ <small class="optional">اختیاری</small></span></h2>
         <div class="stars" data-rating="consultation" role="group" aria-label="رضایت از مشاوره"></div>
       </section>
-      <section class="question">
+      <section class="question" data-survey-question="followup">
         <h2 class="question-title"><span class="q-number">۳</span><span>پیگیری و پاسخ‌گویی ما را چطور ارزیابی می‌کنید؟ <small class="optional">اختیاری</small></span></h2>
         <div class="stars" data-rating="followup" role="group" aria-label="رضایت از پیگیری"></div>
       </section>
-      <section class="question">
+      <section class="question" data-survey-question="nps">
         <h2 class="question-title"><span class="q-number">۴</span><span>چقدر احتمال دارد بیمه‌بان را به دوستان و آشنایان معرفی کنید؟ <small class="optional">اختیاری</small></span></h2>
         <div class="scale" id="nps-scale" role="group" aria-label="احتمال معرفی از صفر تا ده"></div>
         <div class="scale-labels"><span>اصلاً احتمال ندارد</span><span>قطعاً معرفی می‌کنم</span></div>
       </section>
-      <section class="question">
+      <section class="question" data-survey-question="comment">
         <h2 class="question-title"><span class="q-number">۵</span><span>چه پیشنهادی برای بهتر شدن خدمات ما دارید؟ <small class="optional">اختیاری</small></span></h2>
         <textarea id="comment" maxlength="2000" placeholder="نظر یا پیشنهاد شما…"></textarea>
       </section>
