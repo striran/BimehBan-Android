@@ -105,6 +105,7 @@
     function hasQualifyingPolicy(customer, rule, allPolicies) {
       if (!customer) return false;
       var rows = Array.isArray(allPolicies) ? allPolicies : policies();
+      // The policy number is the app's issuance marker; a saved draft without it is not a successful referral.
       return rows.some(function(policy) {
         return policy && String(policy.customerId) === String(customer.id) && !!String(policy.number || '').trim() && isPolicyPaid(policy) &&
           policyMatchesTypes(policy, rule && rule.qualificationTypeIds) && referralStartedForRule(customer.referral, policy, rule);
