@@ -92,9 +92,12 @@
     }
     function referralStartedForRule(referral, policy, rule) {
       var from = dateOnly(rule && (rule.effectiveFrom || rule.createdAt));
-      var referralDate = dateOnly(referral && referral.createdAt), policyDate = dateOnly(policy && policy.start);
-      if (!referralDate || !policyDate || policyDate < referralDate) return false;
-      return !from || policyDate >= from;
+      var referralAt = new Date(referral && referral.createdAt || '').getTime();
+      var issuedAtValue = policy && (policy.createdAt || policy.issuedAt);
+      var issuedAt = new Date(issuedAtValue || '').getTime();
+      var issuedDate = dateOnly(issuedAtValue);
+      if (!isFinite(referralAt) || !isFinite(issuedAt) || issuedAt < referralAt || !issuedDate) return false;
+      return !from || issuedDate >= from;
     }
     function hasQualifyingPolicy(customer, rule, allPolicies) {
       if (!customer) return false;
@@ -816,10 +819,12 @@
       var types = rule && rule.qualificationTypeIds;
       if (Array.isArray(types) && types.length && types.indexOf(String(policy.typeId)) < 0) return false;
       var from = String(rule && (rule.effectiveFrom || rule.createdAt) || '').slice(0, 10);
-      var referredAt = String(customer.referral && customer.referral.createdAt || '').slice(0, 10);
-      var policyAt = String(policy.start || '').slice(0, 10);
-      if (!referredAt || !policyAt || policyAt < referredAt) return false;
-      return !from || policyAt >= from;
+      var referralAt = new Date(customer.referral && customer.referral.createdAt || '').getTime();
+      var issuedAtValue = policy.createdAt || policy.issuedAt;
+      var issuedAt = new Date(issuedAtValue || '').getTime();
+      var issuedDate = String(issuedAtValue || '').slice(0, 10);
+      if (!isFinite(referralAt) || !isFinite(issuedAt) || issuedAt < referralAt || !issuedDate) return false;
+      return !from || issuedDate >= from;
     },
     qualifyingCount: function(referrerId, rule, allCustomers, allPolicies) {
       var list = allPolicies || [], seen = Object.create(null), count = 0, self = this;

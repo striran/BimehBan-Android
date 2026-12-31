@@ -12619,7 +12619,8 @@ function onSubmit(e) {
       start: s, end: e2, premium: prem, commission: comm, commPct: pc, payType: ui.pf.payType, down: down,
       installments: inst, note: f.note.value.trim(), fields: fields2,
       referralRewardId: referralReward ? referralReward.rewardId : (previousPolicyForReward ? previousPolicyForReward.referralRewardId || null : null),
-      referralDiscountAmount: referralReward ? referralReward.amount : (previousPolicyForReward ? (+previousPolicyForReward.referralDiscountAmount || 0) : 0) };
+      referralDiscountAmount: referralReward ? referralReward.amount : (previousPolicyForReward ? (+previousPolicyForReward.referralDiscountAmount || 0) : 0),
+      createdAt: previousPolicyForReward ? (previousPolicyForReward.createdAt || previousPolicyForReward.issuedAt || null) : new Date().toISOString() };
     var savedPolicy = null;
     if (pid) {
       var p = pol(pid);
