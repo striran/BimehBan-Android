@@ -1288,35 +1288,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(await resourcesView.locator('.bb-gh-storage-donut').count(),1,'GitHub panel must show repository/artifact storage composition');
     assert.ok((await resourcesView.locator('.bb-gh-resource').innerText()).includes('طرح فعلی حساب از API عمومی مخزن قابل تشخیص نیست'),'GitHub panel must not invent the current account plan');
 
-    assert.equal(await dashboard.locator('.bb-dash-management-grid>.bb-mgmt-card').count(),4,'management area must render four independently styled modules');
-    for(const cls of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target'])assert.equal(await dashboard.locator('.bb-dash-management-grid .'+cls).count(),1,'management module '+cls+' must be rendered');
-    const commissionBarColors=await dashboard.locator('.bb-dash-bar-col>i').evaluateAll(els=>new Set(els.map(el=>el.style.getPropertyValue('--bar-top')).filter(Boolean)).size);
-    assert.ok(commissionBarColors>=4,'six-month commission bars must use a distinct multi-color palette');
-    for(const control of await dashboard.locator('.bb-dash-trend-card [data-a="dashmetric"],.bb-dash-trend-card [data-a="dashrange"],.bb-dash-portfolio [data-a="dmode"]').all()){
-      assert.ok(await control.evaluate(el=>el.getBoundingClientRect().height>=38),'dashboard chart and portfolio controls must be at least 38px tall');
-    }
-
     assert.ok(await resourcesView.locator('.bb-resource-center').isVisible(),'Firebase and GitHub resource center must be visible in Settings');
-    for(const metric of ['comm','n','prem']){
-      const button=dashboard.locator('[data-a="dashmetric"][data-m="'+metric+'"]');
-      await button.click();
-      assert.ok((await button.getAttribute('class')).includes('on'),'trend metric '+metric+' must be selectable');
-    }
-    for(const range of ['6','12']){
-      const button=dashboard.locator('[data-a="dashrange"][data-m="'+range+'"]');
-      await button.click();
-      assert.ok((await button.getAttribute('class')).includes('on'),'trend period '+range+' months must be selectable');
-    }
-    for(const mode of ['brand','city','type']){
-      const button=dashboard.locator('.bb-dash-portfolio [data-a="dmode"][data-m="'+mode+'"]');
-      await button.click();
-      assert.ok((await button.getAttribute('class')).includes('on'),'portfolio mode '+mode+' must be selectable');
-    }
-    for(const metric of ['count','average','commission']){
-      const button=dashboard.locator('[data-a="cmetric"][data-m="'+metric+'"]');
-      await button.click();
-      assert.ok((await button.getAttribute('class')).includes('on'),'commission metric '+metric+' must be selectable');
-    }
     await page.waitForFunction(()=>{
       const repo=document.querySelector('#bb-gh-repo-size');
       const artifacts=document.querySelector('#bb-gh-artifact-size');
@@ -1355,6 +1327,35 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.locator('#bn [data-p="dashboard"]').click();
     await page.waitForFunction(()=>location.hash==='#/dashboard');
     await dashboard.waitFor({state:'visible',timeout:10000});
+    assert.equal(await dashboard.locator('.bb-dash-management-grid>.bb-mgmt-card').count(),4,'management area must render four independently styled modules');
+    for(const cls of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target'])assert.equal(await dashboard.locator('.bb-dash-management-grid .'+cls).count(),1,'management module '+cls+' must be rendered');
+    const commissionBarColors=await dashboard.locator('.bb-dash-bar-col>i').evaluateAll(els=>new Set(els.map(el=>el.style.getPropertyValue('--bar-top')).filter(Boolean)).size);
+    assert.ok(commissionBarColors>=4,'six-month commission bars must use a distinct multi-color palette');
+    for(const control of await dashboard.locator('.bb-dash-trend-card [data-a="dashmetric"],.bb-dash-trend-card [data-a="dashrange"],.bb-dash-portfolio [data-a="dmode"]').all()){
+      assert.ok(await control.evaluate(el=>el.getBoundingClientRect().height>=38),'dashboard chart and portfolio controls must be at least 38px tall');
+    }
+
+    for(const metric of ['comm','n','prem']){
+      const button=dashboard.locator('[data-a="dashmetric"][data-m="'+metric+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'trend metric '+metric+' must be selectable');
+    }
+    for(const range of ['6','12']){
+      const button=dashboard.locator('[data-a="dashrange"][data-m="'+range+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'trend period '+range+' months must be selectable');
+    }
+    for(const mode of ['brand','city','type']){
+      const button=dashboard.locator('.bb-dash-portfolio [data-a="dmode"][data-m="'+mode+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'portfolio mode '+mode+' must be selectable');
+    }
+    for(const metric of ['count','average','commission']){
+      const button=dashboard.locator('[data-a="cmetric"][data-m="'+metric+'"]');
+      await button.click();
+      assert.ok((await button.getAttribute('class')).includes('on'),'commission metric '+metric+' must be selectable');
+    }
+
 
     const desktopInsightCharts=await dashboard.evaluate(el=>{
       const display=s=>getComputedStyle(el.querySelector(s)).display;
