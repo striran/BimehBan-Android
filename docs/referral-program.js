@@ -144,14 +144,16 @@
         effectiveFrom: String(rule.effectiveFrom || '')
       };
     }
-    function createRewardRecord(rule, count, at) {
+    function createRewardRecord(rule, count, at, ownerId) {
       var stamp = at || now(), snapshot = rewardSnapshot(rule), expiresAt = '';
       if (snapshot.validDays > 0) {
         var expiry = new Date(stamp);
         expiry.setDate(expiry.getDate() + snapshot.validDays);
         expiresAt = expiry.toISOString();
       }
-      return { id: uid(), ruleId: snapshot.ruleId, snapshot: snapshot, grantedAt: stamp, expiresAt: expiresAt,
+      // One deterministic ledger key per referrer/rule prevents duplicate grants from two devices.
+      var rewardId = ownerId == null ? uid() : 'rp-reward-' + encodeURIComponent(String(ownerId)) + '-' + encodeURIComponent(snapshot.ruleId);
+      return { id: rewardId, ruleId: snapshot.ruleId, snapshot: snapshot, grantedAt: stamp, expiresAt: expiresAt,
         qualificationCountAtGrant: number(count), status: 'available', usedAt: null, usedPolicyId: null };
     }
     function calculateDiscount(reward, premium, commission, typeId, policyId) {
@@ -201,7 +203,7 @@
           var count = qualifyingCount(referrer.id, rule, rows, list);
           if (count >= Math.max(1, number(rule.threshold))) {
             if (!Array.isArray(referrer.referralRewards)) referrer.referralRewards = [];
-            referrer.referralRewards.push(createRewardRecord(rule, count, now()));
+            referrer.referralRewards.push(createRewardRecord(rule, count, now(), referrer.id));
             changed = true;
           }
         });
@@ -685,14 +687,12 @@
     }
     function assignRelation(form) {
       var customerId = form.elements.customerId.value, referrerId = form.elements.referrerId.value, reason = form.elements.reason.value.trim();
-      var customerBefore = clone(findCustomer(customerId));
+      var customersBefore = clone(customers());
       var result = setReferral(customerId, referrerId, reason);
       if (!result.ok) { notify(result.message, 'warn'); return; }
       if (!result.changed) { notify('این رابطه از قبل ثبت شده است.', 'info'); return; }
       if (!save()) {
-        var current = findCustomer(customerId);
-        if (current && customerBefore) Object.keys(current).forEach(function(key) { delete current[key]; });
-        if (current && customerBefore) Object.assign(current, customerBefore);
+        state().data.customers = customersBefore;
         bridge.refresh();
         return;
       }
