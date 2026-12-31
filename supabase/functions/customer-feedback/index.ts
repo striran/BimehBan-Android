@@ -212,6 +212,95 @@ async function sendBatch(ownerUid: string, body: any) {
   }));
   return json({ ok: true, processed: sent + failed, sent, failed, remaining: Array.isArray(remaining) ? remaining.length : 0 });
 }
+async function sendTestSms(ownerUid: string, body: any) {
+  const cfg = smsProvider();
+  if (!cfg.configured) return json({ ok: false, error: "sms_provider_not_configured", provider: cfg.provider }, 409);
+  const campaignId = str(body.campaignId, 64);
+  const recipient = phone(body.phone);
+  if (!recipient) return json({ ok: false, error: "invalid_test_phone" }, 400);
+  const campaignRows = await select("customer_feedback_campaigns", new URLSearchParams({
+    select: "*", id: "eq." + campaignId, owner_uid: "eq." + ownerUid, limit: "1",
+  }));
+  const campaign = Array.isArray(campaignRows) ? campaignRows[0] : null;
+  if (!campaign) return json({ ok: false, error: "campaign_not_found" }, 404);
+  const customerId = "__test_sms__" + crypto.randomUUID();
+  const inviteRows = await rest("customer_feedback_invitations", "POST", {
+    owner_uid: ownerUid, campaign_id: campaignId, customer_id: customerId,
+    customer_name: "آزمایش مدیر", phone_e164: recipient, send_status: "queued",
+    response_status: "pending", provider: cfg.provider, is_test: true,
+  }, "return=representation");
+  const invitation = Array.isArray(inviteRows) ? inviteRows[0] : null;
+  if (!invitation) return json({ ok: false, error: "test_invitation_failed" }, 500);
+  const token = await insertToken(invitation.id, 7);
+  const link = makeSurveyUrl(token.token);
+  const message = fillTemplate(campaign.message_template, invitation, link, campaign);
+  try {
+    const sent = await sendSms(recipient, message);
+    await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+      send_status: "sent", provider: sent.provider, provider_message_id: sent.messageId || null,
+      provider_pack_id: sent.packId || null, attempt_count: 1, sent_at: now(), updated_at: now(), last_error: "",
+    }, "return=minimal");
+    await audit(ownerUid, "test_sms_sent", campaignId, invitation.id, { provider: sent.provider });
+    return json({ ok: true, url: link, provider: sent.provider });
+  } catch (error) {
+    const code = String(error instanceof Error ? error.message : "sms_send_failed").slice(0, 80);
+    await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+      send_status: "failed", attempt_count: 1, last_error: code, updated_at: now(),
+    }, "return=minimal");
+    await audit(ownerUid, "test_sms_failed", campaignId, invitation.id, { error: code });
+    return json({ ok: false, error: code }, 502);
+  }
+}
+
+async function sendReminderBatch(ownerUid: string, body: any) {
+  const cfg = smsProvider();
+  if (!cfg.configured) return json({ ok: false, error: "sms_provider_not_configured", provider: cfg.provider }, 409);
+  const campaignId = str(body.campaignId, 64);
+  const campaigns = await select("customer_feedback_campaigns", new URLSearchParams({
+    select: "*", id: "eq." + campaignId, owner_uid: "eq." + ownerUid, status: "eq.active", limit: "1",
+  }));
+  const campaign = Array.isArray(campaigns) ? campaigns[0] : null;
+  if (!campaign) return json({ ok: false, error: "active_campaign_required" }, 409);
+  const hours = Math.max(1, Math.min(8760, Number(campaign.reminder_after_hours) || 72));
+  const threshold = new Date(Date.now() - hours * 3600_000).toISOString();
+  const invitations = await select("customer_feedback_invitations", new URLSearchParams({
+    select: "*", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId,
+    send_status: "in.(sent,delivered)", response_status: "eq.pending", is_test: "eq.false",
+    sent_at: "lte." + threshold, order: "sent_at.asc", limit: String(Math.max(1, Math.min(20, Number(body.limit) || 20))),
+  }));
+  const prefs = await select("customer_feedback_sms_preferences", new URLSearchParams({
+    select: "customer_id,phone_e164,consent_status", owner_uid: "eq." + ownerUid, limit: "10000",
+  }));
+  const prefMap = new Map((Array.isArray(prefs) ? prefs : []).map((p: any) => [String(p.customer_id), p]));
+  let sent = 0, failed = 0, skipped = 0;
+  for (const invitation of Array.isArray(invitations) ? invitations : []) {
+    const pref: any = prefMap.get(String(invitation.customer_id));
+    const recipient = phone(invitation.phone_e164);
+    if (!pref || pref.consent_status !== "opted_in" || phone(pref.phone_e164) !== recipient) {
+      await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", { last_reminder_at: now(), updated_at: now() }, "return=minimal");
+      skipped++;
+      continue;
+    }
+    const token = await insertToken(invitation.id, 30);
+    const link = makeSurveyUrl(token.token);
+    const message = fillTemplate(campaign.message_template, invitation, link, campaign);
+    try {
+      const result = await sendSms(recipient, message);
+      await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+        last_reminder_at: now(), provider: result.provider, updated_at: now(),
+      }, "return=minimal");
+      await audit(ownerUid, "reminder_sms_sent", campaignId, invitation.id, { provider: result.provider });
+      sent++;
+    } catch (error) {
+      const code = String(error instanceof Error ? error.message : "sms_send_failed").slice(0, 80);
+      await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", { last_reminder_at: now(), last_error: code, updated_at: now() }, "return=minimal");
+      await audit(ownerUid, "reminder_sms_failed", campaignId, invitation.id, { error: code });
+      failed++;
+    }
+  }
+  return json({ ok: true, processed: sent + failed + skipped, sent, failed, skipped });
+}
+
 async function syncDelivery(ownerUid: string, body: any) {
   const cfg = smsProvider();
   if (!cfg.configured) return json({ ok: false, error: "sms_provider_not_configured" }, 409);
@@ -372,6 +461,8 @@ async function adminHandler(ownerUid: string, body: any) {
     await audit(ownerUid, "campaign_" + status, campaignId);
     return json({ ok: true, campaign: rows[0] });
   }
+  if (action === "send_test_sms") return await sendTestSms(ownerUid, body);
+  if (action === "send_reminder_batch") return await sendReminderBatch(ownerUid, body);
   if (action === "send_batch") return await sendBatch(ownerUid, body);
   if (action === "sync_delivery") return await syncDelivery(ownerUid, body);
   if (action === "update_case") {
