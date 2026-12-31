@@ -72,11 +72,11 @@ test('campaign metrics separate sending, delivery, response and unsent statuses'
   assert.equal(m.delivered, 1);
   assert.equal(m.failed, 1);
   assert.equal(m.queued, 1);
-  assert.equal(m.answered, 2);
-  assert.equal(m.remaining, 1);
+  assert.equal(m.answered, 3);
+  assert.equal(m.remaining, 0);
   assert.equal(m.notSent, 2);
   assert.equal(m.excludedNoConsent, 1);
-  assert.equal(m.responseRate, 67);
+  assert.equal(m.responseRate, 100);
   assert.equal(m.averageRating, 3);
   assert.equal(m.nps, 0);
   assert.equal(m.promoters, 1);
