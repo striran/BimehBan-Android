@@ -1,0 +1,192 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+const SERVICE_KEY = SECRET_KEYS.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const ALLOWED_ORIGIN = "https://striran.github.io";
+const EXPECTED_FIREBASE_UID = "zmQxrCA4zYRpo70HfcmSrH9Gtpk2";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-firebase-api-key",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Pragma": "no-cache" },
+  });
+}
+
+async function verifyFirebaseUser(req: Request): Promise<string | null> {
+  const authorization = req.headers.get("authorization") ?? "";
+  const tokenMatch = authorization.match(/^Bearer\\s+([^\\s]+)$/i);
+  const firebaseApiKey = req.headers.get("x-firebase-api-key") ?? "";
+  if (!tokenMatch || tokenMatch[1].length > 5_000 || firebaseApiKey.length < 20 || firebaseApiKey.length > 100) return null;
+  const response = await fetch(
+    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(firebaseApiKey),
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: tokenMatch[1] }), signal: AbortSignal.timeout(8_000) },
+  ).catch(() => null);
+  if (!response || !response.ok) return null;
+  const data = await response.json().catch(() => null);
+  const user = Array.isArray(data?.users) ? data.users[0] : null;
+  return user?.localId === EXPECTED_FIREBASE_UID ? EXPECTED_FIREBASE_UID : null;
+}
+
+function serviceHeaders(extra: Record<string,string> = {}) {
+  return { apikey: SERVICE_KEY, "Content-Type": "application/json", ...extra };
+}
+
+async function rest(path: string, method = "GET", body?: unknown): Promise<any> {
+  const response = await fetch(PROJECT_URL + "/rest/v1/" + path, {
+    method, headers: serviceHeaders(), body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store", signal: AbortSignal.timeout(10_000),
+  });
+  const raw = await response.text();
+  let parsed: any = null;
+  try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
+  if (!response.ok) throw new Error("database_http_" + response.status);
+  return parsed;
+}
+
+function startOfDay(daysAgo: number): Date {
+  const d = new Date();
+  d.setUTCHours(0,0,0,0);
+  d.setUTCDate(d.getUTCDate() - daysAgo);
+  return d;
+}
+
+async function providerRows(ownerUid: string, days: number) {
+  const from = startOfDay(days).toISOString();
+  const params = new URLSearchParams({
+    select: "provider,model,operation,status,http_status,input_tokens,output_tokens,total_tokens,rate_limit,created_at",
+    owner_uid: "eq." + ownerUid,
+    created_at: "gte." + from,
+    order: "created_at.desc",
+    limit: "2000",
+  });
+  const rows = await rest("ai_center_provider_usage?" + params.toString());
+  return Array.isArray(rows) ? rows : [];
+}
+
+function summarize(rows: any[], days: number) {
+  const cutoff = startOfDay(days).getTime();
+  const filtered = rows.filter((x) => Date.parse(x.created_at || "") >= cutoff);
+  const providers: Record<string, any> = {};
+  for (const name of ["cloudflare","groq","openai"]) {
+    const own = filtered.filter((x) => x.provider === name);
+    const success = own.filter((x) => x.status === "success");
+    const errors = own.filter((x) => x.status === "error");
+    const models: Record<string, any> = {};
+    for (const row of success) {
+      const model = String(row.model || "نامشخص").slice(0,120);
+      if (!models[model]) models[model] = { requests: 0, input_tokens: 0, output_tokens: 0, total_tokens: 0 };
+      models[model].requests++;
+      models[model].input_tokens += Number(row.input_tokens) || 0;
+      models[model].output_tokens += Number(row.output_tokens) || 0;
+      models[model].total_tokens += Number(row.total_tokens) || 0;
+    }
+    const last = own[0] || null;
+    providers[name] = {
+      requests: own.length,
+      successful_requests: success.length,
+      failed_requests: errors.length,
+      input_tokens: success.reduce((n,x)=>n+(Number(x.input_tokens)||0),0),
+      output_tokens: success.reduce((n,x)=>n+(Number(x.output_tokens)||0),0),
+      total_tokens: success.reduce((n,x)=>n+(Number(x.total_tokens)||0),0),
+      models,
+      last_request_at: last?.created_at || null,
+      last_rate_limit: last?.rate_limit || {},
+    };
+  }
+  return providers;
+}
+
+async function cloudflareUsage(days: number) {
+  const account = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") ?? "";
+  const token = Deno.env.get("CLOUDFLARE_API_TOKEN") ?? "";
+  if (!account || !token) return { status: "not_configured", rows: [], message: "کلید یا شناسه حساب Cloudflare در Secrets تنظیم نشده است." };
+  const from = startOfDay(Math.min(days,30)).toISOString();
+  const to = new Date().toISOString();
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/billable/usage", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ Metric: "usage", Granularity: "DAILY", TimePeriod: { From: from, To: to } }),
+    signal: AbortSignal.timeout(12_000), cache: "no-store",
+  }).catch(() => null);
+  if (!response) return { status: "unavailable", rows: [], message: "ارتباط با API صورتحساب Cloudflare برقرار نشد." };
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.success !== true) {
+    return { status: response.status === 403 ? "permission_required" : "unavailable", rows: [], message: response.status === 403 ? "برای گزارش رسمی، مجوز Billing Read در توکن Cloudflare لازم است." : "گزارش رسمی مصرف Cloudflare در دسترس نیست.", http_status: response.status };
+  }
+  const rows = (Array.isArray(payload.result) ? payload.result : []).filter((x:any) =>
+    /workers ai|ai gateway/i.test(String(x.x_ProductFamilyName || "") + " " + String(x.x_BillableMetricName || "") + " " + String(x.ChargeDescription || ""))
+  ).slice(0,500);
+  return { status: "available", rows, fetched_at: new Date().toISOString(), source: "Cloudflare Billable Usage API" };
+}
+
+async function openaiUsage(days: number) {
+  const key = Deno.env.get("OPENAI_ADMIN_API_KEY") ?? "";
+  if (!key) return { status: "admin_key_required", message: "برای گزارش رسمی مصرف و هزینه OpenAI به کلید مدیریتی Usage Read نیاز است." };
+  const end = Math.floor(Date.now()/1000);
+  const start = Math.floor(startOfDay(Math.min(days,30)).getTime()/1000);
+  const params = new URLSearchParams({ start_time: String(start), end_time: String(end), bucket_width: "1d" });
+  params.append("group_by[]", "model");
+  const response = await fetch("https://api.openai.com/v1/organization/usage/completions?" + params.toString(), {
+    headers: { Authorization: "Bearer " + key }, signal: AbortSignal.timeout(12_000), cache: "no-store",
+  }).catch(() => null);
+  if (!response) return { status: "unavailable", message: "ارتباط با API گزارش OpenAI برقرار نشد." };
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) return { status: response.status === 403 ? "permission_required" : "unavailable", message: response.status === 403 ? "کلید OpenAI مجوز گزارش Usage ندارد." : "گزارش رسمی OpenAI دریافت نشد.", http_status: response.status };
+  return { status: "available", data: payload, fetched_at: new Date().toISOString(), source: "OpenAI Organization Usage API" };
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ ok:false, error:"method_not_allowed" },405);
+  if (!PROJECT_URL || !SERVICE_KEY) return json({ ok:false, error:"server_not_configured" },503);
+  const origin = req.headers.get("origin");
+  if (origin && origin !== ALLOWED_ORIGIN) return json({ ok:false, error:"origin_not_allowed" },403);
+  const ownerUid = await verifyFirebaseUser(req).catch(() => null);
+  if (!ownerUid) return json({ ok:false, error:"firebase_auth_required" },401);
+  let body: any = {};
+  try {
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 2_000) return json({ok:false,error:"payload_too_large"},413);
+    body = raw ? JSON.parse(raw) : {};
+  } catch { return json({ok:false,error:"invalid_json"},400); }
+  const days = [1,7,30].includes(Number(body.days)) ? Number(body.days) : 30;
+  try {
+    const [rows, snapshot] = await Promise.all([
+      providerRows(ownerUid,30),
+      rest("rpc/resource_monitor_snapshot","POST",{}),
+    ]);
+    const result = {
+      ok: true,
+      fetched_at: new Date().toISOString(),
+      days,
+      providers: summarize(rows, days),
+      provider_history: rows.slice(0,120),
+      cloudflare_account_usage: await cloudflareUsage(days),
+      openai_account_usage: await openaiUsage(days),
+      supabase: {
+        status: "available",
+        snapshot,
+        edge_functions_tracked: rows.length,
+        note: "آمار داخلی پروژه و ثبت‌های هوش مصنوعی؛ سهمیه صورتحساب کل حساب فقط با دسترسی Management API قابل دریافت است."
+      },
+      configured: {
+        cloudflare: Boolean(Deno.env.get("CLOUDFLARE_ACCOUNT_ID") && Deno.env.get("CLOUDFLARE_API_TOKEN")),
+        groq: Boolean(Deno.env.get("GROQ_API_KEY")),
+        openai_inference: Boolean(Deno.env.get("OPENAI_API_KEY")),
+        openai_admin: Boolean(Deno.env.get("OPENAI_ADMIN_API_KEY")),
+      },
+    };
+    return json(result);
+  } catch (error) {
+    console.error("resource_monitor_failed", error instanceof Error ? error.message : "unknown");
+    return json({ok:false,error:"resource_monitor_unavailable"},503);
+  }
+});
