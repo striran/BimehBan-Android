@@ -114,6 +114,14 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         return Math.abs((a.left+a.width/2)-(n.left+n.width/2))<5;
       },null,{timeout:5000});
       assert.equal(await page.locator('#app .bb-referral-page').count(),1,'referral '+tab+' tab must remain mounted');
+      if(tab==='rules'){
+        const ruleButton=await page.locator('#app .bb-rp-add-rule-btn').evaluate(el=>({
+          text:el.textContent.trim(),width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,
+          clipped:el.scrollWidth>el.clientWidth+1
+        }));
+        assert.match(ruleButton.text,/افزودن قانون جدید/,'rule action must use a complete clear Persian label');
+        assert.ok(ruleButton.width>0&&ruleButton.height>=44&&!ruleButton.clipped,'mobile add-rule button must be fully visible and unclipped: '+JSON.stringify(ruleButton));
+      }
     }
     const referralDashboardProbe=await page.evaluate(()=>{
       const page=document.querySelector('#app .bb-referral-page');
@@ -125,13 +133,10 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       return {
         activeTab:active&&active.getAttribute('data-tab'),
         charts:!!dashboard&&!!dashboard.querySelector('.bb-rp-status-donut')&&!!dashboard.querySelector('.bb-rp-sales-chart'),
-        progress:!!progress,
-        addRule:!!button&&button.textContent.includes('افزودن قانون جدید'),
-        addRuleVisible:!!button&&button.getBoundingClientRect().width>0&&button.getBoundingClientRect().height>0,
-        addRuleNotClipped:!!button&&button.scrollWidth<=button.clientWidth+1
+        progress:!!progress
       };
     });
-    assert.deepEqual(referralDashboardProbe,{activeTab:'overview',charts:true,progress:true,addRule:true,addRuleVisible:true,addRuleNotClipped:true},
+    assert.deepEqual(referralDashboardProbe,{activeTab:'overview',charts:true,progress:true},
       'referral dashboard charts, progress list and mobile rule button must render cleanly');
     await page.locator('#bn>.bi[data-p="customers"]').evaluate(el=>el.click());
     await page.locator('#fab').evaluate(el=>el.click());
