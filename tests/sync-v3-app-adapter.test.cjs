@@ -109,7 +109,9 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const eventLog=html.indexOf('<script src="./sync-v3-event-log.js"></script>');
   assert.ok(eventLog>app,'persistent event logger must load after the app runtime');
   assert.match(syncApp,/data-bbv3-conflict-signature/,'unchanged conflict review panel must remain stable during status updates');
-  assert.match(sw,/const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r306'/,'PWA cache must refresh for the referral program app shell');
+  assert.match(sw,/const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307'/,'PWA cache must refresh for the referral dashboard app shell');
+  assert.match(html,/referral-program\\.js\\?v=referral-r3/,'the referral dashboard script URL must be versioned');
+  assert.match(sw,/referral-program\\.js\\?v=referral-r3/,'the referral dashboard script must be pre-cached with the matching version');
   const finalSettingsRenderer=html.lastIndexOf('PF.settings=pSettings;');
   const deepSettingsRenderer=html.indexOf('var bbDeepSettingsBase=pSettings');
   assert.ok(finalSettingsRenderer>deepSettingsRenderer,'final settings category renderer must be connected to the active page');
