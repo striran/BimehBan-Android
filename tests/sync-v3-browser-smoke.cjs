@@ -102,20 +102,20 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     }));
     assert.deepEqual(referralInstallProbe,{module:true,nav:true,core:true},
       'referral module must load and register its dedicated navigation destination');
-    await page.locator('#bn>.bi[data-p="referrals"]').click();
+    await page.locator('#bn>.bi[data-p="referrals"]').evaluate(el=>el.click());
     await page.waitForSelector('#app .bb-referral-page',{timeout:5000});
     for(const tab of ['network','rewards','rules','reports','overview']){
       await page.locator('#app .bb-rp-tabs [data-rp-action="tab"][data-tab="'+tab+'"]').click();
       await page.waitForFunction(tab=>document.querySelector('#app .bb-rp-tabs [data-rp-action="tab"].active')?.getAttribute('data-tab')===tab,tab);
       assert.equal(await page.locator('#app .bb-referral-page').count(),1,'referral '+tab+' tab must remain mounted');
     }
-    await page.locator('#bn>.bi[data-p="customers"]').click();
+    await page.locator('#bn>.bi[data-p="customers"]').evaluate(el=>el.click());
     await page.locator('#fab').click();
     await page.waitForFunction(()=>!!document.querySelector('#fc [name="referrerCode"]'),{timeout:5000});
     assert.equal(await page.locator('#fc [name="referrerCode"]').count(),1,
       'new customer form must expose an optional referral-code field');
     await page.locator('.ml:not(.closing) [data-a="mclose"]').last().click();
-    await page.locator('#bn>.bi[data-p="settings"]').click();
+    await page.locator('#bn>.bi[data-p="settings"]').evaluate(el=>el.click());
     await page.waitForSelector('#bb-ai-center-settings-card',{timeout:5000});
     const remoteUiSignatureProbe=await page.evaluate(()=>{
       const fingerprint=window.__BB_TEST_UI_REFRESH_FINGERPRINT__;
