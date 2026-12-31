@@ -176,6 +176,7 @@
   if(app.ST.settings.navOrder.indexOf('customer-feedback')<0)app.ST.settings.navOrder.push('customer-feedback');
   styles();
   bridge.registerPage('customer-feedback','صدای مشتری','message-circle','صدای مشتری','نظرسنجی، رضایت و پیگیری بازخوردها',renderPage);
+  bridge.commit();
   app.document.addEventListener('click',handleClick,true);
   app.document.addEventListener('change',handleChange,true);
   app.document.addEventListener('input',handleInput,true);
