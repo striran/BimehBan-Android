@@ -9630,6 +9630,16 @@ function bbRmModelsTable(summary) {
     names.map(function(name){var m=models[name];return '<tr><td>'+esc(name)+'</td><td>'+bbRmN(m.requests)+'</td><td>'+bbRmN(m.input_tokens)+'</td><td>'+bbRmN(m.output_tokens)+'</td></tr>';}).join('')+
     '</tbody></table>';
 }
+function bbRmOpenAiTotals(account) {
+  var buckets=account&&account.data&&Array.isArray(account.data.data)?account.data.data:[];
+  var rows=[];
+  buckets.forEach(function(bucket){if(Array.isArray(bucket.results))rows=rows.concat(bucket.results);});
+  return {
+    requests:rows.reduce(function(n,x){return n+(Number(x.num_model_requests)||0);},0),
+    input:rows.reduce(function(n,x){return n+(Number(x.input_tokens)||0);},0),
+    output:rows.reduce(function(n,x){return n+(Number(x.output_tokens)||0);},0)
+  };
+}
 function bbRmRecentTable(provider) {
   var rows=bbRmProviderRows(provider).slice(0,12);
   if(!rows.length)return '<div class="bb-rm-empty">هنوز رویدادی از این ارائه‌دهنده در سامانه ثبت نشده است.</div>';
@@ -9681,7 +9691,7 @@ function bbProviderResourcePanel() {
         '<div class="bb-rm-note">برای گزارش رسمی صورتحساب، توکن Cloudflare باید مجوز فقط‌خواندنی Billing Read داشته باشد. داده‌های این API می‌تواند شامل سایر سرویس‌های حساب باشد؛ فقط ردیف‌های مرتبط با Workers AI نمایش داده می‌شوند.</div></div>';
     }
     if(selected==='openai') {
-      detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>گزارش رسمی مصرف سازمان OpenAI</b><small>'+esc(oaAccount.status||'نامشخص')+'</small></div><div class="bb-rm-empty">'+esc(oaAccount.message||'برای دریافت آمار رسمی سازمان و هزینه‌ها، کلید مدیریتی با مجوز Usage Read لازم است.')+'</div><div class="bb-rm-note">کلید عادی inference با کلید مدیریتی گزارش مصرف متفاوت است. کلید مدیریتی فقط در Secrets سمت سرور نگهداری می‌شود و هرگز به مرورگر ارسال نمی‌شود.</div></div>';
+      var oaTotals=bbRmOpenAiTotals(oaAccount); detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>گزارش رسمی مصرف سازمان OpenAI</b><small>'+esc(oaAccount.status||'نامشخص')+'</small></div>'+(oaAccount.status==='available'?'<div class="bb-rm-detail-grid">'+stat('درخواست‌های رسمی',bbRmN(oaTotals.requests))+stat('توکن ورودی رسمی',bbRmN(oaTotals.input))+stat('توکن خروجی رسمی',bbRmN(oaTotals.output))+'</div>':'<div class="bb-rm-empty">'+esc(oaAccount.message||'برای دریافت آمار رسمی سازمان و هزینه‌ها، کلید مدیریتی با مجوز Usage Read لازم است.')+'</div>')+'<div class="bb-rm-note">کلید عادی inference با کلید مدیریتی گزارش مصرف متفاوت است. کلید مدیریتی فقط در Secrets سمت سرور نگهداری می‌شود و هرگز به مرورگر ارسال نمی‌شود.</div></div>';
     }
     detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>آخرین درخواست‌های ثبت‌شده</b><small>بدون متن ورودی یا خروجی حساس</small></div>'+bbRmRecentTable(selected)+'</div>';
   }
