@@ -169,7 +169,7 @@ async function sendBatch(ownerUid: string, body: any) {
   });
   if (body.retryOnly === true) iq.set("last_error", "eq.retry_ready");
   const invitations = await select("customer_feedback_invitations", iq);
-  let sent = 0, failed = 0;
+  let sent = 0, failed = 0, skipped = 0;
   const preferenceRows = await select("customer_feedback_sms_preferences", new URLSearchParams({
     select: "customer_id,phone_e164,consent_status", owner_uid: "eq." + ownerUid, limit: "10000",
   }));
@@ -179,12 +179,12 @@ async function sendBatch(ownerUid: string, body: any) {
     const recipient = phone(invitation.phone_e164);
     if (!preference || preference.consent_status !== "opted_in" || phone(preference.phone_e164) !== recipient) {
       await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", { send_status: "skipped", last_error: "consent_missing_or_revoked", updated_at: now() }, "return=minimal");
-      failed++;
+      skipped++;
       continue;
     }
     if (!recipient) {
       await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", { send_status: "skipped", last_error: "invalid_mobile", updated_at: now() }, "return=minimal");
-      failed++;
+      skipped++;
       continue;
     }
     const token = await insertToken(invitation.id);
@@ -208,10 +208,13 @@ async function sendBatch(ownerUid: string, body: any) {
       failed++;
     }
   }
-  const remaining = await select("customer_feedback_invitations", new URLSearchParams({
-    select: "id", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId, send_status: "eq.queued", is_test: "eq.false", limit: "10000",
-  }));
-  return json({ ok: true, processed: sent + failed, sent, failed, remaining: Array.isArray(remaining) ? remaining.length : 0 });
+  const remainingQuery = new URLSearchParams({
+    select: "id", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId,
+    send_status: "eq.queued", is_test: "eq.false", limit: "10000",
+  });
+  if (body.retryOnly === true) remainingQuery.set("last_error", "eq.retry_ready");
+  const remaining = await select("customer_feedback_invitations", remainingQuery);
+  return json({ ok: true, processed: sent + failed + skipped, sent, failed, skipped, remaining: Array.isArray(remaining) ? remaining.length : 0 });
 }
 async function sendTestSms(ownerUid: string, body: any) {
   const cfg = smsProvider();
