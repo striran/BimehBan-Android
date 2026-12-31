@@ -9544,14 +9544,17 @@ function bbResourceMonitorEnsureCss() {
     '.bb-rm-panel{padding:13px;border:1px solid var(--ln);border-radius:15px;background:var(--sf);display:grid;gap:10px;min-width:0}.bb-rm-panel-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-rm-panel-title b{font-size:.76rem;font-weight:900}.bb-rm-panel-title small{font-size:.6rem;color:var(--tx3)}' +
     '.bb-rm-table{width:100%;border-collapse:collapse;font-size:.65rem}.bb-rm-table th,.bb-rm-table td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:right;vertical-align:top}.bb-rm-table th{color:var(--tx3);font-size:.59rem;font-weight:850}.bb-rm-table td{overflow-wrap:anywhere}.bb-rm-empty{padding:13px;border-radius:11px;background:var(--sf2);font-size:.66rem;color:var(--tx3);line-height:1.8}' +
     '.bb-rm-note{font-size:.62rem;color:var(--tx3);line-height:1.9;padding:10px 12px;border-radius:12px;background:var(--sf2)}.bb-rm-error{color:#dc2626}' +
+    '.bb-rm-range{display:flex;gap:6px;flex-wrap:wrap}.bb-rm-range button{padding:7px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);font-size:.65rem;font-weight:850;color:var(--tx2)}.bb-rm-range button.active{background:rgba(20,184,166,.13);border-color:rgba(20,184,166,.35);color:#0d9488}' +
+    '.bb-rm-daily{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:end;min-height:120px}.bb-rm-day{display:grid;gap:5px;justify-items:center;min-width:0}.bb-rm-day-track{height:82px;width:100%;display:flex;align-items:end;justify-content:center;padding:0 4px;border-radius:8px;background:var(--sf2)}.bb-rm-day-track i{display:block;width:100%;max-width:22px;min-height:2px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#2dd4bf,#0d9488)}.bb-rm-day b{font-size:.58rem;color:var(--tx2)}.bb-rm-day small{font-size:.54rem;color:var(--tx3)}' +
     '@media(max-width:700px){.bb-rm-center{padding:12px;border-radius:18px}.bb-rm-grid{grid-template-columns:1fr;gap:9px}.bb-rm-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-rm-card{padding:12px}.bb-rm-head .btn{width:100%}}';
   document.head.appendChild(style);
 }
 
 function bbResourceMonitorLoad(force) {
   var cached = xl(BB_RESOURCE_MONITOR_CACHE_KEY, null), now = Date.now();
+  var desiredDays = [1,7,30].indexOf(Number(ui.resourceDays)) >= 0 ? Number(ui.resourceDays) : 30;
   if (!navigator.onLine) return Promise.resolve(cached || { error:'برای دریافت آمار اتصال اینترنت لازم است.' });
-  if (!force && cached && cached.fetched_at && now - cached.fetched_at < 6 * 60 * 60 * 1000) return Promise.resolve(cached);
+  if (!force && cached && Number(cached.days) === desiredDays && cached.fetched_at && now - cached.fetched_at < 6 * 60 * 60 * 1000) return Promise.resolve(cached);
   if (!force && cached && cached.attempted_at && now - cached.attempted_at < 10 * 60 * 1000 && cached.error) return Promise.resolve(cached);
   if (BB_RESOURCE_MONITOR_BUSY) return BB_RESOURCE_MONITOR_BUSY;
   if (typeof fbGetToken !== 'function' || typeof fbConfig !== 'function') return Promise.resolve(cached || {error:'اتصال امن Firebase روی این دستگاه آماده نیست.'});
@@ -9561,7 +9564,7 @@ function bbResourceMonitorLoad(force) {
     return fetch(BB_RESOURCE_MONITOR_URL, {
       method:'POST',
       headers:{'Content-Type':'application/json','apikey':BB_RESOURCE_MONITOR_PUBLIC_KEY,'Authorization':'Bearer '+token,'x-firebase-api-key':cfg.apiKey},
-      body:JSON.stringify({days:30}),cache:'no-store'
+      body:JSON.stringify({days:desiredDays}),cache:'no-store'
     });
   }).then(function(response) {
     return response.json().catch(function(){return {};}).then(function(data) {
@@ -9641,13 +9644,30 @@ function bbRmOpenAiTotals(account) {
   };
 }
 function bbRmRecentTable(provider) {
-  var rows=bbRmProviderRows(provider).slice(0,12);
+  var cache=xl(BB_RESOURCE_MONITOR_CACHE_KEY,null)||{}, days=Number(cache.days)||30, cutoff=Date.now()-days*24*60*60*1000;
+  var rows=bbRmProviderRows(provider).filter(function(x){return Date.parse(x.created_at||'')>=cutoff;}).slice(0,12);
   if(!rows.length)return '<div class="bb-rm-empty">هنوز رویدادی از این ارائه‌دهنده در سامانه ثبت نشده است.</div>';
   return '<table class="bb-rm-table"><thead><tr><th>زمان</th><th>مدل</th><th>وضعیت</th><th>توکن</th></tr></thead><tbody>'+
     rows.map(function(x){return '<tr><td>'+esc(bbRmTime(x.created_at))+'</td><td>'+esc(x.model||'—')+'</td><td>'+(x.status==='success'?'موفق':'خطا '+bbRmN(x.http_status))+'</td><td>'+bbRmN(x.total_tokens)+'</td></tr>';}).join('')+
     '</tbody></table>';
 }
 
+function bbRmDailyChart(provider) {
+  var cache=xl(BB_RESOURCE_MONITOR_CACHE_KEY,null)||{}, days=Number(cache.days)||30, rows=bbRmProviderRows(provider);
+  var count=days===1?24:(days===7?7:14), buckets=[];
+  for(var i=count-1;i>=0;i--){
+    var d=new Date(); if(days===1)d.setHours(d.getHours()-i);else d.setDate(d.getDate()-i);
+    var key=days===1?d.toISOString().slice(0,13):d.toISOString().slice(0,10);
+    buckets.push({key:key,label:days===1?d.toLocaleTimeString('fa-IR',{hour:'2-digit'}):d.toLocaleDateString('fa-IR',{day:'numeric',month:'short'}),requests:0,tokens:0});
+  }
+  var map={};buckets.forEach(function(x){map[x.key]=x;});
+  rows.forEach(function(row){
+    var d=new Date(row.created_at||0),key=days===1?d.toISOString().slice(0,13):d.toISOString().slice(0,10),bucket=map[key];
+    if(bucket){bucket.requests++;bucket.tokens+=Number(row.total_tokens)||0;}
+  });
+  var max=Math.max(1,...buckets.map(function(x){return x.tokens||x.requests;}));
+  return '<div class="bb-rm-daily">'+buckets.map(function(x){var v=x.tokens||x.requests,pct=Math.max(2,Math.round(v/max*100));return '<span class="bb-rm-day" title="'+bbRmN(x.requests)+' درخواست · '+bbRmN(x.tokens)+' توکن"><span class="bb-rm-day-track"><i style="height:'+pct+'%"></i></span><b>'+bbRmN(x.requests)+'</b><small>'+esc(x.label)+'</small></span>';}).join('')+'</div>';
+}
 function bbProviderResourcePanel() {
   bbResourceMonitorEnsureCss();
   var cache=xl(BB_RESOURCE_MONITOR_CACHE_KEY,null)||{}, providers=cache.providers||{}, cf=providers.cloudflare||{}, groq=providers.groq||{}, openai=providers.openai||{};
@@ -9673,12 +9693,16 @@ function bbProviderResourcePanel() {
       '</div><div class="bb-rm-note">'+(cache.error?'<span class="bb-rm-error">'+esc(cache.error)+'</span> · ':'')+'آخرین دریافت اطلاعات هوشمند: '+esc(bbRmTime(cache.fetched_at))+' · آمار توکن‌ها از درخواست‌های واقعی بیمه‌بان پرو ثبت می‌شوند؛ اطلاعات حساب و صورتحساب فقط در صورت دسترسی رسمی ارائه‌دهنده نمایش داده می‌شود.</div></section>';
   }
   var summary=providers[selected]||{};
+  var activeDays=Number(ui.resourceDays)||30;
+  var rangeHtml='<div class="bb-rm-range">'+[[1,'امروز'],[7,'۷ روز'],[30,'۳۰ روز']].map(function(x){return '<button type="button" class="'+(activeDays===x[0]?'active':'')+'" data-a="bb-resource-range" data-days="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   var detail='<section class="bb-rm-center"><header class="bb-rm-detail-head"><button type="button" data-a="bb-resource-back">→ بازگشت به همه منابع</button><span class="bb-rm-head-main"><i class="bb-rm-head-icon">'+ic(selected==='supabase'?'database':selected==='cloudflare'?'cloud':'brain-circuit',21)+'</i><span class="bb-rm-head-copy"><b>'+title+'</b><small>گزارش تفصیلی مصرف و سلامت سرویس</small></span></span><button type="button" class="btn btn-s btn-sm" data-a="bb-resource-refresh-all">'+ic('rot',13)+' تازه‌سازی همه</button></header>';
+  if(selected!=='supabase') detail+=rangeHtml;
   if(selected==='supabase') {
     detail+='<div class="bb-rm-detail-grid">'+stat('اندازه پایگاه داده',bbRmBytes(sup.database_size_bytes))+stat('تعداد جدول‌های عمومی',bbRmN(sup.public_table_count))+stat('درخواست‌های مرکز هوشمند',bbRmN(sup.ai_requests))+stat('رویدادهای مصرف هوش مصنوعی',bbRmN(sup.provider_usage_events))+stat('آخرین ثبت مصرف',bbRmTime(sup.last_provider_usage_at))+stat('توابع Edge فعال','۹ تابع؛ شامل ابزارهای آزمایشی')+'</div><div class="bb-rm-note">اندازه پایگاه داده از PostgreSQL خوانده می‌شود. تعداد اجرای Edge Functionها و سهمیه صورتحساب کل پروژه از این عدد استنباط نمی‌شود؛ برای آن‌ها دسترسی Management API لازم است.</div>';
   } else {
     detail+='<div class="bb-rm-detail-grid">'+stat('درخواست‌های ۳۰ روز',bbRmN(summary.requests))+stat('درخواست موفق',bbRmN(summary.successful_requests))+stat('خطاها',bbRmN(summary.failed_requests))+stat('توکن ورودی',bbRmN(summary.input_tokens))+stat('توکن خروجی',bbRmN(summary.output_tokens))+stat('مجموع توکن',bbRmN(summary.total_tokens))+'</div>';
-    detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>تفکیک مصرف بر اساس مدل</b><small>۳۰ روز گذشته</small></div>'+bbRmModelsTable(summary)+'</div>';
+    detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>روند روزانه مصرف</b><small>'+bbRmN(cache.days||30)+' روز گذشته · تعداد درخواست‌ها</small></div>'+bbRmDailyChart(selected)+'</div>';
+    detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>تفکیک مصرف بر اساس مدل</b><small>'+bbRmN(cache.days||30)+' روز گذشته</small></div>'+bbRmModelsTable(summary)+'</div>';
     if(selected==='groq') {
       var rl=summary.last_rate_limit||{};
       detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>محدودیت‌های نرخ آخرین پاسخ</b><small>از هدرهای واقعی API</small></div>'+
@@ -12214,6 +12238,7 @@ function onClick(e) {
     case 'bbmetrics-refresh': bbPlatformMetricsLoad(true).then(function (m) { return bbTrafficCentralUpload(false).then(function () { return bbTrafficCentralFetch(true); }).then(function () { bbResourcePatch(); toast(m && !m.error ? 'آمار GitHub و گزارش دستگاه‌ها به‌روزرسانی شد ✓' : (m && m.error ? m.error : 'دریافت آمار ممکن نشد'), {type:m && !m.error?'ok':'warn'}); }); }); break;
     case 'bb-resource-open': ui.resourceProvider = el.getAttribute('data-provider') || ''; render(); break;
     case 'bb-resource-back': ui.resourceProvider = ''; render(); break;
+    case 'bb-resource-range': ui.resourceDays = Number(el.getAttribute('data-days')) || 30; bbResourceMonitorLoad(true); break;
     case 'bb-resource-refresh-all': bbResourceCenterRefreshAll(); break;
     case 'vins': {
       var tin = el.getAttribute('data-t'), ta = $('#' + tin);
