@@ -133,7 +133,7 @@ async function cloudflareUsage(days: number) {
     : [];
   return {
     status: "available", rows, cost_rows: costRows,
-    cost_status: costRows.length ? "available" : (costResult.status === 403 ? "permission_required" : "unavailable"),
+    cost_status: costResult.ok && costResult.payload?.success === true ? "available" : (costResult.status === 403 ? "permission_required" : "unavailable"),
     cost_message: costRows.length ? "" : "گزارش هزینه در منبع صورتحساب این حساب در دسترس نیست یا مجوز Billing Read کافی نیست.",
     fetched_at: new Date().toISOString(), source: "Cloudflare Billable Usage API",
   };
