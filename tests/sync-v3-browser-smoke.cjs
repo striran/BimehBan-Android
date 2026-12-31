@@ -111,7 +111,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     }
     await page.locator('#bn>.bi[data-p="customers"]').click();
     await page.locator('#fab').click();
-    await page.waitForSelector('#fc [name="referrerCode"]',{timeout:5000});
+    await page.waitForFunction(()=>!!document.querySelector('#fc [name="referrerCode"]'),{timeout:5000});
     assert.equal(await page.locator('#fc [name="referrerCode"]').count(),1,
       'new customer form must expose an optional referral-code field');
     await page.locator('.ml:not(.closing) [data-a="mclose"]').last().click();
