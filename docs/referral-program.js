@@ -82,7 +82,9 @@
       return { status: 'ok', customer: matches[0] };
     }
     function isPolicyPaid(policy) {
-      if (!policy || policy.cancelled === true || policy.status === 'cancelled' || policy.voided === true) return false;
+      if (!policy || policy.cancelled === true || policy.voided === true ||
+          ['cancelled', 'void', 'refunded', 'returned'].indexOf(String(policy.status || '').toLowerCase()) >= 0 ||
+          ['cancelled', 'void', 'refunded', 'returned'].indexOf(String(policy.paymentStatus || '').toLowerCase()) >= 0) return false;
       if (policy.payType === 'cash') return policy.paid !== false && policy.paymentStatus !== 'unpaid' && policy.paymentStatus !== 'pending';
       if (policy.payType !== 'inst') return policy.paid === true || policy.paymentStatus === 'paid' || policy.paymentStatus === 'settled';
       var installments = Array.isArray(policy.installments) ? policy.installments : [];
