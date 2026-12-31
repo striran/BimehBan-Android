@@ -1,10 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
+
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
 const SERVICE_KEY = SECRET_KEYS.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const OPENAI_MODEL = (Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna").trim();
+const OWNER_UID = "zmQxrCA4zYRpo70HfcmSrH9Gtpk2";
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -40,6 +43,31 @@ async function rest(path: string, method = "GET", body?: unknown, prefer?: strin
     throw new Error("database_operation_failed");
   }
   return parsed;
+}
+
+function queueProviderUsage(row: Record<string, unknown>) {
+  const task = (async () => {
+    try {
+      await rest("ai_center_provider_usage", "POST", { owner_uid: OWNER_UID, ...row }, "return=minimal");
+    } catch {
+      console.warn("ai_center_provider_usage_persist_failed", { provider: row.provider, status: row.status });
+    }
+  })();
+  try { EdgeRuntime.waitUntil(task); } catch { void task; }
+}
+
+function providerRateLimits(headers: Headers): Record<string, string> {
+  const names = [
+    "x-ratelimit-limit-requests", "x-ratelimit-remaining-requests", "x-ratelimit-reset-requests",
+    "x-ratelimit-limit-tokens", "x-ratelimit-remaining-tokens", "x-ratelimit-reset-tokens",
+    "retry-after",
+  ];
+  const result: Record<string, string> = {};
+  for (const name of names) {
+    const value = headers.get(name);
+    if (value) result[name] = value.slice(0, 80);
+  }
+  return result;
 }
 
 function extractOutputText(payload: any): string {
@@ -146,6 +174,189 @@ async function claimNextQueued(requestId?: string) {
   return row?.id ? row : null;
 }
 
+function openAIRetryDelayMs(response: Response, attempt: number): number | null {
+  if (response.headers.get("x-should-retry")?.toLowerCase() === "false") return null;
+  const retryMsHeader = response.headers.get("retry-after-ms");
+  const retryMs = retryMsHeader ? Number(retryMsHeader) : Number.NaN;
+  if (Number.isFinite(retryMs) && retryMs >= 0) return Math.ceil(retryMs);
+  const retryAfter = response.headers.get("retry-after");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1_000);
+    const dateDelay = Date.parse(retryAfter) - Date.now();
+    if (Number.isFinite(dateDelay) && dateDelay >= 0) return Math.ceil(dateDelay);
+  }
+  return Math.min(1_000 * (2 ** attempt), 4_000) + Math.floor(Math.random() * 250);
+}
+
+async function requestOpenAIResponsesDirect(body: Record<string, unknown>, operation: string): Promise<any> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(45_000),
+    });
+    const payload = await response.json().catch(() => null);
+    if (response.ok && payload) {
+      const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
+      const inputDetails = usage.input_tokens_details && typeof usage.input_tokens_details === "object" ? usage.input_tokens_details : {};
+      queueProviderUsage({ provider: "openai", model: typeof payload.model === "string" ? payload.model : OPENAI_MODEL, operation, status: "success", http_status: response.status, input_tokens: Number.isFinite(usage.input_tokens) ? usage.input_tokens : null, output_tokens: Number.isFinite(usage.output_tokens) ? usage.output_tokens : null, total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null, rate_limit: providerRateLimits(response.headers) });
+      console.log("ai_center_openai_usage", {
+        provider: "openai", operation,
+        model: typeof payload.model === "string" ? payload.model : OPENAI_MODEL,
+        input_tokens: Number.isFinite(usage.input_tokens) ? usage.input_tokens : null,
+        output_tokens: Number.isFinite(usage.output_tokens) ? usage.output_tokens : null,
+        total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null,
+        cached_input_tokens: Number.isFinite(inputDetails.cached_tokens) ? inputDetails.cached_tokens : null,
+      });
+      return payload;
+    }
+    const providerError = payload?.error ?? {};
+    const code = typeof providerError.code === "string" ? providerError.code : "unknown";
+    const type = typeof providerError.type === "string" ? providerError.type : "unknown";
+    const requestId = response.headers.get("x-request-id") || response.headers.get("openai-request-id") || "unavailable";
+    const retryable = (response.status === 429 && ["rate_limit_exceeded", "slow_down"].includes(code)) ||
+      (response.status === 503 && code === "server_is_overloaded");
+    const delayMs = retryable ? openAIRetryDelayMs(response, attempt) : null;
+    queueProviderUsage({ provider: "openai", model: OPENAI_MODEL, operation, status: "error", http_status: response.status, rate_limit: providerRateLimits(response.headers) });
+    console.error("ai_center_openai_request_failed", {
+      operation, status: response.status, code, type, model: OPENAI_MODEL,
+      request_id: requestId, attempt: attempt + 1, retryable, retry_after_ms: delayMs,
+    });
+    if (!retryable || delayMs === null || attempt >= 2 || delayMs > 10_000) {
+      throw new Error("openai_http_" + response.status + "_" + code);
+    }
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  throw new Error("openai_retry_exhausted");
+}
+
+type AiProvider = { name: string; url: string; key: string; model: string };
+
+function configuredAiProviders(): AiProvider[] {
+  const providers: AiProvider[] = [];
+  const cfAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") ?? "";
+  const cfToken = Deno.env.get("CLOUDFLARE_API_TOKEN") ?? "";
+  if (cfAccount && cfToken) {
+    providers.push({
+      name: "cloudflare",
+      url: "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(cfAccount) + "/ai/v1/chat/completions",
+      key: cfToken,
+      model: Deno.env.get("CLOUDFLARE_AI_MODEL") ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    });
+  }
+
+  const groqKey = Deno.env.get("GROQ_API_KEY") ?? "";
+  if (groqKey) {
+    providers.push({
+      name: "groq",
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      key: groqKey,
+      model: Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b",
+    });
+  }
+
+  if (OPENAI_API_KEY) {
+    providers.push({ name: "openai", url: "https://api.openai.com/v1/responses", key: OPENAI_API_KEY, model: OPENAI_MODEL });
+  }
+  return providers;
+}
+
+function hasConfiguredAiProvider(): boolean {
+  return configuredAiProviders().length > 0;
+}
+
+async function requestChatProvider(provider: AiProvider, body: Record<string, unknown>, operation: string): Promise<any> {
+  const textConfig = body.text && typeof body.text === "object" ? body.text as Record<string, unknown> : {};
+  const formatConfig = textConfig.format && typeof textConfig.format === "object"
+    ? textConfig.format as Record<string, unknown> : {};
+  const schema = formatConfig.schema && typeof formatConfig.schema === "object" ? formatConfig.schema : null;
+  const systemParts = [
+    ...(typeof body.instructions === "string" ? [body.instructions] : []),
+    ...(schema ? ["خروجی باید دقیقاً با JSON Schema زیر منطبق باشد و هیچ متن دیگری خارج از JSON نداشته باشد:\n" + JSON.stringify(schema)] : []),
+  ];
+  const messages = [
+    ...(systemParts.length ? [{ role: "system", content: systemParts.join("\n\n") }] : []),
+    { role: "user", content: String(body.input ?? "") },
+  ];
+  const response = await fetch(provider.url, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + provider.key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: provider.model,
+      messages,
+      max_tokens: typeof body.max_output_tokens === "number" && Number.isFinite(body.max_output_tokens)
+        ? body.max_output_tokens : 2_500,
+      response_format: { type: "json_object" },
+      stream: false,
+    }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload) {
+    const error = payload?.error ?? payload?.errors?.[0] ?? {};
+    const code = typeof error.code === "string" ? error.code : "http_" + response.status;
+    queueProviderUsage({ provider: provider.name, model: provider.model, operation, status: "error", http_status: response.status, rate_limit: providerRateLimits(response.headers) });
+    console.error("ai_center_provider_request_failed", {
+      provider: provider.name, operation, status: response.status, code,
+      model: provider.model, retry_after: response.headers.get("retry-after") || null,
+    });
+    throw new Error(provider.name + "_http_" + response.status + "_" + code);
+  }
+  const content = payload.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error(provider.name + "_empty_response");
+  }
+  const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
+  queueProviderUsage({ provider: provider.name, model: typeof payload.model === "string" ? payload.model : provider.model, operation, status: "success", http_status: response.status, input_tokens: Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : null, output_tokens: Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null, total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null, rate_limit: providerRateLimits(response.headers) });
+  console.log("ai_center_provider_usage", {
+    provider: provider.name, operation,
+    model: typeof payload.model === "string" ? payload.model : provider.model,
+    input_tokens: Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : null,
+    output_tokens: Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null,
+    total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null,
+  });
+  return {
+    status: "completed",
+    model: typeof payload.model === "string" ? payload.model : provider.model,
+    usage: {
+      input_tokens: usage.prompt_tokens,
+      output_tokens: usage.completion_tokens,
+      total_tokens: usage.total_tokens,
+      input_tokens_details: { cached_tokens: usage.prompt_tokens_details?.cached_tokens ?? 0 },
+    },
+    output: [{ type: "message", content: [{ type: "output_text", text: content }] }],
+  };
+}
+
+async function requestOpenAIResponses(body: Record<string, unknown>, operation: string): Promise<any> {
+  const providers = configuredAiProviders();
+  if (!providers.length) throw new Error("ai_provider_not_configured");
+
+  for (let index = 0; index < providers.length; index++) {
+    const provider = providers[index];
+    try {
+      const result = provider.name === "openai"
+        ? await requestOpenAIResponsesDirect(body, operation)
+        : await requestChatProvider(provider, body, operation);
+      console.log("ai_center_provider_selected", { provider: provider.name, operation, model: provider.model });
+      return result;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message.slice(0, 120) : "unknown";
+      console.warn("ai_center_provider_fallback", {
+        failed_provider: provider.name,
+        next_provider: providers[index + 1]?.name ?? "none",
+        operation,
+        reason,
+      });
+    }
+  }
+
+  console.error("ai_center_all_providers_failed", { operation, providers_tried: providers.map((item) => item.name) });
+  throw new Error("all_ai_providers_unavailable");
+}
+
 async function callOpenAI(messages: Array<{ role: string; content: string }>) {
   const conversation = messages
     .filter((message) => message.role === "user" || message.role === "assistant")
@@ -168,57 +379,16 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
     "خروجی را دقیقاً مطابق JSON Schema خواسته‌شده تولید کن.",
   ].join("\n");
 
-  let response: Response;
-  try {
-    response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + OPENAI_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: OPENAI_MODEL,
-        store: false,
-        reasoning: { effort: "low" },
-        max_output_tokens: 3000,
-        instructions,
-        input: conversation,
-        text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
-      }),
-      signal: AbortSignal.timeout(30_000),
-    });
-  } catch (error) {
-    const errorName = error instanceof Error ? error.name : "unknown";
-    const timedOut = errorName === "TimeoutError";
-    console.error("ai_center_openai_transport_error", { error_name: errorName, timed_out: timedOut });
-    throw new Error(timedOut ? "ai_provider_timeout" : "ai_provider_network_error");
-  }
-
-  const providerRequestId = response.headers.get("x-request-id")?.slice(0, 100) ?? null;
-  const rawPayload = await response.text();
-  let payload: any = null;
-  try {
-    payload = rawPayload ? JSON.parse(rawPayload) : null;
-  } catch {
-    console.error("ai_center_openai_invalid_json", {
-      http_status: response.status,
-      response_length: rawPayload.length,
-      request_id: providerRequestId,
-    });
-    throw new Error("ai_provider_invalid_json_response");
-  }
-
-  if (!response.ok) {
-    const providerError = payload?.error ?? {};
-    console.error("ai_center_openai_error", {
-      http_status: response.status,
-      error_type: typeof providerError.type === "string" ? providerError.type.slice(0, 80) : null,
-      error_code: typeof providerError.code === "string" ? providerError.code.slice(0, 100) : null,
-      error_param: typeof providerError.param === "string" ? providerError.param.slice(0, 100) : null,
-      request_id: providerRequestId,
-    });
-    throw new Error("ai_provider_http_error");
-  }
+  const payload = await requestOpenAIResponses({
+    model: OPENAI_MODEL,
+    store: false,
+    reasoning: { effort: "low" },
+    max_output_tokens: 3000,
+    instructions,
+    input: conversation,
+    text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
+  }, "initial_review");
+  const providerRequestId = typeof payload?.id === "string" ? payload.id.slice(0, 100) : null;
 
   const outputItems = Array.isArray(payload?.output) ? payload.output : [];
   const contentParts = outputItems.flatMap((item: any) =>
@@ -372,7 +542,7 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("apikey") !== SERVICE_KEY) {
     return json({ ok: false, error: "unauthorized" }, 401);
   }
-  if (!OPENAI_API_KEY) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
+  if (!hasConfiguredAiProvider()) return json({ ok: false, error: "ai_provider_not_configured" }, 503);
 
   let body: Record<string, unknown> = {};
   try {
