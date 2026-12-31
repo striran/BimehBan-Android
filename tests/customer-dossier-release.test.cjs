@@ -140,4 +140,6 @@ test('resource telemetry is private and records provider usage without prompts',
   assert.ok(monitor.includes('cloudflareUsage'));
   assert.ok(monitor.includes('openaiUsage'));
   assert.ok(monitor.includes('resource_monitor_snapshot'));
+  assert.ok(monitor.includes('supabaseManagementUsage'));
+  assert.ok(html.includes('تعداد درخواست‌های رسمی API'));
 });
