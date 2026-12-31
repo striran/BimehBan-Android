@@ -6,7 +6,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   function normalizePhone(value){
-    var s=String(value==null?'':value).replace(/[^\d+]/g,'');
+    var s=String(value==null?'':value).replace(/[۰-۹٠-٩]/g,function(d){var p='۰۱۲۳۴۵۶۷۸۹'.indexOf(d);return String(p>=0?p:'٠١٢٣٤٥٦٧٨٩'.indexOf(d));}).replace(/[^\d+]/g,'');
     if(s.indexOf('+98')===0)s='0'+s.slice(3);
     else if(s.indexOf('0098')===0)s='0'+s.slice(4);
     else if(s.indexOf('98')===0&&s.length===12)s='0'+s.slice(2);
