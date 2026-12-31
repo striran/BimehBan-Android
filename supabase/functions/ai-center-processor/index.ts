@@ -7,7 +7,6 @@ const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
 const SERVICE_KEY = SECRET_KEYS.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const OPENAI_MODEL = (Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna").trim();
-const OWNER_UID = "zmQxrCA4zYRpo70HfcmSrH9Gtpk2";
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -45,10 +44,10 @@ async function rest(path: string, method = "GET", body?: unknown, prefer?: strin
   return parsed;
 }
 
-function queueProviderUsage(row: Record<string, unknown>) {
+function queueProviderUsage(ownerUid: string, row: Record<string, unknown>) {
   const task = (async () => {
     try {
-      await rest("ai_center_provider_usage", "POST", { owner_uid: OWNER_UID, ...row }, "return=minimal");
+      await rest("ai_center_provider_usage", "POST", { owner_uid: ownerUid, ...row }, "return=minimal");
     } catch {
       console.warn("ai_center_provider_usage_persist_failed", { provider: row.provider, status: row.status });
     }
@@ -189,7 +188,7 @@ function openAIRetryDelayMs(response: Response, attempt: number): number | null 
   return Math.min(1_000 * (2 ** attempt), 4_000) + Math.floor(Math.random() * 250);
 }
 
-async function requestOpenAIResponsesDirect(body: Record<string, unknown>, operation: string): Promise<any> {
+async function requestOpenAIResponsesDirect(body: Record<string, unknown>, operation: string, ownerUid: string): Promise<any> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -201,7 +200,7 @@ async function requestOpenAIResponsesDirect(body: Record<string, unknown>, opera
     if (response.ok && payload) {
       const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
       const inputDetails = usage.input_tokens_details && typeof usage.input_tokens_details === "object" ? usage.input_tokens_details : {};
-      queueProviderUsage({ provider: "openai", model: typeof payload.model === "string" ? payload.model : OPENAI_MODEL, operation, status: "success", http_status: response.status, input_tokens: Number.isFinite(usage.input_tokens) ? usage.input_tokens : null, output_tokens: Number.isFinite(usage.output_tokens) ? usage.output_tokens : null, total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null, rate_limit: providerRateLimits(response.headers) });
+      queueProviderUsage(ownerUid, { provider: "openai", model: typeof payload.model === "string" ? payload.model : OPENAI_MODEL, operation, status: "success", http_status: response.status, input_tokens: Number.isFinite(usage.input_tokens) ? usage.input_tokens : null, output_tokens: Number.isFinite(usage.output_tokens) ? usage.output_tokens : null, total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null, rate_limit: providerRateLimits(response.headers) });
       console.log("ai_center_openai_usage", {
         provider: "openai", operation,
         model: typeof payload.model === "string" ? payload.model : OPENAI_MODEL,
@@ -267,7 +266,7 @@ function hasConfiguredAiProvider(): boolean {
   return configuredAiProviders().length > 0;
 }
 
-async function requestChatProvider(provider: AiProvider, body: Record<string, unknown>, operation: string): Promise<any> {
+async function requestChatProvider(provider: AiProvider, body: Record<string, unknown>, operation: string, ownerUid: string): Promise<any> {
   const textConfig = body.text && typeof body.text === "object" ? body.text as Record<string, unknown> : {};
   const formatConfig = textConfig.format && typeof textConfig.format === "object"
     ? textConfig.format as Record<string, unknown> : {};
@@ -297,7 +296,7 @@ async function requestChatProvider(provider: AiProvider, body: Record<string, un
   if (!response.ok || !payload) {
     const error = payload?.error ?? payload?.errors?.[0] ?? {};
     const code = typeof error.code === "string" ? error.code : "http_" + response.status;
-    queueProviderUsage({ provider: provider.name, model: provider.model, operation, status: "error", http_status: response.status, rate_limit: providerRateLimits(response.headers) });
+    queueProviderUsage(ownerUid, { provider: provider.name, model: provider.model, operation, status: "error", http_status: response.status, rate_limit: providerRateLimits(response.headers) });
     console.error("ai_center_provider_request_failed", {
       provider: provider.name, operation, status: response.status, code,
       model: provider.model, retry_after: response.headers.get("retry-after") || null,
@@ -330,7 +329,7 @@ async function requestChatProvider(provider: AiProvider, body: Record<string, un
   };
 }
 
-async function requestOpenAIResponses(body: Record<string, unknown>, operation: string): Promise<any> {
+async function requestOpenAIResponses(body: Record<string, unknown>, operation: string, ownerUid: string): Promise<any> {
   const providers = configuredAiProviders();
   if (!providers.length) throw new Error("ai_provider_not_configured");
 
@@ -338,8 +337,8 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
     const provider = providers[index];
     try {
       const result = provider.name === "openai"
-        ? await requestOpenAIResponsesDirect(body, operation)
-        : await requestChatProvider(provider, body, operation);
+        ? await requestOpenAIResponsesDirect(body, operation, ownerUid)
+        : await requestChatProvider(provider, body, operation, ownerUid);
       console.log("ai_center_provider_selected", { provider: provider.name, operation, model: provider.model });
       return result;
     } catch (error) {
@@ -357,7 +356,7 @@ async function requestOpenAIResponses(body: Record<string, unknown>, operation: 
   throw new Error("all_ai_providers_unavailable");
 }
 
-async function callOpenAI(messages: Array<{ role: string; content: string }>) {
+async function callOpenAI(messages: Array<{ role: string; content: string }>, ownerUid: string) {
   const conversation = messages
     .filter((message) => message.role === "user" || message.role === "assistant")
     .slice(-24)
@@ -387,7 +386,7 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>) {
     instructions,
     input: conversation,
     text: { format: { type: "json_schema", name: "bimehban_request_review", strict: true, schema: outputSchema } },
-  }, "initial_review");
+  }, "initial_review", ownerUid);
   const providerRequestId = typeof payload?.id === "string" ? payload.id.slice(0, 100) : null;
 
   const outputItems = Array.isArray(payload?.output) ? payload.output : [];
@@ -494,7 +493,7 @@ async function processOne(requestId?: string) {
       order: "created_at.asc",
       limit: "40",
     }).toString());
-    const assessment = await callOpenAI(Array.isArray(messages) ? messages : []);
+    const assessment = await callOpenAI(Array.isArray(messages) ? messages : [], claimed.owner_uid);
     const finalStatus = assessment.action === "no_change" ? "completed" : "awaiting_approval";
     const assistantContent = formatAssistantMessage(assessment);
 
