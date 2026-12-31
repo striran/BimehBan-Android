@@ -111,7 +111,7 @@ async function sendSms(to: string, message: string) {
   if (cfg.provider === "kavenegar") {
     const params = new URLSearchParams({ receptor: to, message });
     if (cfg.sender) params.set("sender", cfg.sender);
-    const response = await fetch("https://api.kavenegar.com/v1/" + encodeURIComponent(cfg.apiKey) + "/sms/send.json", {
+    const response = await fetch("https://api.kavenegar.com/v1/" + encodeURIComponent(String(cfg.apiKey || "")) + "/sms/send.json", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: params,
       signal: AbortSignal.timeout(15_000),
     }).catch(() => null);
@@ -123,7 +123,7 @@ async function sendSms(to: string, message: string) {
   }
   if (cfg.provider === "smsir") {
     const response = await fetch("https://api.sms.ir/v1/send/bulk", {
-      method: "POST", headers: { "X-API-KEY": cfg.apiKey, "Content-Type": "application/json" },
+      method: "POST", headers: { "X-API-KEY": String(cfg.apiKey || ""), "Content-Type": "application/json" },
       body: JSON.stringify({ lineNumber: Number(cfg.line), messageText: message, mobiles: [to], sendDateTime: null }),
       signal: AbortSignal.timeout(15_000),
     }).catch(() => null);
@@ -318,7 +318,7 @@ async function syncDelivery(ownerUid: string, body: any) {
     let deliveryState: number | null = null;
     try {
       if (row.provider === "kavenegar" && cfg.provider === "kavenegar") {
-        const url = "https://api.kavenegar.com/v1/" + encodeURIComponent(cfg.apiKey) + "/sms/status.json?messageid=" + encodeURIComponent(row.provider_message_id);
+        const url = "https://api.kavenegar.com/v1/" + encodeURIComponent(String(cfg.apiKey || "")) + "/sms/status.json?messageid=" + encodeURIComponent(row.provider_message_id);
         const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
         const payload: any = await response.json().catch(() => null);
         if (response.ok && Number(payload?.return?.status) === 200) {
@@ -328,7 +328,7 @@ async function syncDelivery(ownerUid: string, body: any) {
       } else if (row.provider === "smsir" && cfg.provider === "smsir") {
         if (row.provider_message_id) {
           const response = await fetch("https://api.sms.ir/v1/send/" + encodeURIComponent(row.provider_message_id), {
-            headers: { "X-API-KEY": cfg.apiKey }, signal: AbortSignal.timeout(10_000),
+            headers: { "X-API-KEY": String(cfg.apiKey || "") }, signal: AbortSignal.timeout(10_000),
           });
           const payload: any = await response.json().catch(() => null);
           if (response.ok && [1, 200].includes(Number(payload?.status))) {
@@ -337,10 +337,10 @@ async function syncDelivery(ownerUid: string, body: any) {
           }
         } else if (row.provider_pack_id) {
           const packId = String(row.provider_pack_id);
-          let packRows = smsIrPackCache.get(packId);
-          if (!packRows) {
+          let packRows: any[] = smsIrPackCache.get(packId) || [];
+          if (!smsIrPackCache.has(packId)) {
             const response = await fetch("https://api.sms.ir/v1/send/pack/" + encodeURIComponent(packId), {
-              headers: { "X-API-KEY": cfg.apiKey }, signal: AbortSignal.timeout(10_000),
+              headers: { "X-API-KEY": String(cfg.apiKey || "") }, signal: AbortSignal.timeout(10_000),
             });
             const payload: any = await response.json().catch(() => null);
             const dataRows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.data?.messages) ? payload.data.messages : [];
