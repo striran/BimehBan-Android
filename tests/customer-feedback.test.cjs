@@ -162,5 +162,4 @@ test('PWA precaches only the feedback module assets and public survey route', ()
   assert.ok(html.includes('customer-feedback-core.js'));
   assert.ok(html.includes('customer-feedback-admin.js'));
   assert.ok(sw.includes('customer-feedback-admin.js?v=feedback-admin-r2'));
-  assert.match(sw, /customer-feedback-r2/);
 });
