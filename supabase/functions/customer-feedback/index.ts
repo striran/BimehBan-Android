@@ -349,7 +349,7 @@ async function retryFailedBatch(ownerUid: string, body: any) {
   if (!queued) return json({ ok: true, sent: 0, failed: 0, skipped, exhausted, remaining: 0 });
   const result = await sendBatch(ownerUid, { campaignId, limit: queued, retryOnly: true });
   const payload = await result.json();
-  return json({ ...payload, skipped, exhausted });
+  return json({ ...payload, skipped: skipped + Number(payload.skipped || 0), exhausted });
 }
 
 async function syncDelivery(ownerUid: string, body: any) {
