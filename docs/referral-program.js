@@ -414,7 +414,7 @@
     }
     function renderRules() {
       var rows = config().rules.slice().sort(function(a, b) { return number(a.threshold) - number(b.threshold); });
-      return '<div class="bb-rp-section-head"><div><h3>قوانین پاداش</h3><p>قوانین را خودتان کنترل کنید؛ تغییر هر قانون از تاریخ جدید اثر می‌گذارد و جایزه‌های صادرشده دست‌نخورده می‌مانند.</p></div><button type="button" class="btn btn-p" data-rp-action="new-rule">افزودن قانون</button></div>' +
+      return '<div class="bb-rp-section-head bb-rp-rules-head"><div><h3>قوانین پاداش</h3><p>قوانین را خودتان کنترل کنید؛ تغییر هر قانون از تاریخ جدید اثر می‌گذارد و جایزه‌های صادرشده دست‌نخورده می‌مانند.</p></div><button type="button" class="btn btn-p bb-rp-add-rule-btn" data-rp-action="new-rule" aria-label="افزودن قانون جدید"><span class="bb-rp-add-rule-icon">+</span><span>افزودن قانون جدید</span></button></div>' +
         '<div class="bb-rp-rules-grid">' + rows.map(function(rule) {
           return '<article class="bb-rp-rule-card' + (rule.active === false ? ' is-archived' : '') + '"><div class="bb-rp-rule-top"><span class="bb-rp-rule-icon">' + (rule.rewardType === 'free' ? '★' : rule.rewardType === 'fixed' ? '◇' : '%') + '</span><span class="bb-rp-rule-state">' + (rule.active === false ? 'بایگانی‌شده' : 'فعال') + '</span></div>' +
             '<b>' + esc(rule.name || 'قانون پاداش') + '</b><strong>' + fa(rule.threshold) + ' معرفی موفق</strong><span>' + esc(ruleRewardLabel(rule)) + '</span>' +
@@ -513,27 +513,144 @@
             (item.reward.expiresAt ? '<small>انقضا: ' + fa(dateOnly(item.reward.expiresAt)) + '</small>' : '') + '</article>';
         }).join('') : '<div class="bb-rp-empty">هنوز پاداشی صادر نشده است؛ پس از تکمیل شرایط قوانین، پاداش خودکار ثبت می‌شود.</div>') + '</div>';
     }
+    function isQualifiedByActiveRules(customer, rules, allPolicies) {
+      return !!(customer && rules && rules.length && rules.some(function(rule) {
+        return (allPolicies || policies()).some(function(policy) { return core.policyEligible(customer, policy, rule); });
+      }));
+    }
+    function renderReferralDonut(total, qualified) {
+      var radius = 34, circumference = 2 * Math.PI * radius;
+      var ratio = total > 0 ? Math.max(0, Math.min(1, qualified / total)) : 0;
+      var dash = (circumference * ratio).toFixed(2);
+      return '<div class="bb-rp-donut-wrap"><svg class="bb-rp-status-donut" viewBox="0 0 96 96" role="img" aria-label="وضعیت معرفی‌ها: ' + fa(qualified) + ' موفق از ' + fa(total) + '">' +
+        '<circle cx="48" cy="48" r="' + radius + '" class="bb-rp-donut-track"/>' +
+        '<circle cx="48" cy="48" r="' + radius + '" class="bb-rp-donut-success" stroke-dasharray="' + dash + ' ' + circumference.toFixed(2) + '" transform="rotate(-90 48 48)"/>' +
+        '<text x="48" y="46" class="bb-rp-donut-value">' + fa(qualified) + '</text><text x="48" y="60" class="bb-rp-donut-caption">موفق</text></svg></div>';
+    }
+    function renderMonthlySalesChart(referrerRows) {
+      var today = new Date(), periods = [], byMonth = Object.create(null), total = 0;
+      for (var i = 5; i >= 0; i--) {
+        var date = new Date(today.getFullYear(), today.getMonth() - i, 1);
+        var key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+        var label = '';
+        try { label = new Intl.DateTimeFormat('fa-IR', { month: 'short' }).format(date); }
+        catch (_) { label = fa(date.getMonth() + 1); }
+        periods.push({ key: key, label: label, premium: 0, policies: 0 });
+        byMonth[key] = periods[periods.length - 1];
+      }
+      (referrerRows || []).forEach(function(referrer) {
+        getReferrals(referrer.id).forEach(function(child) {
+          referralSales(child.id).forEach(function(policy) {
+            if (!policy || !String(policy.number || '').trim()) return;
+            var month = dateOnly(policy.createdAt || policy.issuedAt || policy.start).slice(0, 7);
+            if (!byMonth[month]) return;
+            byMonth[month].premium += number(policy.premium);
+            byMonth[month].policies += 1;
+            total += number(policy.premium);
+          });
+        });
+      });
+      var max = Math.max.apply(Math, periods.map(function(p) { return p.premium; }).concat([1]));
+      var bars = periods.map(function(period, index) {
+        var x = 22 + index * 55, h = period.premium > 0 ? Math.max(4, period.premium / max * 88) : 2;
+        var y = 112 - h;
+        return '<g><rect class="bb-rp-sales-bar' + (period.premium > 0 ? '' : ' is-empty') + '" x="' + x + '" y="' + y.toFixed(1) + '" width="29" height="' + h.toFixed(1) + '" rx="6"><title>' +
+          esc(period.label + ' · ' + money(period.premium) + ' · ' + fa(period.policies) + ' بیمه‌نامه') + '</title></rect><text class="bb-rp-sales-label" x="' + (x + 14.5) + '" y="132">' + esc(period.label) + '</text></g>';
+      }).join('');
+      return '<div class="bb-rp-sales-chart-wrap"><svg class="bb-rp-sales-chart" viewBox="0 0 350 144" role="img" aria-label="حق‌بیمه بیمه‌نامه‌های صادرشده مشتریان معرفی‌شده در شش ماه اخیر">' +
+        '<line x1="12" y1="114" x2="338" y2="114" class="bb-rp-chart-axis"/>' + bars + '</svg><div class="bb-rp-chart-total"><small>حق‌بیمه ثبت‌شده در شش ماه اخیر</small><b>' + money(total) + '</b></div></div>';
+    }
+    function renderProgressCards(referrerRows, active) {
+      if (!referrerRows.length) return '<div class="bb-rp-empty">هنوز مشتری‌ای با کد معرف خود، شخص دیگری را معرفی نکرده است. پس از ثبت اولین رابطه، روند پیشرفت هر معرف در این بخش نمایش داده می‌شود.</div>';
+      if (!active.length) return '<div class="bb-rp-empty">برای نمایش مراحل پیشرفت، ابتدا دست‌کم یک قانون پاداش را فعال کنید.</div>';
+      return referrerRows.map(function(referrer) {
+        var progress = core.progressSummary(referrer.id, customers(), policies(), active);
+        var rewards = getRewards(referrer);
+        var available = rewards.filter(function(reward) {
+          return reward && reward.status === 'available' && (!reward.expiresAt || new Date(reward.expiresAt).getTime() >= Date.now());
+        }).length;
+        var usedRewards = rewards.filter(function(reward) { return reward && reward.status === 'used'; }).length;
+        var issuedRewards = rewards.filter(function(reward) { return reward && ['available', 'used', 'expired'].indexOf(reward.status) >= 0; }).length;
+        var usedIds = rewards.filter(function(reward) { return reward && reward.status === 'used' && reward.usedPolicyId; }).map(function(reward) { return String(reward.usedPolicyId); });
+        var usedAmount = policies().filter(function(policy) { return policy && usedIds.indexOf(String(policy.id)) >= 0; }).reduce(function(sum, policy) {
+          return sum + number(policy.referralDiscountAmount);
+        }, 0);
+        var nextText = progress.nextRule ? (esc(progress.nextRule.name) + ' · ' + fa(progress.nextRule.threshold) + ' معرفی موفق') :
+          (progress.finalReached ? 'تمام مراحل قوانین فعال تکمیل شده‌اند' : 'قانون فعالی برای پیشرفت وجود ندارد');
+        var stages = progress.milestones.map(function(stage) {
+          var pct = Math.min(100, Math.round(stage.count * 100 / stage.threshold));
+          var tone = stage.completed ? 'completed' : (stage.id === progress.nextRuleId ? 'current' : 'future');
+          return '<div class="bb-rp-stage ' + tone + '"><div class="bb-rp-stage-top"><b>' + esc(stage.name) + '</b><span>' +
+            (stage.completed ? 'تکمیل‌شده' : fa(stage.count) + ' از ' + fa(stage.threshold)) + '</span></div><div class="bb-rp-stage-track"><i style="width:' + pct + '%"></i></div><small>' +
+            esc(ruleRewardLabel({ rewardType: stage.rewardType, rewardValue: stage.rewardValue })) + '</small></div>';
+        }).join('');
+        var children = getReferrals(referrer.id).map(function(child) {
+          var eligible = isQualifiedByActiveRules(child, active, policies());
+          var issued = referralSales(child.id).filter(function(policy) { return policy && String(policy.number || '').trim(); });
+          var soldTypes = [];
+          issued.forEach(function(policy) {
+            var type = types().filter(function(item) { return String(item.id) === String(policy.typeId); })[0];
+            var label = type ? type.name : 'نوع نامشخص';
+            if (soldTypes.indexOf(label) < 0) soldTypes.push(label);
+          });
+          return '<div class="bb-rp-progress-person"><span class="bb-rp-avatar small">' + esc(String(child.name || 'م').trim().slice(0, 1)) +
+            '</span><div class="bb-rp-progress-person-copy"><b>' + esc(child.name || 'مشتری بدون نام') + '</b><small>' +
+            (eligible ? 'بیمه‌نامه واجد شرایط و تسویه‌شده' : (issued.length ? 'بیمه‌نامه ثبت شده؛ شرایط پاداش کامل نشده' : 'در انتظار صدور بیمه‌نامه واجد شرایط')) +
+            ' · ' + fa(issued.length) + ' بیمه‌نامه' + (soldTypes.length ? ' · ' + esc(soldTypes.join('، ')) : '') +
+            '</small></div><span class="bb-rp-progress-status ' + (eligible ? 'qualified' : 'pending') + '">' + (eligible ? 'موفق' : 'در انتظار') + '</span></div>';
+        }).join('');
+        return '<article class="bb-rp-progress-card"><header class="bb-rp-progress-head"><div><span class="bb-rp-progress-kicker">معرف مستقیم</span><b>' + esc(referrer.name || 'مشتری بدون نام') +
+          '</b><small dir="ltr">' + esc(codeFor(referrer)) + '</small></div><span class="bb-rp-progress-count">' + fa(progress.total) + ' معرفی</span></header>' +
+          '<div class="bb-rp-progress-stats"><span><small>موفق</small><b>' + fa(progress.qualified) + '</b></span><span><small>در انتظار</small><b>' + fa(progress.pending) +
+          '</b></span><span><small>پاداش صادرشده</small><b>' + fa(issuedRewards) + '</b></span><span><small>قابل مصرف</small><b>' + fa(available) + '</b></span></div>' +
+          '<section class="bb-rp-next-milestone"><div class="bb-rp-next-top"><div><small>مرحله بعدی پاداش</small><b>' + nextText + '</b></div><strong>' +
+          fa(progress.percent) + '٪</strong></div><div class="bb-rp-next-track"><i style="width:' + progress.percent + '%"></i></div>' +
+          '<div class="bb-rp-next-foot"><span>' + (progress.nextRule ? 'تا دریافت این مرحله ' + fa(progress.remaining) + ' معرفی موفق باقی مانده' : 'وضعیت: تکمیل') +
+          '</span><span>پاداش مصرف‌شده: ' + money(usedAmount) + ' · مصرف: ' + fa(usedRewards) + '</span></div></section>' +
+          '<div class="bb-rp-progress-stages">' + stages + '</div><div class="bb-rp-progress-people"><div class="bb-rp-progress-people-title"><b>افراد معرفی‌شده</b><small>' +
+          fa(progress.total) + ' نفر</small></div>' + children + '</div></article>';
+      }).join('');
+    }
     function renderOverview() {
-      var allLinks = customers().filter(function(c) { return c && c.referral && c.referral.referrerCustomerId; });
-      var qualified = allLinks.filter(function(c) { return c.referral.status === 'qualified'; }), rewards = [];
-      customers().forEach(function(c) { getRewards(c).forEach(function(r) { rewards.push(r); }); });
-      var available = rewards.filter(function(r) { return r.status === 'available' && (!r.expiresAt || new Date(r.expiresAt).getTime() >= Date.now()); }).length;
-      var attributable = [];
-      allLinks.forEach(function(c) { referralSales(c.id).forEach(function(p) { attributable.push(p); }); });
-      var premium = attributable.reduce(function(s, p) { return s + number(p.premium); }, 0);
-      var commission = attributable.reduce(function(s, p) { return s + number(p.commission); }, 0);
+      var allLinks = customers().filter(function(customer) { return customer && customer.referral && customer.referral.referrerCustomerId; });
+      var active = activeRules().slice().sort(function(a, b) { return number(a.threshold) - number(b.threshold); });
+      var referrers = customers().filter(function(customer) { return customer && getReferrals(customer.id).length; });
+      var progressRows = referrers.map(function(referrer) { return { customer: referrer, progress: core.progressSummary(referrer.id, customers(), policies(), active) }; });
+      var qualified = progressRows.reduce(function(sum, row) { return sum + row.progress.qualified; }, 0);
+      var pending = Math.max(0, allLinks.length - qualified);
+      var rewardRows = [];
+      customers().forEach(function(customer) { getRewards(customer).forEach(function(reward) { rewardRows.push(reward); }); });
+      var available = rewardRows.filter(function(reward) {
+        return reward && reward.status === 'available' && (!reward.expiresAt || new Date(reward.expiresAt).getTime() >= Date.now());
+      }).length;
+      var premium = 0, commission = 0;
+      allLinks.forEach(function(child) {
+        referralSales(child.id).forEach(function(policy) {
+          if (!policy || !String(policy.number || '').trim()) return;
+          premium += number(policy.premium);
+          commission += number(policy.commission);
+        });
+      });
       var chosen = findCustomer(ui.selectedCustomer);
-      if (!chosen) chosen = customers().filter(function(c) { return getReferrals(c.id).length; })[0] || customers()[0] || null;
+      if (!chosen) chosen = referrers[0] || customers()[0] || null;
       if (chosen) ui.selectedCustomer = chosen.id;
-      return '<div class="bb-rp-kpis"><article><small>رابطه‌های معرفی</small><b>' + fa(allLinks.length) + '</b><span>مشتری دارای معرف</span></article>' +
-        '<article><small>معرفی‌های موفق</small><b>' + fa(qualified.length) + '</b><span>صدور و تسویه کامل</span></article>' +
-        '<article><small>پاداش آماده مصرف</small><b>' + fa(available) + '</b><span>اعتبار مشتریان معرف</span></article>' +
-        '<article><small>حق‌بیمه منتسب</small><b>' + money(premium) + '</b><span>کارکرد مشتریان معرفی‌شده</span></article></div>' +
-        '<section class="bb-rp-overview-grid"><div class="bb-rp-overview-main"><div class="bb-rp-section-head"><div><h3>پروفایل معرف</h3><p>مشتری را انتخاب کنید تا کد اختصاصی و وضعیت شبکه‌اش نمایش داده شود.</p></div></div>' +
+      var progressContent = renderProgressCards(referrers, active);
+      return '<div class="bb-rp-kpis"><article><small>معرفی‌های ثبت‌شده</small><b>' + fa(allLinks.length) + '</b><span>کل رابطه‌های مستقیم</span></article>' +
+        '<article><small>معرفی‌های موفق</small><b>' + fa(qualified) + '</b><span>بیمه‌نامه واجد شرایط و تسویه‌شده</span></article>' +
+        '<article><small>در انتظار تکمیل</small><b>' + fa(pending) + '</b><span>نیازمند خرید واجد شرایط</span></article>' +
+        '<article><small>پاداش آماده مصرف</small><b>' + fa(available) + '</b><span>اعتبار مشتریان معرف</span></article></div>' +
+        '<section class="bb-rp-dashboard-charts"><article class="bb-rp-chart-card"><div class="bb-rp-chart-head"><div><h3>وضعیت معرفی‌ها</h3><p>تفکیک معرفی‌های موفق و در انتظار</p></div><strong>' + fa(allLinks.length) + '</strong></div>' +
+        '<div class="bb-rp-chart-body">' + renderReferralDonut(allLinks.length, qualified) + '<div class="bb-rp-chart-legend"><span><i class="qualified"></i><b>' + fa(qualified) + '</b><small>موفق</small></span>' +
+        '<span><i class="pending"></i><b>' + fa(pending) + '</b><small>در انتظار</small></span></div></div></article>' +
+        '<article class="bb-rp-chart-card"><div class="bb-rp-chart-head"><div><h3>روند فروش معرفی‌ها</h3><p>حق‌بیمه بیمه‌نامه‌های صادرشده در ۶ ماه اخیر</p></div><strong>' + money(premium) + '</strong></div>' +
+        renderMonthlySalesChart(referrers) + '<div class="bb-rp-chart-foot">کارمزد منتسب ثبت‌شده: ' + money(commission) + '</div></article></section>' +
+        '<section class="bb-rp-progress-section"><div class="bb-rp-section-head"><div><h3>پیشرفت معرف‌ها تا دریافت پاداش</h3><p>درصد پیشرفت، تعداد معرفی باقی‌مانده، پاداش‌های صادرشده و مصرف‌شده برای هر مشتری.</p></div><span class="bb-rp-muted">' +
+        fa(referrers.length) + ' معرف دارای زیرمجموعه</span></div><div class="bb-rp-progress-list">' + progressContent + '</div></section>' +
+        '<section class="bb-rp-overview-grid"><div class="bb-rp-overview-main"><div class="bb-rp-section-head"><div><h3>کد اختصاصی معرف</h3><p>مشتری را انتخاب کنید تا کد دعوت و آمار شبکه اختصاصی او نمایش داده شود.</p></div></div>' +
         customerSelect(chosen ? chosen.id : '', 'selectedCustomer', true, 'انتخاب مشتری') + '<div id="bb-rp-code-card">' + renderCodeCard(chosen) + '</div></div>' +
         '<aside class="bb-rp-overview-aside"><div class="bb-rp-aside-metric"><small>کارمزد بیمه‌های معرفی‌شده</small><b>' + money(commission) + '</b></div>' +
-        '<div class="bb-rp-aside-metric"><small>قوانین فعال</small><b>' + fa(activeRules().length) + '</b></div>' +
-        '<div class="bb-rp-aside-note">کدها از شناسه ثابت مشتری تولید می‌شوند؛ هیچ کد تکراری به‌صورت دستی تعریف نمی‌شود. گزارش مالی بر پایه بیمه‌نامه‌های ثبت‌شده است.</div></aside></section>' +
+        '<div class="bb-rp-aside-metric"><small>قوانین فعال</small><b>' + fa(active.length) + '</b></div>' +
+        '<div class="bb-rp-aside-note">میزان پیشرفت هر مرحله با قوانین فعال محاسبه می‌شود. معرفی موفق فقط با بیمه‌نامه صادرشده و تسویه کامل شمارش خواهد شد.</div></aside></section>' +
         '<section class="bb-rp-callout"><span>✦</span><div><b>پاداش‌ها با تغییر قوانین بازنویسی نمی‌شوند.</b><small>برای هر تغییر، نسخه تازه قانون ساخته می‌شود و پاداش‌های قبلی با تصویر همان قانون نگهداری می‌شوند.</small></div></section>';
     }
     function renderPage() {
@@ -955,6 +1072,47 @@
       return (Array.isArray(rules) ? rules : []).some(function(rule) {
         return list.some(function(policy) { return self.policyEligible(customer, policy, rule); });
       });
+    },
+    progressSummary: function(referrerId, allCustomers, allPolicies, rules) {
+      var rows = Array.isArray(allCustomers) ? allCustomers : [];
+      var list = Array.isArray(allPolicies) ? allPolicies : [];
+      var self = this;
+      var direct = rows.filter(function(customer) {
+        return customer && customer.referral && String(customer.referral.referrerCustomerId) === String(referrerId);
+      });
+      var active = (Array.isArray(rules) ? rules : []).filter(function(rule) {
+        return rule && rule.active !== false && Number(rule.threshold) > 0;
+      }).slice().sort(function(a, b) { return Number(a.threshold) - Number(b.threshold); });
+      var successful = direct.filter(function(customer) {
+        return active.some(function(rule) { return list.some(function(policy) { return self.policyEligible(customer, policy, rule); }); });
+      }).length;
+      var milestones = active.map(function(rule) {
+        var threshold = Math.max(1, Math.floor(Number(rule.threshold) || 1));
+        var count = self.qualifyingCount(referrerId, rule, rows, list);
+        return {
+          id: String(rule.id || ''),
+          name: String(rule.name || 'پاداش معرفی'),
+          threshold: threshold,
+          count: count,
+          rewardType: String(rule.rewardType || 'percent'),
+          rewardValue: Number(rule.rewardValue) || 0,
+          completed: count >= threshold
+        };
+      });
+      var next = milestones.filter(function(item) { return !item.completed; })[0] || null;
+      return {
+        total: direct.length,
+        qualified: successful,
+        pending: Math.max(0, direct.length - successful),
+        milestones: milestones,
+        nextRule: next,
+        nextRuleId: next ? next.id : '',
+        nextCount: next ? next.count : 0,
+        nextThreshold: next ? next.threshold : 0,
+        remaining: next ? Math.max(0, next.threshold - next.count) : 0,
+        percent: next ? Math.min(100, Math.round(next.count * 100 / next.threshold)) : (milestones.length ? 100 : 0),
+        finalReached: milestones.length > 0 && !next
+      };
     },
     reconcileRewardQualification: function(reward, qualifyingCount, at) {
       if (!reward || !reward.snapshot || reward.status === 'used' || reward.status === 'expired') return false;
