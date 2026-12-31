@@ -17590,7 +17590,7 @@ window.xstat=xstat;window.toast=toast;window.xl=xl;window.xs=xs;window.fbConfig=
 window.fbGetToken=fbGetToken;window.bbTrafficAdd=bbTrafficAdd;window.emptyD=emptyD;window.defS=defS;
 window.migrate=migrate;window.xrebuild=xrebuild;window._save=_save;window.apply=apply;
 window.xrender=xrender;
-window.BBSensitiveGuard={setUnlocked:function(v){syncControlsUnlocked=!!v;render();},isUnlocked:function(){return !!syncControlsUnlocked;}};
+window.BBSensitiveGuard={setUnlocked:function(v,quiet){syncControlsUnlocked=!!v;if(!quiet)render();},isUnlocked:function(){return !!syncControlsUnlocked;}};
 var bbPerfMeasuredRender=render;
 render=function(){
   var startedAt=(window.performance&&performance.now)?performance.now():Date.now();
