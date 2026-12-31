@@ -95,6 +95,22 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       await page.waitForTimeout(220);
     }
     await page.waitForFunction(()=>!!window.BBSyncV3Core&&!!window.BBSyncV3Master&&!!window.BBSyncV3AppAdapter&&!!window.BBSyncV3Storage&&typeof window.bbV3Register==='function',{timeout:15000});
+    const referralInstallProbe=await page.evaluate(()=>({
+      module:!!window.BBReferralProgram&&typeof window.BBReferralProgram.codeFor==='function',
+      nav:!!document.querySelector('#bn>.bi[data-p="referrals"]'),
+      core:!!window.BBReferralProgramCore&&typeof window.BBReferralProgramCore.isReferralQualified==='function'
+    }));
+    assert.deepEqual(referralInstallProbe,{module:true,nav:true,core:true},
+      'referral module must load and register its dedicated navigation destination');
+    await page.locator('#bn>.bi[data-p="referrals"]').click();
+    await page.waitForSelector('#app .bb-referral-page',{timeout:5000});
+    for(const tab of ['network','rewards','rules','reports','overview']){
+      await page.locator('#app .bb-rp-tabs [data-rp-action="tab"][data-tab="'+tab+'"]').click();
+      await page.waitForFunction(tab=>document.querySelector('#app .bb-rp-tabs [data-rp-action="tab"].active')?.getAttribute('data-tab')===tab,tab);
+      assert.equal(await page.locator('#app .bb-referral-page').count(),1,'referral '+tab+' tab must remain mounted');
+    }
+    await page.locator('#bn>.bi[data-p="settings"]').click();
+    await page.waitForSelector('#bb-ai-center-settings-card',{timeout:5000});
     const remoteUiSignatureProbe=await page.evaluate(()=>{
       const fingerprint=window.__BB_TEST_UI_REFRESH_FINGERPRINT__;
       const changed=window.__BB_TEST_REMOTE_UI_STATE_CHANGED__;
