@@ -17,6 +17,8 @@ test('cash policies count as settled; installment policies require every install
   assert.equal(referral.isPolicyPaid({ payType: 'inst', installments: [{ paid: true }, { paid: false }] }), false);
   assert.equal(referral.isPolicyPaid({ payType: 'inst', installments: [{ paid: true }, { paid: true }] }), true);
   assert.equal(referral.isPolicyPaid({ payType: 'cash', cancelled: true }), false);
+  assert.equal(referral.isPolicyPaid({ payType: 'unknown' }), false);
+  assert.equal(referral.isPolicyPaid({ payType: 'unknown', paymentStatus: 'settled' }), true);
 });
 
 test('a qualifying referral requires a paid policy of the selected type after rule effective date', () => {

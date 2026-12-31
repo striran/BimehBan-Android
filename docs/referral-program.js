@@ -83,7 +83,8 @@
     }
     function isPolicyPaid(policy) {
       if (!policy || policy.cancelled === true || policy.status === 'cancelled' || policy.voided === true) return false;
-      if (policy.payType !== 'inst') return policy.paid !== false && policy.paymentStatus !== 'unpaid' && policy.paymentStatus !== 'pending';
+      if (policy.payType === 'cash') return policy.paid !== false && policy.paymentStatus !== 'unpaid' && policy.paymentStatus !== 'pending';
+      if (policy.payType !== 'inst') return policy.paid === true || policy.paymentStatus === 'paid' || policy.paymentStatus === 'settled';
       var installments = Array.isArray(policy.installments) ? policy.installments : [];
       return installments.length > 0 && installments.every(function(item) { return !!(item && item.paid); });
     }
@@ -647,7 +648,11 @@
     function openCsv() {
       var rows = reportRows(), data = [['معرف', 'کد معرف', 'تعداد معرفی', 'معرفی موفق', 'تعداد بیمه نامه', 'حق بیمه', 'کارمزد']];
       rows.forEach(function(r) { data.push([r.customer.name, codeFor(r.customer), r.referrals, r.qualified, r.policies, r.premium, r.commission]); });
-      var csv = '\uFEFF' + data.map(function(row) { return row.map(function(cell) { return '"' + String(cell == null ? '' : cell).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+      var csv = '\uFEFF' + data.map(function(row) { return row.map(function(cell) {
+        var value = String(cell == null ? '' : cell);
+        if (/^\s*[=+\-@]/.test(value)) value = "'" + value;
+        return '"' + value.replace(/"/g, '""') + '"';
+      }).join(','); }).join('\r\n');
       var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob), a = app.document.createElement('a');
       a.href = url; a.download = 'bimehban-referral-report.csv'; app.document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function() { URL.revokeObjectURL(url); }, 1200);
@@ -809,7 +814,8 @@
     },
     isPolicyPaid: function(policy) {
       if (!policy || policy.cancelled === true || policy.status === 'cancelled' || policy.voided === true) return false;
-      if (policy.payType !== 'inst') return policy.paid !== false && policy.paymentStatus !== 'unpaid' && policy.paymentStatus !== 'pending';
+      if (policy.payType === 'cash') return policy.paid !== false && policy.paymentStatus !== 'unpaid' && policy.paymentStatus !== 'pending';
+      if (policy.payType !== 'inst') return policy.paid === true || policy.paymentStatus === 'paid' || policy.paymentStatus === 'settled';
       var installments = Array.isArray(policy.installments) ? policy.installments : [];
       return installments.length > 0 && installments.every(function(item) { return !!(item && item.paid); });
     },
