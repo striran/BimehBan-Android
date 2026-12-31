@@ -114,7 +114,7 @@ test('customer creation form opts into the mobile full-screen shell and retains 
 test('resource monitoring center transfers the three existing resource tools and adds four independent providers',()=>{
   assert.ok(html.includes("h += bbResourcePanel();"),'the existing resource panel must be rendered from Settings');
   assert.ok(html.includes("h += bbProviderResourcePanel();"),'the four new provider pages must be rendered from Settings');
-  assert.equal((html.match(/bbResourcePanel\\(\\)/g)||[]).length,2,'legacy resource panel must have one definition and one Settings call only');
+  assert.equal((html.match(/bbResourcePanel\(\)/g)||[]).length,2,'legacy resource panel must have one definition and one Settings call only');
   for(const token of ["id:'resources'","data-a=\"bb-resource-open\"","data-a=\"bb-resource-refresh-all\"",
     "cloudflare:'Cloudflare Workers AI'","groq:'GroqCloud'","openai:'OpenAI API'","supabase:'Supabase'",
     "6 * 60 * 60 * 1000","bbResourceMonitorLoad(false)"])
