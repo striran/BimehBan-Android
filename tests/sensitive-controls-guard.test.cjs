@@ -10,6 +10,7 @@ const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'u
 test('sensitive controls use a dedicated local-only guard without touching sync-v3', () => {
   assert.ok(html.includes('BBSensitiveGuard={setUnlocked:'));
   assert.ok(html.includes('data-x="sgmanage"'));
+  assert.ok(html.includes('ماژول قفل امنیتی بارگذاری نشده است'), 'legacy confirmation must fail closed if the guard module is unavailable');
   assert.ok(html.includes('sensitive-controls-guard.js?v=1'));
   assert.ok(guard.includes("bb_sensitive_controls_guard_v1"));
   assert.ok(guard.includes("PBKDF2"));
