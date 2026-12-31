@@ -39,8 +39,16 @@
       var data=await api('public_view');
       document.getElementById('survey-title').textContent=data.title||'نظر شما برای ما ارزشمند است';
       document.getElementById('survey-intro').textContent=data.intro||'با چند پاسخ کوتاه به ما کمک می‌کنید خدمات بهتری ارائه کنیم.';
+      optout.hidden=false;
       if(data.alreadyAnswered){say('پاسخ شما قبلاً ثبت شده است','از وقتی که برای ثبت نظر گذاشتید سپاسگزاریم.','✓');return;}
-      form.hidden=false;state.classList.remove('show');optout.hidden=false;allowSubmit=true;
+      if(Array.isArray(data.questions)&&data.questions.length){
+        var allowed=Object.create(null);
+        data.questions.forEach(function(q){if(q&&q.id)allowed[String(q.id)]=true;});
+        document.querySelectorAll('[data-survey-question]').forEach(function(section){
+          section.hidden=!allowed[section.getAttribute('data-survey-question')];
+        });
+      }
+      form.hidden=false;state.classList.remove('show');allowSubmit=true;
     }catch(error){
       var message=error.message==='link_expired_or_invalid'?'این لینک معتبر نیست یا مهلت آن به پایان رسیده است.':error.message==='survey_closed'?'مهلت این نظرسنجی به پایان رسیده است.':'در حال حاضر امکان دریافت نظرسنجی وجود ندارد. لطفاً بعداً دوباره تلاش کنید.';
       say('امکان باز کردن نظرسنجی نیست',message,'!');
@@ -51,7 +59,7 @@
     submit.disabled=true;submit.textContent='در حال ثبت پاسخ…';
     try{
       var result=await api('public_submit',{overallRating:ratings.overall,consultationRating:ratings.consultation||null,followupRating:ratings.followup||null,npsScore:nps,comment:document.getElementById('comment').value||''});
-      allowSubmit=false;form.hidden=true;optout.hidden=true;say('سپاس از همراهی شما',result.message||'نظر شما با موفقیت ثبت شد و به بهبود خدمات ما کمک می‌کند.','✓');
+      allowSubmit=false;form.hidden=true;optout.hidden=false;say('سپاس از همراهی شما',result.message||'نظر شما با موفقیت ثبت شد و به بهبود خدمات ما کمک می‌کند.','✓');
     }catch(error){
       say('ثبت پاسخ انجام نشد',error.message==='already_answered'?'پاسخ این دعوت‌نامه قبلاً ثبت شده است.':'ارتباط برقرار نشد؛ دوباره تلاش کنید.','!');
       submit.disabled=false;submit.textContent='تلاش دوباره برای ثبت نظر';
