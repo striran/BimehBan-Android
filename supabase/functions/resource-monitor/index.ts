@@ -107,24 +107,36 @@ function summarize(rows: any[], days: number) {
 async function cloudflareUsage(days: number) {
   const account = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") ?? "";
   const token = Deno.env.get("CLOUDFLARE_API_TOKEN") ?? "";
-  if (!account || !token) return { status: "not_configured", rows: [], message: "کلید یا شناسه حساب Cloudflare در Secrets تنظیم نشده است." };
+  if (!account || !token) return { status: "not_configured", rows: [], cost_rows: [], message: "کلید یا شناسه حساب Cloudflare در Secrets تنظیم نشده است." };
   const from = startOfDay(Math.min(days,30)).toISOString();
   const to = new Date().toISOString();
-  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/billable/usage", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify({ Metric: "usage", Granularity: "DAILY", TimePeriod: { From: from, To: to } }),
-    signal: AbortSignal.timeout(12_000), cache: "no-store",
-  }).catch(() => null);
-  if (!response) return { status: "unavailable", rows: [], message: "ارتباط با API صورتحساب Cloudflare برقرار نشد." };
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.success !== true) {
-    return { status: response.status === 403 ? "permission_required" : "unavailable", rows: [], message: response.status === 403 ? "برای گزارش رسمی، مجوز Billing Read در توکن Cloudflare لازم است." : "گزارش رسمی مصرف Cloudflare در دسترس نیست.", http_status: response.status };
+  async function queryMetric(metric: "usage" | "cost") {
+    const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/billable/usage", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ Metric: metric, Granularity: "DAILY", TimePeriod: { From: from, To: to } }),
+      signal: AbortSignal.timeout(12_000), cache: "no-store",
+    }).catch(() => null);
+    if (!response) return { ok:false, status:0, payload:null };
+    return { ok:response.ok, status:response.status, payload:await response.json().catch(()=>null) };
   }
-  const rows = (Array.isArray(payload.result) ? payload.result : []).filter((x:any) =>
+  const [usageResult,costResult] = await Promise.all([queryMetric("usage"),queryMetric("cost")]);
+  if (!usageResult.ok || usageResult.payload?.success !== true) {
+    return { status: usageResult.status === 403 ? "permission_required" : "unavailable", rows: [], cost_rows: [], message: usageResult.status === 403 ? "برای گزارش رسمی، مجوز Billing Read در توکن Cloudflare لازم است." : "گزارش رسمی مصرف Cloudflare در دسترس نیست.", http_status: usageResult.status };
+  }
+  const relevant = (rows:any[]) => rows.filter((x:any) =>
     /workers ai|ai gateway/i.test(String(x.x_ProductFamilyName || "") + " " + String(x.x_BillableMetricName || "") + " " + String(x.ChargeDescription || ""))
   ).slice(0,500);
-  return { status: "available", rows, fetched_at: new Date().toISOString(), source: "Cloudflare Billable Usage API" };
+  const rows = relevant(Array.isArray(usageResult.payload.result) ? usageResult.payload.result : []);
+  const costRows = costResult.ok && costResult.payload?.success === true
+    ? relevant(Array.isArray(costResult.payload.result) ? costResult.payload.result : [])
+    : [];
+  return {
+    status: "available", rows, cost_rows: costRows,
+    cost_status: costRows.length ? "available" : (costResult.status === 403 ? "permission_required" : "unavailable"),
+    cost_message: costRows.length ? "" : "گزارش هزینه در منبع صورتحساب این حساب در دسترس نیست یا مجوز Billing Read کافی نیست.",
+    fetched_at: new Date().toISOString(), source: "Cloudflare Billable Usage API",
+  };
 }
 
 async function openaiUsage(days: number) {
@@ -132,15 +144,29 @@ async function openaiUsage(days: number) {
   if (!key) return { status: "admin_key_required", message: "برای گزارش رسمی مصرف و هزینه OpenAI به کلید مدیریتی Usage Read نیاز است." };
   const end = Math.floor(Date.now()/1000);
   const start = Math.floor(startOfDay(Math.min(days,30)).getTime()/1000);
-  const params = new URLSearchParams({ start_time: String(start), end_time: String(end), bucket_width: "1d" });
-  params.append("group_by[]", "model");
-  const response = await fetch("https://api.openai.com/v1/organization/usage/completions?" + params.toString(), {
-    headers: { Authorization: "Bearer " + key }, signal: AbortSignal.timeout(12_000), cache: "no-store",
-  }).catch(() => null);
-  if (!response) return { status: "unavailable", message: "ارتباط با API گزارش OpenAI برقرار نشد." };
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) return { status: response.status === 403 ? "permission_required" : "unavailable", message: response.status === 403 ? "کلید OpenAI مجوز گزارش Usage ندارد." : "گزارش رسمی OpenAI دریافت نشد.", http_status: response.status };
-  return { status: "available", data: payload, fetched_at: new Date().toISOString(), source: "OpenAI Organization Usage API" };
+  const usageParams = new URLSearchParams({ start_time: String(start), end_time: String(end), bucket_width: "1d" });
+  usageParams.append("group_by[]", "model");
+  const costParams = new URLSearchParams({ start_time: String(start), end_time: String(end), bucket_width: "1d" });
+  costParams.append("group_by[]", "line_item");
+  async function request(url: string) {
+    const response = await fetch(url, {
+      headers: { Authorization: "Bearer " + key }, signal: AbortSignal.timeout(12_000), cache: "no-store",
+    }).catch(() => null);
+    if (!response) return { ok:false, status:0, payload:null };
+    return { ok:response.ok, status:response.status, payload:await response.json().catch(()=>null) };
+  }
+  const [usage,costs] = await Promise.all([
+    request("https://api.openai.com/v1/organization/usage/completions?" + usageParams.toString()),
+    request("https://api.openai.com/v1/organization/costs?" + costParams.toString()),
+  ]);
+  if (!usage.ok) return { status: usage.status === 403 ? "permission_required" : "unavailable", message: usage.status === 403 ? "کلید OpenAI مجوز گزارش Usage ندارد." : "گزارش رسمی OpenAI دریافت نشد.", http_status: usage.status };
+  return {
+    status: "available", data: usage.payload,
+    costs: costs.ok ? costs.payload : null,
+    costs_status: costs.ok ? "available" : (costs.status === 403 ? "permission_required" : "unavailable"),
+    costs_message: costs.ok ? "" : "گزارش هزینه سازمان دریافت نشد؛ دسترسی Costs API را بررسی کنید.",
+    fetched_at: new Date().toISOString(), source: "OpenAI Organization Usage and Costs APIs",
+  };
 }
 
 Deno.serve(async (req: Request) => {
