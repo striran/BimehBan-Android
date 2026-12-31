@@ -92,7 +92,7 @@ test('campaign totals aggregate independently without counting test responses', 
     { campaign_id: 'a', send_status: 'failed', response_status: 'pending' },
     { campaign_id: 'b', send_status: 'sent', response_status: 'pending' }
   ];
-  const total = core.campaignTotals(campaigns, invitations, [], []);
+  const total = core.campaignTotals(campaigns, invitations, [{ campaign_id: 'a', overall_rating: 4 }], []);
   assert.equal(total.total, 5);
   assert.equal(total.delivered, 1);
   assert.equal(total.sent, 1);
