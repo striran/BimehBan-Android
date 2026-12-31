@@ -1402,11 +1402,11 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(desktopInstallmentLayout.display,'grid','desktop installment rows must wrap into a clear multi-row layout');
     assert.equal(desktopInstallmentLayout.actionsBelow,true,'desktop installment actions must sit below the description');
     assert.equal(desktopInstallmentLayout.overflow,false,'desktop installment rows must not overflow their card');
-    const desktopRefinementMetrics=await dashboard.evaluate(el=>{
-      const traffic=el.querySelector('.bb-traffic-body'),stats=traffic&&traffic.querySelector('.bb-traffic-stats'),management=el.querySelector('.bb-dash-management-grid');
+    const desktopRefinementMetrics=await dashboard.evaluate((el,trafficStatsOverflow)=>{
+      const management=el.querySelector('.bb-dash-management-grid');
       const cards=management?Array.from(management.children):[],overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
-      return {dashboardOverflow:overflow(el),trafficStatsOverflow:resourceTrafficDesktopOverflow,managementOverflow:cards.some(overflow)};
-    });
+      return {dashboardOverflow:overflow(el),trafficStatsOverflow:trafficStatsOverflow,managementOverflow:cards.some(overflow)};
+    },resourceTrafficDesktopOverflow);
     assert.equal(desktopRefinementMetrics.dashboardOverflow,false,'desktop dashboard must not overflow horizontally');
     assert.equal(desktopRefinementMetrics.trafficStatsOverflow,false,'desktop traffic statistics must not overlap or overflow');
     assert.equal(desktopRefinementMetrics.managementOverflow,false,'desktop management cards must not overflow');
@@ -1463,11 +1463,11 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(mobileInstallmentLayout.display,'grid','mobile installment rows must wrap into a clear multi-row layout');
     assert.equal(mobileInstallmentLayout.actionsBelow,true,'mobile installment actions must sit below the description');
     assert.equal(mobileInstallmentLayout.overflow,false,'mobile installment rows must not overflow their card');
-    const mobileRefinementMetrics=await dashboard.evaluate(el=>{
-      const traffic=el.querySelector('.bb-traffic-body'),stats=traffic&&traffic.querySelector('.bb-traffic-stats'),management=el.querySelector('.bb-dash-management-grid');
+    const mobileRefinementMetrics=await dashboard.evaluate((el,trafficStatsOverflow)=>{
+      const management=el.querySelector('.bb-dash-management-grid');
       const cards=management?Array.from(management.children):[],overflow=node=>!!node&&node.scrollWidth>node.clientWidth+2;
-      return {dashboardOverflow:overflow(el),trafficStatsOverflow:resourceTrafficMobileOverflow,managementOverflow:cards.some(overflow)};
-    });
+      return {dashboardOverflow:overflow(el),trafficStatsOverflow:trafficStatsOverflow,managementOverflow:cards.some(overflow)};
+    },resourceTrafficMobileOverflow);
     assert.equal(mobileRefinementMetrics.dashboardOverflow,false,'mobile dashboard must not overflow horizontally');
     assert.equal(mobileRefinementMetrics.trafficStatsOverflow,false,'mobile traffic statistics must not overlap or overflow');
     assert.equal(mobileRefinementMetrics.managementOverflow,false,'mobile management cards must not overflow');
