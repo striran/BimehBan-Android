@@ -37,10 +37,12 @@ test('executive dashboard becomes the primary classic view on desktop and mobile
   assert.ok(html.includes('function pDashboard() { return bbExecutiveDashboard(false); }'));
   assert.ok(html.includes('function pDashMobile() { return bbExecutiveDashboard(true); }'));
   const page=bodyOf('function bbExecutiveDashboard(mobile)', 'function pDashboard()');
-  for(const token of ['bb-dash-hero','bb-dash-kpis','bb-dash-finance-overview','روند فروش و ترکیب پرتفوی','تحلیل کارمزد و سود شرکت‌های بیمه','میز پیگیری روزانه','کنترل وصول و فرصت‌های فروش','هدف، تحلیل و کنترل منابع','bb-dash-quick-access','bbResourcePanel()']) {
+  for(const token of ['bb-dash-hero','bb-dash-kpis','bb-dash-finance-overview','روند فروش و ترکیب پرتفوی','تحلیل کارمزد و سود شرکت‌های بیمه','میز پیگیری روزانه','کنترل وصول و فرصت‌های فروش','هدف، تحلیل و کنترل منابع','bb-dash-quick-access']) {
     assert.ok(page.includes(token),'executive dashboard must contain '+token);
   }
   assert.equal((page.match(/bb-dash-kpi /g)||[]).length,6,'dashboard must provide six top-level management indicators');
+  assert.ok(!page.includes('bbResourcePanel()'),'resource usage panel must be moved out of the dashboard');
+  assert.ok(html.includes('h += bbResourcePanel();')&&html.includes('h += bbProviderResourcePanel();'),'resource center must live inside Settings');
 });
 
 test('monthly sales goal tracker uses a fintech progress ring while preserving real goal and sales data',()=>{
