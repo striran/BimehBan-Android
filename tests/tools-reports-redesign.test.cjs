@@ -54,6 +54,18 @@ test('professional utilities include installment planning, cash flow, renewals, 
   assert.ok(html.includes('bbt-pro-quality-row'),'data quality summary must be visible');
 });
 
+test('quick policy result list uses modern responsive cards and clear active filters',()=>{
+  for(const token of [
+    '#app .bbt-policy-card-list{gap:10px!important',
+    'color-mix(in srgb,rgb(var(--g1)) 18%,var(--ln))',
+    '#app .bbt-policy-card-meta>span',
+    '#app .bbt-policy-filter.on{',
+    '@media(max-width:650px){#app .bbt-policy-card',
+    '@media(max-width:380px){#app .bbt-policy-card',
+    '@media(prefers-reduced-motion:reduce){#app .bbt-policy-card'
+  ])assert.ok(html.includes(token),'missing responsive modern policy list styling '+token);
+  assert.ok(html.includes("data-a=\"open\" data-id=\"'+esc(c.id)+'\""),'policy result cards must still open the related customer dossier');
+});
 test('report chart selections render automatically and enforce chart-specific data requirements',()=>{
   assert.ok(html.includes("if(c.chart==='line'||c.chart==='area')"),'monthly trends must switch grouping to month');
   assert.ok(html.includes("if(c.chart==='stacked')"),'stacked mode must switch to installment data');
