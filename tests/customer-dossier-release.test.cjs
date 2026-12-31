@@ -130,6 +130,9 @@ test('resource telemetry is private and records provider usage without prompts',
   const agent=fs.readFileSync(path.join(__dirname,'../supabase/functions/ai-center-agent/index.ts'),'utf8');
   const monitor=fs.readFileSync(path.join(__dirname,'../supabase/functions/resource-monitor/index.ts'),'utf8');
   assert.ok(migration.includes('enable row level security'));
+  assert.ok(migration.includes('p_owner_uid text'));
+  assert.ok(!migration.includes('zmQxrCA4zYRpo70HfcmSrH9Gtpk2'));
+  assert.ok(!processor.includes('zmQxrCA4zYRpo70HfcmSrH9Gtpk2'));
   assert.ok(migration.includes('revoke all on table public.ai_center_provider_usage from anon, authenticated'));
   assert.ok(processor.includes('queueProviderUsage'));
   assert.ok(processor.includes('ai_center_provider_usage'));
