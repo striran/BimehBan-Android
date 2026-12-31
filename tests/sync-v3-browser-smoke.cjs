@@ -1250,7 +1250,6 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.ok(await dashboard.locator('.bb-dash-ops-card').count()>=3,'daily operations must include renewals, installments and claims');
     assert.ok(await dashboard.locator('.bb-dash-management-grid .ai-pro').count()>=2,'existing financial/target management panels must remain visible');
     assert.equal(await dashboard.locator('#bb-traffic-central-panel').count(),0,'resource usage panel must be removed from the dashboard');
-    await page.setViewportSize({width:1366,height:900});
     await page.locator('#bn [data-p="settings"]').click();
     await page.waitForFunction(()=>location.hash==='#/settings');
     await page.locator('[data-a="bbsettingscat"][data-cat="resources"]').click();
@@ -1323,10 +1322,10 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     const resourceTrafficDesktopOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
     await page.setViewportSize({width:390,height:844});
     const resourceTrafficMobileOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
-    await page.setViewportSize({width:1366,height:900});
     await page.locator('#bn [data-p="dashboard"]').click();
     await page.waitForFunction(()=>location.hash==='#/dashboard');
     await dashboard.waitFor({state:'visible',timeout:10000});
+    await page.setViewportSize({width:1366,height:900});
     assert.equal(await dashboard.locator('.bb-dash-management-grid>.bb-mgmt-card').count(),4,'management area must render four independently styled modules');
     for(const cls of ['bb-mgmt-insight','bb-mgmt-predictive','bb-mgmt-finance','bb-mgmt-target'])assert.equal(await dashboard.locator('.bb-dash-management-grid .'+cls).count(),1,'management module '+cls+' must be rendered');
     const commissionBarColors=await dashboard.locator('.bb-dash-bar-col>i').evaluateAll(els=>new Set(els.map(el=>el.style.getPropertyValue('--bar-top')).filter(Boolean)).size);
