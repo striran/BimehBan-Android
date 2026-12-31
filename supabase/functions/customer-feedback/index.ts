@@ -45,7 +45,7 @@ function randomToken() {
   return Array.from(bytes).map(x => x.toString(16).padStart(2, "0")).join("");
 }
 function serviceHeaders(extra: Record<string, string> = {}) {
-  return { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY, "Content-Type": "application/json", ...extra };
+  return { apikey: SERVICE_KEY, "Content-Type": "application/json", ...extra };
 }
 async function rest(path: string, method = "GET", body?: unknown, prefer = ""): Promise<any> {
   if (!PROJECT_URL || !SERVICE_KEY) throw new Error("server_not_configured");
@@ -169,8 +169,18 @@ async function sendBatch(ownerUid: string, body: any) {
   });
   const invitations = await select("customer_feedback_invitations", iq);
   let sent = 0, failed = 0;
+  const preferenceRows = await select("customer_feedback_sms_preferences", new URLSearchParams({
+    select: "customer_id,phone_e164,consent_status", owner_uid: "eq." + ownerUid, limit: "10000",
+  }));
+  const preferenceMap = new Map((Array.isArray(preferenceRows) ? preferenceRows : []).map((item: any) => [String(item.customer_id), item]));
   for (const invitation of Array.isArray(invitations) ? invitations : []) {
+    const preference: any = preferenceMap.get(String(invitation.customer_id));
     const recipient = phone(invitation.phone_e164);
+    if (!preference || preference.consent_status !== "opted_in" || phone(preference.phone_e164) !== recipient) {
+      await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", { send_status: "skipped", last_error: "consent_missing_or_revoked", updated_at: now() }, "return=minimal");
+      failed++;
+      continue;
+    }
     if (!recipient) {
       await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", { send_status: "skipped", last_error: "invalid_mobile", updated_at: now() }, "return=minimal");
       failed++;
@@ -258,7 +268,7 @@ async function adminHandler(ownerUid: string, body: any) {
   if (action === "dashboard") {
     const [campaigns, invitations, responses, cases, preferences] = await Promise.all([
       select("customer_feedback_campaigns", new URLSearchParams({ select: "*", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "100" })),
-      select("customer_feedback_invitations", new URLSearchParams({ select: "id,campaign_id,customer_id,customer_name,phone_e164,policy_type_name,insurer,send_status,response_status,provider_message_id,attempt_count,last_error,sent_at,delivered_at,responded_at,is_test,created_at", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "10000" })),
+      select("customer_feedback_invitations", new URLSearchParams({ select: "id,campaign_id,customer_id,customer_name,phone_e164,policy_number,policy_type_name,insurer,send_status,response_status,provider_message_id,attempt_count,last_error,sent_at,delivered_at,responded_at,is_test,created_at", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "10000" })),
       select("customer_feedback_responses", new URLSearchParams({ select: "*", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "5000" })),
       select("customer_feedback_cases", new URLSearchParams({ select: "*", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "1000" })),
       select("customer_feedback_sms_preferences", new URLSearchParams({ select: "customer_id,customer_name,phone_e164,consent_status,consent_source,consent_note,consent_at,updated_at", owner_uid: "eq." + ownerUid, limit: "10000" })),
@@ -314,7 +324,7 @@ async function adminHandler(ownerUid: string, body: any) {
       invitations.push({
         owner_uid: ownerUid, campaign_id: "", customer_id: row.customerId,
         customer_name: str(row.customerName, 120), phone_e164: mobile,
-        policy_id: str(row.policyId, 128) || null,
+        policy_id: str(row.policyId, 128) || null, policy_number: str(row.policyNumber, 80),
         policy_type_id: str(row.policyTypeId, 80) || null,
         policy_type_name: str(row.policyTypeName, 120), insurer: str(row.insurer, 120),
         send_status: "queued", response_status: "pending", provider: smsProvider().provider, is_test: false,
@@ -419,6 +429,9 @@ async function publicHandler(body: any) {
       consent_note: "لغو دریافت پیامک از طریق لینک عمومی نظرسنجی",
       consent_at: now(), updated_at: now(),
     }, "resolution=merge-duplicates,return=minimal");
+    await rest("customer_feedback_invitations?owner_uid=eq." + encodeURIComponent(ownerUid) + "&customer_id=eq." + encodeURIComponent(String(invitation.customer_id)) + "&send_status=eq.queued", "PATCH", {
+      send_status: "skipped", last_error: "customer_opted_out", updated_at: now(),
+    }, "return=minimal");
     await audit(ownerUid, "customer_opted_out", invitation.campaign_id, invitation.id);
     return json({ ok: true, message: "درخواست عدم دریافت پیامک ثبت شد." });
   }
@@ -470,7 +483,7 @@ Deno.serve(async (req: Request) => {
     body = raw ? JSON.parse(raw) : {};
   } catch { return json({ ok: false, error: "invalid_json" }, 400); }
   const action = str(body.action, 60);
-  if (["public_view","public_submit"].includes(action)) {
+  if (["public_view","public_submit","public_optout"].includes(action)) {
     try { return await publicHandler(body); }
     catch (error) {
       console.error("customer_feedback_public_error", error instanceof Error ? error.message : "unknown");
