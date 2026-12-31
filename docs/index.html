@@ -10310,7 +10310,7 @@ function bbExecutiveDashboard(mobile) {
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-top"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('award',17) + '</span><div><b>مشتریان برتر</b><small>رتبه‌بندی بر پایه مجموع حق بیمه صادرشده</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="customers">همه مشتریان</button></div>' + bbDashPeople((a.top||[]).slice(0,3),'v',function(r){return fa(r.n)+' بیمه‌نامه';},'top') + '</article>' +
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-debtors"><div class="bb-dash-card-head"><span class="bb-dash-section-icon red">' + ic('alert',17) + '</span><div><b>بیشترین بدهی اقساط</b><small>مشتریان دارای مانده سررسیدگذشته</small></div></div>' + bbDashPeople((a.debtors||[]).slice(0,3),'debt',function(r){return esc(r.c.phone||'بدون شماره تماس');},'debt') + '</article>' +
     '</div></section>';
-  h+='<section class="bb-dash-section" data-dash-section="management"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و عملکرد</h3><small>سود خالص برآوردی، هدف فروش و شاخص‌های مدیریتی</small></div></div>' +
+  h+='<section class="bb-dash-section" data-dash-section="management"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و کنترل منابع</h3><small>سود خالص برآوردی، هدف فروش و منابع فنی برنامه</small></div></div>' +
     '<div class="bb-dash-management-grid">' + bbDashManagementInsight() + bbDashManagementPredictive() + financePanel() + targetPanel() + '</div>' +
     '' +
   '</section>';
