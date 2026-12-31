@@ -131,6 +131,10 @@ test('admin module registers a lazy-loaded, Firebase-protected voice-of-customer
   assert.match(admin, /exportAll/);
   assert.doesNotMatch(admin, /bridge\.commit\(\)/);
   assert.match(admin, /if\(!loaded\)/);
+  assert.doesNotMatch(admin, /navOrder\.push\(['"]customer-feedback/);
+  const mainHtml = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8');
+  assert.match(mainHtml, /data-p="customer-feedback"/);
+  assert.match(mainHtml, /box\('صدای مشتری و تجربه مشتری'/);
 });
 
 test('server requires Firebase identity for management and re-checks consent at send time', () => {
