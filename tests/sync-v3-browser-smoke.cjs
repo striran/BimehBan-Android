@@ -1321,7 +1321,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.setViewportSize({width:1366,height:900});
     var resourceTrafficDesktopOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
     var resourceDesktopColumns=await resourcesView.locator('.bb-resource-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
-    await page.setViewportSize({width:390,height:844});
+    await page.setViewportSize({width:320,height:844});
     var resourceTrafficMobileOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
     var resourceMobileColumns=await resourcesView.locator('.bb-resource-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
     await page.locator('#bn [data-p="dashboard"]').click();
