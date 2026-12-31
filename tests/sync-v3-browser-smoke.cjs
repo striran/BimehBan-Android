@@ -1319,9 +1319,9 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       await page.waitForFunction(()=>document.querySelector('#bb-gh-state')&&document.querySelector('#bb-gh-state').textContent.includes('به‌روزرسانی نشد'),{timeout:15000});
     }
     await page.setViewportSize({width:1366,height:900});
-    const resourceTrafficDesktopOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
+    var resourceTrafficDesktopOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
     await page.setViewportSize({width:390,height:844});
-    const resourceTrafficMobileOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
+    var resourceTrafficMobileOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
     await page.locator('#bn [data-p="dashboard"]').click();
     await page.waitForFunction(()=>location.hash==='#/dashboard');
     await dashboard.waitFor({state:'visible',timeout:10000});
