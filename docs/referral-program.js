@@ -413,12 +413,12 @@
     }
     function renderReports() {
       var rows = reportRows(), totalPremium = rows.reduce(function(s, r) { return s + r.premium; }, 0), totalCommission = rows.reduce(function(s, r) { return s + r.commission; }, 0);
-      return '<div class="bb-rp-section-head"><div><h3>گزارش عملکرد معرفی‌ها</h3><p>فروش بیمه‌نامه‌های مشتریان معرفی‌شده، تفکیک‌شده بر اساس معرف مستقیم.</p></div><button type="button" class="btn btn-g" data-rp-action="export">خروجی CSV</button></div>' +
+      return '<div class="bb-rp-section-head"><div><h3>گزارش عملکرد معرفی‌ها</h3><p>فروش بیمه‌نامه‌های مشتریان معرفی‌شده، تفکیک‌شده بر اساس معرف مستقیم.</p></div><div class="bb-rp-export-actions"><button type="button" class="btn btn-g" data-rp-action="export">خروجی CSV / Excel</button><button type="button" class="btn btn-s" data-rp-action="print">چاپ / ذخیره PDF</button></div></div>' +
         '<div class="bb-rp-report-filters"><label class="bb-rp-control"><span>نوع بیمه</span><select class="inp" data-rp-filter="type"><option value="all">همه انواع</option>' +
         types().map(function(t) { return '<option value="' + esc(t.id) + '"' + (ui.reportType === String(t.id) ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') +
         '</select></label><label class="bb-rp-control"><span>جست‌وجوی معرف</span><input class="inp" data-rp-filter="search" value="' + esc(ui.search) + '" placeholder="نام یا کد معرف"></label>' +
-        '<label class="bb-rp-control"><span>از تاریخ صدور</span><input class="inp" type="date" data-rp-filter="from" value="' + esc(ui.fromDate) + '"></label>' +
-        '<label class="bb-rp-control"><span>تا تاریخ صدور</span><input class="inp" type="date" data-rp-filter="to" value="' + esc(ui.toDate) + '"></label></div>' +
+        '<label class="bb-rp-control"><span>از تاریخ صدور (شمسی)</span><div class="dw"><input class="inp num" id="rp-from-date" data-jd data-rp-filter="from" value="' + esc(ui.fromDate && bridge.formatJalali ? bridge.formatJalali(ui.fromDate) : '') + '" placeholder="۱۴۰۵/۱۰/۱۱" inputmode="numeric" maxlength="10"><button type="button" class="pb" data-a="pkopen" data-for="rp-from-date" aria-label="انتخاب تاریخ شروع">▦</button></div></label>' +
+        '<label class="bb-rp-control"><span>تا تاریخ صدور (شمسی)</span><div class="dw"><input class="inp num" id="rp-to-date" data-jd data-rp-filter="to" value="' + esc(ui.toDate && bridge.formatJalali ? bridge.formatJalali(ui.toDate) : '') + '" placeholder="۱۴۰۵/۱۲/۲۹" inputmode="numeric" maxlength="10"><button type="button" class="pb" data-a="pkopen" data-for="rp-to-date" aria-label="انتخاب تاریخ پایان">▦</button></div></label></div>' +
         '<div class="bb-rp-report-totals"><span><small>فروش منتسب</small><b>' + money(totalPremium) + '</b></span><span><small>کارمزد ثبت‌شده</small><b>' + money(totalCommission) + '</b></span><span><small>معرف فعال</small><b>' + fa(rows.length) + '</b></span></div>' +
         '<div class="bb-rp-table-wrap"><table class="bb-rp-table"><thead><tr><th>معرف</th><th>معرفی موفق</th><th>بیمه‌نامه</th><th>حق‌بیمه</th><th>کارمزد</th></tr></thead><tbody>' +
         (rows.length ? rows.map(function(r) { return '<tr><td><b>' + esc(r.customer.name) + '</b><small dir="ltr">' + esc(codeFor(r.customer)) + '</small></td><td>' + fa(r.qualified) + ' / ' + fa(r.referrals) + '</td><td>' + fa(r.policies) + '</td><td>' + money(r.premium) + '</td><td>' + money(r.commission) + '</td></tr>'; }).join('') :
@@ -445,8 +445,15 @@
         if (!direct.length) return '';
         return '<article class="bb-rp-network-card"><div class="bb-rp-network-parent"><span class="bb-rp-avatar">' + esc(String(referrer.name || 'م').trim().slice(0, 1)) + '</span><div><b>' + esc(referrer.name) + '</b><small dir="ltr">' + esc(codeFor(referrer)) + '</small></div><span class="bb-rp-count">' + fa(direct.length) + ' زیرمجموعه</span></div>' +
           '<div class="bb-rp-network-children">' + direct.map(function(child) {
-            var count = referralSales(child.id).length, stateLabel = child.referral.status === 'qualified' ? 'موفق' : 'در انتظار خرید واجد شرایط';
-            return '<div class="bb-rp-network-child"><span class="bb-rp-avatar small">' + esc(String(child.name || 'م').trim().slice(0, 1)) + '</span><div><b>' + esc(child.name) + '</b><small>' + esc(stateLabel) + ' · ' + fa(count) + ' بیمه‌نامه</small></div><strong dir="ltr">' + esc(codeFor(child)) + '</strong></div>';
+            var soldPolicies = referralSales(child.id), count = soldPolicies.length, stateLabel = child.referral.status === 'qualified' ? 'موفق' : 'در انتظار خرید واجد شرایط';
+            var soldTypes = [];
+            soldPolicies.forEach(function(policy) {
+              var type = types().filter(function(row) { return String(row.id) === String(policy.typeId); })[0];
+              var label = type ? type.name : 'نوع نامشخص';
+              if (soldTypes.indexOf(label) < 0) soldTypes.push(label);
+            });
+            var salesSummary = soldTypes.length ? 'نوع بیمه: ' + soldTypes.join('، ') : 'هنوز بیمه‌نامه‌ای ثبت نشده است';
+            return '<div class="bb-rp-network-child"><span class="bb-rp-avatar small">' + esc(String(child.name || 'م').trim().slice(0, 1)) + '</span><div><b>' + esc(child.name) + '</b><small>' + esc(stateLabel) + ' · ' + fa(count) + ' بیمه‌نامه · ' + esc(salesSummary) + '</small></div><strong dir="ltr">' + esc(codeFor(child)) + '</strong></div>';
           }).join('') + '</div></article>';
       }).join('');
       return '<div class="bb-rp-section-head"><div><h3>شبکه معرفی مستقیم</h3><p>زیرمجموعه‌ها و معرف بالادستی هر مشتری؛ پاداش در نسخه فعلی فقط به معرف مستقیم تعلق می‌گیرد.</p></div><span class="bb-rp-muted">' + fa(flat.length) + ' رابطه ثبت‌شده</span></div>' +
@@ -535,6 +542,7 @@
 #app .bb-rp-aside-metric b{font-size:1.06rem}
 #app .bb-rp-aside-note,#app .bb-rp-report-note,#app .bb-rp-footnote{color:var(--tx2);font-size:.67rem;line-height:1.9}
 #app .bb-rp-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#app .bb-rp-export-actions{display:flex;gap:7px;flex-wrap:wrap}
 #app .bb-rp-section-head h3{margin:0 0 4px;font-size:.95rem;font-weight:950}
 #app .bb-rp-code-card{margin-top:12px;padding:16px;border:1px solid rgba(var(--g1),.28);border-radius:17px;background:radial-gradient(ellipse at 5% 2%,rgba(var(--g1),.12),transparent 45%),var(--bg)}
 #app .bb-rp-code-copy{display:flex;flex-direction:column;gap:6px}
@@ -612,6 +620,17 @@
 #app .bb-rp-policy-reward>.hint{line-height:1.8}
 @media(max-width:900px){#app .bb-rp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#app .bb-rp-overview-grid{grid-template-columns:1fr}#app .bb-rp-overview-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#app .bb-rp-overview-aside .bb-rp-aside-note{grid-column:1/-1}}
 @media(max-width:767px){#app .bb-rp-hero{align-items:flex-start;flex-direction:column;border-radius:19px;padding:15px}#app .bb-rp-tabs button{padding:8px 10px;min-height:41px}#app .bb-rp-form-grid,#app .bb-rp-rules-grid,#app .bb-rp-rewards-grid,#app .bb-rp-report-filters{grid-template-columns:1fr}#app .bb-rp-form-foot{align-items:stretch;flex-direction:column}#app .bb-rp-form-foot>.btn{width:100%}#app .bb-rp-overview-main,#app .bb-rp-overview-aside{padding:12px;border-radius:16px}#app .bb-rp-network-children{padding-right:10px}#app .bb-rp-network-child{align-items:flex-start;flex-wrap:wrap}#app .bb-rp-network-child>strong{margin-right:40px}#app .bb-rp-report-totals{grid-template-columns:1fr}}
+@media print{
+  @page{margin:12mm}
+  body *{visibility:hidden!important}
+  #app .bb-referral-page,#app .bb-referral-page *{visibility:visible!important}
+  #app .bb-referral-page{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;padding:0!important;background:#fff!important;color:#111!important;box-shadow:none!important}
+  #app .bb-rp-tabs,#app .bb-rp-report-filters,#app .bb-rp-export-actions,#app .bb-rp-footnote{display:none!important}
+  #app .bb-rp-table-wrap{overflow:visible!important}
+  #app .bb-rp-table{min-width:0!important;font-size:9pt!important}
+  #app .bb-rp-table th,#app .bb-rp-table td{white-space:normal!important;color:#111!important}
+  #app .bb-rp-hero,#app .bb-rp-report-totals span,#app .bb-rp-kpis article{background:#fff!important;box-shadow:none!important;break-inside:avoid}
+}
 @media(prefers-reduced-motion:reduce){#app .bb-referral-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
       `;
       var style = app.document.createElement('style'); style.id = 'bb-referral-program-styles'; style.textContent = css; app.document.head.appendChild(style);
@@ -686,6 +705,7 @@
         config().enabled = config().enabled === false;
         save(); notify(config().enabled ? 'باشگاه مشتریان فعال شد.' : 'باشگاه مشتریان موقتاً غیرفعال شد؛ سوابق و پاداش‌ها حفظ شدند.', 'success');
       } else if (action === 'export') { event.preventDefault(); event.stopImmediatePropagation(); openCsv(); }
+      else if (action === 'print') { event.preventDefault(); event.stopImmediatePropagation(); if (typeof app.print === 'function') app.print(); }
     }
     function handleSubmit(event) {
       var form = event.target;
@@ -704,8 +724,13 @@
         if (host) host.innerHTML = renderCodeCard(findCustomer(ui.selectedCustomer));
       }
       if (el.getAttribute && el.getAttribute('data-rp-filter') === 'type') { ui.reportType = el.value || 'all'; bridge.refresh(); }
-      if (el.getAttribute && el.getAttribute('data-rp-filter') === 'from') { ui.fromDate = el.value || ''; bridge.refresh(); }
-      if (el.getAttribute && el.getAttribute('data-rp-filter') === 'to') { ui.toDate = el.value || ''; bridge.refresh(); }
+      if (el.getAttribute && (el.getAttribute('data-rp-filter') === 'from' || el.getAttribute('data-rp-filter') === 'to')) {
+        var parsedDate = bridge.parseJalali ? bridge.parseJalali(el.value) : (el.value || '');
+        if (el.value && !parsedDate) { notify('تاریخ واردشده معتبر نیست؛ نمونه درست: ۱۴۰۵/۱۰/۱۱', 'warn'); return; }
+        if (el.getAttribute('data-rp-filter') === 'from') ui.fromDate = parsedDate || '';
+        else ui.toDate = parsedDate || '';
+        bridge.refresh();
+      }
       if (el.getAttribute && el.getAttribute('data-rp-filter') === 'search') { ui.search = el.value || ''; if (ui.tab === 'reports' || ui.tab === 'network') bridge.refresh(); }
     }
     function handleInput(event) {
