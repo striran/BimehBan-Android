@@ -13769,6 +13769,7 @@ function xsetHtml() {
       '<p class="xok">رمز فعال است.</p><div class="xtb"><label style="font-size:.8rem">قفل خودکار بعد از:</label><select class="inp sm" id="xlm" style="width:auto">' + opt(1, '۱ دقیقه', L.mins) + opt(5, '۵ دقیقه', L.mins) + opt(15, '۱۵ دقیقه', L.mins) + opt(30, '۳۰ دقیقه', L.mins) + opt(0, 'هرگز', L.mins) + '</select>' +
       '<button class="btn btn-g btn-sm" data-x="lockoff">غیرفعال‌سازی</button></div><p>برای تغییر رمز، ابتدا غیرفعال و دوباره فعال کنید.</p>' :
       '<div class="xr"><input class="inp sm" id="xl1" type="password" placeholder="رمز جدید"><input class="inp sm" id="xl2" type="password" placeholder="تکرار رمز"></div><div class="xft"><button class="btn btn-p btn-sm" data-x="lockset">فعال‌سازی رمز</button></div><p>رمز فقط ورود به برنامه را روی همین دستگاه قفل می‌کند.</p>') + '</div>' +
+    '<div class="xsec bb-sg-guard-card"><div class="bb-sg-head"><span class="bb-sg-icon">' + ic('shield-check',20) + '</span><div><b>قفل کنترل‌های حساس</b><small>رمز، الگو یا ترکیب هر دو؛ تنظیمات این قفل فقط روی همین دستگاه ذخیره می‌شود.</small></div></div><button type="button" class="btn btn-g btn-sm" data-x="sgmanage">مدیریت قفل امنیتی</button></div>' +
     '<div class="xsec" id="bb-sync-panel"><div class="bb-sync-statusline"><h4>☁️ همگام‌سازی امن گوشی و کامپیوتر</h4><span id="xsst" class="' + (XS.bad ? 'xbad' : 'xok') + '" style="font-size:.78rem;font-weight:500">' + esc((xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken) ? (XS.st || 'حساب متصل؛ آماده همگام‌سازی') : 'اتصال برقرار نیست') + '</span></div>' +
     '<p style="font-size:.82rem;line-height:1.9;margin:8px 0">وضعیت اتصال و دریافت رویدادها در این قسمت قابل مشاهده است. برای جلوگیری از کلیک اشتباهی، عملیات مدیریتی تا زمان بازکردن قفل پنهان هستند.</p>' +
     '<div class="bb-sync-guardbar"><div><b>' + (syncControlsUnlocked ? 'قفل کنترل‌های حساس باز است' : 'کنترل‌های حساس قفل هستند') + '</b><small>این قفل برای جلوگیری از لمس تصادفی است و جایگزین رمز حساب یا حفاظت امنیتی Firebase نیست. با خروج از تنظیمات یا بارگذاری دوباره، خودکار بسته می‌شود.</small></div><button class="btn ' + (syncControlsUnlocked ? 'btn-g' : 'btn-p') + ' btn-sm" data-x="syncguard" aria-pressed="' + (syncControlsUnlocked ? 'true' : 'false') + '">' + ic(syncControlsUnlocked ? 'lock' : 'unlock', 14) + (syncControlsUnlocked ? ' قفل‌کردن کنترل‌ها' : ' بازکردن قفل کنترل‌ها') + '</button></div>' +
@@ -17589,6 +17590,7 @@ window.xstat=xstat;window.toast=toast;window.xl=xl;window.xs=xs;window.fbConfig=
 window.fbGetToken=fbGetToken;window.bbTrafficAdd=bbTrafficAdd;window.emptyD=emptyD;window.defS=defS;
 window.migrate=migrate;window.xrebuild=xrebuild;window._save=_save;window.apply=apply;
 window.xrender=xrender;
+window.BBSensitiveGuard={setUnlocked:function(v){syncControlsUnlocked=!!v;render();},isUnlocked:function(){return !!syncControlsUnlocked;}};
 var bbPerfMeasuredRender=render;
 render=function(){
   var startedAt=(window.performance&&performance.now)?performance.now():Date.now();
@@ -17677,6 +17679,7 @@ window.render=render;
 <script src="./performance-diagnostics.js?v=diag-13"></script>
 <script src="./ai-health-center.js?v=ui-5"></script>
 <script src="./ai-center-settings.js?v=1"></script>
+<script src="./sensitive-controls-guard.js?v=1"></script>
 
 
 
