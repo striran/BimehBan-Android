@@ -9644,6 +9644,11 @@ function bbRmOpenAiTotals(account) {
     output:rows.reduce(function(n,x){return n+(Number(x.output_tokens)||0);},0)
   };
 }
+function bbRmOpenAiCostTotals(account) {
+  var buckets=account&&account.costs&&Array.isArray(account.costs.data)?account.costs.data:[];
+  var rows=[];buckets.forEach(function(bucket){if(Array.isArray(bucket.results))rows=rows.concat(bucket.results);});
+  return {rows:rows,total:rows.reduce(function(n,x){return n+(Number(x.amount&&x.amount.value)||0);},0),currency:(rows[0]&&rows[0].amount&&rows[0].amount.currency)||'USD'};
+}
 function bbRmRecentTable(provider) {
   var cache=xl(BB_RESOURCE_MONITOR_CACHE_KEY,null)||{}, days=Number(cache.days)||30, cutoff=Date.now()-days*24*60*60*1000;
   var rows=bbRmProviderRows(provider).filter(function(x){return Date.parse(x.created_at||'')>=cutoff;}).slice(0,12);
@@ -9675,7 +9680,9 @@ function bbProviderResourcePanel() {
   var cfAccount=cache.cloudflare_account_usage||{}, oaAccount=cache.openai_account_usage||{}, sup=(cache.supabase&&cache.supabase.snapshot)||{};
   var selected=ui.resourceProvider||'';
   var cfRows=Array.isArray(cfAccount.rows)?cfAccount.rows:[];
+  var cfCostRows=Array.isArray(cfAccount.cost_rows)?cfAccount.cost_rows:[];
   var cfQty=cfRows.length;
+  var cfTotalCost=cfCostRows.reduce(function(n,x){return n+(Number(x.BilledCost)||0);},0);
   var title=bbRmProviderLabel(selected);
   function stat(label,value){return '<div class="bb-rm-detail-stat"><small>'+label+'</small><b>'+value+'</b></div>';}
   function providerCard(id,logo,subtitle,metric,metricLabel,requests,tokens,status,configured) {
@@ -9712,11 +9719,12 @@ function bbProviderResourcePanel() {
     }
     if(selected==='cloudflare') {
       detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>گزارش رسمی حساب Cloudflare</b><small>'+esc(cfAccount.status||'نامشخص')+'</small></div>'+
-        (cfRows.length?'<table class="bb-rm-table"><thead><tr><th>سرویس</th><th>مصرف</th><th>هزینه</th></tr></thead><tbody>'+cfRows.slice(0,15).map(function(x){return '<tr><td>'+esc(x.x_BillableMetricName||x.ChargeDescription||'Workers AI')+'</td><td>'+bbRmN(x.ConsumedQuantity)+' '+esc(x.ConsumedUnit||'')+'</td><td>'+(x.BilledCost==null?'—':Number(x.BilledCost).toFixed(4)+' '+esc(x.BillingCurrency||'USD'))+'</td></tr>';}).join('')+'</tbody></table>':'<div class="bb-rm-empty">'+esc(cfAccount.message||'گزارش رسمی در دسترس نیست؛ آمار درخواست‌های برنامه در بالا نمایش داده شده است.')+'</div>')+
+        (cfRows.length?'<table class="bb-rm-table"><thead><tr><th>سرویس</th><th>مقدار مصرف</th><th>واحد</th></tr></thead><tbody>'+cfRows.slice(0,15).map(function(x){return '<tr><td>'+esc(x.x_BillableMetricName||x.ChargeDescription||'Workers AI')+'</td><td>'+bbRmN(x.ConsumedQuantity)+'</td><td>'+esc(x.ConsumedUnit||'—')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="bb-rm-empty">'+esc(cfAccount.message||'گزارش رسمی در دسترس نیست؛ آمار درخواست‌های برنامه در بالا نمایش داده شده است.')+'</div>')+
+        (cfCostRows.length?'<div class="bb-rm-detail-grid"><div class="bb-rm-detail-stat"><small>هزینه رسمی دوره</small><b>'+cfTotalCost.toFixed(4)+' '+esc(cfCostRows[0].BillingCurrency||'USD')+'</b></div></div><table class="bb-rm-table"><thead><tr><th>شاخص هزینه</th><th>مبلغ</th></tr></thead><tbody>'+cfCostRows.slice(0,15).map(function(x){return '<tr><td>'+esc(x.x_BillableMetricName||x.ChargeDescription||'Workers AI')+'</td><td>'+Number(x.BilledCost||0).toFixed(4)+' '+esc(x.BillingCurrency||'USD')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="bb-rm-empty">'+esc(cfAccount.cost_message||'هزینه رسمی از منبع صورتحساب قابل دریافت نیست؛ مقادیر مصرف در جدول بالا مستقل از هزینه نمایش داده می‌شوند.')+'</div>')+
         '<div class="bb-rm-note">برای گزارش رسمی صورتحساب، توکن Cloudflare باید مجوز فقط‌خواندنی Billing Read داشته باشد. داده‌های این API می‌تواند شامل سایر سرویس‌های حساب باشد؛ فقط ردیف‌های مرتبط با Workers AI نمایش داده می‌شوند.</div></div>';
     }
     if(selected==='openai') {
-      var oaTotals=bbRmOpenAiTotals(oaAccount); detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>گزارش رسمی مصرف سازمان OpenAI</b><small>'+esc(oaAccount.status||'نامشخص')+'</small></div>'+(oaAccount.status==='available'?'<div class="bb-rm-detail-grid">'+stat('درخواست‌های رسمی',bbRmN(oaTotals.requests))+stat('توکن ورودی رسمی',bbRmN(oaTotals.input))+stat('توکن خروجی رسمی',bbRmN(oaTotals.output))+'</div>':'<div class="bb-rm-empty">'+esc(oaAccount.message||'برای دریافت آمار رسمی سازمان و هزینه‌ها، کلید مدیریتی با مجوز Usage Read لازم است.')+'</div>')+'<div class="bb-rm-note">کلید عادی inference با کلید مدیریتی گزارش مصرف متفاوت است. کلید مدیریتی فقط در Secrets سمت سرور نگهداری می‌شود و هرگز به مرورگر ارسال نمی‌شود.</div></div>';
+      var oaTotals=bbRmOpenAiTotals(oaAccount),oaCosts=bbRmOpenAiCostTotals(oaAccount); detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>گزارش رسمی مصرف و هزینه سازمان OpenAI</b><small>'+esc(oaAccount.status||'نامشخص')+'</small></div>'+(oaAccount.status==='available'?'<div class="bb-rm-detail-grid">'+stat('درخواست‌های رسمی',bbRmN(oaTotals.requests))+stat('توکن ورودی رسمی',bbRmN(oaTotals.input))+stat('توکن خروجی رسمی',bbRmN(oaTotals.output))+stat('هزینه رسمی دوره',oaCosts.total.toFixed(4)+' '+esc(oaCosts.currency))+'</div>'+(oaCosts.rows.length?'<table class="bb-rm-table"><thead><tr><th>ردیف هزینه</th><th>مبلغ</th></tr></thead><tbody>'+oaCosts.rows.slice(0,15).map(function(x){return '<tr><td>'+esc(x.line_item||x.model||'هزینه سازمان')+'</td><td>'+Number(x.amount&&x.amount.value||0).toFixed(4)+' '+esc(x.amount&&x.amount.currency||'USD')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="bb-rm-empty">'+esc(oaAccount.costs_message||'گزارش هزینه در دسترس نیست؛ آمار توکن و درخواست همچنان از API رسمی دریافت شده است.')+'</div>'):'<div class="bb-rm-empty">'+esc(oaAccount.message||'برای دریافت آمار رسمی سازمان و هزینه‌ها، کلید مدیریتی با مجوز Usage Read لازم است.')+'</div>')+'<div class="bb-rm-note">این آمار سطح سازمان OpenAI است و ممکن است شامل پروژه‌های دیگری در همان سازمان هم باشد. کلید عادی inference با کلید مدیریتی گزارش مصرف متفاوت است؛ کلید مدیریتی فقط در Secrets سمت سرور نگهداری می‌شود.</div></div>';
     }
     detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>آخرین درخواست‌های ثبت‌شده</b><small>بدون متن ورودی یا خروجی حساس</small></div>'+bbRmRecentTable(selected)+'</div>';
   }
