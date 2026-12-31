@@ -200,7 +200,7 @@ Deno.serve(async (req: Request) => {
   try {
     const [rows, snapshot, cloudflareAccountUsage, openaiAccountUsage, supabaseManagement] = await Promise.all([
       providerRows(ownerUid,30),
-      rest("rpc/resource_monitor_snapshot","POST",{}),
+      rest("rpc/resource_monitor_snapshot","POST",{p_owner_uid:ownerUid}),
       cloudflareUsage(days),
       openaiUsage(days),
       supabaseManagementUsage(),
