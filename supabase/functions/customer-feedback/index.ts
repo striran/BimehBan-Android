@@ -409,6 +409,19 @@ async function publicHandler(body: any) {
       questions: Array.isArray(campaign.questions) ? campaign.questions : [],
     });
   }
+  if (action === "public_optout") {
+    if (invitation.is_test) return json({ ok: true, testOnly: true });
+    const ownerUid = String(invitation.owner_uid || "");
+    const preferenceRows = await rest("customer_feedback_sms_preferences?on_conflict=owner_uid,customer_id", "POST", {
+      owner_uid: ownerUid, customer_id: String(invitation.customer_id),
+      customer_name: str(invitation.customer_name, 120), phone_e164: phone(invitation.phone_e164),
+      consent_status: "opted_out", consent_source: "customer_public_optout",
+      consent_note: "لغو دریافت پیامک از طریق لینک عمومی نظرسنجی",
+      consent_at: now(), updated_at: now(),
+    }, "resolution=merge-duplicates,return=minimal");
+    await audit(ownerUid, "customer_opted_out", invitation.campaign_id, invitation.id);
+    return json({ ok: true, message: "درخواست عدم دریافت پیامک ثبت شد." });
+  }
   if (action === "public_submit") {
     if (tokenRow.used_at || alreadyAnswered || invitation.response_status === "completed") return json({ ok: false, error: "already_answered" }, 409);
     const overall = Number(body.overallRating), consultation = body.consultationRating == null ? null : Number(body.consultationRating);
