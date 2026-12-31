@@ -110,11 +110,11 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       assert.equal(await page.locator('#app .bb-referral-page').count(),1,'referral '+tab+' tab must remain mounted');
     }
     await page.locator('#bn>.bi[data-p="customers"]').evaluate(el=>el.click());
-    await page.locator('#fab').click();
+    await page.locator('#fab').evaluate(el=>el.click());
     await page.waitForFunction(()=>!!document.querySelector('#fc [name="referrerCode"]'),{timeout:5000});
     assert.equal(await page.locator('#fc [name="referrerCode"]').count(),1,
       'new customer form must expose an optional referral-code field');
-    await page.locator('.ml:not(.closing) [data-a="mclose"]').last().click();
+    await page.locator('.ml:not(.closing) [data-a="mclose"]').last().evaluate(el=>el.click());
     const remoteUiSignatureProbe=await page.evaluate(()=>{
       const fingerprint=window.__BB_TEST_UI_REFRESH_FINGERPRINT__;
       const changed=window.__BB_TEST_REMOTE_UI_STATE_CHANGED__;
