@@ -1320,8 +1320,10 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     }
     await page.setViewportSize({width:1366,height:900});
     var resourceTrafficDesktopOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
+    var resourceDesktopColumns=await resourcesView.locator('.bb-resource-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
     await page.setViewportSize({width:390,height:844});
     var resourceTrafficMobileOverflow=await resourcesView.locator('#bb-traffic-central-panel .bb-traffic-stats').evaluate(el=>el.scrollWidth>el.clientWidth+2);
+    var resourceMobileColumns=await resourcesView.locator('.bb-resource-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
     await page.locator('#bn [data-p="dashboard"]').click();
     await page.waitForFunction(()=>location.hash==='#/dashboard');
     await dashboard.waitFor({state:'visible',timeout:10000});
@@ -1410,14 +1412,14 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(desktopRefinementMetrics.dashboardOverflow,false,'desktop dashboard must not overflow horizontally');
     assert.equal(desktopRefinementMetrics.trafficStatsOverflow,false,'desktop traffic statistics must not overlap or overflow');
     assert.equal(desktopRefinementMetrics.managementOverflow,false,'desktop management cards must not overflow');
-    const desktopDashboard=await dashboard.evaluate(el=>{
+    const desktopDashboard=await dashboard.evaluate((el,resourceColumns)=>{
       const widths=selector=>Array.from(el.querySelectorAll(selector)).map(node=>node.getBoundingClientRect().width);
       const spread=values=>values.length?Math.max(...values)-Math.min(...values):Infinity;
       const words=el.querySelector('.bb-dash-kpi-words');
       return {overflow:el.scrollWidth>el.clientWidth,
         kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
         chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
-        resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length,
+        resourceColumns:resourceColumns,
         operationsColumns:getComputedStyle(el.querySelector('.bb-dash-ops-grid')).gridTemplateColumns.split(' ').length,
         insightColumns:getComputedStyle(el.querySelector('.bb-dash-insight-grid')).gridTemplateColumns.split(' ').length,
         operationsGridAutoRows:getComputedStyle(el.querySelector('.bb-dash-ops-grid')).gridAutoRows,
@@ -1427,7 +1429,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
         insightWidthsEqual:spread(widths('.bb-dash-insight-card'))<1.5,
         debtWordsPresent:!!words&&words.textContent.trim().length>0,
         debtWordsOverflow:!!words&&words.scrollWidth>words.clientWidth+2};
-    });
+    },resourceDesktopColumns);
     assert.equal(desktopDashboard.overflow,false,'executive dashboard must not overflow on desktop');
     assert.equal(desktopDashboard.kpiColumns,6,'desktop dashboard must show six KPI columns');
     assert.equal(desktopDashboard.chartColumns,2,'desktop dashboard must show two analytics columns');
@@ -1471,15 +1473,15 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.equal(mobileRefinementMetrics.dashboardOverflow,false,'mobile dashboard must not overflow horizontally');
     assert.equal(mobileRefinementMetrics.trafficStatsOverflow,false,'mobile traffic statistics must not overlap or overflow');
     assert.equal(mobileRefinementMetrics.managementOverflow,false,'mobile management cards must not overflow');
-    const mobileDashboard=await dashboard.evaluate(el=>{
+    const mobileDashboard=await dashboard.evaluate((el,resourceColumns)=>{
       const words=el.querySelector('.bb-dash-kpi-words');
       return {overflow:el.scrollWidth>el.clientWidth,
         kpiColumns:getComputedStyle(el.querySelector('.bb-dash-kpis')).gridTemplateColumns.split(' ').length,
         chartColumns:getComputedStyle(el.querySelector('.bb-dash-chart-grid')).gridTemplateColumns.split(' ').length,
-        resourceColumns:getComputedStyle(el.querySelector('.bb-resource-columns')).gridTemplateColumns.split(' ').length,
+        resourceColumns:resourceColumns,
         insightColumns:getComputedStyle(el.querySelector('.bb-dash-insight-grid')).gridTemplateColumns.split(' ').length,
         debtWordsOverflow:!!words&&words.scrollWidth>words.clientWidth+2};
-    });
+    },resourceMobileColumns);
     assert.equal(mobileDashboard.overflow,false,'executive dashboard must not overflow on narrow phones');
     assert.equal(mobileDashboard.kpiColumns,2,'mobile dashboard must show two KPI columns');
     assert.equal(mobileDashboard.chartColumns,1,'mobile analytics cards must stack vertically');
