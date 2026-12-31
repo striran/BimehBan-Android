@@ -161,12 +161,13 @@ async function sendBatch(ownerUid: string, body: any) {
   const campaigns = await select("customer_feedback_campaigns", cq);
   const campaign = Array.isArray(campaigns) ? campaigns[0] : null;
   if (!campaign) return json({ ok: false, error: "campaign_not_found" }, 404);
-  if (!["active","paused"].includes(campaign.status)) return json({ ok: false, error: "campaign_not_sendable" }, 409);
+  if (campaign.status !== "active") return json({ ok: false, error: "campaign_not_sendable" }, 409);
   const batchSize = Math.max(1, Math.min(25, Number(body.limit) || 20));
   const iq = new URLSearchParams({
     select: "*", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId,
     send_status: "eq.queued", is_test: "eq.false", order: "created_at.asc", limit: String(batchSize),
   });
+  if (body.retryOnly === true) iq.set("last_error", "eq.retry_ready");
   const invitations = await select("customer_feedback_invitations", iq);
   let sent = 0, failed = 0;
   const preferenceRows = await select("customer_feedback_sms_preferences", new URLSearchParams({
@@ -300,6 +301,51 @@ async function sendReminderBatch(ownerUid: string, body: any) {
     }
   }
   return json({ ok: true, processed: sent + failed + skipped, sent, failed, skipped });
+}
+
+async function retryFailedBatch(ownerUid: string, body: any) {
+  const campaignId = str(body.campaignId, 64);
+  const limit = Math.max(1, Math.min(20, Number(body.limit) || 20));
+  const campaigns = await select("customer_feedback_campaigns", new URLSearchParams({
+    select: "id,status", id: "eq." + campaignId, owner_uid: "eq." + ownerUid, status: "eq.active", limit: "1",
+  }));
+  if (!Array.isArray(campaigns) || !campaigns.length) return json({ ok: false, error: "active_campaign_required" }, 409);
+  const [failedRows, preferences] = await Promise.all([
+    select("customer_feedback_invitations", new URLSearchParams({
+      select: "*", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId,
+      send_status: "eq.failed", is_test: "eq.false", attempt_count: "lt.3",
+      order: "updated_at.asc", limit: String(limit),
+    })),
+    select("customer_feedback_sms_preferences", new URLSearchParams({
+      select: "customer_id,phone_e164,consent_status", owner_uid: "eq." + ownerUid, limit: "10000",
+    })),
+  ]);
+  const prefMap = new Map((Array.isArray(preferences) ? preferences : []).map((p: any) => [String(p.customer_id), p]));
+  let queued = 0, skipped = 0;
+  for (const invitation of Array.isArray(failedRows) ? failedRows : []) {
+    const pref: any = prefMap.get(String(invitation.customer_id));
+    const recipient = phone(invitation.phone_e164);
+    if (!pref || pref.consent_status !== "opted_in" || phone(pref.phone_e164) !== recipient || !recipient) {
+      await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+        send_status: "skipped", last_error: "consent_missing_or_revoked", updated_at: now(),
+      }, "return=minimal");
+      skipped++;
+      continue;
+    }
+    await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+      send_status: "queued", last_error: "retry_ready", updated_at: now(),
+    }, "return=minimal");
+    queued++;
+  }
+  const exhaustedRows = await select("customer_feedback_invitations", new URLSearchParams({
+    select: "id", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId,
+    send_status: "eq.failed", is_test: "eq.false", attempt_count: "gte.3", limit: "10000",
+  }));
+  const exhausted = Array.isArray(exhaustedRows) ? exhaustedRows.length : 0;
+  if (!queued) return json({ ok: true, sent: 0, failed: 0, skipped, exhausted, remaining: 0 });
+  const result = await sendBatch(ownerUid, { campaignId, limit: queued, retryOnly: true });
+  const payload = await result.json();
+  return json({ ...payload, skipped, exhausted });
 }
 
 async function syncDelivery(ownerUid: string, body: any) {
@@ -485,6 +531,7 @@ async function adminHandler(ownerUid: string, body: any) {
     await audit(ownerUid, "campaign_" + status, campaignId);
     return json({ ok: true, campaign: rows[0] });
   }
+  if (action === "retry_failed") return await retryFailedBatch(ownerUid, body);
   if (action === "send_test_sms") return await sendTestSms(ownerUid, body);
   if (action === "send_reminder_batch") return await sendReminderBatch(ownerUid, body);
   if (action === "send_batch") return await sendBatch(ownerUid, body);
