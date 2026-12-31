@@ -378,7 +378,7 @@ test('dashboard cards regain refined depth and reminder-row surfaces while honor
     assert.ok(css.includes(token),'dashboard visual finish must include '+token);
   }
   assert.ok(css.includes('html:not(.ui-glow-off):not(.ui-glow-high):not(.ui-depth-low):not(.ui-depth-high) #app .bb-executive-dashboard .bb-dash-card:not(.bb-dash-insight-card)'),'mobile defaults must continue to respect manual glow and depth preferences');
-  assert.ok(html.includes("var BB_APP_VERSION='14.0.81';"));
+  assert.ok(html.includes("var BB_APP_VERSION='14.0.82';"));
   assert.ok(html.includes("service-worker.js?v=sw-r303"));
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
 });
