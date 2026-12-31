@@ -534,7 +534,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
     await page.locator('#app .bb-settings-view[data-category="appearance"] [data-a="bbsettingssection"][data-section="appearance-advanced"]').click();
     await page.locator('#app [data-order-list="navOrder"]').waitFor({state:'attached',timeout:5000});
-    assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),11,'advanced appearance settings must expose all eleven reorderable navigation destinations, including referrals');
+    assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),12,'advanced appearance settings must expose all twelve reorderable navigation destinations, including referrals and customer feedback');
     await page.locator('[data-order-list="navOrder"] [data-order-item]').first().locator('[data-a="order-move"][data-d="1"]').click();
     const reorderedDock=await page.locator('#bn>.bi').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
     assert.equal(reorderedDock[0],'customers','navigation order changes must immediately apply to the mobile dock');
