@@ -679,9 +679,10 @@
 #app .bb-rp-kicker{display:inline-flex;color:var(--v4);font-size:.62rem;font-weight:900;letter-spacing:.08em}
 #app .bb-rp-hero-status{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:9px 13px;border:1px solid var(--ln);border-radius:999px;background:var(--sf);font-size:.72rem;font-weight:900}
 #app .bb-rp-live-dot{width:8px;height:8px;border-radius:50%;background:#20b981;box-shadow:0 0 0 4px rgba(32,185,129,.12)}
-#app .bb-rp-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px max(10px,calc(50% - 78px)) 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-inline:50%;scroll-behavior:smooth;overscroll-behavior-inline:contain}
+#app .bb-rp-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-inline:50%;scroll-behavior:smooth;overscroll-behavior-inline:contain}
 #app .bb-rp-tabs::-webkit-scrollbar{display:none}
-#app .bb-rp-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:43px;padding:8px 13px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);color:var(--tx2);font:inherit;font-size:.73rem;font-weight:850;cursor:pointer;scroll-snap-align:center;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
+#app .bb-rp-tabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:43px;padding:8px 13px;border:1px solid var(--ln);border-radius:13px;background:var(--sf2);color:var(--tx2);font:inherit;font-size:.73rem;font-weight:850;cursor:pointer;scroll-snap-align:center;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
+#app .bb-rp-tabs>.bb-rp-tab-spacer-start,#app .bb-rp-tabs>.bb-rp-tab-spacer-end{display:block;flex:none;width:0;height:1px;pointer-events:none}
 #app .bb-rp-tabs button svg{width:17px;height:17px}
 #app .bb-rp-tabs button.active{border-color:rgba(var(--g1),.55);background:linear-gradient(135deg,rgba(var(--g1),.16),rgba(var(--g2),.11));color:var(--tx);box-shadow:inset 0 0 0 1px rgba(var(--g1),.1),0 5px 16px rgba(8,22,38,.07)}
 #app .bb-rp-tabs button.active:after{content:'';position:absolute;bottom:-1px;left:50%;width:20px;height:3px;border-radius:4px;background:rgb(var(--g1));transform:translateX(-50%)}
@@ -1011,11 +1012,23 @@
       var nav = app.document.querySelector('#app .bb-rp-tabs');
       var active = nav && nav.querySelector('button.active');
       if (!nav || !active) return;
-      var navRect = nav.getBoundingClientRect(), activeRect = active.getBoundingClientRect();
-      var target = nav.scrollLeft + activeRect.left - navRect.left - (nav.clientWidth - activeRect.width) / 2;
-      target = Math.max(0, Math.min(target, nav.scrollWidth - nav.clientWidth));
-      if (typeof nav.scrollTo === 'function') nav.scrollTo({ left: target, behavior: 'smooth' });
-      else nav.scrollLeft = target;
+      var side = Math.max(0, Math.floor((nav.clientWidth - active.getBoundingClientRect().width) / 2));
+      var start = nav.querySelector('.bb-rp-tab-spacer-start'), end = nav.querySelector('.bb-rp-tab-spacer-end');
+      if (!start) {
+        start = app.document.createElement('span');
+        start.className = 'bb-rp-tab-spacer-start';
+        start.setAttribute('aria-hidden', 'true');
+        nav.insertBefore(start, nav.firstChild);
+      }
+      if (!end) {
+        end = app.document.createElement('span');
+        end.className = 'bb-rp-tab-spacer-end';
+        end.setAttribute('aria-hidden', 'true');
+        nav.appendChild(end);
+      }
+      start.style.flex = '0 0 ' + side + 'px';
+      end.style.flex = '0 0 ' + side + 'px';
+      if (typeof active.scrollIntoView === 'function') active.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
     function scheduleCenterActiveTab() {
       if (typeof app.requestAnimationFrame === 'function') {
