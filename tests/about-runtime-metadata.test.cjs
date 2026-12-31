@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const docs = path.join(__dirname, '..', 'docs');
 const index = fs.readFileSync(path.join(docs, 'index.html'), 'utf8');
@@ -66,10 +67,18 @@ test('About panel shows recent successful GitHub Pages builds as a real release 
   assert.ok(index.includes('document.createElement(\'div\')'));
 });
 
-test('About panel keeps version digits together and reads the local dossier cache suffix correctly',()=>{
+test('About panel keeps version digits together and reads compound offline cache revisions correctly',()=>{
   assert.ok(index.includes('.bb-about-version{flex:none;display:inline-flex;align-items:center;direction:ltr;unicode-bidi:isolate'));
   assert.ok(index.includes('.bb-about-runtime-card strong{display:block;max-width:100%;color:var(--tx);font-size:clamp(.78rem,3.2vw,1.04rem);font-weight:950;line-height:1.6;direction:ltr;unicode-bidi:isolate;white-space:nowrap;word-break:keep-all'));
-  assert.ok(index.includes("localCacheVersion=(localCacheName.match(/-dossier-(r\\d+)$/)||[])[1]||'نامشخص'"));
+  assert.ok(index.includes('var version=bbAboutCacheVersion(localCacheName)'));
+  assert.ok(index.includes("localCacheVersion=bbAboutCacheVersion(localCacheName)||'نامشخص'"));
+  assert.ok(index.includes('var cacheVersion=bbAboutCacheVersion(cacheName)||cacheName'));
+  const helperMatch=index.match(/function bbAboutCacheVersion\(name\)\{[\s\S]*?\n  \}/);
+  assert.ok(helperMatch,'compound cache version helper must exist');
+  const readCacheVersion=vm.runInNewContext('('+helperMatch[0]+')');
+  assert.equal(readCacheVersion('bimehban-pro-enterprise-v140-customer-360-dossier-r303'),'r303');
+  assert.equal(readCacheVersion('bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304'),'r304');
+  assert.equal(readCacheVersion('bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r305'),'r305');
 });
 
 test('About panel explains whether the local cache or cached HTML differs from the published release',()=>{
