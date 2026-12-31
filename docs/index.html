@@ -13827,8 +13827,7 @@ document.addEventListener('click', function (e) {
   switch (a) {
     case 'close': xclose(); break;
     case 'syncguard':
-      if (syncControlsUnlocked) { syncControlsUnlocked = false; render(); toast('کنترل‌های حساس دوباره قفل شدند.'); }
-      else confirmD({ title: 'بازکردن قفل کنترل‌های حساس', icon: 'shield', msg: 'پس از بازکردن قفل، دکمه‌های اتصال و قطع اتصال، همگام‌سازی دستی، مدیریت نسخه ابری و بازیابی نمایش داده می‌شوند. این قفل فقط برای جلوگیری از کلیک اشتباهی است. ادامه می‌دهید؟', ok: 'بازکردن قفل' }).then(function (ok) { if (!ok) return; syncControlsUnlocked = true; render(); toast('کنترل‌های حساس باز شدند؛ پس از خروج از تنظیمات دوباره قفل می‌شوند.'); });
+      toast('ماژول قفل امنیتی بارگذاری نشده است؛ کنترل‌های حساس قفل باقی می‌مانند.', { type: 'bad' });
       break;
     case 'cf': ui.xcf = t.getAttribute('data-v'); render(); break;
     case 'claimsearchclear': { var cq = $('[data-claim-search]'); if (cq) { cq.value = ''; claimSearchApply(''); cq.focus(); } break; }
