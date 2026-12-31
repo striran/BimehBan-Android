@@ -110,7 +110,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       assert.equal(await page.locator('#app .bb-referral-page').count(),1,'referral '+tab+' tab must remain mounted');
     }
     await page.locator('#bn>.bi[data-p="customers"]').click();
-    await page.locator('#tbn').click();
+    await page.locator('#fab').click();
     await page.waitForSelector('#fc [name="referrerCode"]',{timeout:5000});
     assert.equal(await page.locator('#fc [name="referrerCode"]').count(),1,
       'new customer form must expose an optional referral-code field');
