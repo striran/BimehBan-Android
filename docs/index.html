@@ -15867,7 +15867,11 @@ try {
     var nextDueHtml=soonPolicies.slice(0,4).map(function(x){
       var cu=cust(x.p.customerId);return '<div class="bbt-pro-list-row"><span><b>'+esc(cu&&cu.name||'مشتری')+'</b><small>'+(typ(x.p.typeId)?esc(typ(x.p.typeId).name):'بیمه‌نامه')+' • '+fj(x.p.end)+'</small></span><em>'+fa(x.left)+' روز</em></div>';
     }).join('');
-    var noPolicyHtml=noPolicy.slice(0,4).map(function(cu){return '<div class="bbt-pro-list-row"><span><b>'+esc(cu.name||'بدون نام')+'</b><small>'+esc(cu.city||'شهر ثبت نشده')+'</small></span><em>بدون بیمه</em></div>';}).join('');
+    var noPolicyHtml=noPolicy.slice(0,4).map(function(cu){
+      var name=String(cu.name||'بدون نام').trim()||'بدون نام';
+      var city=String(cu.city||'شهر ثبت نشده').trim()||'شهر ثبت نشده';
+      return '<div class="bbt-person-follow-row"><span class="bbt-person-avatar" aria-hidden="true">'+esc(name.slice(0,1)||'؟')+'</span><span class="bbt-person-info"><b>'+esc(name)+'</b><small>'+esc(city)+'</small></span><span class="bbt-person-badge"><i aria-hidden="true"></i>بدون بیمه</span></div>';
+    }).join('');
     return '<div class="bbt-utilities">'+
       '<section class="bbt-panel bbt-goal-panel"><div class="bbt-pro-head"><i class="goal">'+ic('target',19)+'</i><span><b>هدف فروش ماهانه</b><small>پیشرفت بر اساس فروش ثبت‌شده در ماه جاری</small></span><em>'+ (goal?fa(pct)+'٪':'بدون هدف')+'</em></div>'+
         '<div class="bbt-goal-layout">'+gauge(Math.min(pct,100),goal?fa(pct)+'٪ از هدف':'هدف تعیین نشده')+'<div class="bbt-goal-details"><b class="num">'+money(an.cur.prem)+' '+currencyUnit()+'</b><small>فروش ثبت‌شده این ماه</small><label class="bbt-field"><span>هدف فروش این ماه ('+currencyUnit()+')</span><input class="inp num" id="tl-goal" data-goal inputmode="numeric" value="'+(goal?money(goal):'')+'" placeholder="مبلغ هدف"></label></div></div></section>'+
@@ -15892,7 +15896,8 @@ try {
         '<section class="bbt-panel bbt-pro-card sales"><div class="bbt-pro-head"><i>'+ic('users',18)+'</i><span><b>فرصت‌های پیگیری فروش</b><small>مشتریان بدون پوشش ثبت‌شده</small></span></div>'+
           '<div class="bbt-pro-total"><small>مشتری بدون بیمه‌نامه</small><b>'+fa(noPolicy.length)+' <small>نفر</small></b></div>'+
           '<div class="bbt-pro-inline-stats"><span>بیمه‌نامه قابل تمدید تا ۳۰ روز</span><b>'+fa(renew.d30)+'</b></div>'+
-          '<div class="bbt-pro-list">'+(noPolicyHtml||'<div class="bbt-pro-empty">همه مشتریان دارای حداقل یک بیمه‌نامه هستند.</div>')+'</div></section>'+
+          '<div class="bbt-person-list-meta"><span>افراد قابل پیگیری</span><b>'+fa(Math.min(noPolicy.length,4))+' مورد از '+fa(noPolicy.length)+'</b></div>'+
+          '<div class="bbt-person-follow-list">'+(noPolicyHtml||'<div class="bbt-pro-empty">همه مشتریان دارای حداقل یک بیمه‌نامه هستند.</div>')+'</div></section>'+
         '<section class="bbt-panel bbt-pro-card health"><div class="bbt-pro-head"><i>'+ic('shield-check',18)+'</i><span><b>سلامت و کیفیت داده‌ها</b><small>گزارش فقط‌خواندنی؛ بدون اصلاح خودکار</small></span></div>'+
           '<div class="bbt-pro-quality-row"><span><i class="ok">'+ic('checkc',14)+'</i>ارجاع مشتری نامعتبر</span><b>'+fa(orphanCount)+'</b></div>'+
           '<div class="bbt-pro-quality-row"><span><i class="warn">'+ic('copy',14)+'</i>شماره بیمه‌نامه تکراری</span><b>'+fa(duplicateNumbers)+'</b></div>'+
@@ -16221,6 +16226,20 @@ try {
     '#app .bbt-commission-result>span{font-size:.67rem;color:var(--tx2);font-weight:800}'+
     '#app .bbt-commission-result>b{font-size:1.04rem;line-height:1.6}'+
     '#app .bbt-commission-result>small{display:block;font-size:.61rem;color:var(--tx3);line-height:1.75;white-space:normal;overflow-wrap:anywhere}'+
+    '#app .bbt-person-list-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:11px 1px 7px;font-size:.62rem;color:var(--tx3)}'+
+    '#app .bbt-person-list-meta>b{color:rgb(var(--pt));font-size:.58rem;font-weight:900;white-space:nowrap}'+
+    '#app .bbt-person-follow-list{display:grid;gap:8px;margin-top:8px}'+
+    '#app .bbt-person-follow-row{display:grid;grid-template-columns:42px minmax(0,1fr) max-content;align-items:center;gap:10px;min-width:0;padding:10px 11px;border:1px solid var(--ln);border-radius:14px;background:linear-gradient(125deg,var(--sf2),var(--sf));box-shadow:0 3px 12px rgba(0,0,0,.035);transition:transform .16s,border-color .16s,box-shadow .16s}'+
+    '#app .bbt-person-avatar{width:40px;height:40px;display:grid;place-items:center;flex:none;border:1px solid rgba(var(--g1),.2);border-radius:13px;background:linear-gradient(145deg,rgba(32,173,140,.17),rgba(var(--g1),.07));color:rgb(var(--pt));font-size:.94rem;font-weight:950}'+
+    '#app .bbt-person-info{display:flex;flex-direction:column;gap:4px;min-width:0}'+
+    '#app .bbt-person-info>b{font-size:.76rem;line-height:1.55;font-weight:950;color:var(--tx);overflow-wrap:anywhere}'+
+    '#app .bbt-person-info>small{font-size:.61rem;line-height:1.5;color:var(--tx3);overflow-wrap:anywhere}'+
+    '#app .bbt-person-badge{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 8px;border:1px solid rgba(215,154,62,.22);border-radius:999px;background:rgba(215,154,62,.1);color:#C58A2E;font-size:.57rem;font-weight:900;white-space:nowrap}'+
+    '#app .bbt-person-badge>i{width:6px;height:6px;border-radius:50%;background:#D79A3E;box-shadow:0 0 0 3px rgba(215,154,62,.12)}'+
+    '@media(hover:hover){#app .bbt-person-follow-row:hover{transform:translateY(-1px);border-color:rgba(var(--g1),.35);box-shadow:0 6px 18px rgba(0,0,0,.065)}}'+
+    '@media(max-width:650px){#app .bbt-person-follow-list{gap:7px}#app .bbt-person-follow-row{grid-template-columns:38px minmax(0,1fr) max-content;gap:8px;padding:9px;border-radius:12px}#app .bbt-person-avatar{width:36px;height:36px;border-radius:11px;font-size:.86rem}#app .bbt-person-info>b{font-size:.72rem}#app .bbt-person-info>small{font-size:.58rem}#app .bbt-person-badge{padding:5px 7px;font-size:.54rem}}'+
+    '@media(max-width:360px){#app .bbt-person-follow-row{grid-template-columns:34px minmax(0,1fr);gap:8px}#app .bbt-person-badge{grid-column:2;justify-self:start;margin-top:-1px}}'+
+    '@media(prefers-reduced-motion:reduce){#app .bbt-person-follow-row{transition:none!important}}'+
     '#app .bbt-policy-search-panel{overflow:hidden;position:relative}'+
     '#app .bbt-policy-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}'+
     '#app .bbt-policy-heading>div{display:flex;align-items:center;gap:10px;min-width:0}'+
