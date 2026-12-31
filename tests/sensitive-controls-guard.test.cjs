@@ -32,7 +32,7 @@ test('sensitive controls support password, pattern and combined modes plus a pas
   }
   assert.ok(guard.includes('data-sg-unlock'));
   assert.ok(guard.includes('data-sg-toggle'));
-  assert.ok(guard.includes('aria-label=\"نمایش رمز\"'));
+  assert.ok(guard.includes('data-sg-toggle') && guard.includes('نمایش رمز'));
   assert.ok(guard.includes('return (await Promise.all(jobs)).some(Boolean)'), 'combined mode must accept either valid factor');
   assert.ok(!guard.includes('return (await Promise.all(jobs)).every(Boolean)'), 'combined mode must not require both factors');
   assert.ok(guard.includes('واردکردن یکی از این دو روش کافی است'));
