@@ -651,6 +651,14 @@
 #app .bb-rp-customer-info small{color:var(--tx2);font-size:.59rem}
 #app .bb-rp-customer-info b{font-size:.8rem;color:var(--v4)}
 #app .bb-rp-customer-info strong{font-size:.67rem}
+#app .bb-rp-customer-info>.bb-rp-profile-referrals{flex:1 1 100%;min-width:100%;gap:6px;padding-top:9px;border-top:1px solid var(--ln)}
+#app .bb-rp-profile-referrals>b{font-size:.66rem;color:var(--tx)}
+#app .bb-rp-profile-referrals>div{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:9px;min-width:0;padding:6px 0;border-bottom:1px solid var(--ln)}
+#app .bb-rp-profile-referrals>div>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+#app .bb-rp-profile-referrals>div>span strong{font-size:.65rem}
+#app .bb-rp-profile-referrals>div>span small{font-size:.57rem;color:var(--tx2)}
+#app .bb-rp-profile-referrals em{font-style:normal;font-size:.59rem;color:var(--v4);text-align:left;overflow-wrap:anywhere}
+#app .bb-rp-profile-referrals>small{font-size:.57rem;color:var(--tx2)}
 #app .bb-rp-form-field{margin:8px 0}
 #app .bb-rp-policy-reward{padding:11px;border:1px solid rgba(var(--g1),.22);border-radius:13px;background:rgba(var(--g1),.035)}
 #app .bb-rp-policy-reward>.hint{line-height:1.8}
