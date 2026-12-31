@@ -23,7 +23,7 @@ function json(data: unknown, status = 200) {
 function now() { return new Date().toISOString(); }
 function str(value: unknown, max = 500) { return String(value ?? "").trim().slice(0, max); }
 function phone(value: unknown): string {
-  let s = String(value ?? "").replace(/[^\d+]/g, "");
+  let s = String(value ?? "").replace(/[۰-۹٠-٩]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d) >= 0 ? "۰۱۲۳۴۵۶۷۸۹".indexOf(d) : "٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^\d+]/g, "");
   if (s.startsWith("+98")) s = "0" + s.slice(3);
   else if (s.startsWith("0098")) s = "0" + s.slice(4);
   else if (s.startsWith("98") && s.length === 12) s = "0" + s.slice(2);
