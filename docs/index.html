@@ -15864,13 +15864,21 @@ try {
       if(number){if(seenNumbers[number])duplicateNumbers++;else seenNumbers[number]=true;}
       if(!p.end||!(+p.premium>0))incompletePolicies++;
     });
+    function bbtPersonRow(cu,meta,status){
+      var name=String(cu&&cu.name||'بدون نام').trim()||'بدون نام',id=cu&&cu.id?String(cu.id):'',tag=id?'button':'div';
+      var attrs=id?' type="button" data-a="open" data-id="'+esc(id)+'" aria-label="باز کردن پرونده مشتری '+esc(name)+'"':' data-static';
+      return '<'+tag+' class="bbt-pro-list-row bbt-pro-person-row"'+attrs+'>'+
+        '<span class="bbt-pro-person-avatar" aria-hidden="true">'+esc(name.charAt(0)||'م')+'</span>'+
+        '<span class="bbt-pro-person-info"><b>'+esc(name)+'</b><small>'+esc(meta||'اطلاعات تکمیلی ثبت نشده')+'</small></span>'+
+        '<em class="bbt-pro-person-status">'+esc(status)+'</em></'+tag+'>';
+    }
     var nextDueHtml=soonPolicies.slice(0,4).map(function(x){
-      var cu=cust(x.p.customerId);return '<div class="bbt-pro-list-row"><span><b>'+esc(cu&&cu.name||'مشتری')+'</b><small>'+(typ(x.p.typeId)?esc(typ(x.p.typeId).name):'بیمه‌نامه')+' • '+fj(x.p.end)+'</small></span><em>'+fa(x.left)+' روز</em></div>';
+      var cu=cust(x.p.customerId),t=typ(x.p.typeId),meta=(t?t.name:'بیمه‌نامه')+' • '+fj(x.p.end);
+      return bbtPersonRow(cu,meta,fa(x.left)+' روز');
     }).join('');
     var noPolicyHtml=noPolicy.slice(0,4).map(function(cu){
-      var name=String(cu.name||'بدون نام').trim()||'بدون نام';
-      var city=String(cu.city||'شهر ثبت نشده').trim()||'شهر ثبت نشده';
-      return '<div class="bbt-person-follow-row"><span class="bbt-person-avatar" aria-hidden="true">'+esc(name.slice(0,1)||'؟')+'</span><span class="bbt-person-info"><b>'+esc(name)+'</b><small>'+esc(city)+'</small></span><span class="bbt-person-badge"><i aria-hidden="true"></i>بدون بیمه</span></div>';
+      var meta=[cu.phone?'موبایل '+fa(cu.phone):'',cu.city||'شهر ثبت نشده'].filter(Boolean).join(' • ');
+      return bbtPersonRow(cu,meta,'بدون بیمه');
     }).join('');
     return '<div class="bbt-utilities">'+
       '<section class="bbt-panel bbt-goal-panel"><div class="bbt-pro-head"><i class="goal">'+ic('target',19)+'</i><span><b>هدف فروش ماهانه</b><small>پیشرفت بر اساس فروش ثبت‌شده در ماه جاری</small></span><em>'+ (goal?fa(pct)+'٪':'بدون هدف')+'</em></div>'+
@@ -16286,6 +16294,7 @@ try {
     '#app .bbt-policy-empty>small{font-size:.63rem;color:var(--tx3)}'+
     '@media(max-width:650px){#app .bbt-policy-heading{align-items:flex-start}#app .bbt-policy-heading-icon{width:37px;height:37px}#app .bbt-policy-heading-copy>b{font-size:.75rem}#app .bbt-policy-heading-copy>small{font-size:.57rem}#app .bbt-policy-heading>em{font-size:.55rem;padding:5px 7px}#app .bbt-policy-filters{gap:5px}#app .bbt-policy-filter{padding:7px 6px;font-size:.61rem}#app .bbt-policy-filter>b{min-width:20px;height:20px;font-size:.58rem}#app .bbt-policy-card{grid-template-columns:34px minmax(0,1fr) 18px;gap:7px;padding:9px;border-radius:12px}#app .bbt-policy-card-logo{width:34px;height:34px;border-radius:10px}#app .bbt-policy-card-logo .brand{width:28px!important;height:28px!important;min-width:28px}#app .bbt-policy-customer{font-size:.72rem}#app .bbt-policy-card-type{font-size:.59rem}#app .bbt-policy-card-meta{gap:6px}#app .bbt-policy-card-meta b{font-size:.62rem}}'+
     '@media(max-width:380px){#app .bbt-policy-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#app .bbt-policy-heading>em{white-space:nowrap}#app .bbt-policy-results-head{align-items:flex-start;flex-direction:column;gap:3px}}';
+  bbtPolishCss.textContent += '#app .bbt-pro-list-row:focus-visible{outline:2px solid rgb(var(--g1));outline-offset:2px}#app .bbt-pro-list-row.bbt-pro-person-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-width:0;padding:9px 10px;border:1px solid var(--ln);border-radius:13px;background:linear-gradient(125deg,var(--sf2),var(--sf));text-align:right;color:var(--tx);font:inherit;cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}#app .bbt-pro-person-row[data-static]{cursor:default}#app .bbt-pro-list-row>.bbt-pro-person-avatar{display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(var(--g1),.2);border-radius:13px;background:linear-gradient(145deg,rgba(var(--g1),.2),rgba(var(--g2),.12));color:rgb(var(--pt));font-size:.94rem;font-weight:950}#app .bbt-pro-list-row>.bbt-pro-person-info{display:flex;flex-direction:column;gap:3px;min-width:0}#app .bbt-pro-list-row>.bbt-pro-person-info>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;font-weight:950;color:var(--tx)}#app .bbt-pro-list-row>.bbt-pro-person-info>small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.56rem;color:var(--tx3)}#app .bbt-pro-list-row>.bbt-pro-person-status{justify-self:end;max-width:110px;padding:6px 9px;border:1px solid var(--ln);border-radius:999px;background:var(--sf2);color:rgb(var(--pt));font-size:.57rem;font-style:normal;font-weight:900;white-space:nowrap}@media(hover:hover){#app .bbt-pro-person-row:hover{border-color:rgba(var(--g1),.4);box-shadow:0 6px 16px rgba(15,23,42,.07);transform:translateY(-1px)}}@media(max-width:650px){#app .bbt-pro-list-row.bbt-pro-person-row{grid-template-columns:37px minmax(0,1fr) auto;gap:8px;padding:8px}#app .bbt-pro-list-row>.bbt-pro-person-avatar{width:37px;height:37px;border-radius:12px;font-size:.88rem}#app .bbt-pro-list-row>.bbt-pro-person-info>b{font-size:.64rem}#app .bbt-pro-list-row>.bbt-pro-person-info>small{font-size:.53rem}#app .bbt-pro-list-row>.bbt-pro-person-status{max-width:94px;padding:5px 7px;font-size:.54rem}}@media(max-width:370px){#app .bbt-pro-list-row.bbt-pro-person-row{grid-template-columns:34px minmax(0,1fr) auto;gap:7px;padding:7px}#app .bbt-pro-list-row>.bbt-pro-person-avatar{width:34px;height:34px}#app .bbt-pro-list-row>.bbt-pro-person-status{max-width:82px;padding:5px 6px;font-size:.51rem}}@media(prefers-reduced-motion:reduce){#app .bbt-pro-person-row{transition:none!important}}';
   document.head.appendChild(bbtPolishCss);
   document.addEventListener('input',function(e){
     var el=e.target;if(!el||!el.id)return;

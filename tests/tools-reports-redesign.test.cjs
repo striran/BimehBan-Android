@@ -86,3 +86,27 @@ test('tools overview renders four live summary KPI cards and four analytical pan
   assert.equal((mainGrid.match(/class="bbtp-card bbtp-/g)||[]).length,2,'main analytics grid must include the sales/commission and insurer panels');
   assert.equal((secondaryGrid.match(/class="bbtp-card bbtp-/g)||[]).length,2,'secondary analytics grid must include type and insight panels');
 });
+
+test('helper tools people lists use modern responsive customer cards and preserve customer opening',()=>{
+  const marker=html.indexOf('function bbtUtilities(){');
+  const end=html.indexOf('function bbfOpts(',marker);
+  assert.ok(marker>=0&&end>marker,'helper utilities renderer must be present');
+  const utilities=html.slice(marker,end);
+  for(const token of [
+    'function bbtPersonRow(cu,meta,status)',
+    'bbt-pro-person-avatar',
+    'bbt-pro-person-info',
+    'bbt-pro-person-status',
+    'data-a="open"',
+    "bbtPersonRow(cu,meta,fa(x.left)+' روز')",
+    "bbtPersonRow(cu,meta,'بدون بیمه')",
+    "esc(meta||'اطلاعات تکمیلی ثبت نشده')"
+  ])assert.ok(utilities.includes(token),'missing modern people-list feature '+token);
+  for(const token of [
+    '#app .bbt-pro-list-row:focus-visible',
+    '#app .bbt-pro-list-row>.bbt-pro-person-avatar',
+    '@media(max-width:650px)',
+    '@media(max-width:370px)',
+    '@media(prefers-reduced-motion:reduce)'
+  ])assert.ok(html.includes(token),'missing responsive/accessibility styling '+token);
+});
