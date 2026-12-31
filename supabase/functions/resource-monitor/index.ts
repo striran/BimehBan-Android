@@ -186,9 +186,11 @@ Deno.serve(async (req: Request) => {
   } catch { return json({ok:false,error:"invalid_json"},400); }
   const days = [1,7,30].includes(Number(body.days)) ? Number(body.days) : 30;
   try {
-    const [rows, snapshot] = await Promise.all([
+    const [rows, snapshot, cloudflareAccountUsage, openaiAccountUsage] = await Promise.all([
       providerRows(ownerUid,30),
       rest("rpc/resource_monitor_snapshot","POST",{}),
+      cloudflareUsage(days),
+      openaiUsage(days),
     ]);
     const result = {
       ok: true,
@@ -196,8 +198,8 @@ Deno.serve(async (req: Request) => {
       days,
       providers: summarize(rows, days),
       provider_history: rows.slice(0,120),
-      cloudflare_account_usage: await cloudflareUsage(days),
-      openai_account_usage: await openaiUsage(days),
+      cloudflare_account_usage: cloudflareAccountUsage,
+      openai_account_usage: openaiAccountUsage,
       supabase: {
         status: "available",
         snapshot,
