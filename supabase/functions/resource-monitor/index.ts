@@ -170,6 +170,18 @@ async function openaiUsage(days: number) {
   };
 }
 
+async function supabaseManagementUsage() {
+  const token = Deno.env.get("SUPABASE_ACCESS_TOKEN") ?? "";
+  if (!token) return { status:"token_required", message:"برای آمار رسمی تعداد درخواست‌های API، یک توکن scoped با مجوز analytics_usage_read در Secrets لازم است." };
+  const response = await fetch("https://api.supabase.com/v1/projects/bnlpryssgzftxulvjqvq/analytics/endpoints/usage.api-counts", {
+    headers:{ Authorization:"Bearer "+token }, signal:AbortSignal.timeout(12_000), cache:"no-store",
+  }).catch(()=>null);
+  if (!response) return { status:"unavailable", message:"ارتباط با Supabase Management API برقرار نشد." };
+  const payload = await response.json().catch(()=>null);
+  if (!response.ok) return { status:response.status===403?"permission_required":"unavailable", message:response.status===403?"توکن Supabase باید مجوز analytics_usage_read داشته باشد.":"آمار رسمی تعداد درخواست‌های Supabase دریافت نشد.", http_status:response.status };
+  return { status:"available", data:payload, fetched_at:new Date().toISOString(), source:"Supabase Management API usage.api-counts" };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ ok:false, error:"method_not_allowed" },405);
@@ -186,11 +198,12 @@ Deno.serve(async (req: Request) => {
   } catch { return json({ok:false,error:"invalid_json"},400); }
   const days = [1,7,30].includes(Number(body.days)) ? Number(body.days) : 30;
   try {
-    const [rows, snapshot, cloudflareAccountUsage, openaiAccountUsage] = await Promise.all([
+    const [rows, snapshot, cloudflareAccountUsage, openaiAccountUsage, supabaseManagement] = await Promise.all([
       providerRows(ownerUid,30),
       rest("rpc/resource_monitor_snapshot","POST",{}),
       cloudflareUsage(days),
       openaiUsage(days),
+      supabaseManagementUsage(),
     ]);
     const result = {
       ok: true,
@@ -203,6 +216,7 @@ Deno.serve(async (req: Request) => {
       supabase: {
         status: "available",
         snapshot,
+        management_usage: supabaseManagement,
         provider_usage_records: rows.length,
         note: "آمار داخلی پروژه و ثبت‌های هوش مصنوعی؛ سهمیه صورتحساب کل حساب فقط با دسترسی Management API قابل دریافت است."
       },
