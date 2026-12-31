@@ -266,7 +266,8 @@ async function sendReminderBatch(ownerUid: string, body: any) {
   const invitations = await select("customer_feedback_invitations", new URLSearchParams({
     select: "*", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId,
     send_status: "in.(sent,delivered)", response_status: "eq.pending", is_test: "eq.false",
-    sent_at: "lte." + threshold, order: "sent_at.asc", limit: String(Math.max(1, Math.min(20, Number(body.limit) || 20))),
+    sent_at: "lte." + threshold, or: "(last_reminder_at.is.null,last_reminder_at.lte." + threshold + ")",
+    order: "sent_at.asc", limit: String(Math.max(1, Math.min(20, Number(body.limit) || 20))),
   }));
   const prefs = await select("customer_feedback_sms_preferences", new URLSearchParams({
     select: "customer_id,phone_e164,consent_status", owner_uid: "eq." + ownerUid, limit: "10000",
@@ -289,7 +290,7 @@ async function sendReminderBatch(ownerUid: string, body: any) {
       await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
         last_reminder_at: now(), provider: result.provider, updated_at: now(),
       }, "return=minimal");
-      await audit(ownerUid, "reminder_sms_sent", campaignId, invitation.id, { provider: result.provider });
+      await audit(ownerUid, "reminder_sms_sent", campaignId, invitation.id, { provider: result.provider, messageId: result.messageId || "", packId: result.packId || "" });
       sent++;
     } catch (error) {
       const code = String(error instanceof Error ? error.message : "sms_send_failed").slice(0, 80);
@@ -306,13 +307,14 @@ async function syncDelivery(ownerUid: string, body: any) {
   if (!cfg.configured) return json({ ok: false, error: "sms_provider_not_configured" }, 409);
   const campaignId = str(body.campaignId, 64);
   const q = new URLSearchParams({
-    select: "id,provider,provider_message_id,send_status", owner_uid: "eq." + ownerUid,
-    campaign_id: "eq." + campaignId, send_status: "eq.sent", is_test: "eq.false", limit: "100",
+    select: "id,provider,provider_message_id,provider_pack_id,phone_e164,send_status", owner_uid: "eq." + ownerUid,
+    campaign_id: "eq." + campaignId, send_status: "in.(sent,delivered)", is_test: "eq.false", limit: "100",
   });
   const rows = await select("customer_feedback_invitations", q);
   let delivered = 0, failed = 0, checked = 0, pending = 0;
+  const smsIrPackCache = new Map<string, any[]>();
   for (const row of Array.isArray(rows) ? rows : []) {
-    if (!row.provider_message_id) { pending++; continue; }
+    if (!row.provider_message_id && !(row.provider === "smsir" && row.provider_pack_id)) { pending++; continue; }
     let deliveryState: number | null = null;
     try {
       if (row.provider === "kavenegar" && cfg.provider === "kavenegar") {
@@ -324,12 +326,33 @@ async function syncDelivery(ownerUid: string, body: any) {
           deliveryState = Number(item?.status) || null;
         }
       } else if (row.provider === "smsir" && cfg.provider === "smsir") {
-        const response = await fetch("https://api.sms.ir/v1/send/" + encodeURIComponent(row.provider_message_id), {
-          headers: { "X-API-KEY": cfg.apiKey }, signal: AbortSignal.timeout(10_000),
-        });
-        const payload: any = await response.json().catch(() => null);
-        if (response.ok && [1, 200].includes(Number(payload?.status))) {
-          deliveryState = Number(payload?.data?.deliveryState ?? payload?.data?.DeliveryState) || null;
+        if (row.provider_message_id) {
+          const response = await fetch("https://api.sms.ir/v1/send/" + encodeURIComponent(row.provider_message_id), {
+            headers: { "X-API-KEY": cfg.apiKey }, signal: AbortSignal.timeout(10_000),
+          });
+          const payload: any = await response.json().catch(() => null);
+          if (response.ok && [1, 200].includes(Number(payload?.status))) {
+            const item = Array.isArray(payload?.data) ? payload.data[0] : payload?.data;
+            deliveryState = Number(item?.deliveryState ?? item?.DeliveryState) || null;
+          }
+        } else if (row.provider_pack_id) {
+          const packId = String(row.provider_pack_id);
+          let packRows = smsIrPackCache.get(packId);
+          if (!packRows) {
+            const response = await fetch("https://api.sms.ir/v1/send/pack/" + encodeURIComponent(packId), {
+              headers: { "X-API-KEY": cfg.apiKey }, signal: AbortSignal.timeout(10_000),
+            });
+            const payload: any = await response.json().catch(() => null);
+            const dataRows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.data?.messages) ? payload.data.messages : [];
+            packRows = response.ok && [1, 200].includes(Number(payload?.status)) ? dataRows : [];
+            smsIrPackCache.set(packId, packRows);
+          }
+          const normalized = phone(row.phone_e164);
+          const item = packRows.find((entry: any) => phone(entry?.mobile ?? entry?.Mobile) === normalized);
+          if (item) {
+            row.provider_message_id = String(item.messageId ?? item.MessageId ?? "");
+            deliveryState = Number(item.deliveryState ?? item.DeliveryState) || null;
+          }
         }
       }
     } catch (_) { /* Leave the recorded send status unchanged when provider lookup is temporarily unavailable. */ }
@@ -343,6 +366,7 @@ async function syncDelivery(ownerUid: string, body: any) {
     } else pending++;
     if (sendStatus !== "sent") await rest("customer_feedback_invitations?id=eq." + row.id, "PATCH", {
       send_status: sendStatus, provider_delivery_state: deliveryState,
+      provider_message_id: row.provider_message_id || null,
       delivered_at: sendStatus === "delivered" ? now() : null, updated_at: now(),
     }, "return=minimal");
   }
