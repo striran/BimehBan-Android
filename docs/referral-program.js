@@ -766,7 +766,8 @@
       var from = String(rule && (rule.effectiveFrom || rule.createdAt) || '').slice(0, 10);
       var referredAt = String(customer.referral && customer.referral.createdAt || '').slice(0, 10);
       var policyAt = String(policy.start || '').slice(0, 10);
-      return !from || (referredAt >= from && policyAt >= from && policyAt >= referredAt);
+      if (!referredAt || !policyAt || policyAt < referredAt) return false;
+      return !from || policyAt >= from;
     },
     qualifyingCount: function(referrerId, rule, allCustomers, allPolicies) {
       var list = allPolicies || [], seen = Object.create(null), count = 0, self = this;
