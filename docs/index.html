@@ -9582,6 +9582,7 @@ function bbResourceMonitorLoad(force) {
   }).catch(function(error) {
     var fallback = cached ? Object.assign({},cached) : {};
     fallback.attempted_at = Date.now();
+    if (cached && Number(cached.days) && Number(cached.days) !== desiredDays) ui.resourceDays = Number(cached.days);
     fallback.error = error && error.message ? error.message : 'دریافت آمار سرویس‌ها ناموفق بود.';
     xs(BB_RESOURCE_MONITOR_CACHE_KEY,fallback);
     return fallback;
@@ -9701,7 +9702,7 @@ function bbProviderResourcePanel() {
     detail+='<div class="bb-rm-detail-grid">'+stat('اندازه پایگاه داده',bbRmBytes(sup.database_size_bytes))+stat('تعداد جدول‌های عمومی',bbRmN(sup.public_table_count))+stat('درخواست‌های مرکز هوشمند',bbRmN(sup.ai_requests))+stat('رویدادهای مصرف هوش مصنوعی',bbRmN(sup.provider_usage_events))+stat('آخرین ثبت مصرف',bbRmTime(sup.last_provider_usage_at))+stat('توابع Edge فعال','۹ تابع؛ شامل ابزارهای آزمایشی')+'</div><div class="bb-rm-note">اندازه پایگاه داده از PostgreSQL خوانده می‌شود. تعداد اجرای Edge Functionها و سهمیه صورتحساب کل پروژه از این عدد استنباط نمی‌شود؛ برای آن‌ها دسترسی Management API لازم است.</div>';
   } else {
     detail+='<div class="bb-rm-detail-grid">'+stat('درخواست‌های ۳۰ روز',bbRmN(summary.requests))+stat('درخواست موفق',bbRmN(summary.successful_requests))+stat('خطاها',bbRmN(summary.failed_requests))+stat('توکن ورودی',bbRmN(summary.input_tokens))+stat('توکن خروجی',bbRmN(summary.output_tokens))+stat('مجموع توکن',bbRmN(summary.total_tokens))+'</div>';
-    detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>روند روزانه مصرف</b><small>'+bbRmN(cache.days||30)+' روز گذشته · تعداد درخواست‌ها</small></div>'+bbRmDailyChart(selected)+'</div>';
+    detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>روند روزانه مصرف</b><small>'+(Number(cache.days)===30?'۱۴ روز پایانی بازه ۳۰ روزه':bbRmN(cache.days||30)+' روز')+' · تعداد درخواست‌ها</small></div>'+bbRmDailyChart(selected)+'</div>';
     detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>تفکیک مصرف بر اساس مدل</b><small>'+bbRmN(cache.days||30)+' روز گذشته</small></div>'+bbRmModelsTable(summary)+'</div>';
     if(selected==='groq') {
       var rl=summary.last_rate_limit||{};
