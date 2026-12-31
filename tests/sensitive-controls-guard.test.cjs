@@ -32,6 +32,7 @@ test('sensitive controls support password, pattern and combined modes plus a pas
   assert.ok(guard.includes('data-sg-unlock'));
   assert.ok(guard.includes('data-sg-save'));
   assert.ok(guard.includes('data-sg-disable'));
+  assert.ok(guard.includes('data-sg-remove-password'));
 });
 
 test('sensitive controls guard is included in the offline app shell with a fresh cache version', () => {
