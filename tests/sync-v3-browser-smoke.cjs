@@ -107,8 +107,32 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     for(const tab of ['network','rewards','rules','reports','overview']){
       await page.locator('#app .bb-rp-tabs [data-rp-action="tab"][data-tab="'+tab+'"]').click();
       await page.waitForFunction(tab=>document.querySelector('#app .bb-rp-tabs [data-rp-action="tab"].active')?.getAttribute('data-tab')===tab,tab);
+      await page.waitForFunction(()=>{
+        const nav=document.querySelector('#app .bb-rp-tabs'),active=nav&&nav.querySelector('button.active');
+        if(!nav||!active)return false;
+        const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
+        return Math.abs((a.left+a.width/2)-(n.left+n.width/2))<5;
+      },null,{timeout:5000});
       assert.equal(await page.locator('#app .bb-referral-page').count(),1,'referral '+tab+' tab must remain mounted');
     }
+    const referralDashboardProbe=await page.evaluate(()=>{
+      const page=document.querySelector('#app .bb-referral-page');
+      const nav=page&&page.querySelector('.bb-rp-tabs');
+      const active=nav&&nav.querySelector('button.active');
+      const button=page&&page.querySelector('.bb-rp-add-rule-btn');
+      const dashboard=page&&page.querySelector('.bb-rp-dashboard-charts');
+      const progress=page&&page.querySelector('.bb-rp-progress-list');
+      return {
+        activeTab:active&&active.getAttribute('data-tab'),
+        charts:!!dashboard&&!!dashboard.querySelector('.bb-rp-status-donut')&&!!dashboard.querySelector('.bb-rp-sales-chart'),
+        progress:!!progress,
+        addRule:!!button&&button.textContent.includes('افزودن قانون جدید'),
+        addRuleVisible:!!button&&button.getBoundingClientRect().width>0&&button.getBoundingClientRect().height>0,
+        addRuleNotClipped:!!button&&button.scrollWidth<=button.clientWidth+1
+      };
+    });
+    assert.deepEqual(referralDashboardProbe,{activeTab:'overview',charts:true,progress:true,addRule:true,addRuleVisible:true,addRuleNotClipped:true},
+      'referral dashboard charts, progress list and mobile rule button must render cleanly');
     await page.locator('#bn>.bi[data-p="customers"]').evaluate(el=>el.click());
     await page.locator('#fab').evaluate(el=>el.click());
     await page.waitForFunction(()=>!!document.querySelector('#fc [name="referrerCode"]'),{timeout:5000});
