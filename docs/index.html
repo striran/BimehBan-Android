@@ -15618,7 +15618,7 @@ try {
         var version=(files[0].match(/var\s+BB_APP_VERSION\s*=\s*'([^']+)'/)||[])[1]||'نامشخص';
         var cacheName=(files[1].match(/const\s+CACHE_NAME\s*=\s*'([^']+)'/)||[])[1]||'';
         if(!cacheName)throw new Error('Published cache identity is missing');
-        var cacheVersion=(cacheName.match(/-dossier-(r\d+)$/)||[])[1]||cacheName;
+        var cacheVersion=bbAboutCacheVersion(cacheName)||cacheName;
         return bbAboutFingerprint(files[0]).then(function(fingerprint){
           var history=runs.slice(0,5).map(function(item){return {runId:item.id,runNumber:item.run_number,sha:item.head_sha,createdAt:item.updated_at||item.created_at};});
           var data={runId:run.id,runNumber:run.run_number,createdAt:run.updated_at||run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion,indexFingerprint:fingerprint,history:history};
@@ -15662,11 +15662,11 @@ try {
           return rx-ry;
         });
         localCacheName=found.length?found[found.length-1]:'';
-        var version=localCacheName.match(/-dossier-(r\d+)$/);
-        localCacheVersion=version?version[1]:'';
-        if(cacheValue)cacheValue.textContent=version?version[1]:(localCacheName?'شناسه موجود':'کش فعال پیدا نشد');
+        var version=bbAboutCacheVersion(localCacheName);
+        localCacheVersion=version;
+        if(cacheValue)cacheValue.textContent=version||(localCacheName?'شناسه موجود':'کش فعال پیدا نشد');
         if(cacheDetail)cacheDetail.textContent=localCacheName||'Service Worker هنوز کش برنامه را ثبت نکرده است';
-        if(deviceBuildValue)deviceBuildValue.textContent=(version?version[1]:(localCacheName?'فعال':'نامشخص'))+(localAppVersion?' • '+localAppVersion:'');
+        if(deviceBuildValue)deviceBuildValue.textContent=(version||(localCacheName?'فعال':'نامشخص'))+(localAppVersion?' • '+localAppVersion:'');
         if(deviceBuildDetail)deviceBuildDetail.textContent=localCacheName||'شناسه ساخت محلی در دسترس نیست';
         if(!localCacheName)return null;
         return window.caches.open(localCacheName).then(function(cache){
@@ -15675,7 +15675,7 @@ try {
           return response?response.text():'';
         }).then(function(source){
           localAppVersion=(source.match(/var\s+BB_APP_VERSION\s*=\s*'([^']+)'/)||[])[1]||'';
-          localCacheVersion=(localCacheName.match(/-dossier-(r\d+)$/)||[])[1]||'نامشخص';
+          localCacheVersion=bbAboutCacheVersion(localCacheName)||'نامشخص';
           if(deviceBuildValue)deviceBuildValue.textContent=localCacheVersion+(localAppVersion?' • '+localAppVersion:'');
           return bbAboutFingerprint(source).then(function(fingerprint){localIndexFingerprint=fingerprint;});
         });
@@ -15731,9 +15731,13 @@ try {
       });
     });
   }
+  function bbAboutCacheVersion(name){
+    var match=String(name||'').match(/-r(\d+)$/);
+    return match?'r'+match[1]:'';
+  }
   function bbAboutCacheRevision(name){
-    var match=String(name||'').match(/-dossier-r(\d+)$/);
-    return match?Number(match[1])||0:0;
+    var version=bbAboutCacheVersion(name);
+    return version?Number(version.slice(1))||0:0;
   }
   function bbAboutRequestServiceWorkerUpdate(){
     if(!('serviceWorker' in navigator)||typeof navigator.serviceWorker.register!=='function'){
