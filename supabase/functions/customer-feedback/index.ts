@@ -308,7 +308,7 @@ async function syncDelivery(ownerUid: string, body: any) {
   const campaignId = str(body.campaignId, 64);
   const q = new URLSearchParams({
     select: "id,provider,provider_message_id,provider_pack_id,phone_e164,send_status", owner_uid: "eq." + ownerUid,
-    campaign_id: "eq." + campaignId, send_status: "in.(sent,delivered)", is_test: "eq.false", limit: "100",
+    campaign_id: "eq." + campaignId, send_status: "eq.sent", is_test: "eq.false", limit: "100",
   });
   const rows = await select("customer_feedback_invitations", q);
   let delivered = 0, failed = 0, checked = 0, pending = 0;
