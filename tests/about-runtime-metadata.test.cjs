@@ -73,7 +73,7 @@ test('About panel keeps version digits together and reads compound offline cache
   assert.ok(index.includes('var version=bbAboutCacheVersion(localCacheName)'));
   assert.ok(index.includes("localCacheVersion=bbAboutCacheVersion(localCacheName)||'نامشخص'"));
   assert.ok(index.includes('var cacheVersion=bbAboutCacheVersion(cacheName)||cacheName'));
-  const helperMatch=index.match(/function bbAboutCacheVersion\\(name\\)\\{[\\s\\S]*?\\n  \\}/);
+  const helperMatch=index.match(/function bbAboutCacheVersion\(name\)\{[\s\S]*?\n  \}/);
   assert.ok(helperMatch,'compound cache version helper must exist');
   const readCacheVersion=vm.runInNewContext('('+helperMatch[0]+')');
   assert.equal(readCacheVersion('bimehban-pro-enterprise-v140-customer-360-dossier-r303'),'r303');
