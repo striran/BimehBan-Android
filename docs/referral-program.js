@@ -401,7 +401,7 @@
         var policyList = [];
         referrals.forEach(function(c) {
           referralSales(c.id).forEach(function(p) {
-            var policyDate = dateOnly(p.start);
+            var policyDate = dateOnly(p.createdAt || p.issuedAt || p.start);
             if (ui.reportType !== 'all' && String(p.typeId) !== String(ui.reportType)) return;
             if (ui.fromDate && policyDate < ui.fromDate) return;
             if (ui.toDate && policyDate > ui.toDate) return;
@@ -646,15 +646,69 @@
       catch (error) { notify('ذخیره انجام نشد: ' + String(error && error.message || error), 'bad'); return false; }
     }
     function openCsv() {
-      var rows = reportRows(), data = [['معرف', 'کد معرف', 'تعداد معرفی', 'معرفی موفق', 'تعداد بیمه نامه', 'حق بیمه', 'کارمزد']];
-      rows.forEach(function(r) { data.push([r.customer.name, codeFor(r.customer), r.referrals, r.qualified, r.policies, r.premium, r.commission]); });
-      var csv = '\uFEFF' + data.map(function(row) { return row.map(function(cell) {
-        var value = String(cell == null ? '' : cell);
-        if (/^\s*[=+\-@]/.test(value)) value = "'" + value;
-        return '"' + value.replace(/"/g, '""') + '"';
-      }).join(','); }).join('\r\n');
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob), a = app.document.createElement('a');
-      a.href = url; a.download = 'bimehban-referral-report.csv'; app.document.body.appendChild(a); a.click(); a.remove();
+      var rows = reportRows();
+      var data = [
+        ['خلاصه عملکرد باشگاه مشتریان'],
+        ['معرف', 'کد معرف', 'تعداد معرفی', 'معرفی موفق', 'تعداد بیمه‌نامه', 'حق‌بیمه ثبت‌شده', 'کارمزد ثبت‌شده']
+      ];
+      rows.forEach(function(r) {
+        data.push([r.customer.name, codeFor(r.customer), r.referrals, r.qualified, r.policies, r.premium, r.commission]);
+      });
+      data.push([]);
+      data.push(['جزئیات افراد معرفی‌شده و بیمه‌نامه‌ها']);
+      data.push(['معرف', 'کد معرف', 'مشتری معرفی‌شده', 'کد مشتری', 'نوع بیمه', 'شرکت بیمه', 'شماره بیمه‌نامه', 'تاریخ ثبت/صدور', 'شروع پوشش', 'حق‌بیمه', 'کارمزد', 'وضعیت معرفی', 'روش پرداخت']);
+      var query = String(ui.search || '').trim().toLowerCase();
+      customers().forEach(function(child) {
+        if (!child || !child.referral || !child.referral.referrerCustomerId) return;
+        var referrer = findCustomer(child.referral.referrerCustomerId);
+        if (!referrer) return;
+        if (query &&
+            String(referrer.name || '').toLowerCase().indexOf(query) < 0 &&
+            codeFor(referrer).toLowerCase().indexOf(query) < 0 &&
+            String(child.name || '').toLowerCase().indexOf(query) < 0 &&
+            codeFor(child).toLowerCase().indexOf(query) < 0) return;
+        var list = referralSales(child.id).filter(function(policy) {
+          var policyDate = dateOnly(policy.createdAt || policy.issuedAt || policy.start);
+          if (ui.reportType !== 'all' && String(policy.typeId) !== String(ui.reportType)) return false;
+          if (ui.fromDate && policyDate < ui.fromDate) return false;
+          if (ui.toDate && policyDate > ui.toDate) return false;
+          return true;
+        });
+        if (!list.length) {
+          if (ui.reportType !== 'all' || ui.fromDate || ui.toDate) return;
+          data.push([
+            referrer.name, codeFor(referrer), child.name, codeFor(child),
+            '—', '—', '—', '—', '—', 0, 0,
+            child.referral.status === 'qualified' ? 'موفق' : 'در انتظار خرید واجد شرایط',
+            'هنوز بیمه‌نامه‌ای ثبت نشده است'
+          ]);
+          return;
+        }
+        list.forEach(function(policy) {
+          var type = types().filter(function(row) { return String(row.id) === String(policy.typeId); })[0];
+          var issueDate = policy.createdAt || policy.issuedAt || policy.start;
+          data.push([
+            referrer.name, codeFor(referrer), child.name, codeFor(child),
+            type ? type.name : 'نوع نامشخص', policy.insurer || '—', policy.number || '—',
+            issueDate && bridge.formatJalali ? bridge.formatJalali(dateOnly(issueDate)) : dateOnly(issueDate),
+            policy.start && bridge.formatJalali ? bridge.formatJalali(dateOnly(policy.start)) : dateOnly(policy.start),
+            number(policy.premium), number(policy.commission),
+            child.referral.status === 'qualified' ? 'موفق' : 'در انتظار خرید واجد شرایط',
+            policy.payType === 'inst' ? 'اقساطی' : policy.payType === 'cash' ? 'نقدی' : (policy.paymentStatus || 'نامشخص')
+          ]);
+        });
+      });
+      var csv = '\uFEFF' + data.map(function(row) {
+        return row.map(function(cell) {
+          var value = String(cell == null ? '' : cell);
+          if (/^\s*[=+\-@]/.test(value)) value = "'" + value;
+          return '"' + value.replace(/"/g, '""') + '"';
+        }).join(',');
+      }).join('\r\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob), a = app.document.createElement('a');
+      a.href = url; a.download = 'bimehban-referral-report.csv';
+      app.document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function() { URL.revokeObjectURL(url); }, 1200);
     }
     function copyText(value) {
