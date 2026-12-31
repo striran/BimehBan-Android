@@ -1918,6 +1918,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.locator('#bbSgNewPass').fill('BB-test-lock-2026');
     await page.locator('#bbSgConfirmPass').fill('BB-test-lock-2026');
     await page.locator('[data-sg-save]').click();
+    await page.locator('[data-x="syncnow"]').waitFor({state:'visible',timeout:5000});
     assert.equal(await page.locator('[data-x="syncnow"]').isVisible(),true,'manual sync must appear after first-time secure setup');
     assert.equal(await page.locator('[data-x="fbmasterlocal"]').isVisible(),true,'cloud master action must appear after secure setup');
     await page.locator('[data-x="syncguard"]').click();
@@ -1925,6 +1926,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     await page.locator('[data-x="syncguard"]').click();
     await page.locator('#bbSgPass').fill('BB-test-lock-2026');
     await page.locator('[data-sg-unlock]').click();
+    await page.locator('[data-x="syncnow"]').waitFor({state:'visible',timeout:5000});
     assert.equal(await page.locator('[data-x="syncnow"]').isVisible(),true,'manual sync must reappear after password verification');
     await page.locator('[data-x="syncguard"]').click();
     assert.equal(await page.locator('[data-x="syncnow"]').isVisible(),false,'manual sync must hide after the second lock');
