@@ -183,13 +183,28 @@
     }
     function activeRules() { var cfg = config(); return cfg.enabled === false ? [] : cfg.rules.filter(function(r) { return r && r.active !== false; }); }
     function reconcileCustomerStatus() {
-      var changed = false, rows = customers(), rules = activeRules(), list = policies();
+      var changed = false, rows = customers(), rules = config().rules || [], list = policies();
       rows.forEach(function(customer) {
         if (!customer || !customer.referral || !customer.referral.referrerCustomerId) return;
-        var qualifies = customer.referral.status === 'qualified' || rules.some(function(rule) { return hasQualifyingPolicy(customer, rule, list); });
+        // Qualification is derived from current policy/payment state, never kept sticky
+        // after a qualifying policy is cancelled or an installment is reversed.
+        var qualifies = core.isReferralQualified(customer, rules, list);
         var next = qualifies ? 'qualified' : 'pending';
         if (customer.referral.status !== next) { customer.referral.status = next; changed = true; }
         if (qualifies && !customer.referral.qualifiedAt) { customer.referral.qualifiedAt = now(); changed = true; }
+      });
+      return changed;
+    }
+    function reconcileRewardStatuses() {
+      var changed = false, rows = customers(), rules = config().rules || [], list = policies();
+      rows.forEach(function(referrer) {
+        getRewards(referrer).forEach(function(reward) {
+          if (!reward || !reward.snapshot) return;
+          var rule = rules.filter(function(item) { return item && String(item.id) === String(reward.ruleId); })[0];
+          if (!rule) return;
+          var count = qualifyingCount(referrer.id, rule, rows, list);
+          if (core.reconcileRewardQualification(reward, count, now())) changed = true;
+        });
       });
       return changed;
     }
@@ -213,6 +228,7 @@
     }
     function reconcile(grant) {
       var changed = reconcileCustomerStatus();
+      changed = reconcileRewardStatuses() || changed;
       if (grant !== false) changed = grantReachedRewards() || changed;
       return changed;
     }
@@ -867,7 +883,9 @@
       return String(prefix || 'BB').replace(/[^A-Z0-9]/gi, '').toUpperCase() + '-' + (hash >>> 0).toString(36).toUpperCase().padStart(7, '0').slice(-7);
     },
     isPolicyPaid: function(policy) {
-      if (!policy || policy.cancelled === true || policy.status === 'cancelled' || policy.voided === true) return false;
+      if (!policy || policy.cancelled === true || policy.voided === true ||
+          ['cancelled', 'void', 'refunded', 'returned'].indexOf(String(policy.status || '').toLowerCase()) >= 0 ||
+          ['cancelled', 'void', 'refunded', 'returned'].indexOf(String(policy.paymentStatus || '').toLowerCase()) >= 0) return false;
       if (policy.payType === 'cash') return policy.paid !== false && policy.paymentStatus !== 'unpaid' && policy.paymentStatus !== 'pending';
       if (policy.payType !== 'inst') return policy.paid === true || policy.paymentStatus === 'paid' || policy.paymentStatus === 'settled';
       var installments = Array.isArray(policy.installments) ? policy.installments : [];
@@ -893,6 +911,31 @@
         if (list.some(function(policy) { return self.policyEligible(customer, policy, rule); })) { seen[customer.id] = true; count++; }
       });
       return count;
+    },
+    isReferralQualified: function(customer, rules, allPolicies) {
+      if (!customer || !customer.referral || !customer.referral.referrerCustomerId) return false;
+      var self = this, list = Array.isArray(allPolicies) ? allPolicies : [];
+      return (Array.isArray(rules) ? rules : []).some(function(rule) {
+        return list.some(function(policy) { return self.policyEligible(customer, policy, rule); });
+      });
+    },
+    reconcileRewardQualification: function(reward, qualifyingCount, at) {
+      if (!reward || !reward.snapshot || reward.status === 'used' || reward.status === 'expired') return false;
+      var threshold = Math.max(1, Number(reward.snapshot.threshold) || 1);
+      var count = Math.max(0, Number(qualifyingCount) || 0);
+      if (count < threshold && reward.status === 'available') {
+        reward.status = 'revoked';
+        reward.revokedAt = at || new Date().toISOString();
+        reward.revokedReason = 'qualification-reversed';
+        return true;
+      }
+      if (count >= threshold && reward.status === 'revoked' && reward.revokedReason === 'qualification-reversed') {
+        reward.status = 'available';
+        delete reward.revokedAt;
+        delete reward.revokedReason;
+        return true;
+      }
+      return false;
     },
     wouldCreateCycle: function(customerId, referrerId, allCustomers) {
       if (String(customerId) === String(referrerId)) return true;
