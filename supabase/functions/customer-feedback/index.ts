@@ -304,6 +304,7 @@ async function sendReminderBatch(ownerUid: string, body: any) {
 }
 
 async function retryFailedBatch(ownerUid: string, body: any) {
+  if (!smsProvider().configured) return json({ ok: false, error: "sms_provider_not_configured" }, 409);
   const campaignId = str(body.campaignId, 64);
   const limit = Math.max(1, Math.min(20, Number(body.limit) || 20));
   const campaigns = await select("customer_feedback_campaigns", new URLSearchParams({
