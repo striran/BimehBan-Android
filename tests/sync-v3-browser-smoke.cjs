@@ -214,10 +214,10 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.match(desktopPerfProbe.sidebarBlur,/blur\(28px\)/,'desktop sidebar glass blur must remain unchanged');
     assert.match(desktopPerfProbe.foldBlur,/blur\(18px\)/,'desktop sidebar-fold glass blur must remain unchanged');
     await page.setViewportSize({width:390,height:844});
-    // Verify all eleven destinations live in one horizontally swipeable mobile dock.
-    const expectedDockIds=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings','referrals'];
+    // The new customer feedback destination joins the existing eleven in the horizontally swipeable dock.
+    const expectedDockIds=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings','referrals','customer-feedback'];
     const initialDockIds=await page.locator('#bn > .bi[data-p]').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
-    assert.deepEqual(initialDockIds,expectedDockIds,'the mobile dock must expose all eleven main destinations directly, including referrals');
+    assert.deepEqual(initialDockIds,expectedDockIds,'the mobile dock must expose all twelve main destinations without removing any existing destination');
     await page.setViewportSize({width:320,height:844});
     const compactDockFit=await page.evaluate(()=>{
       const nav=document.querySelector('#bnav'),grid=document.querySelector('#bn');
