@@ -9512,6 +9512,183 @@ function pTypes() {
     '<p class="bb-insurance-footnote">' + ic('info', 13) + ' تغییرات این صفحه فقط مشخصات رشته‌های بیمه‌ای را مدیریت می‌کند؛ اطلاعات مشتریان و بیمه‌نامه‌های ثبت‌شده جداگانه حفظ می‌شوند.</p>' +
   '</section>';
 }
+
+/* ---------- Resource monitoring center: provider telemetry ---------- */
+var BB_RESOURCE_MONITOR_CACHE_KEY = 'bb_resource_monitor_cache_v1';
+var BB_RESOURCE_MONITOR_BUSY = null;
+var BB_RESOURCE_MONITOR_URL = 'https://bnlpryssgzftxulvjqvq.supabase.co/functions/v1/resource-monitor';
+var BB_RESOURCE_MONITOR_PUBLIC_KEY = 'sb_publishable_c3favvhNH30QYKZByjZL4A_kv4RoWYA';
+
+function bbResourceMonitorEnsureCss() {
+  if (document.getElementById('bb-resource-monitor-style')) return;
+  var style = document.createElement('style');
+  style.id = 'bb-resource-monitor-style';
+  style.textContent =
+    '#app .bb-settings-original .bb-resource-center,#app .bb-settings-original .bb-rm-center{display:none!important}' +
+    '#app .bb-settings-view[data-category="resources"] .bb-settings-original .bb-resource-center{display:block!important;max-width:none!important;margin:14px 0!important}' +
+    '#app .bb-settings-view[data-category="resources"] .bb-settings-original .bb-rm-center{display:block!important}' +
+    '.bb-rm-center{margin:14px 0;padding:16px;border:1px solid var(--ln);border-radius:22px;background:linear-gradient(145deg,var(--sf2),var(--sf));box-shadow:0 12px 30px rgba(0,0,0,.06);display:grid;gap:14px;min-width:0}' +
+    '.bb-rm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}' +
+    '.bb-rm-head-main{display:flex;align-items:center;gap:11px;min-width:0}.bb-rm-head-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(20,184,166,.13);color:#0d9488;flex:none}' +
+    '.bb-rm-head-copy{display:grid;gap:3px;min-width:0}.bb-rm-head-copy b{font-size:.98rem;font-weight:950}.bb-rm-head-copy small{font-size:.68rem;color:var(--tx3);line-height:1.7}' +
+    '.bb-rm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;min-width:0}' +
+    '.bb-rm-card{position:relative;display:grid;gap:10px;padding:14px;border:1px solid var(--ln);border-radius:17px;background:var(--sf);min-width:0;text-align:right;box-shadow:0 5px 16px rgba(0,0,0,.035)}' +
+    '.bb-rm-card-top{display:flex;align-items:center;gap:9px;min-width:0}.bb-rm-logo{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--sf2);font-weight:950;font-size:.8rem;color:var(--tx)}' +
+    '.bb-rm-card-name{display:grid;gap:2px;min-width:0;flex:1}.bb-rm-card-name b{font-size:.8rem;font-weight:900}.bb-rm-card-name small{font-size:.61rem;color:var(--tx3);line-height:1.5}' +
+    '.bb-rm-status{font-size:.59rem;font-weight:850;padding:4px 7px;border-radius:99px;background:var(--sf2);color:var(--tx3);white-space:nowrap}.bb-rm-status.ok{background:rgba(16,185,129,.12);color:#059669}.bb-rm-status.warn{background:rgba(245,158,11,.13);color:#b7791f}.bb-rm-status.bad{background:rgba(239,68,68,.12);color:#dc2626}' +
+    '.bb-rm-main-metric{display:flex;align-items:end;justify-content:space-between;gap:8px}.bb-rm-main-metric b{font-size:1.28rem;font-weight:950;letter-spacing:-.4px;line-height:1.2}.bb-rm-main-metric small{font-size:.62rem;color:var(--tx3)}' +
+    '.bb-rm-mini-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.bb-rm-mini-stats>span{display:grid;gap:3px;padding:8px;border-radius:10px;background:var(--sf2);min-width:0}.bb-rm-mini-stats small{font-size:.58rem;color:var(--tx3)}.bb-rm-mini-stats b{font-size:.72rem;font-weight:900;overflow-wrap:anywhere}' +
+    '.bb-rm-card-action{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--ln);font-size:.66rem;color:rgb(var(--pt));font-weight:850}' +
+    '.bb-rm-detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bb-rm-detail-head button{padding:8px 11px;border:1px solid var(--ln);border-radius:10px;background:var(--sf2);font-size:.68rem;font-weight:850}' +
+    '.bb-rm-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.bb-rm-detail-stat{display:grid;gap:5px;padding:12px;border:1px solid var(--ln);border-radius:13px;background:var(--sf)}.bb-rm-detail-stat small{font-size:.61rem;color:var(--tx3)}.bb-rm-detail-stat b{font-size:.95rem;font-weight:950;overflow-wrap:anywhere}' +
+    '.bb-rm-panel{padding:13px;border:1px solid var(--ln);border-radius:15px;background:var(--sf);display:grid;gap:10px;min-width:0}.bb-rm-panel-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.bb-rm-panel-title b{font-size:.76rem;font-weight:900}.bb-rm-panel-title small{font-size:.6rem;color:var(--tx3)}' +
+    '.bb-rm-table{width:100%;border-collapse:collapse;font-size:.65rem}.bb-rm-table th,.bb-rm-table td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:right;vertical-align:top}.bb-rm-table th{color:var(--tx3);font-size:.59rem;font-weight:850}.bb-rm-table td{overflow-wrap:anywhere}.bb-rm-empty{padding:13px;border-radius:11px;background:var(--sf2);font-size:.66rem;color:var(--tx3);line-height:1.8}' +
+    '.bb-rm-note{font-size:.62rem;color:var(--tx3);line-height:1.9;padding:10px 12px;border-radius:12px;background:var(--sf2)}.bb-rm-error{color:#dc2626}' +
+    '@media(max-width:700px){.bb-rm-center{padding:12px;border-radius:18px}.bb-rm-grid{grid-template-columns:1fr;gap:9px}.bb-rm-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-rm-card{padding:12px}.bb-rm-head .btn{width:100%}}';
+  document.head.appendChild(style);
+}
+
+function bbResourceMonitorLoad(force) {
+  var cached = xl(BB_RESOURCE_MONITOR_CACHE_KEY, null), now = Date.now();
+  if (!navigator.onLine) return Promise.resolve(cached || { error:'برای دریافت آمار اتصال اینترنت لازم است.' });
+  if (!force && cached && cached.fetched_at && now - cached.fetched_at < 6 * 60 * 60 * 1000) return Promise.resolve(cached);
+  if (!force && cached && cached.attempted_at && now - cached.attempted_at < 10 * 60 * 1000 && cached.error) return Promise.resolve(cached);
+  if (BB_RESOURCE_MONITOR_BUSY) return BB_RESOURCE_MONITOR_BUSY;
+  if (typeof fbGetToken !== 'function' || typeof fbConfig !== 'function') return Promise.resolve(cached || {error:'اتصال امن Firebase روی این دستگاه آماده نیست.'});
+  var work = fbGetToken(false).then(function(token) {
+    var cfg = fbConfig();
+    if (!token || !cfg || !cfg.apiKey) throw new Error('ابتدا اتصال امن Firebase را در تنظیمات برقرار کنید.');
+    return fetch(BB_RESOURCE_MONITOR_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':BB_RESOURCE_MONITOR_PUBLIC_KEY,'Authorization':'Bearer '+token,'x-firebase-api-key':cfg.apiKey},
+      body:JSON.stringify({days:30}),cache:'no-store'
+    });
+  }).then(function(response) {
+    return response.json().catch(function(){return {};}).then(function(data) {
+      if (!response.ok || !data || !data.ok) {
+        var msg = data && data.error === 'firebase_auth_required' ? 'نشست امن Firebase معتبر نیست؛ اتصال را دوباره بررسی کنید.' :
+          data && data.error === 'server_not_configured' ? 'سرویس پایش سمت سرور هنوز تنظیم نشده است.' :
+          'دریافت آمار سرویس‌ها ناموفق بود.';
+        throw new Error(msg);
+      }
+      data.attempted_at = Date.now();
+      data.fetched_at = Date.now();
+      xs(BB_RESOURCE_MONITOR_CACHE_KEY,data);
+      return data;
+    });
+  }).catch(function(error) {
+    var fallback = cached ? Object.assign({},cached) : {};
+    fallback.attempted_at = Date.now();
+    fallback.error = error && error.message ? error.message : 'دریافت آمار سرویس‌ها ناموفق بود.';
+    xs(BB_RESOURCE_MONITOR_CACHE_KEY,fallback);
+    return fallback;
+  });
+  BB_RESOURCE_MONITOR_BUSY = work.then(function(result){BB_RESOURCE_MONITOR_BUSY=null;if(ui.page==='settings'&&ui.settingsCategory==='resources')render();return result;},function(error){BB_RESOURCE_MONITOR_BUSY=null;throw error;});
+  return BB_RESOURCE_MONITOR_BUSY;
+}
+
+function bbResourceCenterRefreshAll() {
+  var button = document.querySelector('[data-a="bb-resource-refresh-all"]');
+  if (button) { button.disabled = true; button.textContent = 'در حال به‌روزرسانی…'; }
+  Promise.all([
+    bbPlatformMetricsLoad(true),
+    bbTrafficCentralRefresh(true),
+    bbResourceMonitorLoad(true)
+  ]).then(function(results) {
+    if (ui.page==='settings'&&ui.settingsCategory==='resources') render();
+    var errors = results.filter(function(x){return x&&x.error;}).length;
+    toast(errors ? 'بروزرسانی انجام شد؛ بعضی منابع پاسخ ندادند.' : 'آمار منابع به‌روزرسانی شد ✓',{type:errors?'warn':'ok'});
+  }).catch(function(){toast('به‌روزرسانی کامل نشد؛ آخرین آمار معتبر حفظ شده است.',{type:'warn'});})
+    .finally(function(){var b=document.querySelector('[data-a="bb-resource-refresh-all"]');if(b)b.disabled=false;});
+}
+
+function bbRmTime(value) {
+  if (!value) return 'هنوز ثبت نشده';
+  var date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'نامشخص' : date.toLocaleString('fa-IR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function bbRmN(value) { return fa(Math.max(0,Number(value)||0)); }
+function bbRmBytes(value) { return typeof bbTrafficFormat==='function' ? bbTrafficFormat(value) : bbRmN(value)+' بایت'; }
+function bbRmProviderLabel(id) {
+  return ({cloudflare:'Cloudflare Workers AI',groq:'GroqCloud',openai:'OpenAI API',supabase:'Supabase'})[id] || id;
+}
+function bbRmStatus(status, configured) {
+  if (status==='available') return '<span class="bb-rm-status ok">گزارش دریافت شد</span>';
+  if (status==='permission_required' || status==='admin_key_required') return '<span class="bb-rm-status warn">نیازمند مجوز</span>';
+  if (status==='not_configured' || configured===false) return '<span class="bb-rm-status warn">نیازمند تنظیم</span>';
+  if (configured===true) return '<span class="bb-rm-status">متصل؛ در انتظار داده</span>';
+  return '<span class="bb-rm-status">در انتظار داده</span>';
+}
+function bbRmProviderRows(provider) {
+  var cache=xl(BB_RESOURCE_MONITOR_CACHE_KEY,null)||{}, all=Array.isArray(cache.provider_history)?cache.provider_history:[];
+  return all.filter(function(x){return x.provider===provider;});
+}
+function bbRmModelsTable(summary) {
+  var models=summary&&summary.models?summary.models:{}, names=Object.keys(models);
+  if(!names.length)return '<div class="bb-rm-empty">پس از اولین درخواست موفق، آمار مدل‌ها در این قسمت ثبت می‌شود.</div>';
+  return '<table class="bb-rm-table"><thead><tr><th>مدل</th><th>درخواست</th><th>توکن ورودی</th><th>توکن خروجی</th></tr></thead><tbody>'+
+    names.map(function(name){var m=models[name];return '<tr><td>'+esc(name)+'</td><td>'+bbRmN(m.requests)+'</td><td>'+bbRmN(m.input_tokens)+'</td><td>'+bbRmN(m.output_tokens)+'</td></tr>';}).join('')+
+    '</tbody></table>';
+}
+function bbRmRecentTable(provider) {
+  var rows=bbRmProviderRows(provider).slice(0,12);
+  if(!rows.length)return '<div class="bb-rm-empty">هنوز رویدادی از این ارائه‌دهنده در سامانه ثبت نشده است.</div>';
+  return '<table class="bb-rm-table"><thead><tr><th>زمان</th><th>مدل</th><th>وضعیت</th><th>توکن</th></tr></thead><tbody>'+
+    rows.map(function(x){return '<tr><td>'+esc(bbRmTime(x.created_at))+'</td><td>'+esc(x.model||'—')+'</td><td>'+(x.status==='success'?'موفق':'خطا '+bbRmN(x.http_status))+'</td><td>'+bbRmN(x.total_tokens)+'</td></tr>';}).join('')+
+    '</tbody></table>';
+}
+
+function bbProviderResourcePanel() {
+  bbResourceMonitorEnsureCss();
+  var cache=xl(BB_RESOURCE_MONITOR_CACHE_KEY,null)||{}, providers=cache.providers||{}, cf=providers.cloudflare||{}, groq=providers.groq||{}, openai=providers.openai||{};
+  var cfAccount=cache.cloudflare_account_usage||{}, oaAccount=cache.openai_account_usage||{}, sup=(cache.supabase&&cache.supabase.snapshot)||{};
+  var selected=ui.resourceProvider||'';
+  var cfRows=Array.isArray(cfAccount.rows)?cfAccount.rows:[];
+  var cfQty=cfRows.reduce(function(n,x){return n+(Number(x.ConsumedQuantity)||0);},0);
+  var title=bbRmProviderLabel(selected);
+  function stat(label,value){return '<div class="bb-rm-detail-stat"><small>'+label+'</small><b>'+value+'</b></div>';}
+  function providerCard(id,logo,subtitle,metric,metricLabel,requests,tokens,status,configured) {
+    return '<button type="button" class="bb-rm-card" data-a="bb-resource-open" data-provider="'+id+'"><span class="bb-rm-card-top"><span class="bb-rm-logo">'+logo+'</span><span class="bb-rm-card-name"><b>'+bbRmProviderLabel(id)+'</b><small>'+subtitle+'</small></span>'+bbRmStatus(status,configured)+'</span><span class="bb-rm-main-metric"><b>'+metric+'</b><small>'+metricLabel+'</small></span><span class="bb-rm-mini-stats"><span><small>درخواست‌های ثبت‌شده</small><b>'+bbRmN(requests)+'</b></span><span><small>توکن مصرفی برنامه</small><b>'+bbRmN(tokens)+'</b></span></span><span class="bb-rm-card-action">مشاهده جزئیات کامل <b>←</b></span></button>';
+  }
+  if(!selected) {
+    var cloudMetric=cfAccount.status==='available' ? bbRmN(cfQty) : bbRmN(cf.total_tokens);
+    var cloudLabel=cfAccount.status==='available' ? 'واحد مصرف رسمی دوره' : 'توکن ثبت‌شده برنامه';
+    var supSize=Number(sup.database_size_bytes)||0;
+    return '<section class="bb-rm-center"><header class="bb-rm-head"><span class="bb-rm-head-main"><i class="bb-rm-head-icon">'+ic('activity',21)+'</i><span class="bb-rm-head-copy"><b>پایش ارائه‌دهندگان هوشمند و زیرساخت</b><small>آمار مصرف برنامه، سهمیه‌های قابل‌دریافت و وضعیت اتصال سرویس‌ها</small></span></span><button type="button" class="btn btn-p btn-sm" data-a="bb-resource-refresh-all">'+ic('rot',14)+' به‌روزرسانی همه منابع</button></header>'+
+      '<div class="bb-rm-grid">'+
+      providerCard('cloudflare','CF','Workers AI · اولویت اول',cloudMetric,cloudLabel,cf.requests,cf.total_tokens,cfAccount.status,cache.configured&&cache.configured.cloudflare)+
+      providerCard('groq','G','GroqCloud · مسیر جایگزین اول',bbRmN(groq.total_tokens),'توکن ثبت‌شده',groq.requests,groq.total_tokens,groq.requests?'available':'pending',cache.configured&&cache.configured.groq)+
+      providerCard('openai','AI','OpenAI API · مسیر جایگزین دوم',bbRmN(openai.total_tokens),'توکن ثبت‌شده',openai.requests,openai.total_tokens,oaAccount.status,cache.configured&&cache.configured.openai_inference)+
+      providerCard('supabase','SB','پایگاه داده و Edge Functions',bbRmBytes(supSize),'اندازه فعلی پایگاه داده',sup.ai_requests,sup.provider_usage_events,'available',true)+
+      '</div><div class="bb-rm-note">'+(cache.error?'<span class="bb-rm-error">'+esc(cache.error)+'</span> · ':'')+'آخرین دریافت اطلاعات هوشمند: '+esc(bbRmTime(cache.fetched_at))+' · آمار توکن‌ها از درخواست‌های واقعی بیمه‌بان پرو ثبت می‌شوند؛ اطلاعات حساب و صورتحساب فقط در صورت دسترسی رسمی ارائه‌دهنده نمایش داده می‌شود.</div></section>';
+  }
+  var summary=providers[selected]||{};
+  var detail='<section class="bb-rm-center"><header class="bb-rm-detail-head"><button type="button" data-a="bb-resource-back">→ بازگشت به همه منابع</button><span class="bb-rm-head-main"><i class="bb-rm-head-icon">'+ic(selected==='supabase'?'database':selected==='cloudflare'?'cloud':'brain-circuit',21)+'</i><span class="bb-rm-head-copy"><b>'+title+'</b><small>گزارش تفصیلی مصرف و سلامت سرویس</small></span></span><button type="button" class="btn btn-s btn-sm" data-a="bb-resource-refresh-all">'+ic('rot',13)+' تازه‌سازی همه</button></header>';
+  if(selected==='supabase') {
+    detail+='<div class="bb-rm-detail-grid">'+stat('اندازه پایگاه داده',bbRmBytes(sup.database_size_bytes))+stat('تعداد جدول‌های عمومی',bbRmN(sup.public_table_count))+stat('درخواست‌های مرکز هوشمند',bbRmN(sup.ai_requests))+stat('رویدادهای مصرف هوش مصنوعی',bbRmN(sup.provider_usage_events))+stat('آخرین ثبت مصرف',bbRmTime(sup.last_provider_usage_at))+stat('توابع Edge فعال','۸ تابع شناسایی‌شده')+'</div><div class="bb-rm-note">اندازه پایگاه داده از PostgreSQL خوانده می‌شود. تعداد اجرای Edge Functionها و سهمیه صورتحساب کل پروژه از این عدد استنباط نمی‌شود؛ برای آن‌ها دسترسی Management API لازم است.</div>';
+  } else {
+    detail+='<div class="bb-rm-detail-grid">'+stat('درخواست‌های ۳۰ روز',bbRmN(summary.requests))+stat('درخواست موفق',bbRmN(summary.successful_requests))+stat('خطاها',bbRmN(summary.failed_requests))+stat('توکن ورودی',bbRmN(summary.input_tokens))+stat('توکن خروجی',bbRmN(summary.output_tokens))+stat('مجموع توکن',bbRmN(summary.total_tokens))+'</div>';
+    detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>تفکیک مصرف بر اساس مدل</b><small>۳۰ روز گذشته</small></div>'+bbRmModelsTable(summary)+'</div>';
+    if(selected==='groq') {
+      var rl=summary.last_rate_limit||{};
+      detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>محدودیت‌های نرخ آخرین پاسخ</b><small>از هدرهای واقعی API</small></div>'+
+        (Object.keys(rl).length?'<table class="bb-rm-table"><tbody>'+Object.keys(rl).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+esc(rl[k])+'</td></tr>';}).join('')+'</tbody></table>':'<div class="bb-rm-empty">پس از اولین پاسخ Groq، هدرهای محدودیت نرخ در اینجا ثبت می‌شوند.</div>')+
+        '<div class="bb-rm-note">Groq گزارش تاریخی مصرف حساب را از یک API عمومی استاندارد ارائه نمی‌کند؛ این صفحه مصرف واقعی درخواست‌های بیمه‌بان پرو و هدرهای محدودیت نرخ را ثبت می‌کند.</div></div>';
+    }
+    if(selected==='cloudflare') {
+      detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>گزارش رسمی حساب Cloudflare</b><small>'+esc(cfAccount.status||'نامشخص')+'</small></div>'+
+        (cfRows.length?'<table class="bb-rm-table"><thead><tr><th>سرویس</th><th>مصرف</th><th>هزینه</th></tr></thead><tbody>'+cfRows.slice(0,15).map(function(x){return '<tr><td>'+esc(x.x_BillableMetricName||x.ChargeDescription||'Workers AI')+'</td><td>'+bbRmN(x.ConsumedQuantity)+' '+esc(x.ConsumedUnit||'')+'</td><td>'+(x.BilledCost==null?'—':Number(x.BilledCost).toFixed(4)+' '+esc(x.BillingCurrency||'USD'))+'</td></tr>';}).join('')+'</tbody></table>':'<div class="bb-rm-empty">'+esc(cfAccount.message||'گزارش رسمی در دسترس نیست؛ آمار درخواست‌های برنامه در بالا نمایش داده شده است.')+'</div>')+
+        '<div class="bb-rm-note">برای گزارش رسمی صورتحساب، توکن Cloudflare باید مجوز فقط‌خواندنی Billing Read داشته باشد. داده‌های این API می‌تواند شامل سایر سرویس‌های حساب باشد؛ فقط ردیف‌های مرتبط با Workers AI نمایش داده می‌شوند.</div></div>';
+    }
+    if(selected==='openai') {
+      detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>گزارش رسمی مصرف سازمان OpenAI</b><small>'+esc(oaAccount.status||'نامشخص')+'</small></div><div class="bb-rm-empty">'+esc(oaAccount.message||'برای دریافت آمار رسمی سازمان و هزینه‌ها، کلید مدیریتی با مجوز Usage Read لازم است.')+'</div><div class="bb-rm-note">کلید عادی inference با کلید مدیریتی گزارش مصرف متفاوت است. کلید مدیریتی فقط در Secrets سمت سرور نگهداری می‌شود و هرگز به مرورگر ارسال نمی‌شود.</div></div>';
+    }
+    detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>آخرین درخواست‌های ثبت‌شده</b><small>بدون متن ورودی یا خروجی حساس</small></div>'+bbRmRecentTable(selected)+'</div>';
+  }
+  detail+='<div class="bb-rm-note">آخرین دریافت: '+esc(bbRmTime(cache.fetched_at))+(cache.error?' · <span class="bb-rm-error">'+esc(cache.error)+'</span>':'')+'</div></section>';
+  return detail;
+}
+
 function pSettings() {
   var s = ST.settings, kb = bbSavedStateSizeKB();
   var h = '';
@@ -9615,6 +9792,8 @@ function pSettings() {
     '<span class="tile" style="--tc:var(--bdT)">' + ic('alert', 19) + '</span>' +
     '<div style="flex:1"><b style="font-size:.88rem">حذف همه اطلاعات</b><div class="hint">تا چند ثانیه قابل بازگردانی</div></div>' +
     '<button class="btn btn-d btn-sm" data-a="wipe">' + ic('trash', 14) + ' حذف همه</button></div></div></div></div>';
+  h += bbResourcePanel();
+  h += bbProviderResourcePanel();
   var settingSections=['s0','s1','s1x','s2','s3','s4','s5','s6','s7x','s7'];
   var collapsedSections=Array.isArray(s.settingsCollapsed)?s.settingsCollapsed:[];
   settingSections.forEach(function(id){
@@ -10098,7 +10277,7 @@ function bbExecutiveDashboard(mobile) {
     '</div></section>';
   h+='<section class="bb-dash-section" data-dash-section="management"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و کنترل منابع</h3><small>سود خالص برآوردی، هدف فروش و منابع فنی برنامه</small></div></div>' +
     '<div class="bb-dash-management-grid">' + bbDashManagementInsight() + bbDashManagementPredictive() + financePanel() + targetPanel() + '</div>' +
-    bbResourcePanel() +
+    '' +
   '</section>';
   h+='<section class="bb-dash-card bb-dash-quick-access" data-dash-section="quick"><div class="bb-dash-card-head"><span class="bb-dash-section-icon blue">' + ic('zap',17) + '</span><div><b>دسترسی سریع</b><small>عملیات پرکاربرد نمایندگی</small></div></div><div class="bb-dash-quick-grid">' +
     '<button class="bb-quick-card quick-cyan" data-a="newcust"><span class="bb-quick-icon">' + ic('uplus',19) + '</span><b>مشتری جدید</b><small>ایجاد پرونده مشتری</small></button>' +
@@ -10315,7 +10494,7 @@ function bbTrafficCentralFetch(force) {
   var cached = xl(BB_TRAFFIC_CENTRAL_CACHE_KEY, null), now = Date.now();
   if (!navigator.onLine || !fbAuthSaved() || localStorage.getItem('bb_sync_v3_active') !== 'true')
     return Promise.resolve(cached || { devices: {}, fetchedAt: 0, error: '' });
-  if (!force && cached && cached.fetchedAt && now - cached.fetchedAt < 2 * 60 * 1000)
+  if (!force && cached && cached.fetchedAt && now - cached.fetchedAt < 6 * 60 * 60 * 1000)
     return Promise.resolve(cached);
   if (BB_TRAFFIC_CENTRAL_FETCH_BUSY) return BB_TRAFFIC_CENTRAL_FETCH_BUSY;
   var work = bbTrafficCentralRequest('bimehban/shared/v3Ready/devices', 'GET').then(function (value) {
@@ -11350,6 +11529,11 @@ function render() {
   refreshMoneyWords(root);
   bbApplyDashboardLayout(root);
   bbBindOrderEditors(root);
+  if (ui.page === 'settings' && ui.settingsCategory === 'resources') {
+    bbPlatformMetricsLoad(false);
+    bbTrafficCentralRefresh(false);
+    bbResourceMonitorLoad(false);
+  }
   rootEl.classList.add('bb-shell-ready');
   fab();
   if (ui.drawer) drawDrawer();
@@ -12018,6 +12202,9 @@ function onClick(e) {
     case 'dashmetric': ui.dashMetric = el.getAttribute('data-m') || 'prem'; render(); break;
     case 'dashrange': ui.dashRange = el.getAttribute('data-m') === '6' ? '6' : '12'; render(); break;
     case 'bbmetrics-refresh': bbPlatformMetricsLoad(true).then(function (m) { return bbTrafficCentralUpload(false).then(function () { return bbTrafficCentralFetch(true); }).then(function () { bbResourcePatch(); toast(m && !m.error ? 'آمار GitHub و گزارش دستگاه‌ها به‌روزرسانی شد ✓' : (m && m.error ? m.error : 'دریافت آمار ممکن نشد'), {type:m && !m.error?'ok':'warn'}); }); }); break;
+    case 'bb-resource-open': ui.resourceProvider = el.getAttribute('data-provider') || ''; render(); break;
+    case 'bb-resource-back': ui.resourceProvider = ''; render(); break;
+    case 'bb-resource-refresh-all': bbResourceCenterRefreshAll(); break;
     case 'vins': {
       var tin = el.getAttribute('data-t'), ta = $('#' + tin);
       if (ta) {
@@ -16595,14 +16782,15 @@ try {
    {id:'appearance',title:'ظاهر و شخصی‌سازی',desc:'فضای برنامه را مطابق سلیقه و شیوه کار خودتان تنظیم کنید',detail:'تم • رنگ اصلی • فونت • اندازه متن • قالب نمایش',icon:'palette',tone:'violet',metric:function(){return fa(FONTS.length)+' فونت منتخب';}},
    {id:'messages',title:'پیامک و یادآوری',desc:'قالب پیام‌های تمدید و اقساط و زمان‌بندی یادآوری‌ها',detail:'پیامک تمدید • پیامک قسط • یادآوری پیش‌فرض',icon:'message',tone:'teal',metric:function(){return '۳ ابزار مدیریت';}},
    {id:'profile',title:'اطلاعات نمایندگی',desc:'مشخصات نمایندگی برای درج در پیامک‌ها و اسناد خروجی',detail:'نام نماینده • نام نمایندگی • سربرگ اسناد',icon:'user',tone:'amber',metric:function(){return ST.settings.agency?'پروفایل ثبت‌شده':'تکمیل مشخصات';}},
-   {id:'backup',title:'پشتیبان‌گیری و امنیت',desc:'محافظت از اطلاعات و مدیریت نسخه‌های پشتیبان',detail:'پشتیبان رمزنگاری‌شده • بازیابی • خروجی اطلاعات',icon:'shield',tone:'rose',metric:function(){return fa(D().customers.length)+' مشتری در سامانه';}}
+   {id:'backup',title:'پشتیبان‌گیری و امنیت',desc:'محافظت از اطلاعات و مدیریت نسخه‌های پشتیبان',detail:'پشتیبان رمزنگاری‌شده • بازیابی • خروجی اطلاعات',icon:'shield',tone:'rose',metric:function(){return fa(D().customers.length)+' مشتری در سامانه';}},
+   {id:'resources',title:'مرکز پایش منابع',desc:'پایش اینترنت، GitHub، Firebase و سرویس‌های هوش مصنوعی',detail:'۷ منبع • نمودار مصرف • هشدار و به‌روزرسانی',icon:'activity',tone:'teal',metric:function(){return '۷ منبع قابل پایش';}}
   ];
-  function bbSI(n,z){var p={building:'<path d="M3 21h18M5 21V5l7-2 7 2v16M9 8h.01M15 8h.01M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.7-3.1 1.8 1.8 0 0 1 1.5-2.8H18a3 3 0 0 0 3-3c0-5-4-9.1-9-9.1Z"/><path d="M7.5 10h.01M10 6.5h.01M15 7h.01M17.5 11h.01"/>',message:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 4a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.4Z"/>',user:'<path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/>',shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>'};return '<svg viewBox="0 0 24 24" width="'+(z||22)+'" height="'+(z||22)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(p[n]||p.palette)+'</svg>';}
+  function bbSI(n,z){var p={building:'<path d="M3 21h18M5 21V5l7-2 7 2v16M9 8h.01M15 8h.01M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.7-3.1 1.8 1.8 0 0 1 1.5-2.8H18a3 3 0 0 0 3-3c0-5-4-9.1-9-9.1Z"/><path d="M7.5 10h.01M10 6.5h.01M15 7h.01M17.5 11h.01"/>',message:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 4a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.4Z"/>',user:'<path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/>',shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>'};return '<svg viewBox="0 0 24 24" width="'+(z||22)+'" height="'+(z||22)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(p[n]||p.palette)+'</svg>';}
   function bbSCard(g){return '<button class="bb-settings-category bb-tone-'+g.tone+'" data-a="bbsettingscat" data-cat="'+g.id+'"><span class="bb-settings-icon">'+bbSI(g.icon,23)+'</span><span class="bb-settings-copy"><b>'+g.title+'</b><small>'+g.desc+'</small><em>'+g.detail+'</em></span><span class="bb-settings-foot"><span>'+g.metric()+'</span><b>←</b></span></button>';}
   function bbSNav(active){return '<nav class="bb-settings-nav">'+bbSettingsGroups.map(function(g){return '<button class="'+(g.id===active?'active':'')+'" data-a="bbsettingscat" data-cat="'+g.id+'"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,16)+'</i>'+g.title+'<b>‹</b></button>';}).join('')+'</nav>';}
   pSettings=function(){
    var c=ui.settingsCategory;
-   if(!c)return '<div class="bb-settings-view bb-settings-home" data-category="home"><header class="bb-settings-hero"><div class="bb-settings-welcome"><small>مرکز تنظیمات</small><h2>تنظیمات بیمه‌بان پرو</h2><p>تنظیمات هر بخش را در فضای اختصاصی خودش، سریع و منظم مدیریت کنید.</p><div class="bb-settings-pills"><span>'+bbSI('shield',13)+' فضای امن و اختصاصی</span><span>'+bbSI('palette',13)+' شخصی‌سازی کامل</span><span>'+bbSI('building',13)+' مدیریت یکپارچه</span></div></div><span class="bb-settings-hero-art">'+bbSI('shield',47)+'</span><footer><span>مرکز کنترل برنامه</span><b>۵ فضای مدیریتی</b></footer></header><div class="bb-settings-overview"><div><small>تنظیمات شما</small><b>همه‌چیز در یک نگاه</b></div><span>برای شروع، یکی از فضاهای زیر را انتخاب کنید</span></div><section class="bb-settings-grid">'+bbSettingsGroups.map(bbSCard).join('')+'</section><div class="bb-settings-original"><div id="bb-security-center" class="bb-security-center" data-st></div></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره بیمه‌بان پرو</b><small>مشاهده نسخه برنامه و تغییرات اخیر</small></span><b>←</b></button></div>';
+   if(!c)return '<div class="bb-settings-view bb-settings-home" data-category="home"><header class="bb-settings-hero"><div class="bb-settings-welcome"><small>مرکز تنظیمات</small><h2>تنظیمات بیمه‌بان پرو</h2><p>تنظیمات هر بخش را در فضای اختصاصی خودش، سریع و منظم مدیریت کنید.</p><div class="bb-settings-pills"><span>'+bbSI('shield',13)+' فضای امن و اختصاصی</span><span>'+bbSI('palette',13)+' شخصی‌سازی کامل</span><span>'+bbSI('building',13)+' مدیریت یکپارچه</span></div></div><span class="bb-settings-hero-art">'+bbSI('shield',47)+'</span><footer><span>مرکز کنترل برنامه</span><b>۶ فضای مدیریتی</b></footer></header><div class="bb-settings-overview"><div><small>تنظیمات شما</small><b>همه‌چیز در یک نگاه</b></div><span>برای شروع، یکی از فضاهای زیر را انتخاب کنید</span></div><section class="bb-settings-grid">'+bbSettingsGroups.map(bbSCard).join('')+'</section><div class="bb-settings-original"><div id="bb-security-center" class="bb-security-center" data-st></div></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره بیمه‌بان پرو</b><small>مشاهده نسخه برنامه و تغییرات اخیر</small></span><b>←</b></button></div>';
    var g=bbSettingsGroups.filter(function(x){return x.id===c;})[0];if(!g){ui.settingsCategory=null;return pSettings();}
    var old=bbSettingsBaseRenderer();
    return '<div class="bb-settings-view" data-category="'+g.id+'"><header class="bb-settings-subhero"><div class="bb-settings-subtop"><button data-a="bbsettingsback">'+ic('arrow-right',16)+' همه تنظیمات</button><small>تنظیمات / '+g.title+'</small></div><div class="bb-settings-subtitle"><i class="bb-tone-'+g.tone+'">'+bbSI(g.icon,25)+'</i><div><small>فضای تنظیمات</small><h2>'+g.title+'</h2><p>'+g.desc+'</p></div></div></header><div class="bb-settings-workspace"><aside class="bb-settings-aside"><b>دسته‌های تنظیمات</b>'+bbSNav(g.id)+'<small>تغییرات تنظیمات در برنامه ذخیره می‌شوند.</small></aside><main class="bb-settings-original"><div class="bb-settings-content-title"><div><small>فضای کاری تنظیمات</small><b>مدیریت '+g.title+'</b></div><span>'+g.metric()+'</span></div><div class="bb-settings-live-intro"><span class="bb-settings-live-icon">'+bbSI(g.icon,21)+'</span><div><b>کنترل و مدیریت '+g.title+'</b><small>گزینه‌های این بخش را از پنل‌های زیر تغییر دهید. تغییرات طبق روال قبلی برنامه ذخیره می‌شوند.</small></div></div>'+old+'</main></div><button class="bb-settings-about" data-a="bbversion">'+ic('info',19)+' <span><b>درباره برنامه و تاریخچه نسخه‌ها</b><small>نسخه ۱۴.۰.۶۲ · مشاهده تغییرات اخیر</small></span><b>←</b></button></div>';
