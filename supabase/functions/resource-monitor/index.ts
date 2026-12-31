@@ -174,7 +174,7 @@ Deno.serve(async (req: Request) => {
       supabase: {
         status: "available",
         snapshot,
-        edge_functions_tracked: rows.length,
+        provider_usage_records: rows.length,
         note: "آمار داخلی پروژه و ثبت‌های هوش مصنوعی؛ سهمیه صورتحساب کل حساب فقط با دسترسی Management API قابل دریافت است."
       },
       configured: {
