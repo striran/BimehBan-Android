@@ -6,7 +6,7 @@
   function install(app) {
     if (!app || !app.document || !app.BBAppBridge || !app.ST || app.BBReferralProgram) return;
     var bridge = app.BBAppBridge;
-    var ui = { tab: 'overview', selectedCustomer: '', search: '', editRule: '', reportType: 'all' };
+    var ui = { tab: 'overview', selectedCustomer: '', search: '', editRule: '', showRuleForm: false, reportType: 'all' };
     var stylesAdded = false;
     function clone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
     function state() { return app.ST; }
@@ -177,7 +177,7 @@
       var changed = false, rows = customers(), rules = activeRules(), list = policies();
       rows.forEach(function(customer) {
         if (!customer || !customer.referral || !customer.referral.referrerCustomerId) return;
-        var qualifies = rules.some(function(rule) { return hasQualifyingPolicy(customer, rule, list); });
+        var qualifies = customer.referral.status === 'qualified' || rules.some(function(rule) { return hasQualifyingPolicy(customer, rule, list); });
         var next = qualifies ? 'qualified' : 'pending';
         if (customer.referral.status !== next) { customer.referral.status = next; changed = true; }
         if (qualifies && !customer.referral.qualifiedAt) { customer.referral.qualifiedAt = now(); changed = true; }
@@ -188,12 +188,13 @@
       var changed = false, rules = activeRules(), rows = customers(), list = policies();
       rows.forEach(function(referrer) {
         if (!referrer) return;
-        if (!Array.isArray(referrer.referralRewards)) referrer.referralRewards = [];
+        var existingRewards = Array.isArray(referrer.referralRewards) ? referrer.referralRewards : [];
         rules.forEach(function(rule) {
-          var already = referrer.referralRewards.some(function(item) { return item && String(item.ruleId) === String(rule.id); });
+          var already = existingRewards.some(function(item) { return item && String(item.ruleId) === String(rule.id); });
           if (already) return;
           var count = qualifyingCount(referrer.id, rule, rows, list);
           if (count >= Math.max(1, number(rule.threshold))) {
+            if (!Array.isArray(referrer.referralRewards)) referrer.referralRewards = [];
             referrer.referralRewards.push(createRewardRecord(rule, count, now()));
             changed = true;
           }
@@ -380,7 +381,7 @@
             '<small>شروع اثر: ' + fa(dateOnly(rule.effectiveFrom || rule.createdAt)) + ' · ' + (rule.validDays > 0 ? fa(rule.validDays) + ' روز اعتبار' : 'بدون انقضا') + '</small>' +
             '<div class="bb-rp-rule-actions"><button class="btn btn-g btn-sm" type="button" data-rp-action="edit-rule" data-id="' + esc(rule.id) + '">نسخه جدید / ویرایش</button>' +
             (rule.active === false ? '' : '<button class="btn btn-w btn-sm" type="button" data-rp-action="archive-rule" data-id="' + esc(rule.id) + '">بایگانی</button>') + '</div></article>';
-        }).join('') + '</div>' + (ui.editRule ? renderRuleForm() : '');
+        }).join('') + '</div>' + (ui.showRuleForm ? renderRuleForm() : '');
     }
     function referralSales(customerId) { return policies().filter(function(p) { return p && String(p.customerId) === String(customerId); }); }
     function reportRows() {
@@ -637,7 +638,7 @@
       cfg.rules.push({ id: uid(), name: name, threshold: threshold, rewardType: rewardType, rewardValue: rewardValue,
         maxAmount: maxAmount, qualificationTypeIds: qualificationTypes, rewardTypeIds: rewardTypes, validDays: validDays,
         active: true, createdAt: now(), effectiveFrom: new Date().toISOString().slice(0, 10), supersedes: old ? old.id : null });
-      ui.editRule = ''; save();
+      ui.editRule = ''; ui.showRuleForm = false; save();
       notify(old ? 'نسخه تازه قانون ذخیره شد؛ جوایز قبلی بدون تغییر ماندند.' : 'قانون پاداش ذخیره شد.', 'success');
     }
     function assignRelation(form) {
@@ -648,7 +649,7 @@
       if (!save()) return;
       notify('رابطه معرفی ثبت شد و تاریخچه آن در پرونده مشتری نگهداری شد.', 'success');
     }
-    function updateTab(next) { ui.tab = next; ui.editRule = ''; bridge.refresh(); }
+    function updateTab(next) { ui.tab = next; ui.editRule = ''; ui.showRuleForm = false; bridge.refresh(); }
     function renderRefresh() { if (bridge.getPage && bridge.getPage() === 'referrals') bridge.refresh(); }
     function handleClick(event) {
       var button = event.target && event.target.closest ? event.target.closest('[data-rp-action]') : null;
@@ -661,9 +662,9 @@
         var link = button.getAttribute('data-link') || '';
         if (app.navigator && app.navigator.share) app.navigator.share({ title: 'دعوت به باشگاه مشتریان بیمه‌بان', text: 'با این لینک می‌توانید بیمه‌نامه خود را ثبت کنید:', url: link }).catch(function() {});
         else copyText(link);
-      } else if (action === 'new-rule') { event.preventDefault(); event.stopImmediatePropagation(); ui.editRule = ''; ui.tab = 'rules'; bridge.refresh(); }
-      else if (action === 'edit-rule') { event.preventDefault(); event.stopImmediatePropagation(); ui.editRule = button.getAttribute('data-id'); ui.tab = 'rules'; bridge.refresh(); }
-      else if (action === 'cancel-rule') { event.preventDefault(); event.stopImmediatePropagation(); ui.editRule = ''; bridge.refresh(); }
+      } else if (action === 'new-rule') { event.preventDefault(); event.stopImmediatePropagation(); ui.editRule = ''; ui.showRuleForm = true; ui.tab = 'rules'; bridge.refresh(); }
+      else if (action === 'edit-rule') { event.preventDefault(); event.stopImmediatePropagation(); ui.editRule = button.getAttribute('data-id'); ui.showRuleForm = true; ui.tab = 'rules'; bridge.refresh(); }
+      else if (action === 'cancel-rule') { event.preventDefault(); event.stopImmediatePropagation(); ui.editRule = ''; ui.showRuleForm = false; bridge.refresh(); }
       else if (action === 'archive-rule') {
         event.preventDefault(); event.stopImmediatePropagation();
         var rule = config().rules.filter(function(r) { return String(r.id) === String(button.getAttribute('data-id')); })[0];
