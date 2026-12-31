@@ -1,4 +1,5 @@
-create or replace function public.resource_monitor_snapshot()
+drop function if exists public.resource_monitor_snapshot();
+create or replace function public.resource_monitor_snapshot(p_owner_uid text)
 returns jsonb
 language sql
 stable
@@ -26,18 +27,18 @@ as $$
     ),
     'ai_requests', (
       select count(*) from public.ai_center_requests
-      where owner_uid = 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2'
+      where owner_uid = p_owner_uid
     ),
     'provider_usage_events', (
       select count(*) from public.ai_center_provider_usage
-      where owner_uid = 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2'
+      where owner_uid = p_owner_uid
     ),
     'last_provider_usage_at', (
       select max(created_at) from public.ai_center_provider_usage
-      where owner_uid = 'zmQxrCA4zYRpo70HfcmSrH9Gtpk2'
+      where owner_uid = p_owner_uid
     )
   );
 $$;
 
-revoke all on function public.resource_monitor_snapshot() from public, anon, authenticated;
-grant execute on function public.resource_monitor_snapshot() to service_role;
+revoke all on function public.resource_monitor_snapshot(text) from public, anon, authenticated;
+grant execute on function public.resource_monitor_snapshot(text) to service_role;
