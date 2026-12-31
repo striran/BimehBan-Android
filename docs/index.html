@@ -9649,12 +9649,13 @@ function bbRmOpenAiCostTotals(account) {
   var rows=[];buckets.forEach(function(bucket){if(Array.isArray(bucket.results))rows=rows.concat(bucket.results);});
   return {rows:rows,total:rows.reduce(function(n,x){return n+(Number(x.amount&&x.amount.value)||0);},0),currency:(rows[0]&&rows[0].amount&&rows[0].amount.currency)||'USD'};
 }
+function bbRmRowTokens(row) { var total=Number(row&&row.total_tokens); return total>0?total:((Number(row&&row.input_tokens)||0)+(Number(row&&row.output_tokens)||0)); }
 function bbRmRecentTable(provider) {
   var cache=xl(BB_RESOURCE_MONITOR_CACHE_KEY,null)||{}, days=Number(cache.days)||30, cutoff=Date.now()-days*24*60*60*1000;
   var rows=bbRmProviderRows(provider).filter(function(x){return Date.parse(x.created_at||'')>=cutoff;}).slice(0,12);
   if(!rows.length)return '<div class="bb-rm-empty">هنوز رویدادی از این ارائه‌دهنده در سامانه ثبت نشده است.</div>';
   return '<table class="bb-rm-table"><thead><tr><th>زمان</th><th>مدل</th><th>وضعیت</th><th>توکن</th></tr></thead><tbody>'+
-    rows.map(function(x){return '<tr><td>'+esc(bbRmTime(x.created_at))+'</td><td>'+esc(x.model||'—')+'</td><td>'+(x.status==='success'?'موفق':'خطا '+bbRmN(x.http_status))+'</td><td>'+bbRmN(x.total_tokens)+'</td></tr>';}).join('')+
+    rows.map(function(x){return '<tr><td>'+esc(bbRmTime(x.created_at))+'</td><td>'+esc(x.model||'—')+'</td><td>'+(x.status==='success'?'موفق':'خطا '+bbRmN(x.http_status))+'</td><td>'+bbRmN(bbRmRowTokens(x))+'</td></tr>';}).join('')+
     '</tbody></table>';
 }
 
@@ -9670,7 +9671,7 @@ function bbRmDailyChart(provider) {
   var map={};buckets.forEach(function(x){map[x.key]=x;});
   rows.forEach(function(row){
     var d=new Date(row.created_at||0),key=keyOf(d,days===1),bucket=map[key];
-    if(bucket){bucket.requests++;bucket.tokens+=Number(row.total_tokens)||0;}
+    if(bucket){bucket.requests++;bucket.tokens+=bbRmRowTokens(row);}
   });
   var max=Math.max(1,...buckets.map(function(x){return x.tokens||x.requests;}));
   return '<div class="bb-rm-daily">'+buckets.map(function(x){var v=x.tokens||x.requests,pct=Math.max(2,Math.round(v/max*100));return '<span class="bb-rm-day" title="'+bbRmN(x.requests)+' درخواست · '+bbRmN(x.tokens)+' توکن"><span class="bb-rm-day-track"><i style="height:'+pct+'%"></i></span><b>'+bbRmN(x.requests)+'</b><small>'+esc(x.label)+'</small></span>';}).join('')+'</div>';
