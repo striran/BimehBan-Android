@@ -214,10 +214,10 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
     assert.match(desktopPerfProbe.sidebarBlur,/blur\(28px\)/,'desktop sidebar glass blur must remain unchanged');
     assert.match(desktopPerfProbe.foldBlur,/blur\(18px\)/,'desktop sidebar-fold glass blur must remain unchanged');
     await page.setViewportSize({width:390,height:844});
-    // Verify all eleven destinations live in one horizontally swipeable mobile dock.
-    const expectedDockIds=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings','referrals'];
+    // The new customer feedback destination joins the existing eleven in the horizontally swipeable dock.
+    const expectedDockIds=['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings','referrals','customer-feedback'];
     const initialDockIds=await page.locator('#bn > .bi[data-p]').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
-    assert.deepEqual(initialDockIds,expectedDockIds,'the mobile dock must expose all eleven main destinations directly, including referrals');
+    assert.deepEqual(initialDockIds,expectedDockIds,'the mobile dock must expose all twelve main destinations without removing any existing destination');
     await page.setViewportSize({width:320,height:844});
     const compactDockFit=await page.evaluate(()=>{
       const nav=document.querySelector('#bnav'),grid=document.querySelector('#bn');
@@ -534,7 +534,7 @@ async function clickAtVisualViewport(page,locator,inputType='mouse'){
       'Appearance category must render all nested settings cards: '+JSON.stringify({probe:nestedAppearanceProbe,warnings:settingsWarnings}));
     await page.locator('#app .bb-settings-view[data-category="appearance"] [data-a="bbsettingssection"][data-section="appearance-advanced"]').click();
     await page.locator('#app [data-order-list="navOrder"]').waitFor({state:'attached',timeout:5000});
-    assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),11,'advanced appearance settings must expose all eleven reorderable navigation destinations, including referrals');
+    assert.equal(await page.locator('[data-order-list="navOrder"] [data-order-item]').count(),12,'advanced appearance settings must expose all twelve reorderable navigation destinations, including referrals and customer feedback');
     await page.locator('[data-order-list="navOrder"] [data-order-item]').first().locator('[data-a="order-move"][data-d="1"]').click();
     const reorderedDock=await page.locator('#bn>.bi').evaluateAll(items=>items.map(item=>item.getAttribute('data-p')));
     assert.equal(reorderedDock[0],'customers','navigation order changes must immediately apply to the mobile dock');

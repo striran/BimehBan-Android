@@ -11,6 +11,8 @@ on:
     paths:
       - 'docs/index.html'
       - 'docs/referral-program.js'
+      - 'docs/customer-feedback-*.js'
+      - 'docs/feedback.html'
       - 'docs/file-payload-store.js'
       - 'docs/service-worker.js'
       - 'docs/manifest.webmanifest'
@@ -36,6 +38,8 @@ on:
     paths:
       - 'docs/index.html'
       - 'docs/referral-program.js'
+      - 'docs/customer-feedback-*.js'
+      - 'docs/feedback.html'
       - 'docs/service-worker.js'
       - 'docs/manifest.webmanifest'
       - 'docs/pwa-orientation.js'
@@ -66,7 +70,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check AI center Edge Functions
-        run: deno check supabase/functions/ai-center-processor/index.ts supabase/functions/ai-center-requests/index.ts supabase/functions/ai-center-agent/index.ts supabase/functions/receive-performance-report/index.ts supabase/functions/bimehban-file-payloads/index.ts
+        run: deno check supabase/functions/ai-center-processor/index.ts supabase/functions/ai-center-requests/index.ts supabase/functions/ai-center-agent/index.ts supabase/functions/receive-performance-report/index.ts supabase/functions/bimehban-file-payloads/index.ts supabase/functions/customer-feedback/index.ts
 
   syntax:
     runs-on: ubuntu-latest
@@ -98,13 +102,13 @@ jobs:
           NODE
       - name: Check standalone sync and service worker scripts
         run: |
-          for f in docs/sync-v3-*.js docs/file-payload-store.js docs/service-worker.js docs/pwa-orientation.js docs/performance-diagnostics.js docs/ai-health-center.js docs/ai-center-settings.js docs/sensitive-controls-guard.js docs/referral-program.js; do node --check "$f"; done
+          for f in docs/sync-v3-*.js docs/file-payload-store.js docs/service-worker.js docs/pwa-orientation.js docs/performance-diagnostics.js docs/ai-health-center.js docs/ai-center-settings.js docs/sensitive-controls-guard.js docs/referral-program.js docs/customer-feedback-core.js docs/customer-feedback-admin.js docs/customer-feedback.js; do node --check "$f"; done
           node --check scripts/ai-center-agent.mjs
           node --check scripts/ai-center-agent-ci-report.mjs
           node --check scripts/ai-center-audit.mjs
           node --check scripts/ai-center-audit-scan.mjs
       - name: Test incremental sync core
-        run: node --test tests/referral-program.test.cjs tests/pwa-portrait-orientation.test.cjs tests/about-runtime-metadata.test.cjs tests/feedback-motion.test.cjs tests/personalization.test.cjs tests/reminders-center-redesign.test.cjs tests/installments-center-redesign.test.cjs tests/claims-center-redesign.test.cjs tests/dashboard-enterprise-redesign.test.cjs tests/customer-workspace-redesign.test.cjs tests/mobile-performance.test.cjs tests/tools-reports-redesign.test.cjs tests/campaigns-redesign.test.cjs tests/jalali-date-inputs.test.cjs tests/inner-settings-design.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/device-usage-analytics.test.cjs tests/github-resource-analytics.test.cjs tests/sync-v2-timestamp-conflict.test.cjs tests/performance-diagnostics.test.cjs tests/ai-center-settings.test.cjs tests/ai-center-agent.test.cjs tests/ai-center-audit.test.cjs tests/ai-center-findings.test.cjs tests/financial-calculations.test.cjs tests/file-payload-store.test.cjs tests/documents-manager-redesign.test.cjs tests/wife-docs-render-compat.test.cjs tests/sensitive-controls-guard.test.cjs tests/ai-center-oidc-replay-guard.test.cjs
+        run: node --test tests/referral-program.test.cjs tests/pwa-portrait-orientation.test.cjs tests/about-runtime-metadata.test.cjs tests/feedback-motion.test.cjs tests/personalization.test.cjs tests/reminders-center-redesign.test.cjs tests/installments-center-redesign.test.cjs tests/claims-center-redesign.test.cjs tests/dashboard-enterprise-redesign.test.cjs tests/customer-workspace-redesign.test.cjs tests/mobile-performance.test.cjs tests/tools-reports-redesign.test.cjs tests/campaigns-redesign.test.cjs tests/jalali-date-inputs.test.cjs tests/inner-settings-design.test.cjs tests/sync-v3-app-adapter.test.cjs tests/sync-v3-core.test.cjs tests/sync-v3-transport.test.cjs tests/sync-v3-migration.test.cjs tests/sync-v3-master.test.cjs tests/sync-v3-bandwidth.test.cjs tests/sync-v3-outbox.test.cjs tests/sync-v3-events.test.cjs tests/sync-v3-engine.test.cjs tests/sync-v3-sender.test.cjs tests/sync-v3-keyed-events.test.cjs tests/sync-v3-session.test.cjs tests/sync-v3-rollout.test.cjs tests/sync-v3-bootstrap.test.cjs tests/sync-v3-storage.test.cjs tests/sync-v3-three-device.test.cjs tests/sync-v3-app-guard.test.cjs tests/device-usage-analytics.test.cjs tests/github-resource-analytics.test.cjs tests/sync-v2-timestamp-conflict.test.cjs tests/performance-diagnostics.test.cjs tests/ai-center-settings.test.cjs tests/ai-center-agent.test.cjs tests/ai-center-audit.test.cjs tests/ai-center-findings.test.cjs tests/financial-calculations.test.cjs tests/file-payload-store.test.cjs tests/documents-manager-redesign.test.cjs tests/wife-docs-render-compat.test.cjs tests/sensitive-controls-guard.test.cjs tests/ai-center-oidc-replay-guard.test.cjs tests/customer-feedback.test.cjs
 
   browser-smoke:
     runs-on: ubuntu-latest
@@ -123,6 +127,8 @@ jobs:
         run: node tests/sync-v3-browser-smoke.cjs
       - name: Test performance diagnostics on phone and desktop
         run: node tests/performance-diagnostics-browser.cjs
+      - name: Test public customer feedback survey on mobile
+        run: node tests/customer-feedback-browser.cjs
 
   customer-dossier:
     runs-on: ubuntu-latest

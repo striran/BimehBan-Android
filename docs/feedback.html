@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eaf2f8">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>صدای مشتری | بیمه‌بان</title>
+  <style>
+    :root{color-scheme:light;--bg:#eaf2f8;--panel:rgba(255,255,255,.84);--line:#d4e0e9;--ink:#142b42;--muted:#64788b;--teal:#078b88;--teal2:#16aaa0;--gold:#e2ad45;--bad:#c65b60;--shadow:0 18px 48px rgba(25,55,78,.10)}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(circle at 8% 5%,rgba(15,166,155,.12),transparent 28%),radial-gradient(circle at 95% 90%,rgba(49,117,185,.09),transparent 34%),linear-gradient(145deg,#edf5f9,#e7edf8);font-family:Tahoma,Arial,sans-serif;color:var(--ink);padding:22px 14px 34px}
+    button,input,textarea{font:inherit}
+    .shell{width:min(100%,660px);margin:0 auto}
+    .brand{display:flex;align-items:center;justify-content:center;gap:11px;margin:4px auto 18px}
+    .brand-mark{width:46px;height:46px;border-radius:16px;background:linear-gradient(145deg,#0a9994,#08787e);display:grid;place-items:center;color:#fff;box-shadow:0 8px 20px rgba(8,139,136,.22)}
+    .brand-mark svg{width:25px;height:25px}
+    .brand-copy{display:flex;flex-direction:column;gap:4px}
+    .brand-copy b{font-size:1rem;font-weight:900}
+    .brand-copy small{font-size:.66rem;color:var(--muted);letter-spacing:.04em}
+    .hero{padding:22px 22px 19px;border:1px solid rgba(194,211,225,.9);border-radius:24px;background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(242,248,252,.78));box-shadow:var(--shadow);text-align:center}
+    .hero-kicker{font-size:.63rem;font-weight:900;letter-spacing:.11em;color:#168d89}
+    h1{margin:10px 0 8px;font-size:clamp(1.25rem,4.2vw,1.7rem);font-weight:950}
+    .hero p{margin:0;color:var(--muted);font-size:.84rem;line-height:2}
+    .form-card{margin-top:14px;padding:21px;border:1px solid rgba(194,211,225,.9);border-radius:22px;background:var(--panel);box-shadow:var(--shadow);backdrop-filter:blur(16px)}
+    .question{padding:17px 0;border-bottom:1px solid var(--line)}
+    .question:first-child{padding-top:0}
+    .question:last-of-type{border-bottom:0}
+    .question-title{display:flex;align-items:flex-start;gap:9px;margin:0 0 13px;font-size:.9rem;line-height:1.9;font-weight:900}
+    .q-number{flex:none;width:25px;height:25px;border-radius:9px;display:grid;place-items:center;background:rgba(8,139,136,.1);color:var(--teal);font-size:.72rem}
+    .stars{display:flex;gap:7px;justify-content:center;direction:rtl}
+    .star{width:50px;height:48px;border:1px solid var(--line);border-radius:14px;background:#f7fafc;color:#9aabba;display:grid;place-items:center;cursor:pointer;transition:.18s}
+    .star svg{width:25px;height:25px;fill:currentColor}
+    .star.active{background:#fff5d9;border-color:#e9c86d;color:#e1a72f;transform:translateY(-2px);box-shadow:0 6px 14px rgba(226,173,69,.14)}
+    .scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;direction:ltr}
+    .scale button{min-width:0;height:37px;border:1px solid var(--line);border-radius:10px;background:#f7fafc;color:var(--muted);font-size:.73rem;font-weight:850;cursor:pointer}
+    .scale button.active{background:var(--teal);border-color:var(--teal);color:white;box-shadow:0 5px 12px rgba(8,139,136,.19)}
+    .scale-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:.61rem;margin-top:8px}
+    textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:14px;background:#fbfdff;padding:13px;color:var(--ink);resize:vertical;outline:none;line-height:1.9}
+    textarea:focus{border-color:var(--teal2);box-shadow:0 0 0 3px rgba(8,139,136,.09)}
+    .optional{font-size:.63rem;font-weight:600;color:var(--muted);margin-right:5px}
+    .submit{width:100%;min-height:52px;border:0;border-radius:15px;background:linear-gradient(105deg,#098d89,#087e83);color:#fff;font-weight:950;box-shadow:0 10px 20px rgba(8,139,136,.2);cursor:pointer;margin-top:7px}
+    .submit:disabled{opacity:.55;cursor:wait}
+    .privacy{margin:12px 2px 0;color:var(--muted);font-size:.62rem;line-height:1.9;text-align:center}
+    .state{margin-top:14px;padding:20px 15px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-align:center;line-height:2;color:var(--muted);display:none}
+    .state.show{display:block}
+    .state strong{display:block;color:var(--ink);font-size:1rem;margin-bottom:4px}
+    .state-icon{width:47px;height:47px;border-radius:16px;margin:0 auto 10px;display:grid;place-items:center;background:rgba(8,139,136,.1);color:var(--teal);font-size:1.45rem}
+    .optout{display:block;width:max-content;max-width:100%;margin:14px auto 0;color:#718394;font-size:.62rem;text-decoration:underline;text-underline-offset:3px}
+    .foot{text-align:center;color:#8293a2;font-size:.6rem;margin:18px 0 0}
+    @media(max-width:420px){body{padding:13px 10px 25px}.hero{padding:19px 15px 16px;border-radius:20px}.form-card{padding:16px;border-radius:18px}.star{width:44px;height:45px}.scale{gap:3px}.scale button{height:35px;border-radius:8px;font-size:.68rem}}
+    @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1d2b;--panel:rgba(19,37,54,.9);--line:#30475b;--ink:#e4eef6;--muted:#9bb0c1;--shadow:0 18px 48px rgba(0,0,0,.25)}body{background:radial-gradient(circle at 8% 5%,rgba(15,166,155,.13),transparent 30%),linear-gradient(145deg,#0e1d2b,#142235)}.hero{background:linear-gradient(135deg,rgba(30,54,75,.92),rgba(19,37,54,.82));border-color:#345067}.form-card{background:var(--panel)}.star,.scale button,textarea{background:#142b3f;color:var(--ink)}.star.active{background:#473b20;color:#f0bd4f;border-color:#8b733a}.state{background:var(--panel)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-5"/></svg></span>
+      <span class="brand-copy"><b>بیمه‌بان</b><small>صدای مشتری · تجربه بهتر</small></span>
+    </div>
+    <section class="hero">
+      <div class="hero-kicker">CUSTOMER VOICE • FEEDBACK</div>
+      <h1 id="survey-title">نظر شما برای ما ارزشمند است</h1>
+      <p id="survey-intro">با چند پاسخ کوتاه به ما کمک می‌کنید خدمات بهتری ارائه کنیم.</p>
+    </section>
+    <div id="state" class="state show" role="status" aria-live="polite"><div class="state-icon">…</div><strong>در حال آماده‌سازی نظرسنجی</strong>لطفاً چند لحظه صبر کنید.</div>
+    <form id="survey-form" class="form-card" hidden>
+      <section class="question" data-survey-question="overall">
+        <h2 class="question-title"><span class="q-number">۱</span><span>در مجموع چقدر از خدمات بیمه‌بان رضایت دارید؟</span></h2>
+        <div class="stars" data-rating="overall" role="group" aria-label="رضایت کلی از یک تا پنج ستاره"></div>
+      </section>
+      <section class="question" data-survey-question="consultation">
+        <h2 class="question-title"><span class="q-number">۲</span><span>مشاوره و توضیحات کارشناس چقدر مفید بود؟ <small class="optional">اختیاری</small></span></h2>
+        <div class="stars" data-rating="consultation" role="group" aria-label="رضایت از مشاوره"></div>
+      </section>
+      <section class="question" data-survey-question="followup">
+        <h2 class="question-title"><span class="q-number">۳</span><span>پیگیری و پاسخ‌گویی ما را چطور ارزیابی می‌کنید؟ <small class="optional">اختیاری</small></span></h2>
+        <div class="stars" data-rating="followup" role="group" aria-label="رضایت از پیگیری"></div>
+      </section>
+      <section class="question" data-survey-question="nps">
+        <h2 class="question-title"><span class="q-number">۴</span><span>چقدر احتمال دارد بیمه‌بان را به دوستان و آشنایان معرفی کنید؟ <small class="optional">اختیاری</small></span></h2>
+        <div class="scale" id="nps-scale" role="group" aria-label="احتمال معرفی از صفر تا ده"></div>
+        <div class="scale-labels"><span>اصلاً احتمال ندارد</span><span>قطعاً معرفی می‌کنم</span></div>
+      </section>
+      <section class="question" data-survey-question="comment">
+        <h2 class="question-title"><span class="q-number">۵</span><span>چه پیشنهادی برای بهتر شدن خدمات ما دارید؟ <small class="optional">اختیاری</small></span></h2>
+        <textarea id="comment" maxlength="2000" placeholder="نظر یا پیشنهاد شما…"></textarea>
+      </section>
+      <button class="submit" id="submit" type="submit">ثبت نظر و ارسال بازخورد</button>
+      <p class="privacy">پاسخ شما فقط برای بهبود خدمات بیمه‌بان استفاده می‌شود. ثبت نظر به معنی تغییر شرایط بیمه‌نامه نیست.</p>
+    </form>
+    <a href="#" class="optout" id="optout" hidden>تمایلی به دریافت پیامک نظرسنجی دیگری ندارم</a>
+    <div class="foot">با سپاس از همراهی شما · بیمه‌بان پرو</div>
+  </main>
+  <script src="./customer-feedback.js?v=feedback-r1"></script>
+</body>
+</html>

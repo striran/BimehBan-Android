@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -29,7 +29,11 @@ const APP_SHELL = [
   './ai-health-center.js?v=ui-5',
   './ai-center-settings.js?v=1',
   './sensitive-controls-guard.js?v=2',
-  './referral-program.js?v=referral-r3'
+  './referral-program.js?v=referral-r3',
+  './customer-feedback-core.js?v=feedback-core-r1',
+  './customer-feedback-admin.js?v=feedback-admin-r1',
+  './feedback.html',
+  './customer-feedback.js?v=feedback-r1'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -43,10 +47,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
+    const fallback = url.pathname.endsWith('/feedback.html') ? './feedback.html' : './index.html';
     event.respondWith(fetch(request).then(response => {
-      if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy)); }
+      if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(fallback, copy)); }
       return response;
-    }).catch(() => caches.match('./index.html').then(cached => cached || caches.match('./'))));
+    }).catch(() => caches.match(fallback).then(cached => cached || caches.match('./'))));
     return;
   }
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {

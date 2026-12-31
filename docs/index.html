@@ -11301,10 +11301,13 @@ function orphanPolicyList() {
         '<button class="btn btn-d btn-sm" type="button" data-a="delpol" data-id="' + esc(p.id) + '">حذف رکورد معلق</button></div>';
     }).join('');
 }
+
+/* Customer voice shortcut inside the existing Tools destination; keep the primary mobile dock unchanged. */
 function pTools() {
   var an = analytics(), goal = +ST.settings.goal || 0, pct = goal ? Math.round(an.cur.prem / goal * 100) : 0;
   function inp(id, label, val, attr) { return '<label class="tl-f">' + label + '<input class="inp num" id="' + id + '" inputmode="numeric" value="' + val + '" ' + attr + '></label>'; }
   return '<div class="db">' +
+    box('صدای مشتری و تجربه مشتری', '<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;min-width:0"><span style="display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:rgba(13,148,136,.13);color:var(--v4)">' + ic('message-circle',24) + '</span><div style="display:flex;flex-direction:column;gap:5px;min-width:0"><b>نظرسنجی و سنجش رضایت</b><small style="color:var(--tx2);line-height:1.8">مدیریت کمپین پیامکی، تحلیل امتیازها و پیگیری بازخوردها</small></div><button class="btn btn-p" style="grid-column:1/-1;width:100%;min-height:44px" type="button" data-a="nav" data-p="customer-feedback">ورود به صدای مشتری</button></div>', 'tl-full') +
     box('هدف فروش این ماه', gauge(Math.min(pct, 100), goal ? fa(pct) + '٪ از هدف محقق شده' : 'هدف تعیین نشده') + inp('tl-goal', 'هدف ماه (' + currencyUnit() + ')', goal ? money(goal) : '', 'data-goal') + '<p class="hint">فروش این ماه: ' + money(an.cur.prem) + ' تومان</p>') +
     box('ماشین‌حساب اقساط', inp('cv-p', 'قیمت بیمه (' + currencyUnit() + ')', '', 'data-calc') + inp('cv-d', 'پیش‌پرداخت (' + currencyUnit() + ')', '', 'data-calc') + inp('cv-n', 'تعداد اقساط', '۶', 'data-calc') + '<p class="tl-out" id="cv-out">' + calcOut() + '</p>') +
     box('خروجی اکسل', '<div class="tl-x">' + [['cust', 'مشتریان', 'c1'], ['pol', 'بیمه‌نامه‌ها', 'c2'], ['inst', 'اقساط', 'c3']].map(function (x) { return '<button class="db-tile ' + x[2] + '" data-a="csv" data-m="' + x[0] + '">' + ic('down', 22) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div>', 'tl-full') +
@@ -11358,7 +11361,7 @@ var PF = {
   dashboard: dashShell, tools: pTools,
   customers: pCustomers, reminders: pReminders, campaigns: pCampaigns, installments: pInstallments, claims: pClaims, docs: pDocs, types: pTypes, settings: pSettings
 };
-function bbDefaultNavOrder(){return ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings'];}
+function bbDefaultNavOrder(){return ['dashboard','customers','reminders','installments','claims','tools','campaigns','docs','types','settings','customer-feedback'];}
 function bbDefaultDashOrder(){return ['kpis','performance','finance','income','awards','campaigns','operations','health','management','quick'];}
 function bbNormalizeOrder(key,defaults,validIds){
   var raw=ST&&ST.settings&&Array.isArray(ST.settings[key])?ST.settings[key]:[],out=[];
@@ -17974,6 +17977,8 @@ window.BBAppBridge={
 <script src="./ai-center-settings.js?v=1"></script>
 <script src="./sensitive-controls-guard.js?v=2"></script>
 <script src="./referral-program.js?v=referral-r3"></script>
+<script src="./customer-feedback-core.js?v=feedback-core-r1"></script>
+<script src="./customer-feedback-admin.js?v=feedback-admin-r1"></script>
 
 
 

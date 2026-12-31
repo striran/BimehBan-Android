@@ -1,0 +1,161 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const core = require('../docs/customer-feedback-core.js');
+
+test('Iranian mobile numbers normalize Latin, Persian, Arabic and international prefixes', () => {
+  for (const input of ['09123456789', '+989123456789', '00989123456789', '۰۹۱۲۳۴۵۶۷۸۹', '٠٩١٢٣٤٥٦٧٨٩']) {
+    assert.equal(core.normalizePhone(input), '09123456789', input);
+  }
+  assert.equal(core.normalizePhone('02112345678'), '');
+  assert.equal(core.normalizePhone('0912345'), '');
+});
+
+test('audience uses unique customers with a valid issued policy and applies the type filter', () => {
+  const customers = [
+    { id: 'c1', name: 'مشتری اول', phone: '۰۹۱۲۳۴۵۶۷۸۹' },
+    { id: 'c2', name: 'مشتری دوم', phone: '02112345678' }
+  ];
+  const policies = [
+    { id: 'p1', customerId: 'c1', number: 'A-1', typeId: 'car', createdAt: '2026-01-01', premium: 100 },
+    { id: 'p2', customerId: 'c1', number: 'A-2', typeId: 'fire', createdAt: '2026-02-01', premium: 200 },
+    { id: 'p3', customerId: 'c2', number: 'B-1', typeId: 'car', createdAt: '2026-03-01', premium: 300 },
+    { id: 'p4', customerId: 'c2', number: 'B-2', typeId: 'car', createdAt: '2026-04-01', cancelled: true, premium: 400 },
+    { id: 'p5', customerId: 'missing', number: 'C-1', typeId: 'car', createdAt: '2026-04-01' }
+  ];
+  const types = [{ id: 'car', name: 'شخص ثالث' }, { id: 'fire', name: 'آتش‌سوزی' }];
+  const all = core.getPurchasedContacts(customers, policies, types, {});
+  assert.equal(all.length, 2);
+  assert.equal(all.find(x => x.customerId === 'c1').policyNumber, 'A-2');
+  assert.equal(all.find(x => x.customerId === 'c1').phone, '09123456789');
+  assert.equal(all.find(x => x.customerId === 'c2').phone, '');
+  const fire = core.getPurchasedContacts(customers, policies, types, { typeId: 'fire' });
+  assert.equal(fire.length, 1);
+  assert.equal(fire[0].policyTypeName, 'آتش‌سوزی');
+});
+
+test('NPS groups use the promoter, passive and detractor ranges', () => {
+  assert.equal(core.classifyNps(10), 'promoter');
+  assert.equal(core.classifyNps(9), 'promoter');
+  assert.equal(core.classifyNps(8), 'passive');
+  assert.equal(core.classifyNps(7), 'passive');
+  assert.equal(core.classifyNps(6), 'detractor');
+  assert.equal(core.classifyNps(0), 'detractor');
+  assert.equal(core.classifyNps(11), 'unknown');
+});
+
+test('campaign metrics separate sending, delivery, response and unsent statuses', () => {
+  const campaign = { id: 'cmp', total_target: 6, eligible_target: 5, excluded_no_consent: 1, excluded_no_mobile: 0 };
+  const invitations = [
+    { campaign_id: 'cmp', send_status: 'sent', response_status: 'completed' },
+    { campaign_id: 'cmp', send_status: 'sent', response_status: 'pending' },
+    { campaign_id: 'cmp', send_status: 'delivered', response_status: 'completed' },
+    { campaign_id: 'cmp', send_status: 'failed', response_status: 'pending' },
+    { campaign_id: 'cmp', send_status: 'queued', response_status: 'pending' },
+    { campaign_id: 'cmp', send_status: 'sent', response_status: 'completed', is_test: true }
+  ];
+  const responses = [
+    { campaign_id: 'cmp', overall_rating: 5, nps_score: 10 },
+    { campaign_id: 'cmp', overall_rating: 1, nps_score: 5 },
+    { campaign_id: 'cmp', overall_rating: 5, nps_score: 9, is_test: true }
+  ];
+  const cases = [
+    { campaign_id: 'cmp', status: 'open' },
+    { campaign_id: 'cmp', status: 'resolved' }
+  ];
+  const m = core.metrics(campaign, invitations, responses, cases);
+  assert.equal(m.total, 6);
+  assert.equal(m.eligible, 5);
+  assert.equal(m.sent, 2);
+  assert.equal(m.delivered, 1);
+  assert.equal(m.failed, 1);
+  assert.equal(m.queued, 1);
+  assert.equal(m.answered, 2);
+  assert.equal(m.remaining, 1);
+  assert.equal(m.notSent, 2);
+  assert.equal(m.excludedNoConsent, 1);
+  assert.equal(m.responseRate, 67);
+  assert.equal(m.averageRating, 3);
+  assert.equal(m.nps, 0);
+  assert.equal(m.promoters, 1);
+  assert.equal(m.detractors, 1);
+  assert.equal(m.openCases, 1);
+});
+
+test('campaign totals aggregate independently without counting test responses', () => {
+  const campaigns = [{ id: 'a', total_target: 3 }, { id: 'b', total_target: 2 }];
+  const invitations = [
+    { campaign_id: 'a', send_status: 'delivered', response_status: 'completed' },
+    { campaign_id: 'a', send_status: 'failed', response_status: 'pending' },
+    { campaign_id: 'b', send_status: 'sent', response_status: 'pending' }
+  ];
+  const total = core.campaignTotals(campaigns, invitations, [{ campaign_id: 'a', overall_rating: 4 }], []);
+  assert.equal(total.total, 5);
+  assert.equal(total.delivered, 1);
+  assert.equal(total.sent, 1);
+  assert.equal(total.failed, 1);
+  assert.equal(total.answered, 1);
+  assert.equal(total.remaining, 1);
+});
+
+test('default survey has one required overall rating and optional follow-up questions', () => {
+  const questions = core.defaultQuestions();
+  assert.equal(questions.length, 5);
+  assert.equal(questions.find(q => q.id === 'overall').required, true);
+  assert.equal(questions.filter(q => q.required).length, 1);
+});
+
+test('public survey page does not expose customer records and loads the token-only client', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../docs/feedback.html'), 'utf8');
+  const client = fs.readFileSync(path.join(__dirname, '../docs/customer-feedback.js'), 'utf8');
+  assert.match(html, /noindex,nofollow,noarchive/);
+  assert.match(html, /customer-feedback\.js\?v=/);
+  assert.match(client, /public_view/);
+  assert.match(client, /public_submit/);
+  assert.match(client, /public_optout/);
+  assert.match(client, /getElementById\('survey-title'\)/);
+  assert.match(client, /alreadyAnswered/);
+  assert.doesNotMatch(html, /customerId|phone_e164|owner_uid|service_role/i);
+});
+
+test('admin module registers a lazy-loaded, Firebase-protected voice-of-customer panel', () => {
+  const admin = fs.readFileSync(path.join(__dirname, '../docs/customer-feedback-admin.js'), 'utf8');
+  assert.match(admin, /registerPage\('customer-feedback'/);
+  assert.match(admin, /fbGetToken\(false\)/);
+  assert.match(admin, /x-firebase-api-key/);
+  assert.match(admin, /send_test_sms/);
+  assert.match(admin, /send_reminder_batch/);
+  assert.match(admin, /save_preferences/);
+  assert.match(admin, /exportAll/);
+  assert.doesNotMatch(admin, /bridge\.commit\(\)/);
+  assert.match(admin, /if\(!loaded\)/);
+  const mainHtml = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8');
+  assert.match(mainHtml, /data-p="customer-feedback"/);
+  assert.match(mainHtml, /function bbDefaultNavOrder\(\)\{return \[[^\]]*'customer-feedback'/);
+  assert.match(mainHtml, /box\('صدای مشتری و تجربه مشتری'/);
+});
+
+test('server requires Firebase identity for management and re-checks consent at send time', () => {
+  const fn = fs.readFileSync(path.join(__dirname, '../supabase/functions/customer-feedback/index.ts'), 'utf8');
+  assert.match(fn, /accounts:lookup/);
+  assert.match(fn, /ai_center_requests/);
+  assert.match(fn, /token_hash/);
+  assert.match(fn, /public_optout/);
+  assert.match(fn, /consent_missing_or_revoked/);
+  assert.match(fn, /consent_status !== "opted_in"/);
+  assert.match(fn, /send_test_sms/);
+  assert.match(fn, /send_reminder_batch/);
+  assert.match(fn, /crypto\.getRandomValues/);
+});
+
+test('PWA precaches only the feedback module assets and public survey route', () => {
+  const sw = fs.readFileSync(path.join(__dirname, '../docs/service-worker.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8');
+  for (const file of ['customer-feedback-core.js', 'customer-feedback-admin.js', 'feedback.html', 'customer-feedback.js']) {
+    assert.ok(sw.includes(file), 'missing PWA asset ' + file);
+  }
+  assert.ok(html.includes('customer-feedback-core.js'));
+  assert.ok(html.includes('customer-feedback-admin.js'));
+});
