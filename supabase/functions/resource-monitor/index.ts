@@ -72,6 +72,7 @@ async function providerRows(ownerUid: string, days: number) {
 }
 
 function summarize(rows: any[], days: number) {
+  const tokenTotal = (row:any) => Number(row.total_tokens) || ((Number(row.input_tokens)||0) + (Number(row.output_tokens)||0));
   const cutoff = startOfDay(days).getTime();
   const filtered = rows.filter((x) => Date.parse(x.created_at || "") >= cutoff);
   const providers: Record<string, any> = {};
@@ -86,7 +87,7 @@ function summarize(rows: any[], days: number) {
       models[model].requests++;
       models[model].input_tokens += Number(row.input_tokens) || 0;
       models[model].output_tokens += Number(row.output_tokens) || 0;
-      models[model].total_tokens += Number(row.total_tokens) || 0;
+      models[model].total_tokens += tokenTotal(row);
     }
     const last = own[0] || null;
     providers[name] = {
@@ -95,7 +96,7 @@ function summarize(rows: any[], days: number) {
       failed_requests: errors.length,
       input_tokens: success.reduce((n,x)=>n+(Number(x.input_tokens)||0),0),
       output_tokens: success.reduce((n,x)=>n+(Number(x.output_tokens)||0),0),
-      total_tokens: success.reduce((n,x)=>n+(Number(x.total_tokens)||0),0),
+      total_tokens: success.reduce((n,x)=>n+tokenTotal(x),0),
       models,
       last_request_at: last?.created_at || null,
       last_rate_limit: last?.rate_limit || {},
