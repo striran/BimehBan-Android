@@ -1,0 +1,81 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const referral = require('../docs/referral-program.js');
+
+test('referral code is deterministic for the same customer id', () => {
+  const customer = { id: 'customer-123' };
+  const first = referral.codeFor(customer);
+  assert.match(first, /^BB-[A-Z0-9]{7}$/);
+  assert.equal(referral.codeFor(customer), first);
+  assert.notEqual(referral.codeFor({ id: 'customer-124' }), first);
+});
+
+test('cash policies count as settled; installment policies require every installment paid', () => {
+  assert.equal(referral.isPolicyPaid({ payType: 'cash', premium: 1000 }), true);
+  assert.equal(referral.isPolicyPaid({ payType: 'inst', installments: [] }), false);
+  assert.equal(referral.isPolicyPaid({ payType: 'inst', installments: [{ paid: true }, { paid: false }] }), false);
+  assert.equal(referral.isPolicyPaid({ payType: 'inst', installments: [{ paid: true }, { paid: true }] }), true);
+  assert.equal(referral.isPolicyPaid({ payType: 'cash', cancelled: true }), false);
+});
+
+test('a qualifying referral requires a paid policy of the selected type after rule effective date', () => {
+  const customer = { id: 'c2', referral: { referrerCustomerId: 'c1', createdAt: '2026-12-10T10:00:00.000Z' } };
+  const rule = { effectiveFrom: '2026-12-01', qualificationTypeIds: ['fire'] };
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-11', payType: 'cash' }, rule), true);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-05', payType: 'cash' }, rule), false);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'third-party', start: '2026-12-11', payType: 'cash' }, rule), false);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-11-30', payType: 'cash' }, rule), false);
+  assert.equal(referral.policyEligible(customer, { customerId: 'c2', typeId: 'fire', start: '2026-12-11', payType: 'inst', installments: [{ paid: false }] }, rule), false);
+});
+
+test('a referred customer is counted once even when they have several qualifying policies', () => {
+  const rule = { effectiveFrom: '2026-12-01', qualificationTypeIds: [] };
+  const rows = [
+    { id: 'c1' },
+    { id: 'c2', referral: { referrerCustomerId: 'c1', createdAt: '2026-12-02' } },
+    { id: 'c3', referral: { referrerCustomerId: 'c1', createdAt: '2026-12-03' } }
+  ];
+  const policies = [
+    { customerId: 'c2', typeId: 'fire', start: '2026-12-04', payType: 'cash' },
+    { customerId: 'c2', typeId: 'auto', start: '2026-12-05', payType: 'cash' },
+    { customerId: 'c3', typeId: 'fire', start: '2026-12-06', payType: 'inst', installments: [{ paid: true }] }
+  ];
+  assert.equal(referral.qualifyingCount('c1', rule, rows, policies), 2);
+});
+
+test('referral graph rejects self-referrals and indirect cycles', () => {
+  const rows = [
+    { id: 'a' },
+    { id: 'b', referral: { referrerCustomerId: 'a' } },
+    { id: 'c', referral: { referrerCustomerId: 'b' } }
+  ];
+  assert.equal(referral.wouldCreateCycle('a', 'a', rows), true);
+  assert.equal(referral.wouldCreateCycle('a', 'c', rows), true);
+  assert.equal(referral.wouldCreateCycle('c', 'a', rows), false);
+});
+
+test('rewards are capped by commission, premium and optional rule maximum', () => {
+  const reward = { status: 'available', snapshot: { rewardType: 'percent', rewardValue: 10, maxAmount: 3500, rewardTypeIds: ['fire'] } };
+  const result = referral.calculateDiscount(reward, 100000, 9000, 'fire');
+  assert.equal(result.ok, true);
+  assert.equal(result.requestedAmount, 10000);
+  assert.equal(result.amount, 3500);
+  assert.equal(result.capped, true);
+  const noCommission = referral.calculateDiscount(reward, 100000, 0, 'fire');
+  assert.equal(noCommission.ok, false);
+  assert.equal(noCommission.amount, 0);
+  const typeMismatch = referral.calculateDiscount(reward, 100000, 9000, 'auto');
+  assert.equal(typeMismatch.ok, false);
+});
+
+test('a reward record preserves the rule snapshot when the active rule later changes', () => {
+  const rule = { id: 'rule-1', name: 'پاداش اول', threshold: 1, rewardType: 'percent', rewardValue: 5, maxAmount: 0, rewardTypeIds: [], validDays: 30 };
+  const reward = referral.createRewardRecord(rule, 1, '2026-12-31T12:00:00.000Z');
+  rule.rewardValue = 40;
+  rule.name = 'قانون جدید';
+  assert.equal(reward.snapshot.rewardValue, 5);
+  assert.equal(reward.snapshot.ruleName, 'پاداش اول');
+  assert.equal(reward.status, 'available');
+  assert.match(reward.expiresAt, /^2027-/);
+});

@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r305';
 const APP_SHELL = [
   './',
   './index.html',
@@ -28,7 +28,8 @@ const APP_SHELL = [
   './performance-diagnostics.js?v=diag-13',
   './ai-health-center.js?v=ui-5',
   './ai-center-settings.js?v=1',
-  './sensitive-controls-guard.js?v=2'
+  './sensitive-controls-guard.js?v=2',
+  './referral-program.js?v=referral-r1'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
