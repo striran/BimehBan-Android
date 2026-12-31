@@ -113,3 +113,28 @@ test('a consumed reward is never silently revoked after later policy changes', (
   assert.equal(referral.reconcileRewardQualification(reward, 0), false);
   assert.equal(reward.status, 'used');
 });
+
+test('referral dashboard progress follows active reward thresholds and only counts qualifying paid policies', () => {
+  const rows = [
+    { id: 'referrer' },
+    { id: 'referred-1', referral: { referrerCustomerId: 'referrer', createdAt: '2026-12-02T09:00:00.000Z' } },
+    { id: 'referred-2', referral: { referrerCustomerId: 'referrer', createdAt: '2026-12-02T10:00:00.000Z' } }
+  ];
+  const policies = [
+    { id: 'policy-1', customerId: 'referred-1', typeId: 'fire', number: 'F-100', createdAt: '2026-12-03T09:00:00.000Z', payType: 'cash' }
+  ];
+  const rules = [
+    { id: 'first', name: 'شروع', threshold: 1, rewardType: 'percent', rewardValue: 5, effectiveFrom: '2026-12-01' },
+    { id: 'second', name: 'مرحله دوم', threshold: 2, rewardType: 'percent', rewardValue: 8, effectiveFrom: '2026-12-01' },
+    { id: 'archived', name: 'قانون بایگانی', threshold: 3, active: false, rewardType: 'percent', rewardValue: 10, effectiveFrom: '2026-12-01' }
+  ];
+  const summary = referral.progressSummary('referrer', rows, policies, rules);
+  assert.equal(summary.total, 2);
+  assert.equal(summary.qualified, 1);
+  assert.equal(summary.pending, 1);
+  assert.deepEqual(summary.milestones.map(item => item.count), [1, 1]);
+  assert.equal(summary.milestones[0].completed, true);
+  assert.equal(summary.nextRuleId, 'second');
+  assert.equal(summary.remaining, 1);
+  assert.equal(summary.percent, 50);
+});
