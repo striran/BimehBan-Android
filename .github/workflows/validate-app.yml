@@ -96,7 +96,7 @@ jobs:
           NODE
       - name: Check standalone sync and service worker scripts
         run: |
-          for f in docs/sync-v3-*.js docs/file-payload-store.js docs/service-worker.js docs/pwa-orientation.js docs/performance-diagnostics.js docs/ai-health-center.js docs/ai-center-settings.js; do node --check "$f"; done
+          for f in docs/sync-v3-*.js docs/file-payload-store.js docs/service-worker.js docs/pwa-orientation.js docs/performance-diagnostics.js docs/ai-health-center.js docs/ai-center-settings.js docs/sensitive-controls-guard.js; do node --check "$f"; done
           node --check scripts/ai-center-agent.mjs
           node --check scripts/ai-center-agent-ci-report.mjs
           node --check scripts/ai-center-audit.mjs
