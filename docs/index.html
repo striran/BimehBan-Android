@@ -9644,7 +9644,7 @@ function bbProviderResourcePanel() {
   var cfAccount=cache.cloudflare_account_usage||{}, oaAccount=cache.openai_account_usage||{}, sup=(cache.supabase&&cache.supabase.snapshot)||{};
   var selected=ui.resourceProvider||'';
   var cfRows=Array.isArray(cfAccount.rows)?cfAccount.rows:[];
-  var cfQty=cfRows.reduce(function(n,x){return n+(Number(x.ConsumedQuantity)||0);},0);
+  var cfQty=cfRows.length;
   var title=bbRmProviderLabel(selected);
   function stat(label,value){return '<div class="bb-rm-detail-stat"><small>'+label+'</small><b>'+value+'</b></div>';}
   function providerCard(id,logo,subtitle,metric,metricLabel,requests,tokens,status,configured) {
@@ -9652,7 +9652,7 @@ function bbProviderResourcePanel() {
   }
   if(!selected) {
     var cloudMetric=cfAccount.status==='available' ? bbRmN(cfQty) : bbRmN(cf.total_tokens);
-    var cloudLabel=cfAccount.status==='available' ? 'واحد مصرف رسمی دوره' : 'توکن ثبت‌شده برنامه';
+    var cloudLabel=cfAccount.status==='available' ? 'ردیف‌های مصرف رسمی دوره' : 'توکن ثبت‌شده برنامه';
     var supSize=Number(sup.database_size_bytes)||0;
     return '<section class="bb-rm-center"><header class="bb-rm-head"><span class="bb-rm-head-main"><i class="bb-rm-head-icon">'+ic('activity',21)+'</i><span class="bb-rm-head-copy"><b>پایش ارائه‌دهندگان هوشمند و زیرساخت</b><small>آمار مصرف برنامه، سهمیه‌های قابل‌دریافت و وضعیت اتصال سرویس‌ها</small></span></span><button type="button" class="btn btn-p btn-sm" data-a="bb-resource-refresh-all">'+ic('rot',14)+' به‌روزرسانی همه منابع</button></header>'+
       '<div class="bb-rm-grid">'+
@@ -9665,7 +9665,7 @@ function bbProviderResourcePanel() {
   var summary=providers[selected]||{};
   var detail='<section class="bb-rm-center"><header class="bb-rm-detail-head"><button type="button" data-a="bb-resource-back">→ بازگشت به همه منابع</button><span class="bb-rm-head-main"><i class="bb-rm-head-icon">'+ic(selected==='supabase'?'database':selected==='cloudflare'?'cloud':'brain-circuit',21)+'</i><span class="bb-rm-head-copy"><b>'+title+'</b><small>گزارش تفصیلی مصرف و سلامت سرویس</small></span></span><button type="button" class="btn btn-s btn-sm" data-a="bb-resource-refresh-all">'+ic('rot',13)+' تازه‌سازی همه</button></header>';
   if(selected==='supabase') {
-    detail+='<div class="bb-rm-detail-grid">'+stat('اندازه پایگاه داده',bbRmBytes(sup.database_size_bytes))+stat('تعداد جدول‌های عمومی',bbRmN(sup.public_table_count))+stat('درخواست‌های مرکز هوشمند',bbRmN(sup.ai_requests))+stat('رویدادهای مصرف هوش مصنوعی',bbRmN(sup.provider_usage_events))+stat('آخرین ثبت مصرف',bbRmTime(sup.last_provider_usage_at))+stat('توابع Edge فعال','۸ تابع شناسایی‌شده')+'</div><div class="bb-rm-note">اندازه پایگاه داده از PostgreSQL خوانده می‌شود. تعداد اجرای Edge Functionها و سهمیه صورتحساب کل پروژه از این عدد استنباط نمی‌شود؛ برای آن‌ها دسترسی Management API لازم است.</div>';
+    detail+='<div class="bb-rm-detail-grid">'+stat('اندازه پایگاه داده',bbRmBytes(sup.database_size_bytes))+stat('تعداد جدول‌های عمومی',bbRmN(sup.public_table_count))+stat('درخواست‌های مرکز هوشمند',bbRmN(sup.ai_requests))+stat('رویدادهای مصرف هوش مصنوعی',bbRmN(sup.provider_usage_events))+stat('آخرین ثبت مصرف',bbRmTime(sup.last_provider_usage_at))+stat('توابع Edge فعال','۹ تابع؛ شامل ابزارهای آزمایشی')+'</div><div class="bb-rm-note">اندازه پایگاه داده از PostgreSQL خوانده می‌شود. تعداد اجرای Edge Functionها و سهمیه صورتحساب کل پروژه از این عدد استنباط نمی‌شود؛ برای آن‌ها دسترسی Management API لازم است.</div>';
   } else {
     detail+='<div class="bb-rm-detail-grid">'+stat('درخواست‌های ۳۰ روز',bbRmN(summary.requests))+stat('درخواست موفق',bbRmN(summary.successful_requests))+stat('خطاها',bbRmN(summary.failed_requests))+stat('توکن ورودی',bbRmN(summary.input_tokens))+stat('توکن خروجی',bbRmN(summary.output_tokens))+stat('مجموع توکن',bbRmN(summary.total_tokens))+'</div>';
     detail+='<div class="bb-rm-panel"><div class="bb-rm-panel-title"><b>تفکیک مصرف بر اساس مدل</b><small>۳۰ روز گذشته</small></div>'+bbRmModelsTable(summary)+'</div>';
@@ -10275,7 +10275,7 @@ function bbExecutiveDashboard(mobile) {
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-top"><div class="bb-dash-card-head"><span class="bb-dash-section-icon rose">' + ic('award',17) + '</span><div><b>مشتریان برتر</b><small>رتبه‌بندی بر پایه مجموع حق بیمه صادرشده</small></div><button class="btn btn-g btn-xs" data-a="nav" data-p="customers">همه مشتریان</button></div>' + bbDashPeople((a.top||[]).slice(0,3),'v',function(r){return fa(r.n)+' بیمه‌نامه';},'top') + '</article>' +
       '<article class="bb-dash-card bb-dash-insight-card bb-dash-insight-debtors"><div class="bb-dash-card-head"><span class="bb-dash-section-icon red">' + ic('alert',17) + '</span><div><b>بیشترین بدهی اقساط</b><small>مشتریان دارای مانده سررسیدگذشته</small></div></div>' + bbDashPeople((a.debtors||[]).slice(0,3),'debt',function(r){return esc(r.c.phone||'بدون شماره تماس');},'debt') + '</article>' +
     '</div></section>';
-  h+='<section class="bb-dash-section" data-dash-section="management"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و کنترل منابع</h3><small>سود خالص برآوردی، هدف فروش و منابع فنی برنامه</small></div></div>' +
+  h+='<section class="bb-dash-section" data-dash-section="management"><div class="bb-dash-section-title"><div><span>05 · مدیریت</span><h3>هدف، تحلیل و عملکرد</h3><small>سود خالص برآوردی، هدف فروش و شاخص‌های مدیریتی</small></div></div>' +
     '<div class="bb-dash-management-grid">' + bbDashManagementInsight() + bbDashManagementPredictive() + financePanel() + targetPanel() + '</div>' +
     '' +
   '</section>';
