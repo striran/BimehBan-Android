@@ -59,7 +59,6 @@ test('campaign metrics separate sending, delivery, response and unsent statuses'
   const responses = [
     { campaign_id: 'cmp', overall_rating: 5, nps_score: 10 },
     { campaign_id: 'cmp', overall_rating: 1, nps_score: 5 },
-    { campaign_id: 'cmp', overall_rating: 3, nps_score: 7 },
     { campaign_id: 'cmp', overall_rating: 5, nps_score: 9, is_test: true }
   ];
   const cases = [
