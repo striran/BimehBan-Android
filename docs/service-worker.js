@@ -28,7 +28,7 @@ const APP_SHELL = [
   './performance-diagnostics.js?v=diag-13',
   './ai-health-center.js?v=ui-5',
   './ai-center-settings.js?v=1',
-  './sensitive-controls-guard.js?v=1'
+  './sensitive-controls-guard.js?v=2'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));

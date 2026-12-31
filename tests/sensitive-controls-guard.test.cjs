@@ -11,7 +11,7 @@ test('sensitive controls use a dedicated local-only guard without touching sync-
   assert.ok(html.includes('BBSensitiveGuard={setUnlocked:'));
   assert.ok(html.includes('data-x="sgmanage"'));
   assert.ok(html.includes('ماژول قفل امنیتی بارگذاری نشده است'), 'legacy confirmation must fail closed if the guard module is unavailable');
-  assert.ok(html.includes('sensitive-controls-guard.js?v=1'));
+  assert.ok(html.includes('sensitive-controls-guard.js?v=2'));
   assert.ok(guard.includes("bb_sensitive_controls_guard_v1"));
   assert.ok(guard.includes("PBKDF2"));
   assert.ok(guard.includes("SHA-256"));
@@ -31,6 +31,12 @@ test('sensitive controls support password, pattern and combined modes plus a pas
     assert.ok(guard.includes(token), 'missing sensitive-lock feature: ' + token);
   }
   assert.ok(guard.includes('data-sg-unlock'));
+  assert.ok(guard.includes('data-sg-toggle'));
+  assert.ok(guard.includes('aria-label=\"نمایش رمز\"'));
+  assert.ok(guard.includes('return (await Promise.all(jobs)).some(Boolean)'), 'combined mode must accept either valid factor');
+  assert.ok(!guard.includes('return (await Promise.all(jobs)).every(Boolean)'), 'combined mode must not require both factors');
+  assert.ok(guard.includes('واردکردن یکی از این دو روش کافی است'));
+  assert.ok(guard.includes('رمز یا الگو (هرکدام کافی است)'));
   assert.ok(guard.includes('data-sg-save'));
   assert.ok(guard.includes('data-sg-disable'));
   assert.ok(guard.includes('data-sg-remove-password'));
