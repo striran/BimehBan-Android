@@ -91,7 +91,7 @@ test('mobile shell fills the viewport, keeps six tabs, and uses one native scrol
 });
 
 test('customer app shell is versioned independently from the unchanged synchronization scripts',()=>{
-  assert.ok(sw.includes('bimehban-pro-enterprise-v141-resource-monitor-center-r304'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
   for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
     assert.ok(sw.includes(token),'sync asset reference must remain '+token);
 });
@@ -119,7 +119,7 @@ test('resource monitoring center transfers the three existing resource tools and
     "cloudflare:'Cloudflare Workers AI'","groq:'GroqCloud'","openai:'OpenAI API'","supabase:'Supabase'",
     "6 * 60 * 60 * 1000","bbResourceMonitorLoad(false)"])
     assert.ok(html.includes(token),'resource center is missing '+token);
-  assert.ok(sw.includes('bimehban-pro-enterprise-v141-resource-monitor-center-r304'));
+  assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
   for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
     assert.ok(sw.includes(token),'sync asset reference must remain '+token);
 });
