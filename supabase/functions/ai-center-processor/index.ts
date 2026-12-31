@@ -218,7 +218,7 @@ async function requestOpenAIResponsesDirect(body: Record<string, unknown>, opera
     const retryable = (response.status === 429 && ["rate_limit_exceeded", "slow_down"].includes(code)) ||
       (response.status === 503 && code === "server_is_overloaded");
     const delayMs = retryable ? openAIRetryDelayMs(response, attempt) : null;
-    queueProviderUsage({ provider: "openai", model: OPENAI_MODEL, operation, status: "error", http_status: response.status, rate_limit: providerRateLimits(response.headers) });
+    queueProviderUsage(ownerUid, { provider: "openai", model: OPENAI_MODEL, operation, status: "error", http_status: response.status, rate_limit: providerRateLimits(response.headers) });
     console.error("ai_center_openai_request_failed", {
       operation, status: response.status, code, type, model: OPENAI_MODEL,
       request_id: requestId, attempt: attempt + 1, retryable, retry_after_ms: delayMs,
@@ -308,7 +308,7 @@ async function requestChatProvider(provider: AiProvider, body: Record<string, un
     throw new Error(provider.name + "_empty_response");
   }
   const usage = payload.usage && typeof payload.usage === "object" ? payload.usage : {};
-  queueProviderUsage({ provider: provider.name, model: typeof payload.model === "string" ? payload.model : provider.model, operation, status: "success", http_status: response.status, input_tokens: Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : null, output_tokens: Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null, total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null, rate_limit: providerRateLimits(response.headers) });
+  queueProviderUsage(ownerUid, { provider: provider.name, model: typeof payload.model === "string" ? payload.model : provider.model, operation, status: "success", http_status: response.status, input_tokens: Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : null, output_tokens: Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null, total_tokens: Number.isFinite(usage.total_tokens) ? usage.total_tokens : null, rate_limit: providerRateLimits(response.headers) });
   console.log("ai_center_provider_usage", {
     provider: provider.name, operation,
     model: typeof payload.model === "string" ? payload.model : provider.model,
