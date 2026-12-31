@@ -1,0 +1,474 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SECRET_KEYS = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+const SERVICE_KEY = SECRET_KEYS.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const PUBLIC_BASE_URL = "https://striran.github.io/BimehBan-Android/feedback.html";
+const ALLOWED_ORIGIN = "https://striran.github.io";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-firebase-api-key",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Pragma": "no-cache" },
+  });
+}
+
+function now() { return new Date().toISOString(); }
+function str(value: unknown, max = 500) { return String(value ?? "").trim().slice(0, max); }
+function phone(value: unknown): string {
+  let s = String(value ?? "").replace(/[^\d+]/g, "");
+  if (s.startsWith("+98")) s = "0" + s.slice(3);
+  else if (s.startsWith("0098")) s = "0" + s.slice(4);
+  else if (s.startsWith("98") && s.length === 12) s = "0" + s.slice(2);
+  return /^09\d{9}$/.test(s) ? s : "";
+}
+function safeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function sha256(value: string) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function serviceHeaders(extra: Record<string, string> = {}) {
+  return { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY, "Content-Type": "application/json", ...extra };
+}
+async function rest(path: string, method = "GET", body?: unknown, prefer = ""): Promise<any> {
+  if (!PROJECT_URL || !SERVICE_KEY) throw new Error("server_not_configured");
+  const headers = serviceHeaders(prefer ? { Prefer: prefer } : {});
+  const response = await fetch(PROJECT_URL + "/rest/v1/" + path, {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store", signal: AbortSignal.timeout(12_000),
+  });
+  const raw = await response.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+  if (!response.ok) {
+    const error = data?.message || data?.details || "database_http_" + response.status;
+    console.error("customer_feedback_database_error", response.status, String(error).slice(0, 180));
+    throw new Error("database_error");
+  }
+  return data;
+}
+async function select(table: string, query: URLSearchParams) {
+  return rest(table + "?" + query.toString());
+}
+async function verifyOwner(req: Request): Promise<string | null> {
+  const authorization = req.headers.get("authorization") ?? "";
+  const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
+  const firebaseApiKey = req.headers.get("x-firebase-api-key") ?? "";
+  if (!match || match[1].length > 5000 || firebaseApiKey.length < 20 || firebaseApiKey.length > 150) return null;
+  const response = await fetch(
+    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(firebaseApiKey),
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: match[1] }), signal: AbortSignal.timeout(8_000) },
+  ).catch(() => null);
+  if (!response || !response.ok) return null;
+  const result = await response.json().catch(() => null);
+  const user = Array.isArray(result?.users) ? result.users[0] : null;
+  const uid = String(user?.localId || "");
+  if (!uid || uid.length > 128) return null;
+  const q = new URLSearchParams({ select: "id", owner_uid: "eq." + uid, limit: "1" });
+  const rows = await select("ai_center_requests", q).catch(() => []);
+  return Array.isArray(rows) && rows.length ? uid : null;
+}
+async function audit(ownerUid: string, event: string, campaignId?: string, invitationId?: string, details: Record<string, unknown> = {}) {
+  await rest("customer_feedback_audit", "POST", {
+    owner_uid: ownerUid, event_type: event, campaign_id: campaignId || null,
+    invitation_id: invitationId || null, details,
+  }, "return=minimal").catch(error => console.warn("feedback_audit_unavailable", String(error).slice(0, 100)));
+}
+function smsProvider() {
+  const provider = (Deno.env.get("CUSTOMER_FEEDBACK_SMS_PROVIDER") || "").toLowerCase();
+  if (provider === "kavenegar") {
+    const apiKey = Deno.env.get("KAVENEGAR_API_KEY") || "";
+    const sender = Deno.env.get("KAVENEGAR_SENDER") || "";
+    return { provider, configured: Boolean(apiKey), senderConfigured: Boolean(sender), apiKey, sender };
+  }
+  if (provider === "smsir") {
+    const apiKey = Deno.env.get("SMSIR_API_KEY") || "";
+    const line = Deno.env.get("SMSIR_LINE_NUMBER") || "";
+    return { provider, configured: Boolean(apiKey && line), senderConfigured: Boolean(line), apiKey, line };
+  }
+  return { provider: "unconfigured", configured: false, senderConfigured: false };
+}
+async function sendSms(to: string, message: string) {
+  const cfg = smsProvider();
+  if (!cfg.configured) throw new Error("sms_provider_not_configured");
+  if (cfg.provider === "kavenegar") {
+    const params = new URLSearchParams({ receptor: to, message });
+    if (cfg.sender) params.set("sender", cfg.sender);
+    const response = await fetch("https://api.kavenegar.com/v1/" + encodeURIComponent(cfg.apiKey) + "/sms/send.json", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: params,
+      signal: AbortSignal.timeout(15_000),
+    }).catch(() => null);
+    if (!response) throw new Error("sms_gateway_unreachable");
+    const payload: any = await response.json().catch(() => null);
+    if (!response.ok || Number(payload?.return?.status) !== 200) throw new Error("sms_gateway_rejected");
+    const item = Array.isArray(payload?.entries) ? payload.entries[0] : Array.isArray(payload?.data) ? payload.data[0] : null;
+    return { provider: "kavenegar", messageId: str(item?.messageid || item?.messageId || "", 100), rawStatus: Number(item?.status) || null };
+  }
+  if (cfg.provider === "smsir") {
+    const response = await fetch("https://api.sms.ir/v1/send/bulk", {
+      method: "POST", headers: { "X-API-KEY": cfg.apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ lineNumber: Number(cfg.line), messageText: message, mobiles: [to], sendDateTime: null }),
+      signal: AbortSignal.timeout(15_000),
+    }).catch(() => null);
+    if (!response) throw new Error("sms_gateway_unreachable");
+    const payload: any = await response.json().catch(() => null);
+    if (!response.ok || ![1, 200].includes(Number(payload?.status))) throw new Error("sms_gateway_rejected");
+    const messageId = payload?.data?.messageIds?.[0] ?? payload?.data?.messageId ?? "";
+    const packId = payload?.data?.packId ?? "";
+    return { provider: "smsir", messageId: str(messageId, 100), packId: str(packId, 100), rawStatus: null };
+  }
+  throw new Error("sms_provider_unsupported");
+}
+function makeSurveyUrl(token: string) {
+  return PUBLIC_BASE_URL + "?t=" + encodeURIComponent(token);
+}
+async function insertToken(invitationId: string, expiryDays = 30) {
+  const token = randomToken();
+  const tokenHash = await sha256(token);
+  const expires = new Date(Date.now() + Math.max(1, Math.min(90, expiryDays)) * 86400_000).toISOString();
+  await rest("customer_feedback_invitation_tokens", "POST", { invitation_id: invitationId, token_hash: tokenHash, expires_at: expires }, "return=minimal");
+  return { token, expiresAt: expires };
+}
+function fillTemplate(template: string, recipient: any, link: string, campaign: any) {
+  return String(template || "")
+    .replace(/\{نام\}/g, str(recipient.customer_name, 80))
+    .replace(/\{لینک\}/g, link)
+    .replace(/\{عنوان\}/g, str(campaign.survey_title, 100))
+    .replace(/\{نام_برنامه\}/g, "بیمه‌بان");
+}
+async function sendBatch(ownerUid: string, body: any) {
+  const provider = smsProvider();
+  if (!provider.configured) return json({ ok: false, error: "sms_provider_not_configured", provider: provider.provider, requiredSecrets: provider.provider === "smsir" ? ["CUSTOMER_FEEDBACK_SMS_PROVIDER=smsir","SMSIR_API_KEY","SMSIR_LINE_NUMBER"] : ["CUSTOMER_FEEDBACK_SMS_PROVIDER=kavenegar","KAVENEGAR_API_KEY","KAVENEGAR_SENDER"] }, 409);
+  const campaignId = str(body.campaignId, 64);
+  const cq = new URLSearchParams({ select: "*", id: "eq." + campaignId, owner_uid: "eq." + ownerUid, limit: "1" });
+  const campaigns = await select("customer_feedback_campaigns", cq);
+  const campaign = Array.isArray(campaigns) ? campaigns[0] : null;
+  if (!campaign) return json({ ok: false, error: "campaign_not_found" }, 404);
+  if (!["active","paused"].includes(campaign.status)) return json({ ok: false, error: "campaign_not_sendable" }, 409);
+  const batchSize = Math.max(1, Math.min(25, Number(body.limit) || 20));
+  const iq = new URLSearchParams({
+    select: "*", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId,
+    send_status: "eq.queued", is_test: "eq.false", order: "created_at.asc", limit: String(batchSize),
+  });
+  const invitations = await select("customer_feedback_invitations", iq);
+  let sent = 0, failed = 0;
+  for (const invitation of Array.isArray(invitations) ? invitations : []) {
+    const recipient = phone(invitation.phone_e164);
+    if (!recipient) {
+      await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", { send_status: "skipped", last_error: "invalid_mobile", updated_at: now() }, "return=minimal");
+      failed++;
+      continue;
+    }
+    const token = await insertToken(invitation.id);
+    const message = fillTemplate(campaign.message_template, invitation, makeSurveyUrl(token.token), campaign);
+    try {
+      const sentResult = await sendSms(recipient, message);
+      await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+        send_status: "sent", provider: sentResult.provider, provider_message_id: sentResult.messageId || null,
+        provider_pack_id: sentResult.packId || null, attempt_count: Number(invitation.attempt_count || 0) + 1,
+        last_error: "", sent_at: now(), updated_at: now(),
+      }, "return=minimal");
+      await audit(ownerUid, "sms_sent", campaignId, invitation.id, { provider: sentResult.provider });
+      sent++;
+    } catch (error) {
+      const code = String(error instanceof Error ? error.message : "sms_send_failed").slice(0, 80);
+      await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+        send_status: "failed", attempt_count: Number(invitation.attempt_count || 0) + 1,
+        last_error: code, updated_at: now(),
+      }, "return=minimal");
+      await audit(ownerUid, "sms_failed", campaignId, invitation.id, { error: code });
+      failed++;
+    }
+  }
+  const remaining = await select("customer_feedback_invitations", new URLSearchParams({
+    select: "id", owner_uid: "eq." + ownerUid, campaign_id: "eq." + campaignId, send_status: "eq.queued", is_test: "eq.false", limit: "10000",
+  }));
+  return json({ ok: true, processed: sent + failed, sent, failed, remaining: Array.isArray(remaining) ? remaining.length : 0 });
+}
+async function syncDelivery(ownerUid: string, body: any) {
+  const cfg = smsProvider();
+  if (!cfg.configured) return json({ ok: false, error: "sms_provider_not_configured" }, 409);
+  const campaignId = str(body.campaignId, 64);
+  const q = new URLSearchParams({
+    select: "id,provider,provider_message_id,send_status", owner_uid: "eq." + ownerUid,
+    campaign_id: "eq." + campaignId, send_status: "eq.sent", is_test: "eq.false", limit: "100",
+  });
+  const rows = await select("customer_feedback_invitations", q);
+  let delivered = 0, failed = 0, checked = 0, pending = 0;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row.provider_message_id) { pending++; continue; }
+    let deliveryState: number | null = null;
+    try {
+      if (row.provider === "kavenegar" && cfg.provider === "kavenegar") {
+        const url = "https://api.kavenegar.com/v1/" + encodeURIComponent(cfg.apiKey) + "/sms/status.json?messageid=" + encodeURIComponent(row.provider_message_id);
+        const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+        const payload: any = await response.json().catch(() => null);
+        if (response.ok && Number(payload?.return?.status) === 200) {
+          const item = Array.isArray(payload?.entries) ? payload.entries[0] : Array.isArray(payload?.data) ? payload.data[0] : null;
+          deliveryState = Number(item?.status) || null;
+        }
+      } else if (row.provider === "smsir" && cfg.provider === "smsir") {
+        const response = await fetch("https://api.sms.ir/v1/send/" + encodeURIComponent(row.provider_message_id), {
+          headers: { "X-API-KEY": cfg.apiKey }, signal: AbortSignal.timeout(10_000),
+        });
+        const payload: any = await response.json().catch(() => null);
+        if (response.ok && [1, 200].includes(Number(payload?.status))) {
+          deliveryState = Number(payload?.data?.deliveryState ?? payload?.data?.DeliveryState) || null;
+        }
+      }
+    } catch (_) { /* Leave the recorded send status unchanged when provider lookup is temporarily unavailable. */ }
+    if (deliveryState == null) { pending++; continue; }
+    checked++;
+    let sendStatus = "sent";
+    if ((row.provider === "kavenegar" && deliveryState === 10) || (row.provider === "smsir" && deliveryState === 1)) {
+      sendStatus = "delivered"; delivered++;
+    } else if ((row.provider === "kavenegar" && [6,11,13,14].includes(deliveryState)) || (row.provider === "smsir" && [2,4,6,7].includes(deliveryState))) {
+      sendStatus = "failed"; failed++;
+    } else pending++;
+    if (sendStatus !== "sent") await rest("customer_feedback_invitations?id=eq." + row.id, "PATCH", {
+      send_status: sendStatus, provider_delivery_state: deliveryState,
+      delivered_at: sendStatus === "delivered" ? now() : null, updated_at: now(),
+    }, "return=minimal");
+  }
+  return json({ ok: true, checked, delivered, failed, pending });
+}
+async function adminHandler(ownerUid: string, body: any) {
+  const action = str(body.action, 60);
+  if (action === "settings") {
+    const cfg = smsProvider();
+    return json({ ok: true, provider: cfg.provider, configured: cfg.configured, senderConfigured: cfg.senderConfigured, publicBaseUrl: PUBLIC_BASE_URL });
+  }
+  if (action === "dashboard") {
+    const [campaigns, invitations, responses, cases, preferences] = await Promise.all([
+      select("customer_feedback_campaigns", new URLSearchParams({ select: "*", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "100" })),
+      select("customer_feedback_invitations", new URLSearchParams({ select: "id,campaign_id,customer_id,customer_name,phone_e164,policy_type_name,insurer,send_status,response_status,provider_message_id,attempt_count,last_error,sent_at,delivered_at,responded_at,is_test,created_at", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "10000" })),
+      select("customer_feedback_responses", new URLSearchParams({ select: "*", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "5000" })),
+      select("customer_feedback_cases", new URLSearchParams({ select: "*", owner_uid: "eq." + ownerUid, order: "created_at.desc", limit: "1000" })),
+      select("customer_feedback_sms_preferences", new URLSearchParams({ select: "customer_id,customer_name,phone_e164,consent_status,consent_source,consent_note,consent_at,updated_at", owner_uid: "eq." + ownerUid, limit: "10000" })),
+    ]);
+    return json({ ok: true, campaigns: campaigns || [], invitations: invitations || [], responses: responses || [], cases: cases || [], preferences: preferences || [] });
+  }
+  if (action === "save_preferences") {
+    const source = str(body.source, 100), note = str(body.note, 300);
+    const rows = Array.isArray(body.rows) ? body.rows.slice(0, 1000) : [];
+    if (!rows.length) return json({ ok: false, error: "no_preferences" }, 400);
+    const payload: any[] = [];
+    for (const item of rows) {
+      const customerId = str(item.customerId, 128), customerName = str(item.customerName, 120), mobile = phone(item.phone);
+      const status = str(item.status, 20);
+      if (!customerId || !["unknown","opted_in","opted_out"].includes(status)) continue;
+      if (status === "opted_in" && (!mobile || !source)) continue;
+      payload.push({
+        owner_uid: ownerUid, customer_id: customerId, customer_name: customerName,
+        phone_e164: mobile, consent_status: status, consent_source: status === "opted_in" ? source : "",
+        consent_note: note, consent_at: status === "unknown" ? null : now(), updated_at: now(),
+      });
+    }
+    if (!payload.length) return json({ ok: false, error: "no_valid_preferences" }, 400);
+    const result = await rest("customer_feedback_sms_preferences?on_conflict=owner_uid,customer_id", "POST", payload, "resolution=merge-duplicates,return=representation");
+    await audit(ownerUid, "contact_preferences_updated", undefined, undefined, { count: payload.length });
+    return json({ ok: true, updated: Array.isArray(result) ? result.length : payload.length });
+  }
+  if (action === "create_campaign") {
+    const name = str(body.name, 100), surveyTitle = str(body.surveyTitle || "صدای مشتری", 120);
+    const surveyIntro = str(body.surveyIntro || "نظر شما به بهتر شدن خدمات بیمه‌بان کمک می‌کند.", 300);
+    const messageTemplate = str(body.messageTemplate, 800);
+    const questions = Array.isArray(body.questions) ? body.questions.slice(0, 12) : [];
+    const recipients = Array.isArray(body.recipients) ? body.recipients.slice(0, 3000) : [];
+    if (name.length < 2 || !messageTemplate.includes("{لینک}") || !questions.length || !recipients.length) return json({ ok: false, error: "invalid_campaign" }, 400);
+    const seen = new Set(), candidates: any[] = [];
+    for (const row of recipients) {
+      const id = str(row.customerId, 128);
+      if (!id || seen.has(id) || !str(row.policyNumber, 80)) continue;
+      seen.add(id);
+      candidates.push({ ...row, customerId: id });
+    }
+    const preferenceRows = await select("customer_feedback_sms_preferences", new URLSearchParams({
+      select: "customer_id,phone_e164,consent_status", owner_uid: "eq." + ownerUid, limit: "10000",
+    }));
+    const prefMap = new Map((Array.isArray(preferenceRows) ? preferenceRows : []).map((p: any) => [String(p.customer_id), p]));
+    const invitations: any[] = [];
+    let noConsent = 0, noMobile = 0;
+    for (const row of candidates) {
+      const mobile = phone(row.phone);
+      if (!mobile) { noMobile++; continue; }
+      const pref: any = prefMap.get(row.customerId);
+      if (!pref || pref.consent_status !== "opted_in" || phone(pref.phone_e164) !== mobile) { noConsent++; continue; }
+      invitations.push({
+        owner_uid: ownerUid, campaign_id: "", customer_id: row.customerId,
+        customer_name: str(row.customerName, 120), phone_e164: mobile,
+        policy_id: str(row.policyId, 128) || null,
+        policy_type_id: str(row.policyTypeId, 80) || null,
+        policy_type_name: str(row.policyTypeName, 120), insurer: str(row.insurer, 120),
+        send_status: "queued", response_status: "pending", provider: smsProvider().provider, is_test: false,
+      });
+    }
+    const campaignRows = await rest("customer_feedback_campaigns", "POST", {
+      owner_uid: ownerUid, name, survey_title: surveyTitle, survey_intro: surveyIntro,
+      message_template: messageTemplate, questions,
+      target_filters: body.targetFilters && typeof body.targetFilters === "object" ? body.targetFilters : {},
+      provider_snapshot: smsProvider().provider, total_target: candidates.length,
+      eligible_target: invitations.length, excluded_no_consent: noConsent, excluded_no_mobile: noMobile,
+      reminder_after_hours: Math.max(0, Math.min(8760, Number(body.reminderAfterHours) || 72)), status: "draft",
+    }, "return=representation");
+    const campaign = Array.isArray(campaignRows) ? campaignRows[0] : null;
+    if (!campaign) return json({ ok: false, error: "campaign_create_failed" }, 500);
+    let created = 0;
+    for (let i = 0; i < invitations.length; i += 100) {
+      const chunk = invitations.slice(i, i + 100).map(x => ({ ...x, campaign_id: campaign.id }));
+      await rest("customer_feedback_invitations", "POST", chunk, "return=minimal");
+      created += chunk.length;
+    }
+    await audit(ownerUid, "campaign_created", campaign.id, undefined, { total: candidates.length, queued: created, noConsent, noMobile });
+    return json({ ok: true, campaign, total: candidates.length, queued: created, excludedNoConsent: noConsent, excludedNoMobile: noMobile });
+  }
+  if (action === "create_test_link") {
+    const campaignId = str(body.campaignId, 64);
+    const campaigns = await select("customer_feedback_campaigns", new URLSearchParams({ select: "id", id: "eq." + campaignId, owner_uid: "eq." + ownerUid, limit: "1" }));
+    if (!Array.isArray(campaigns) || !campaigns.length) return json({ ok: false, error: "campaign_not_found" }, 404);
+    const customerId = "__test__" + crypto.randomUUID();
+    const invitationRows = await rest("customer_feedback_invitations", "POST", {
+      owner_uid: ownerUid, campaign_id: campaignId, customer_id: customerId, customer_name: "پیش‌نمایش آزمایشی",
+      phone_e164: "", send_status: "skipped", response_status: "pending", is_test: true, provider: "preview",
+    }, "return=representation");
+    const invitation = Array.isArray(invitationRows) ? invitationRows[0] : null;
+    if (!invitation) return json({ ok: false, error: "test_invitation_failed" }, 500);
+    const token = await insertToken(invitation.id, 7);
+    await audit(ownerUid, "survey_preview_created", campaignId, invitation.id);
+    return json({ ok: true, url: makeSurveyUrl(token.token), expiresAt: token.expiresAt });
+  }
+  if (action === "activate_campaign" || action === "pause_campaign" || action === "archive_campaign") {
+    const campaignId = str(body.campaignId, 64);
+    const status = action === "activate_campaign" ? "active" : action === "pause_campaign" ? "paused" : "archived";
+    const rows = await rest("customer_feedback_campaigns?id=eq." + encodeURIComponent(campaignId) + "&owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", { status, updated_at: now() }, "return=representation");
+    if (!Array.isArray(rows) || !rows.length) return json({ ok: false, error: "campaign_not_found" }, 404);
+    await audit(ownerUid, "campaign_" + status, campaignId);
+    return json({ ok: true, campaign: rows[0] });
+  }
+  if (action === "send_batch") return await sendBatch(ownerUid, body);
+  if (action === "sync_delivery") return await syncDelivery(ownerUid, body);
+  if (action === "update_case") {
+    const caseId = str(body.caseId, 64), status = str(body.status, 20);
+    if (!caseId || !["open","in_progress","resolved","closed"].includes(status)) return json({ ok: false, error: "invalid_case" }, 400);
+    const rows = await rest("customer_feedback_cases?id=eq." + encodeURIComponent(caseId) + "&owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
+      status, category: str(body.category || "general", 60), priority: ["low","normal","high","urgent"].includes(body.priority) ? body.priority : "normal",
+      assigned_to: str(body.assignedTo, 120), internal_notes: str(body.internalNotes, 5000),
+      resolved_at: ["resolved","closed"].includes(status) ? now() : null, updated_at: now(),
+    }, "return=representation");
+    if (!Array.isArray(rows) || !rows.length) return json({ ok: false, error: "case_not_found" }, 404);
+    await audit(ownerUid, "case_updated", rows[0].campaign_id, rows[0].invitation_id, { status });
+    return json({ ok: true, case: rows[0] });
+  }
+  return json({ ok: false, error: "unknown_action" }, 400);
+}
+async function publicHandler(body: any) {
+  const action = str(body.action, 40);
+  const token = str(body.token, 100);
+  if (!/^[a-f0-9]{64}$/i.test(token)) return json({ ok: false, error: "invalid_link" }, 404);
+  const hash = await sha256(token);
+  const q = new URLSearchParams({ select: "id,invitation_id,expires_at,used_at", token_hash: "eq." + hash, expires_at: "gt." + now(), limit: "1" });
+  const tokens = await select("customer_feedback_invitation_tokens", q);
+  const tokenRow = Array.isArray(tokens) ? tokens[0] : null;
+  if (!tokenRow) return json({ ok: false, error: "link_expired_or_invalid" }, 404);
+  const invites = await select("customer_feedback_invitations", new URLSearchParams({
+    select: "id,owner_uid,campaign_id,response_status,is_test", id: "eq." + tokenRow.invitation_id, limit: "1",
+  }));
+  const invitation = Array.isArray(invites) ? invites[0] : null;
+  if (!invitation) return json({ ok: false, error: "invitation_not_found" }, 404);
+  const campaigns = await select("customer_feedback_campaigns", new URLSearchParams({
+    select: "survey_title,survey_intro,questions,status", id: "eq." + invitation.campaign_id, limit: "1",
+  }));
+  const campaign = Array.isArray(campaigns) ? campaigns[0] : null;
+  if (!campaign) return json({ ok: false, error: "survey_not_found" }, 404);
+  const existing = await select("customer_feedback_responses", new URLSearchParams({
+    select: "id,created_at", invitation_id: "eq." + invitation.id, limit: "1",
+  }));
+  const alreadyAnswered = Array.isArray(existing) && existing.length > 0;
+  if (action === "public_view") {
+    if (!["active","paused","draft"].includes(campaign.status) && !invitation.is_test) return json({ ok: false, error: "survey_closed" }, 410);
+    if (tokenRow.used_at || alreadyAnswered) return json({ ok: true, alreadyAnswered: true, title: campaign.survey_title });
+    return json({
+      ok: true, alreadyAnswered: false, title: campaign.survey_title, intro: campaign.survey_intro,
+      questions: Array.isArray(campaign.questions) ? campaign.questions : [],
+    });
+  }
+  if (action === "public_submit") {
+    if (tokenRow.used_at || alreadyAnswered || invitation.response_status === "completed") return json({ ok: false, error: "already_answered" }, 409);
+    const overall = Number(body.overallRating), consultation = body.consultationRating == null ? null : Number(body.consultationRating);
+    const followup = body.followupRating == null ? null : Number(body.followupRating);
+    const nps = body.npsScore == null ? null : Number(body.npsScore);
+    const comment = str(body.comment, 2000);
+    if (!Number.isInteger(overall) || overall < 1 || overall > 5 ||
+        (consultation !== null && (!Number.isInteger(consultation) || consultation < 1 || consultation > 5)) ||
+        (followup !== null && (!Number.isInteger(followup) || followup < 1 || followup > 5)) ||
+        (nps !== null && (!Number.isInteger(nps) || nps < 0 || nps > 10))) return json({ ok: false, error: "invalid_answers" }, 400);
+    const responseRows = await rest("customer_feedback_responses", "POST", {
+      owner_uid: invitation.owner_uid, campaign_id: invitation.campaign_id, invitation_id: invitation.id,
+      overall_rating: overall, consultation_rating: consultation, followup_rating: followup,
+      nps_score: nps, comment, answers: body.answers && typeof body.answers === "object" ? body.answers : {},
+      is_test: invitation.is_test === true,
+    }, "return=representation");
+    const responseRow = Array.isArray(responseRows) ? responseRows[0] : null;
+    if (!responseRow) return json({ ok: false, error: "response_save_failed" }, 409);
+    await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+      response_status: "completed", responded_at: now(), updated_at: now(),
+    }, "return=minimal");
+    await rest("customer_feedback_invitation_tokens?invitation_id=eq." + invitation.id, "PATCH", { used_at: now() }, "return=minimal");
+    if (!invitation.is_test && (overall <= 2 || (nps !== null && nps <= 6))) {
+      await rest("customer_feedback_cases", "POST", {
+        owner_uid: invitation.owner_uid, campaign_id: invitation.campaign_id, invitation_id: invitation.id,
+        response_id: responseRow.id, priority: overall === 1 ? "urgent" : "high",
+        category: overall <= 2 ? "low_satisfaction" : "nps_detractor", status: "open",
+      }, "return=minimal");
+    }
+    await audit(invitation.owner_uid, invitation.is_test ? "test_response_submitted" : "response_submitted", invitation.campaign_id, invitation.id, { overallRating: overall, npsScore: nps });
+    return json({ ok: true, message: "پاسخ شما با موفقیت ثبت شد. از وقتی که گذاشتید سپاسگزاریم." });
+  }
+  return json({ ok: false, error: "unknown_public_action" }, 400);
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+  const origin = req.headers.get("origin");
+  if (origin && origin !== ALLOWED_ORIGIN) return json({ ok: false, error: "origin_not_allowed" }, 403);
+  if (!PROJECT_URL || !SERVICE_KEY) return json({ ok: false, error: "server_not_configured" }, 503);
+  let body: any = {};
+  try {
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 24_000) return json({ ok: false, error: "payload_too_large" }, 413);
+    body = raw ? JSON.parse(raw) : {};
+  } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+  const action = str(body.action, 60);
+  if (["public_view","public_submit"].includes(action)) {
+    try { return await publicHandler(body); }
+    catch (error) {
+      console.error("customer_feedback_public_error", error instanceof Error ? error.message : "unknown");
+      return json({ ok: false, error: "survey_temporarily_unavailable" }, 503);
+    }
+  }
+  const ownerUid = await verifyOwner(req).catch(() => null);
+  if (!ownerUid) return json({ ok: false, error: "firebase_auth_required" }, 401);
+  try { return await adminHandler(ownerUid, body); }
+  catch (error) {
+    console.error("customer_feedback_admin_error", action, error instanceof Error ? error.message : "unknown");
+    return json({ ok: false, error: "request_failed" }, 503);
+  }
+});
