@@ -172,6 +172,8 @@
   function handleSubmit(event){if(event.target&&event.target.id==='bb-cf-campaign-form'){event.preventDefault();createCampaign(event.target);}}
   function renderRefresh(){if(bridge.getPage&&bridge.getPage()==='customer-feedback')bridge.refresh();}
   app.BBCustomerFeedback={renderPage:renderPage,refresh:loadDashboard};
+  if(!Array.isArray(app.ST.settings.navOrder))app.ST.settings.navOrder=[];
+  if(app.ST.settings.navOrder.indexOf('customer-feedback')<0)app.ST.settings.navOrder.push('customer-feedback');
   styles();
   bridge.registerPage('customer-feedback','صدای مشتری','message-circle','صدای مشتری','نظرسنجی، رضایت و پیگیری بازخوردها',renderPage);
   if(!Array.isArray(app.ST.settings.navOrder))app.ST.settings.navOrder=[];
