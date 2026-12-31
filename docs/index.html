@@ -15582,7 +15582,7 @@ try {
 
 
   /* App version and runtime build metadata. Increment this value for each user-facing release. */
-  var BB_APP_VERSION='14.0.81';
+  var BB_APP_VERSION='14.0.82';
   var settingsWithVersion=pSettings;
   pSettings=function(){
     var h=settingsWithVersion();
@@ -15618,7 +15618,7 @@ try {
         var version=(files[0].match(/var\s+BB_APP_VERSION\s*=\s*'([^']+)'/)||[])[1]||'نامشخص';
         var cacheName=(files[1].match(/const\s+CACHE_NAME\s*=\s*'([^']+)'/)||[])[1]||'';
         if(!cacheName)throw new Error('Published cache identity is missing');
-        var cacheVersion=(cacheName.match(/-dossier-(r\d+)$/)||[])[1]||cacheName;
+        var cacheVersion=(cacheName.match(/-r(\d+)$/)||[])[1]||cacheName;
         return bbAboutFingerprint(files[0]).then(function(fingerprint){
           var history=runs.slice(0,5).map(function(item){return {runId:item.id,runNumber:item.run_number,sha:item.head_sha,createdAt:item.updated_at||item.created_at};});
           var data={runId:run.id,runNumber:run.run_number,createdAt:run.updated_at||run.created_at,sha:run.head_sha,appVersion:version,cacheName:cacheName,cacheVersion:cacheVersion,indexFingerprint:fingerprint,history:history};
@@ -15662,31 +15662,42 @@ try {
           return rx-ry;
         });
         localCacheName=found.length?found[found.length-1]:'';
-        var version=localCacheName.match(/-dossier-(r\d+)$/);
+        var version=localCacheName.match(/-r(\d+)$/);
         localCacheVersion=version?version[1]:'';
         if(cacheValue)cacheValue.textContent=version?version[1]:(localCacheName?'شناسه موجود':'کش فعال پیدا نشد');
         if(cacheDetail)cacheDetail.textContent=localCacheName||'Service Worker هنوز کش برنامه را ثبت نکرده است';
         if(deviceBuildValue)deviceBuildValue.textContent=(version?version[1]:(localCacheName?'فعال':'نامشخص'))+(localAppVersion?' • '+localAppVersion:'');
         if(deviceBuildDetail)deviceBuildDetail.textContent=localCacheName||'شناسه ساخت محلی در دسترس نیست';
-        if(!localCacheName)return null;
+        if(!localCacheName){var emptyStats=document.getElementById('bb-about-cache-stats');if(emptyStats)emptyStats.textContent='هیچ کش برنامه‌ای در Cache Storage پیدا نشد';return null;}
         return window.caches.open(localCacheName).then(function(cache){
-          return cache.match('./index.html');
+          var statsRoot=document.getElementById('bb-about-cache-stats');
+          return Promise.all([cache.match('./index.html'),bbAboutReadCacheStats(cache),bbAboutStorageEstimate()]).then(function(parts){
+            var stats=parts[1],storage=parts[2];
+            if(statsRoot){
+              var cacheSize=stats.measured?bbAboutFormatBytes(stats.bytes)+(stats.missing?' • اندازه '+stats.measured+' از '+stats.count+' فایل':' • اندازه‌گیری سرآیند همه فایل‌ها'):'حجم فایل‌ها از سرآیندها قابل اندازه‌گیری نیست';
+              var storageText=storage&&isFinite(Number(storage.usage))?'فضای مصرفی کل سایت: '+bbAboutFormatBytes(storage.usage)+(isFinite(Number(storage.quota))?' از '+bbAboutFormatBytes(storage.quota):''): 'آمار فضای کل سایت در دسترس نیست';
+              statsRoot.textContent=stats.count+' فایل در کش برنامه • '+cacheSize+' • '+storageText;
+            }
+            return parts[0];
+          });
         }).then(function(response){
           return response?response.text():'';
         }).then(function(source){
           localAppVersion=(source.match(/var\s+BB_APP_VERSION\s*=\s*'([^']+)'/)||[])[1]||'';
-          localCacheVersion=(localCacheName.match(/-dossier-(r\d+)$/)||[])[1]||'نامشخص';
+          localCacheVersion=(localCacheName.match(/-(r\d+)$/)||[])[1]||'نامشخص';
           if(deviceBuildValue)deviceBuildValue.textContent=localCacheVersion+(localAppVersion?' • '+localAppVersion:'');
           return bbAboutFingerprint(source).then(function(fingerprint){localIndexFingerprint=fingerprint;});
         });
       }).catch(function(){
         if(cacheValue)cacheValue.textContent='قابل خواندن نیست';
+        var statsError=document.getElementById('bb-about-cache-stats');if(statsError)statsError.textContent='خواندن تعداد فایل‌ها و فضای کش توسط مرورگر ممکن نشد';
         if(cacheDetail)cacheDetail.textContent='دسترسی به اطلاعات کش توسط مرورگر محدود شده است';
         if(deviceBuildValue)deviceBuildValue.textContent='نامشخص';
         if(deviceBuildDetail)deviceBuildDetail.textContent='مرورگر Cache Storage را در دسترس نگذاشته است';
       })
       :Promise.resolve().then(function(){
         if(cacheValue)cacheValue.textContent='پشتیبانی نمی‌شود';
+        var statsUnsupported=document.getElementById('bb-about-cache-stats');if(statsUnsupported)statsUnsupported.textContent='این مرورگر Cache Storage را پشتیبانی نمی‌کند';
         if(cacheDetail)cacheDetail.textContent='مرورگر Cache Storage را در دسترس نگذاشته است';
         if(deviceBuildValue)deviceBuildValue.textContent='نامشخص';
       });
@@ -15732,8 +15743,36 @@ try {
     });
   }
   function bbAboutCacheRevision(name){
-    var match=String(name||'').match(/-dossier-r(\d+)$/);
+    var match=String(name||'').match(/-r(\d+)$/);
     return match?Number(match[1])||0:0;
+  }
+  function bbAboutFormatBytes(value){
+    var n=Number(value);
+    if(!isFinite(n)||n<0)return 'نامشخص';
+    var units=['B','KB','MB','GB'];
+    var i=0;
+    while(n>=1024&&i<units.length-1){n/=1024;i++;}
+    return (i===0?String(Math.round(n)):n.toFixed(n>=10?1:2))+' '+units[i];
+  }
+  function bbAboutReadCacheStats(cache){
+    return cache.keys().then(function(requests){
+      var total=0,measured=0,missing=0,index=0;
+      function next(){
+        if(index>=requests.length)return Promise.resolve({count:requests.length,bytes:total,measured:measured,missing:missing});
+        var request=requests[index++];
+        return cache.match(request).then(function(response){
+          if(!response){missing++;return;}
+          var length=response.headers&&response.headers.get('content-length');
+          if(length!==null&&length!==''&&isFinite(Number(length))&&Number(length)>=0){total+=Number(length);measured++;}
+          else missing++;
+        }).catch(function(){missing++;}).then(next);
+      }
+      return next();
+    });
+  }
+  function bbAboutStorageEstimate(){
+    if(!navigator.storage||typeof navigator.storage.estimate!=='function')return Promise.resolve(null);
+    return navigator.storage.estimate().then(function(value){return value||null;}).catch(function(){return null;});
   }
   function bbAboutRequestServiceWorkerUpdate(){
     if(!('serviceWorker' in navigator)||typeof navigator.serviceWorker.register!=='function'){
@@ -15890,7 +15929,7 @@ try {
         '<div class="mbd bb-about-body"><div class="bb-about-intro"><span class="bb-about-symbol">'+ic('shieldc',25)+'</span><div><b>بیمه‌بان پرو</b><small>نسخه '+fa(BB_APP_VERSION)+' • مدیریت هوشمند نمایندگی بیمه</small></div></div>'+
         '<div class="bb-about-runtime-grid">'+
           '<div class="bb-about-runtime-card bb-about-runtime-app"><span class="bb-about-runtime-label">'+ic('app-window',15)+' برچسب نسخه برنامه</span><strong>'+fa(BB_APP_VERSION)+'</strong><small>عنوان انتشار محصول؛ شناسه دقیق ساخت در کارت‌های بعدی</small></div>'+
-          '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('database',15)+' کش آفلاین این دستگاه</span><strong id="bb-about-cache-value">در حال بررسی…</strong><small id="bb-about-cache-detail" class="bb-about-runtime-code" dir="ltr">در انتظار خواندن Service Worker</small></div>'+
+          '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('database',15)+' کش آفلاین این دستگاه</span><strong id="bb-about-cache-value">در حال بررسی…</strong><small id="bb-about-cache-detail" class="bb-about-runtime-code" dir="ltr">در انتظار خواندن Service Worker</small><small id="bb-about-cache-stats">در حال محاسبه تعداد فایل‌ها و فضای ذخیره‌سازی…</small></div>'+
           '<div class="bb-about-runtime-card bb-about-runtime-sync"><span class="bb-about-runtime-label">'+ic('refresh-cw',15)+' موتور همگام‌سازی</span><strong id="bb-about-sync-value">در حال بررسی…</strong><small id="bb-about-sync-detail" class="bb-about-runtime-code" dir="ltr">در انتظار شناسه موتور</small></div>'+
           '<div class="bb-about-runtime-card bb-about-runtime-app"><span class="bb-about-runtime-label">'+ic('smartphone',15)+' ساخت روی این دستگاه</span><strong id="bb-about-device-build-value">در حال بررسی…</strong><small id="bb-about-device-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه کش واقعی مرورگر</small></div>'+
           '<div class="bb-about-runtime-card bb-about-runtime-cache"><span class="bb-about-runtime-label">'+ic('cloud',15)+' آخرین انتشار GitHub Pages</span><strong id="bb-about-published-build-value">در حال بررسی…</strong><small id="bb-about-published-build-detail" class="bb-about-runtime-code" dir="ltr">شناسه ساخت و کامیت منتشرشده</small></div>'+

@@ -10,7 +10,7 @@ const serviceWorker = fs.readFileSync(path.join(docs, 'service-worker.js'), 'utf
 const bootstrap = fs.readFileSync(path.join(docs, 'sync-v3-bootstrap.js'), 'utf8');
 
 test('About panel uses the current user-facing app release version', () => {
-  assert.match(index, /var BB_APP_VERSION='14\.0\.81'/);
+  assert.match(index, /var BB_APP_VERSION='14\.0\.82'/);
   assert.ok(index.includes('نسخه فعلی بیمه‌بان پرو: \'+fa(BB_APP_VERSION)'));
   assert.ok(index.includes('bb-about-runtime-grid'));
   assert.ok(index.includes('bb-about-cache-value'));
@@ -69,7 +69,7 @@ test('About panel shows recent successful GitHub Pages builds as a real release 
 test('About panel keeps version digits together and reads the local dossier cache suffix correctly',()=>{
   assert.ok(index.includes('.bb-about-version{flex:none;display:inline-flex;align-items:center;direction:ltr;unicode-bidi:isolate'));
   assert.ok(index.includes('.bb-about-runtime-card strong{display:block;max-width:100%;color:var(--tx);font-size:clamp(.78rem,3.2vw,1.04rem);font-weight:950;line-height:1.6;direction:ltr;unicode-bidi:isolate;white-space:nowrap;word-break:keep-all'));
-  assert.ok(index.includes("localCacheVersion=(localCacheName.match(/-dossier-(r\\d+)$/)||[])[1]||'نامشخص'"));
+  assert.ok(index.includes("localCacheVersion=(localCacheName.match(/-(r\\d+)$/)||[])[1]||'نامشخص'"));
 });
 
 test('About panel explains whether the local cache or cached HTML differs from the published release',()=>{
