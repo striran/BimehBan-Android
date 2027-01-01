@@ -715,6 +715,105 @@
       return report;
     }catch(e){return fail(e);}
   }
+  function inspectOrderRecovery(local,remote,event,deviceId,core){
+    if(!core||typeof core.validEnvelope!=='function'||typeof core.sameContent!=='function')
+      return {ok:false,reason:'مقایسه‌گر امن همگام‌سازی در دسترس نیست.'};
+    if(!core.validEnvelope(local)||!core.validEnvelope(remote))
+      return {ok:false,reason:'نسخه محلی یا ابری رکورد ترتیب مشتریان معتبر نیست.'};
+    if(local.deleted===true||remote.deleted===true||!Array.isArray(local.value)||!Array.isArray(remote.value))
+      return {ok:false,reason:'رکورد ترتیب مشتریان حذف شده یا ساختار آرایه معتبر نیست.'};
+    if(!event||event.path!=='order/customers'||!event.version)
+      return {ok:false,reason:'رویداد معلق به مسیر مورد انتظار تعلق ندارد.'};
+    if(String(event.version.device||'')!==deviceId||String(local.version.device||'')!==deviceId)
+      return {ok:false,reason:'این دستگاه مالک نسخه محلی رویداد نیست.'};
+    if(Number(event.version.clock)!==Number(local.version.clock))
+      return {ok:false,reason:'نسخه رویداد با فراداده محلی یکسان نیست.'};
+    if(Number(local.version.clock)<=Number(remote.version.clock))
+      return {ok:false,reason:'نسخه ابری دیگر عقب‌تر از نسخه محلی نیست.'};
+    if(!core.sameContent(local,remote))
+      return {ok:false,reason:'محتوای ترتیب مشتریان در ابر و دستگاه متفاوت است؛ بازیابی خودکار مجاز نیست.'};
+    return {ok:true};
+  }
+  async function repairCustomerOrderJournal(){
+    try{
+      if(!window.confirm('این عملیات فقط نسخه و رویداد رکورد ترتیب مشتریان را در Firebase دوباره ثبت می‌کند و اطلاعات مشتریان، بیمه‌نامه‌ها و فایل‌ها را تغییر نمی‌دهد. پیش از ادامه، باید از هر سه دستگاه فایل JSON پشتیبان گرفته باشید. آیا هر سه پشتیبان را ذخیره کرده‌اید؟'))
+        return {status:'cancelled'};
+      if(!navigator.onLine)throw new Error('برای بازیابی امن، اتصال اینترنت لازم است.');
+      await ensureRuntime();
+      if(!FB.v3Active||!V3.session||!V3.bootstrap)throw new Error('نشست همگام‌سازی افزایشی فعال نیست؛ هیچ تغییری انجام نشد.');
+      var deviceId=V3.bootstrap.getDeviceId();
+      var sourceDevice='9d0692b033acf4b95deda03d98af41d0';
+      var eventKey='-P9T_KaGRWrzi-yDKFAO';
+      if(deviceId!==sourceDevice)throw new Error('این عملیات فقط باید از گوشی دارای شناسه af41d0 اجرا شود.');
+      var readiness=await V3.bootstrap.status();
+      if(!readiness||readiness.expected!==3||readiness.readyCount!==3||readiness.pausedCount!==3||
+         readiness.stateHashCount!==1||!readiness.commonStateHash)
+        throw new Error('هر سه دستگاه باید آماده، متوقف از همگام‌سازی قدیمی و دارای اثرانگشت یکسان باشند؛ وضعیت فعلی اجازه بازیابی نمی‌دهد.');
+      var localState=V3.appAdapter.getLocalState();
+      var stateView=BBSyncV3Bootstrap.view(localState,BBSyncV3Engine.COLLECTIONS,BBSyncV3Engine.sharedSettings);
+      var canonical=BBSyncV3Bootstrap.canonical(stateView);
+      var digest=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
+      var digestBytes=new Uint8Array(digest),localHash='';
+      for(var hi=0;hi<digestBytes.length;hi++)localHash+=digestBytes[hi].toString(16).padStart(2,'0');
+      if(localHash!==readiness.commonStateHash)
+        throw new Error('اطلاعات فعلی این گوشی با اثرانگشت مشترک سه دستگاه مطابقت ندارد؛ هیچ بازیابی انجام نشد.');
+      var queuedBefore=V3.outbox.list();
+      var unexpected=queuedBefore.filter(function(item){
+        return item.path!=='settings/navOrder'&&item.path!=='settings/dashOrder';
+      });
+      if(unexpected.length)
+        throw new Error('صف ارسال شامل تغییر دیگری غیر از تنظیم محلی منو است؛ برای جلوگیری از ارسال ناخواسته، بازیابی متوقف شد.');
+      var cleanedMeta=JSON.parse(JSON.stringify(V3.meta||{}));
+      cleanedMeta.settings=cleanedMeta.settings||{};
+      delete cleanedMeta.settings.navOrder;
+      delete cleanedMeta.settings.dashOrder;
+      cleanedMeta.conflicts=(Array.isArray(cleanedMeta.conflicts)?cleanedMeta.conflicts:[]).filter(function(item){
+        return !(item&&item.scope==='settings'&&BBSyncV3Engine.isDevicePresentationSetting(item.id));
+      });
+      var pending=BBSyncV3Engine.pendingOperations(cleanedMeta,deviceId);
+      if(pending.length)
+        throw new Error('فراداده محلی دارای تغییرات تأییدنشده دیگری است؛ هیچ رکوردی به ابر ارسال نشد.');
+      await persistMeta(cleanedMeta);
+      V3.outbox.reconcile(pending);
+      if(V3.outbox.list().length)
+        throw new Error('پاک‌سازی صف تنظیمات محلی تأیید نشد؛ ارسال رکورد ترتیب آغاز نشد.');
+      var eventResponse=await V3.transport.request('changesV2/'+deviceId+'/'+eventKey,'GET');
+      var event=eventResponse&&eventResponse.data;
+      var remoteResponse=await V3.transport.request('order/customers','GET');
+      if(!remoteResponse||!remoteResponse.etag)
+        throw new Error('Firebase نسخه امن رکورد ترتیب مشتریان را برنگرداند؛ هیچ نوشتنی انجام نشد.');
+      var localEnvelope=V3.meta&&V3.meta.order&&V3.meta.order.customers;
+      var remoteEnvelope=remoteResponse.data;
+      var inspection=inspectOrderRecovery(localEnvelope,remoteEnvelope,event,deviceId,BBSyncV3Core);
+      if(!inspection.ok)throw new Error(inspection.reason);
+      var remoteBase=remoteEnvelope.baseVersion||{};
+      if(Number(remoteEnvelope.version.clock)!==1797882963494||
+         String(remoteEnvelope.version.device||'')!=='e41a845d179a8281facb232b20a993ab'||
+         Number(remoteBase.clock)!==1797882963494||
+         String(remoteBase.device||'')!=='dbe89ac29e7a2a7ecffe35c80b056e50')
+        throw new Error('نسخه ابری از زمان گزارش تغییر کرده است؛ برای جلوگیری از بازنویسی، بازیابی خودکار متوقف شد.');
+      var repairedEnvelope=V3.clock.next(remoteEnvelope.value,remoteEnvelope.version);
+      repairedEnvelope.localHash=BBSyncV3Engine.hash(remoteEnvelope.value);
+      var nextMeta=JSON.parse(JSON.stringify(V3.meta));
+      nextMeta.order=nextMeta.order||{};
+      nextMeta.order.customers=repairedEnvelope;
+      await persistMeta(nextMeta);
+      V3.outbox.enqueue('order/customers',repairedEnvelope.version);
+      status('نسخه امن ترتیب مشتریان آماده ارسال شد؛ فقط همین مسیر در صف قرار گرفته است.');
+      var result=await V3.session.flush();
+      if(result&&result.status==='drained'){
+        status('بازیابی ترتیب مشتریان با موفقیت در Firebase ثبت شد؛ گوشی‌های دیگر رویداد جدید را دریافت می‌کنند.');
+        if(typeof toast==='function')toast('ترمیم امن ترتیب مشتریان ثبت شد.',{type:'success'});
+        return {status:'repaired',version:repairedEnvelope.version};
+      }
+      if(result&&result.status==='busy'){
+        status('رویداد ترمیم در صف امن قرار گرفت؛ نشست جاری پس از پایان عملیات آن را ارسال می‌کند.');
+        return {status:'queued',version:repairedEnvelope.version};
+      }
+      if(result&&result.error)throw result.error;
+      throw new Error('ارسال ترمیم کامل نشد؛ تغییر در صف محلی حفظ شده است. وضعیت: '+String(result&&result.status||'نامشخص'));
+    }catch(error){return fail(error);}
+  }
   async function register(){
     // Re-registering readiness while paused is metadata-only; rollout.registerReady preserves paused=true.
     if(FB.v3Active)return fail(new Error('همگام‌سازی افزایشی از قبل فعال است؛ ثبت آمادگی مجدد مجاز نیست.'));
@@ -858,6 +957,7 @@
     return flushPromise.then(function(result){flushPromise=null;return result;},function(error){flushPromise=null;throw error;});
   }
   root.bbV3FlushNow=flushNow;
+  root.bbV3RepairOrderCustomers=repairCustomerOrderJournal;
   async function flushAfterReconnect(){
     if(!FB.v3Active||!V3.session)return;
     try{await flushNow();}
