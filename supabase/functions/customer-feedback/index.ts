@@ -200,7 +200,7 @@ async function sendGatewayTestSms(ownerUid: string, body: any) {
   if (Array.isArray(recent) && recent.length >= 3) return json({ ok: false, error: "gateway_test_rate_limited" }, 429);
   const idempotencyKey = "gateway-test:" + crypto.randomUUID();
   await rest("customer_feedback_sms_gateways?owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
-    test_confirmed_at: null, updated_at: now(),
+    last_test_sent_at: null, test_confirmed_at: null, updated_at: now(),
   }, "return=minimal");
   await rest("customer_feedback_sms_jobs", "POST", {
     owner_uid: ownerUid, campaign_id: null, invitation_id: null, idempotency_key: idempotencyKey,
@@ -582,7 +582,13 @@ async function sendReminderBatch(ownerUid: string, body: any) {
 }
 
 async function retryFailedBatch(ownerUid: string, body: any) {
-  if (!smsProvider().configured) return json({ ok: false, error: "sms_provider_not_configured" }, 409);
+  const retryProvider = smsProvider();
+  if (!retryProvider.configured) return json({ ok: false, error: "sms_provider_not_configured" }, 409);
+  if (retryProvider.provider === "sim_gateway") {
+    const gateway = await gatewayStatus(ownerUid);
+    if (!gateway.paired) return json({ ok: false, error: "gateway_not_paired", gateway }, 409);
+    if (!gateway.testConfirmed) return json({ ok: false, error: "gateway_test_confirmation_required", gateway }, 409);
+  }
   const campaignId = str(body.campaignId, 64);
   const limit = Math.max(1, Math.min(20, Number(body.limit) || 20));
   const campaigns = await select("customer_feedback_campaigns", new URLSearchParams({
@@ -727,7 +733,8 @@ async function adminHandler(ownerUid: string, body: any) {
   }
   if (action === "gateway_unpair") {
     await rest("customer_feedback_sms_gateways?owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
-      active: false, token_hash: "revoked-" + crypto.randomUUID().toString(), updated_at: now(),
+      active: false, token_hash: "revoked-" + crypto.randomUUID().toString(),
+      last_test_sent_at: null, test_confirmed_at: null, updated_at: now(),
     }, "return=minimal");
     await audit(ownerUid, "sms_gateway_unpaired");
     return json({ ok: true });
