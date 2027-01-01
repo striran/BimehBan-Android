@@ -117,6 +117,8 @@ test('public survey page does not expose customer records and loads the token-on
   assert.match(client, /public_optout/);
   assert.match(client, /getElementById\('survey-title'\)/);
   assert.match(client, /alreadyAnswered/);
+  assert.match(client, /function setFormVisible/);
+  assert.match(client, /bb-survey-hidden/);
   assert.doesNotMatch(html, /customerId|phone_e164|owner_uid|service_role/i);
 });
 
@@ -167,4 +169,5 @@ test('PWA precaches only the feedback module assets and public survey route', ()
   assert.ok(html.includes('customer-feedback-core.js'));
   assert.ok(html.includes('customer-feedback-admin.js'));
   assert.ok(sw.includes('customer-feedback-admin.js?v=feedback-admin-r3'));
+  assert.ok(sw.includes('customer-feedback.js?v=feedback-r2'));
 });
