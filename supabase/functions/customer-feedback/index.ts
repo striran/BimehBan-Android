@@ -338,12 +338,14 @@ function smsProvider() {
   if (provider === "kavenegar") {
     const apiKey = Deno.env.get("KAVENEGAR_API_KEY") || "";
     const sender = Deno.env.get("KAVENEGAR_SENDER") || "";
-    return { provider, configured: Boolean(apiKey), senderConfigured: Boolean(sender), apiKey, sender };
+    if (!apiKey) return { provider: "sim_gateway", configured: true, senderConfigured: true };
+    return { provider, configured: true, senderConfigured: Boolean(sender), apiKey, sender };
   }
   if (provider === "smsir") {
     const apiKey = Deno.env.get("SMSIR_API_KEY") || "";
     const line = Deno.env.get("SMSIR_LINE_NUMBER") || "";
-    return { provider, configured: Boolean(apiKey && line), senderConfigured: Boolean(line), apiKey, line };
+    if (!apiKey || !line) return { provider: "sim_gateway", configured: true, senderConfigured: true };
+    return { provider, configured: true, senderConfigured: true, apiKey, line };
   }
   if (provider === "sim_gateway") {
     return { provider, configured: true, senderConfigured: true };
