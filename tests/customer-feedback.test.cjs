@@ -150,7 +150,7 @@ test('admin module registers a lazy-loaded, Firebase-protected voice-of-customer
   assert.match(mainHtml, /function bbDefaultNavOrder\(\)\{return \[[^\]]*'customer-feedback'/);
   assert.match(mainHtml, /function hashP\(\)[\s\S]*?a-zA-Z0-9_-/, 'main route parser must accept hyphenated page IDs');
   assert.match(mainHtml, /box\('صدای مشتری و تجربه مشتری'/);
-  assert.match(mainHtml, /customer-feedback-admin\.js\?v=feedback-admin-r6/);
+  assert.match(mainHtml, /customer-feedback-admin\.js\?v=feedback-admin-r7/);
 });
 
 test('server requires Firebase identity for management and re-checks consent at send time', () => {
@@ -174,7 +174,7 @@ test('PWA precaches only the feedback module assets and public survey route', ()
   }
   assert.ok(html.includes('customer-feedback-core.js'));
   assert.ok(html.includes('customer-feedback-admin.js'));
-  assert.ok(sw.includes('customer-feedback-admin.js?v=feedback-admin-r6'));
+  assert.ok(sw.includes('customer-feedback-admin.js?v=feedback-admin-r7'));
   assert.ok(sw.includes('customer-feedback.js?v=feedback-r2'));
 });
 
@@ -193,7 +193,14 @@ test('Customer Voice SIM gateway uses a paired native Android sender and never c
   assert.match(fn, /consent_missing_or_revoked/);
   assert.match(fn, /sms_gateway_auth_required/);
   assert.match(fn, /send_gateway_test_sms/);
+  assert.match(fn, /gateway_confirm_test/);
+  assert.match(fn, /gateway_test_confirmation_required/);
+  assert.match(fn, /test_confirmed_at/);
+  assert.match(fn, /is_gateway_test/);
   assert.match(fn, /sms_queued_for_gateway/);
+  assert.match(fn, /const limit = 1/);
+  assert.match(admin, /gateway-confirm-test/);
+  assert.match(admin, /دریافت پیامک آزمایشی تأیید شده است/);
   assert.match(migration, /enable row level security/);
   assert.match(migration, /security invoker/);
   assert.match(manifest, /android\.permission\.SEND_SMS/);
