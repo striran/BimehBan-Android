@@ -87,6 +87,7 @@ public class SmsGatewayService extends Service {
             try {
                 JSONObject body = new JSONObject();
                 body.put("action", "gateway_claim");
+                body.put("deviceLabel", Build.MANUFACTURER + " " + Build.MODEL);
                 body.put("networkState", network);
                 body.put("simState", sim);
                 body.put("smsPermission", true);
