@@ -192,6 +192,7 @@ test('Customer Voice SIM gateway uses a paired native Android sender and never c
   assert.match(fn, /customer_feedback_claim_sms_jobs/);
   assert.match(fn, /consent_missing_or_revoked/);
   assert.match(fn, /sms_gateway_auth_required/);
+  assert.match(fn, /send_gateway_test_sms/);
   assert.match(fn, /sms_queued_for_gateway/);
   assert.match(migration, /enable row level security/);
   assert.match(migration, /security invoker/);
