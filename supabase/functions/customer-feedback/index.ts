@@ -154,9 +154,24 @@ async function pairSmsGateway(ownerUid: string, body: any) {
   const code = str(body.code, 12).replace(/[^0-9]/g, "");
   if (!/^\d{8}$/.test(code)) return json({ ok: false, error: "invalid_pair_code" }, 400);
   const codeHash = await sha256(code);
-  const rows = await rest("customer_feedback_sms_pair_codes?owner_uid=eq." + encodeURIComponent(ownerUid) +
-    "&code_hash=eq." + encodeURIComponent(codeHash) + "&used_at=is.null&expires_at=gt." + encodeURIComponent(now()) +
-    "&attempts=lt.5", "PATCH", { used_at: now(), attempts: 5 }, "return=representation");
+  const activeCodes = await select("customer_feedback_sms_pair_codes", new URLSearchParams({
+    select: "id,code_hash,attempts", owner_uid: "eq." + ownerUid,
+    used_at: "is.null", expires_at: "gt." + now(), attempts: "lt.5",
+    order: "created_at.desc", limit: "1",
+  }));
+  const activeCode = Array.isArray(activeCodes) ? activeCodes[0] : null;
+  if (!activeCode) return json({ ok: false, error: "pair_code_expired_or_invalid" }, 409);
+  if (activeCode.code_hash !== codeHash) {
+    const nextAttempts = Number(activeCode.attempts || 0) + 1;
+    await rest("customer_feedback_sms_pair_codes?id=eq." + activeCode.id + "&owner_uid=eq." + encodeURIComponent(ownerUid) + "&used_at=is.null", "PATCH", {
+      attempts: nextAttempts, used_at: nextAttempts >= 5 ? now() : null,
+    }, "return=minimal");
+    return json({ ok: false, error: "pair_code_expired_or_invalid" }, 409);
+  }
+  const rows = await rest("customer_feedback_sms_pair_codes?id=eq." + activeCode.id +
+    "&owner_uid=eq." + encodeURIComponent(ownerUid) + "&code_hash=eq." + encodeURIComponent(codeHash) +
+    "&used_at=is.null&expires_at=gt." + encodeURIComponent(now()) + "&attempts=lt.5",
+    "PATCH", { used_at: now(), attempts: 5 }, "return=representation");
   if (!Array.isArray(rows) || !rows.length) return json({ ok: false, error: "pair_code_expired_or_invalid" }, 409);
   await rest("customer_feedback_sms_pair_codes?owner_uid=eq." + encodeURIComponent(ownerUid) + "&used_at=is.null", "PATCH", {
     used_at: now(),
