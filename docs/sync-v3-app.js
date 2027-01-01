@@ -750,6 +750,11 @@
          readiness.stateHashCount!==1||!readiness.commonStateHash)
         throw new Error('هر سه دستگاه باید آماده، متوقف از همگام‌سازی قدیمی و دارای اثرانگشت یکسان باشند؛ وضعیت فعلی اجازه بازیابی نمی‌دهد.');
       var localState=V3.appAdapter.getLocalState();
+      var materialized=BBSyncV3Engine.materializeData(V3.meta,BBSyncV3Core);
+      var materializedCustomerIds=(materialized.data.customers||[]).map(function(row){return row&&row.id;});
+      var localCustomerIds=(localState.data&&localState.data.customers||[]).map(function(row){return row&&row.id;});
+      if(JSON.stringify(materializedCustomerIds)!==JSON.stringify(localCustomerIds))
+        throw new Error('ترتیب و رکوردهای محلی با فراداده همگام‌سازی یکسان نیستند؛ برای جلوگیری از تغییر ترتیب مشتریان، بازیابی متوقف شد.');
       var stateView=BBSyncV3Bootstrap.view(localState,BBSyncV3Engine.COLLECTIONS,BBSyncV3Engine.sharedSettings);
       var canonical=BBSyncV3Bootstrap.canonical(stateView);
       var digest=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
