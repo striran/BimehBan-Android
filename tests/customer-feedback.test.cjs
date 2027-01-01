@@ -194,6 +194,8 @@ test('Customer Voice SIM gateway uses a paired native Android sender and never c
   assert.match(fn, /sms_gateway_auth_required/);
   assert.match(fn, /send_gateway_test_sms/);
   assert.match(fn, /gateway_test_confirmation_required/);
+  assert.ok(fn.includes('if (!apiKey) return { provider: "sim_gateway", configured: true, senderConfigured: true };'));
+  assert.ok(fn.includes('if (!apiKey || !line) return { provider: "sim_gateway", configured: true, senderConfigured: true };'));
   assert.match(fn, /gateway_confirm_test/);
   assert.match(migration, /is_gateway_test/);
   assert.match(admin, /gateway-confirm-test/);
