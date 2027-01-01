@@ -14049,7 +14049,7 @@ function xsetHtml() {
     '<div class="bb-sync-guardbar"><div><b>' + (syncControlsUnlocked ? 'قفل کنترل‌های حساس باز است' : 'کنترل‌های حساس قفل هستند') + '</b><small>این قفل برای جلوگیری از لمس تصادفی است و جایگزین رمز حساب یا حفاظت امنیتی Firebase نیست. با خروج از تنظیمات یا بارگذاری دوباره، خودکار بسته می‌شود.</small></div><button class="btn ' + (syncControlsUnlocked ? 'btn-g' : 'btn-p') + ' btn-sm" data-x="syncguard" aria-pressed="' + (syncControlsUnlocked ? 'true' : 'false') + '">' + ic(syncControlsUnlocked ? 'lock' : 'unlock', 14) + (syncControlsUnlocked ? ' قفل‌کردن کنترل‌ها' : ' بازکردن قفل کنترل‌ها') + '</button></div>' +
     '<div class="bb-sync-statusline"><div id="bbv3status" class="xmuted" style="font-size:.8rem;line-height:1.8;margin:6px 0">' + (FB.v3Active ? 'همگام‌سازی افزایشی فعال است.' : (FB.v3Paused ? 'همگام‌سازی قدیمی موقتاً متوقف است.' : 'همگام‌سازی افزایشی هنوز فعال نشده است.')) + '</div><button class="btn btn-g btn-sm" data-x="v3diagnose">' + ic('clipboard-list', 14) + ' گزارش تشخیصی</button></div>' +
     '<div id="bbv3conflicts" hidden style="margin-top:8px"></div>' +
-    '<div class="xft"' + (syncControlsUnlocked ? '' : ' hidden') + '><button class="btn btn-p btn-sm" data-x="fbsetup">تنظیم حساب و اتصال امن</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button>' + (xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '<button class="btn btn-g btn-sm" data-x="v3ready">ثبت آمادگی این دستگاه</button><button class="btn btn-g btn-sm" data-x="v3pause">توقف موقت همگام‌سازی قدیمی</button><button class="btn btn-g btn-sm" data-x="v3activate">مهاجرت و فعال‌سازی</button><button class="btn btn-g btn-sm" data-x="v3resume">لغو توقف و بازگشت</button></div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">برای نمایش دکمه‌های اتصال، قطع اتصال، همگام‌سازی دستی و مدیریت نسخه، قفل کنترل‌ها را باز کنید.</p>' : '') +
+    '<div class="xft"' + (syncControlsUnlocked ? '' : ' hidden') + '><button class="btn btn-p btn-sm" data-x="fbsetup">تنظیم حساب و اتصال امن</button><button class="btn btn-g btn-sm" data-x="syncnow">همگام‌سازی الان</button><button class="btn btn-g btn-sm" data-x="v3repairorder">ترمیم امن ترتیب مشتریان</button>' + (xl('bb_fb_auth', null) && xl('bb_fb_auth', null).refreshToken ? '<button class="btn btn-g btn-sm" data-x="syncoff">قطع اتصال</button>' : '') + '<button class="btn btn-g btn-sm" data-x="v3ready">ثبت آمادگی این دستگاه</button><button class="btn btn-g btn-sm" data-x="v3pause">توقف موقت همگام‌سازی قدیمی</button><button class="btn btn-g btn-sm" data-x="v3activate">مهاجرت و فعال‌سازی</button><button class="btn btn-g btn-sm" data-x="v3resume">لغو توقف و بازگشت</button></div>' + (!syncControlsUnlocked ? '<p class="bb-sync-safehint">برای نمایش دکمه‌های اتصال، قطع اتصال، همگام‌سازی دستی و مدیریت نسخه، قفل کنترل‌ها را باز کنید.</p>' : '') +
     '<details><summary style="cursor:pointer;font-size:.82rem;font-weight:700">وضعیت و راهنمای اتصال</summary>' +
     '<p>از همان حساب ایمیل و رمز Firebase در هر سه دستگاه استفاده کنید. رمز فقط برای ورود به Firebase به کار می‌رود و در برنامه ذخیره نمی‌شود؛ نشانه ورود امن (Refresh Token) روی همان دستگاه نگهداری می‌شود.</p>' +
     '<p>پایگاه داده فقط از مسیر <b dir="ltr">bimehban/shared/state</b> و فقط برای حساب مجاز قابل خواندن و نوشتن است. هیچ حالت دسترسی عمومی لازم نیست.</p>' +
@@ -14144,6 +14144,7 @@ document.addEventListener('click', function (e) {
     case 'synccon': var F0 = xl('bb_fb_setup', {}); fbOpenSetup(F0); break;
     case 'syncrep': toast('دریافت جایگزین غیرفعال است؛ همگام‌سازی فقط با ادغام امن انجام می‌شود.', { type: 'info' }); break;
     case 'syncnow': (window.bbV3SyncRequest ? window.bbV3SyncRequest(true) : fbSync(true)).catch(function (err) { toast(err.message || 'همگام‌سازی ناموفق بود', { type: 'bad' }); }); break;
+    case 'v3repairorder': if(window.bbV3RepairOrderCustomers)bbV3RepairOrderCustomers(); else toast('ابزار ترمیم امن در این نسخه بارگذاری نشده است.',{type:'bad'}); break;
     case 'v3diagnose': if (window.bbV3Diagnose) bbV3Diagnose(); break;
     case 'v3ready': if (window.bbV3Register) bbV3Register(); break;
     case 'v3pause': if (window.bbV3Pause) bbV3Pause(); break;
@@ -17928,7 +17929,7 @@ window.BBAppBridge={
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r305',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r306',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
@@ -17974,7 +17975,7 @@ window.BBAppBridge={
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
 <script src="./file-payload-store.js?v=file-store-1"></script>
-<script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r8-device-local-settings"></script>
+<script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r9-order-recovery"></script>
 <script src="./sync-v3-event-log.js"></script>
 <script src="./performance-diagnostics.js?v=diag-13"></script>
 <script src="./ai-health-center.js?v=ui-5"></script>

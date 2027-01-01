@@ -109,7 +109,7 @@ test('PWA shell pre-caches every incremental sync script in dependency order',()
   const eventLog=html.indexOf('<script src="./sync-v3-event-log.js"></script>');
   assert.ok(eventLog>app,'persistent event logger must load after the app runtime');
   assert.match(syncApp,/data-bbv3-conflict-signature/,'unchanged conflict review panel must remain stable during status updates');
-  assert.match(sw,/const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r1-sync-app-r7-device-local-nav-r18'/,'PWA cache must refresh for the customer feedback app shell');
+  assert.match(sw,/const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r1-sync-app-r7-device-local-nav-r19'/,'PWA cache must refresh for the customer feedback app shell');
   assert.ok(html.includes('./referral-program.js?v=referral-r3'),'the referral dashboard script URL must be versioned');
   assert.ok(sw.includes('./referral-program.js?v=referral-r3'),'the referral dashboard script must be pre-cached with the matching version');
   const finalSettingsRenderer=html.lastIndexOf('PF.settings=pSettings;');

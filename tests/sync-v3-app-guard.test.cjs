@@ -529,3 +529,55 @@ test('navigation order and dashboard order are treated as per-device preferences
   assert.doesNotMatch(source,/reconcileConfirmedNavigationSettingConflicts/,
     'the app must not try to resolve device-local menu preferences as shared business conflicts');
 });
+
+
+test('customer-order recovery preflight accepts only the exact stale pointer with unchanged content',()=>{
+  const start=source.indexOf('function inspectOrderRecovery(');
+  const end=source.indexOf('async function repairCustomerOrderJournal()',start);
+  assert.ok(start>=0&&end>start,'the isolated recovery preflight must exist');
+  const helper=vm.runInNewContext('(function(){'+source.slice(start,end)+';return inspectOrderRecovery;})()');
+  const core=require('../docs/sync-v3-core.js');
+  const device='9d0692b033acf4b95deda03d98af41d0';
+  const local=core.stamp(['c1','c2'],3495,device);
+  const remote=core.stamp(['c1','c2'],3494,'e41a845d179a8281facb232b20a993ab');
+  const event={path:'order/customers',version:{clock:3495,device:device}};
+  assert.equal(helper(local,remote,event,device,core).ok,true);
+  assert.equal(helper(local,remote,{path:'records/customers',version:event.version},device,core).ok,false,
+    'a pointer for any path other than order/customers must be rejected');
+  assert.equal(helper(local,remote,{path:event.path,version:{clock:3494,device:device}},device,core).ok,false,
+    'a pointer whose version does not match the local envelope must be rejected');
+  assert.equal(helper(local,remote,event,'another-device',core).ok,false,
+    'recovery must only run on the device that created the journal event');
+  const different=core.stamp(['c2','c1'],3494,'e41a845d179a8281facb232b20a993ab');
+  assert.equal(helper(local,different,event,device,core).ok,false,
+    'different customer ordering content must never be auto-selected');
+  const newer=core.stamp(['c1','c2'],3496,'e41a845d179a8281facb232b20a993ab');
+  assert.equal(helper(local,newer,event,device,core).ok,false,
+    'a cloud record that is no longer behind must be left untouched');
+});
+
+test('customer-order repair is user-confirmed, three-device gated, and writes only the existing order path',()=>{
+  const start=source.indexOf('async function repairCustomerOrderJournal()');
+  const end=source.indexOf('async function register()',start);
+  assert.ok(start>=0&&end>start,'the guarded recovery action must exist');
+  const block=source.slice(start,end);
+  assert.match(block,/window\.confirm/,'the user must confirm that all three JSON backups exist');
+  assert.match(block,/readiness\.expected!==3[\s\S]*?readiness\.readyCount!==3[\s\S]*?readiness\.pausedCount!==3[\s\S]*?readiness\.stateHashCount!==1/,
+    'all three devices must be ready, paused and share one state fingerprint');
+  assert.match(block,/localHash!==readiness\.commonStateHash/,'the current device state must still match the shared fingerprint');
+  assert.ok(block.includes("V3.transport.request('changesV2/'+deviceId+'/'+eventKey,'GET')"));
+  assert.ok(block.includes("V3.transport.request('order/customers','GET')"));
+  assert.ok(block.includes("V3.outbox.enqueue('order/customers',repairedEnvelope.version)"));
+  assert.ok(block.includes('V3.clock.next(remoteEnvelope.value,remoteEnvelope.version)'));
+  assert.doesNotMatch(block,/V3\.transport\.request\(['\"]records\/(customers|policies)/,
+    'the recovery action must not directly read or write customer or policy record paths');
+  assert.doesNotMatch(block,/V3\.transport\.request\([^\n]*,\s*['\"](PUT|DELETE)['\"]/, 
+    'the action must delegate its single record write to the existing ETag-protected sender');
+});
+
+test('customer-order repair is exposed only through the guarded sync controls',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  assert.ok(html.includes('data-x="v3repairorder"'));
+  assert.ok(html.includes("case 'v3repairorder':"));
+  assert.ok(source.includes('root.bbV3RepairOrderCustomers=repairCustomerOrderJournal;'));
+});

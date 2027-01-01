@@ -149,7 +149,7 @@ test('customer workspace uses a single static style layer and preserves premium 
 
 test('app shell cache advances for the customer workspace rebuild without changing sync assets',()=>{
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'),'new customer workspace requires a fresh app shell cache');
-  for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r8-device-local-settings'"])
+  for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r9-order-recovery'"])
     assert.ok(sw.includes(token),'existing sync asset must remain unchanged '+token);
 });
 

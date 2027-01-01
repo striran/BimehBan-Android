@@ -145,7 +145,7 @@ test('admin module registers a lazy-loaded, Firebase-protected voice-of-customer
   assert.match(admin, /registerPage\('customer-feedback','صدای مشتری','message-circle'/);
   assert.match(mainHtml, /\bnetwork:'<circle/);
   assert.match(mainHtml, /'message-circle':'<path/);
-  assert.match(mainHtml, /service-worker\.js\?v=sw-r305/);
+  assert.match(mainHtml, /service-worker\.js\?v=sw-r306/);
   assert.match(mainHtml, /data-p="customer-feedback"/);
   assert.match(mainHtml, /function bbDefaultNavOrder\(\)\{return \[[^\]]*'customer-feedback'/);
   assert.match(mainHtml, /function hashP\(\)[\s\S]*?a-zA-Z0-9_-/, 'main route parser must accept hyphenated page IDs');
