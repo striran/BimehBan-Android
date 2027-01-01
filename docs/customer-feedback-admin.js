@@ -98,7 +98,7 @@
     var target=feedbackRouteHash(ui.tab,ui.selectedCampaign,ui.showCampaignForm);
     if(options.replace&&app.history&&app.history.replaceState){
       app.history.replaceState(app.history.state,'',target);
-      bridge.refresh();
+      bridge.refresh();scheduleActiveFeedbackTabReveal();
     }else if(app.location.hash!==target)app.location.hash=target;
     else bridge.refresh();
   }
@@ -106,6 +106,14 @@
     if(bridge.getPage&&bridge.getPage()==='customer-feedback'&&applyFeedbackRoute())bridge.refresh();
   }
   function goBackFeedback(fallback){if(app.history&&app.history.length>1)app.history.back();else setFeedbackRoute(fallback||'campaigns',{replace:true});}
+  function revealActiveFeedbackTab(){
+    var nav=app.document.querySelector('#app .bb-cf-tabs'),active=nav&&nav.querySelector('button.active');
+    if(active&&typeof active.scrollIntoView==='function')active.scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});
+  }
+  function scheduleActiveFeedbackTabReveal(){
+    if(app.requestAnimationFrame)app.requestAnimationFrame(revealActiveFeedbackTab);
+    else app.setTimeout(revealActiveFeedbackTab,0);
+  }
   function campaignRows(id,kind){var rows=kind==='invitations'?ui.invitations:kind==='responses'?ui.responses:ui.cases;return rows.filter(function(r){return String(r.campaign_id)===String(id);});}
   function campaignMetrics(c){return CORE.metrics(c,campaignRows(c.id,'invitations'),campaignRows(c.id,'responses'),campaignRows(c.id,'cases'));}
   function inviteForResponse(r){return ui.invitations.filter(function(i){return String(i.id)===String(r.invitation_id);})[0]||null;}
@@ -227,4 +235,5 @@
   if(feedbackDeepLink&&bridge.getPage&&bridge.getPage()!=='customer-feedback'&&bridge.navigatePage)bridge.navigatePage('customer-feedback');
   // The shell renders before this late-loaded module registers; refresh once after registration so the navigation item is visible.
   bridge.refresh();
+  scheduleActiveFeedbackTabReveal();
 });
