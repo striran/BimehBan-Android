@@ -33,7 +33,9 @@
         campaign_not_found:'کمپین پیدا نشد.',campaign_not_sendable:'ابتدا کمپین را فعال کنید.',
         no_valid_preferences:'مخاطب دارای رضایت معتبر برای ارسال پیدا نشد.',
         pair_code_expired_or_invalid:'کد اتصال معتبر نیست یا مهلت آن تمام شده است.',
-        sms_gateway_auth_required:'احراز هویت درگاه گوشی معتبر نیست.'
+        sms_gateway_auth_required:'احراز هویت درگاه گوشی معتبر نیست.',
+        gateway_not_ready:'ابتدا گوشی درگاه باید آنلاین باشد و اینترنت، سیم‌کارت و مجوز پیامک آماده باشند.',
+        gateway_test_rate_limited:'برای جلوگیری از پیامک تکراری، تعداد آزمون‌های درگاه در هر ساعت محدود است.'
       };
       throw new Error(messages[reason]||('عملیات انجام نشد ('+reason+').'));
     }
@@ -203,6 +205,7 @@
       '<div class="bb-cf-form-foot"><button class="btn btn-p" data-cf-action="gateway-pair-code">ساخت کد اتصال ۱۰ دقیقه‌ای</button>'+(paired?'<button class="btn btn-w" data-cf-action="gateway-unpair">قطع اتصال گوشی درگاه</button>':'')+'</div>'+
       (ui.gatewayPairCode?'<div class="bb-cf-alert success"><b>کد اتصال: <span dir="ltr">'+esc(ui.gatewayPairCode)+'</span></b><br>این کد را فقط در گوشی همسر وارد کنید. اعتبار: ۱۰ دقیقه.</div>':'')+
       '<div class="bb-cf-two"><label><span>کد اتصال در گوشی همسر</span><input id="bb-cf-gateway-code" inputmode="numeric" maxlength="8" placeholder="کد ۸ رقمی" dir="ltr"></label><button class="btn btn-g" data-cf-action="gateway-pair">جفت‌سازی این گوشی به‌عنوان درگاه</button></div>'+
+      '<div class="bb-cf-two"><label><span>شمارهٔ خودتان برای آزمون اولیه</span><input id="bb-cf-gateway-test-phone" inputmode="tel" dir="ltr" placeholder="09xxxxxxxxx"></label><button class="btn btn-p" data-cf-action="gateway-test-sms" '+(online&&g.smsPermission?'':'disabled')+'>ارسال پیامک آزمایشی</button></div><small>ابتدا وضعیت اینترنت، سیم‌کارت و مجوز باید آماده باشد. پیام آزمایشی فقط به شماره‌ای ارسال می‌شود که اینجا وارد می‌کنید؛ پس از دریافت، ارسال‌های کمپین را فعال کنید.</small>'+
       '<small>جفت‌سازی فقط در نسخهٔ اندرویدی انجام می‌شود؛ مرورگر و PWA به‌تنهایی اجازهٔ ارسال خودکار از سیم‌کارت را ندارند. گوشی درگاه باید روشن، متصل به اینترنت و دارای آنتن و مجوز پیامک باشد.</small></div>'+
       (vars.length?'<div class="bb-cf-card"><h3>متغیرهای موردنیاز در Supabase Secrets</h3><p>کلیدها را فقط در Secrets سمت سرور وارد کنید.</p><pre>'+vars.map(esc).join('\\n')+'</pre></div>':'')+
       '<div class="bb-cf-card"><h3>آزمون اولیه و قواعد ایمنی</h3><ul><li>ابتدا اتصال اینترنت، آماده‌بودن سیم‌کارت و مجوز ارسال بررسی می‌شود.</li><li>در گوشی دو سیم‌کارته، خط همسر را در تنظیمات گوشی به‌عنوان سیم‌کارت پیش‌فرض پیامک انتخاب کنید.</li><li>پیامک آزمایشی فقط به شماره‌ای ارسال می‌شود که خودتان وارد و تأیید می‌کنید.</li><li>ارسال واقعی مشتریان فقط برای افراد دارای رضایت معتبر انجام می‌شود؛ لغو رضایت پیش از تحویل به گوشی دوباره بررسی می‌شود.</li><li>در صورت قطع اینترنت یا آماده‌نبودن سیم‌کارت، پیامک‌ها در صف می‌مانند.</li><li>در صورت نامشخص‌بودن نتیجهٔ ارسال، پیامک خودکار دوباره ارسال نمی‌شود تا از تکرار ناخواسته جلوگیری شود.</li><li>وضعیت «ارسال‌شده» یعنی گوشی ارسال را به سیستم پیامک اندروید تحویل داده است؛ تضمین تحویل به گوشی مخاطب نیست.</li><li>این قابلیت مستقل از موتور همگام‌سازی r61 است.</li></ul></div>';
@@ -239,6 +242,7 @@
   function refreshAudiencePreview(form){var box=app.document.getElementById('bb-cf-audience-preview');if(box&&form)box.innerHTML=audiencePreview(form.elements.typeId.value,form.elements.days.value);}
   async function actions(button){
     var action=button.getAttribute('data-cf-action'),id=button.getAttribute('data-id')||'';
+    if(action==='gateway-test-sms'){var testInput=app.document.getElementById('bb-cf-gateway-test-phone'),testNumber=testInput&&testInput.value||'';if(!testNumber.trim()){notify('شماره موبایل خودتان را برای آزمون وارد کنید.','warn');return;}if(!app.confirm('فقط یک پیامک آزمایشی به شماره '+testNumber+' ارسال شود؟'))return;await runBusy(async function(){var r=await api('send_gateway_test_sms',{phone:testNumber});await loadDashboard();notify('پیامک آزمایشی در صف گوشی درگاه قرار گرفت؛ پس از دریافت آن، آماده‌بودن خط تأیید می‌شود.','success');});return;}
     if(action==='gateway-pair-code'){await runBusy(async function(){var r=await api('gateway_pair_code');ui.gatewayPairCode=r.code;notify('کد اتصال ۱۰ دقیقه‌ای ساخته شد. آن را فقط در گوشی همسر وارد کنید.','success');});return;}
     if(action==='gateway-refresh'){await runBusy(async function(){var r=await api('gateway_status');ui.provider.gateway=r.gateway;await loadDashboard();notify(r.gateway&&r.gateway.online?'گوشی درگاه آنلاین است.':'وضعیت درگاه به‌روزرسانی شد.','success');});return;}
     if(action==='gateway-pair'){
