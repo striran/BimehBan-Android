@@ -253,7 +253,7 @@
     if(action==='gateway-refresh'){await runBusy(async function(){var r=await api('gateway_status');ui.provider.gateway=r.gateway;await loadDashboard();notify(r.gateway&&r.gateway.online?'گوشی درگاه آنلاین است.':'وضعیت درگاه به‌روزرسانی شد.','success');});return;}
     if(action==='gateway-pair'){
       var codeInput=app.document.getElementById('bb-cf-gateway-code'),code=codeInput&&codeInput.value||'';
-      if(!/^\\d{8}$/.test(code.trim())){notify('کد اتصال ۸ رقمی را وارد کنید.','warn');return;}
+      if(!/^\d{8}$/.test(code.trim())){notify('کد اتصال ۸ رقمی را وارد کنید.','warn');return;}
       if(!app.BimehBanNative||typeof app.BimehBanNative.configureSmsGateway!=='function'){notify('برای جفت‌سازی، نسخه اندرویدی بیمه‌بان پرو را روی گوشی درگاه باز کنید.','warn');return;}
       await runBusy(async function(){var r=await api('gateway_pair',{code:code.trim()});var accepted=app.BimehBanNative.configureSmsGateway(r.token);if(accepted!==true)throw new Error('ذخیره امن کلید درگاه در گوشی انجام نشد.');ui.gatewayPairCode='';await loadDashboard();notify('گوشی جفت شد. مجوز ارسال پیامک و اعلان را در گوشی تأیید کنید.','success');});
       return;
