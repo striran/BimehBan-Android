@@ -152,6 +152,29 @@ async function pairSmsGateway(ownerUid: string, body: any) {
   await audit(ownerUid, "sms_gateway_paired");
   return json({ ok: true, token, message: "درگاه گوشی جفت شد؛ مجوز پیامک را در گوشی تأیید کنید." });
 }
+async function sendGatewayTestSms(ownerUid: string, body: any) {
+  const recipient = phone(body.phone);
+  if (!recipient) return json({ ok: false, error: "invalid_test_phone" }, 400);
+  const gateway = await gatewayStatus(ownerUid);
+  if (!gateway.paired || !gateway.online || gateway.networkState !== "online" ||
+      gateway.simState !== "ready" || gateway.smsPermission !== true) {
+    return json({ ok: false, error: "gateway_not_ready", gateway }, 409);
+  }
+  const recent = await select("customer_feedback_sms_jobs", new URLSearchParams({
+    select: "id", owner_uid: "eq." + ownerUid, idempotency_key: "like.gateway-test:%",
+    created_at: "gte." + new Date(Date.now() - 3600_000).toISOString(), limit: "3",
+  }));
+  if (Array.isArray(recent) && recent.length >= 3) return json({ ok: false, error: "gateway_test_rate_limited" }, 429);
+  const idempotencyKey = "gateway-test:" + crypto.randomUUID();
+  await rest("customer_feedback_sms_jobs", "POST", {
+    owner_uid: ownerUid, campaign_id: null, invitation_id: null, idempotency_key: idempotencyKey,
+    phone_e164: recipient,
+    message_body: "پیام آزمایشی بیمه‌بان پرو: درگاه سیم‌کارتی فعال است. این پیام برای بررسی اتصال ارسال شده است.",
+    status: "queued",
+  }, "return=minimal");
+  await audit(ownerUid, "sms_gateway_test_queued", undefined, undefined, { recipient });
+  return json({ ok: true, queued: true, provider: "sim_gateway", message: "gateway_test_queued" });
+}
 async function verifyGateway(req: Request): Promise<string | null> {
   const authorization = req.headers.get("authorization") ?? "";
   const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
@@ -619,6 +642,7 @@ async function adminHandler(ownerUid: string, body: any) {
     const gateway = await gatewayStatus(ownerUid);
     return json({ ok: true, provider: cfg.provider, configured: cfg.configured, senderConfigured: cfg.senderConfigured, publicBaseUrl: PUBLIC_BASE_URL, gateway });
   }
+  if (action === "send_gateway_test_sms") return await sendGatewayTestSms(ownerUid, body);
   if (action === "gateway_pair_code") return await createGatewayPairCode(ownerUid);
   if (action === "gateway_pair") return await pairSmsGateway(ownerUid, body);
   if (action === "gateway_status") return json({ ok: true, gateway: await gatewayStatus(ownerUid) });
