@@ -114,10 +114,20 @@
     var nav=app.document.querySelector('#app .bb-cf-tabs'),active=nav&&nav.querySelector('button.active');
     if(!nav||!active)return;
     if(typeof active.scrollIntoView==='function')active.scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});
-    // Chromium's RTL scroll coordinates differ from LTR; correct the final offset explicitly.
-    var navRect=nav.getBoundingClientRect(),activeRect=active.getBoundingClientRect();
-    var delta=(activeRect.left+activeRect.width/2)-(navRect.left+navRect.width/2);
-    if(Math.abs(delta)>2){var rtl=app.getComputedStyle&&app.getComputedStyle(nav).direction==='rtl';nav.scrollLeft+=(rtl?-1:1)*delta;}
+    // Do not assume the browser's RTL scrollLeft sign: try both directions and keep the one that centers the tab.
+    function offset(){var n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();return (a.left+a.width/2)-(n.left+n.width/2);}
+    for(var i=0;i<3;i++){
+      var delta=offset();
+      if(Math.abs(delta)<=2)break;
+      var before=nav.scrollLeft;
+      nav.scrollLeft=before+delta;
+      var plusError=Math.abs(offset());
+      if(plusError>Math.abs(delta)+1){
+        nav.scrollLeft=before-delta;
+        var minusError=Math.abs(offset());
+        if(minusError>=Math.abs(delta)-1)break;
+      }
+    }
   }
   function scheduleActiveFeedbackTabReveal(){
     if(app.requestAnimationFrame)app.requestAnimationFrame(function(){app.requestAnimationFrame(revealActiveFeedbackTab);});
