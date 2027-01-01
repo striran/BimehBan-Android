@@ -92,12 +92,23 @@ public class SmsGatewayService extends Service {
                 body.put("smsPermission", true);
                 body.put("limit", 3);
                 result = post(token, body);
-            } catch (Exception ignored) {}
+            } catch (Exception error) {
+                String message = error.getMessage() == null ? "" : error.getMessage();
+                if (message.contains("gateway_http_401")) {
+                    SmsGatewaySecureStore.clear(this);
+                    result = new JSONObject();
+                    try { result.put("revoked", true); } catch (Exception ignored) {}
+                }
+            }
             final JSONObject response = result;
             handler.post(() -> {
                 polling = false;
                 if (response == null) {
                     updateNotification("اتصال اینترنت درگاه برقرار نیست");
+                } else if (response.optBoolean("revoked", false)) {
+                    updateNotification("اتصال این درگاه از برنامه لغو شده است");
+                    stopSelf();
+                    return;
                 } else if (response.optBoolean("blocked", false)) {
                     updateNotification("سیم‌کارت یا اینترنت آماده نیست؛ پیامک‌ها در صف می‌مانند");
                 } else {
