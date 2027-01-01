@@ -92,6 +92,9 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => location.hash === '#/customer-feedback/campaigns');
     await openTab('contacts');
     await openTab('analytics');
+    await openTab('settings');
+    await page.goBack();
+    await page.waitForFunction(() => location.hash === '#/customer-feedback/analytics');
 
     const activeStyles = await page.locator('#app .bb-cf-tabs [data-tab="analytics"]').evaluate(el => ({
       backgroundImage: getComputedStyle(el).backgroundImage,
