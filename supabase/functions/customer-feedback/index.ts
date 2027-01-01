@@ -85,6 +85,142 @@ async function verifyOwner(req: Request): Promise<string | null> {
   const rows = await select("ai_center_requests", q).catch(() => []);
   return Array.isArray(rows) && rows.length ? uid : null;
 }
+
+async function queueSmsJob(ownerUid: string, invitation: any, message: string, idempotencyKey: string) {
+  const existingRows = await select("customer_feedback_sms_jobs", new URLSearchParams({
+    select: "id,status", idempotency_key: "eq." + idempotencyKey, owner_uid: "eq." + ownerUid, limit: "1",
+  }));
+  const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+  if (existing) {
+    if (existing.status === "failed") {
+      await rest("customer_feedback_sms_jobs?id=eq." + existing.id + "&owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
+        status: "queued", claim_token: null, claim_expires_at: null, last_error: "", updated_at: now(),
+      }, "return=minimal");
+      return { queued: true, reused: true };
+    }
+    return { queued: existing.status === "queued" || existing.status === "claimed", reused: true };
+  }
+  await rest("customer_feedback_sms_jobs", "POST", {
+    owner_uid: ownerUid, campaign_id: invitation.campaign_id || null, invitation_id: invitation.id || null,
+    idempotency_key: idempotencyKey, phone_e164: phone(invitation.phone_e164),
+    message_body: str(message, 1200), status: "queued",
+  }, "return=minimal");
+  return { queued: true, reused: false };
+}
+async function gatewayStatus(ownerUid: string) {
+  const rows = await select("customer_feedback_sms_gateways", new URLSearchParams({
+    select: "active,device_label,last_seen_at,network_state,sim_state,sms_permission,last_error,paired_at",
+    owner_uid: "eq." + ownerUid, limit: "1",
+  }));
+  const gateway = Array.isArray(rows) ? rows[0] : null;
+  const jobs = await select("customer_feedback_sms_jobs", new URLSearchParams({
+    select: "status", owner_uid: "eq." + ownerUid, status: "in.(queued,claimed,failed)", limit: "10000",
+  }));
+  const counts = { queued: 0, claimed: 0, failed: 0 };
+  (Array.isArray(jobs) ? jobs : []).forEach((job: any) => { if (job.status in counts) counts[job.status as keyof typeof counts]++; });
+  const seenAt = gateway?.last_seen_at ? new Date(gateway.last_seen_at).getTime() : 0;
+  return { paired: Boolean(gateway?.active), online: Boolean(gateway?.active && seenAt && Date.now() - seenAt < 75_000),
+    deviceLabel: gateway?.device_label || "", lastSeenAt: gateway?.last_seen_at || null,
+    networkState: gateway?.network_state || "unknown", simState: gateway?.sim_state || "unknown",
+    smsPermission: gateway?.sms_permission === true, lastError: gateway?.last_error || "",
+    pairedAt: gateway?.paired_at || null, queue: counts };
+}
+async function createGatewayPairCode(ownerUid: string) {
+  const raw = crypto.getRandomValues(new Uint32Array(1))[0] % 100000000;
+  const code = String(raw).padStart(8, "0");
+  const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
+  await rest("customer_feedback_sms_pair_codes", "POST", {
+    owner_uid: ownerUid, code_hash: await sha256(code), expires_at: expiresAt,
+  }, "return=minimal");
+  await audit(ownerUid, "sms_gateway_pair_code_created");
+  return json({ ok: true, code, expiresAt });
+}
+async function pairSmsGateway(ownerUid: string, body: any) {
+  const code = str(body.code, 12).replace(/[^0-9]/g, "");
+  if (!/^\d{8}$/.test(code)) return json({ ok: false, error: "invalid_pair_code" }, 400);
+  const codeHash = await sha256(code);
+  const rows = await rest("customer_feedback_sms_pair_codes?owner_uid=eq." + encodeURIComponent(ownerUid) +
+    "&code_hash=eq." + encodeURIComponent(codeHash) + "&used_at=is.null&expires_at=gt." + encodeURIComponent(now()) +
+    "&attempts=lt.5", "PATCH", { used_at: now(), attempts: 5 }, "return=representation");
+  if (!Array.isArray(rows) || !rows.length) return json({ ok: false, error: "pair_code_expired_or_invalid" }, 409);
+  const token = randomToken();
+  await rest("customer_feedback_sms_gateways?on_conflict=owner_uid", "POST", {
+    owner_uid: ownerUid, token_hash: await sha256(token), active: true, device_label: "android",
+    network_state: "unknown", sim_state: "unknown", sms_permission: false, last_error: "",
+    paired_at: now(), updated_at: now(),
+  }, "resolution=merge-duplicates,return=minimal");
+  await audit(ownerUid, "sms_gateway_paired");
+  return json({ ok: true, token, message: "درگاه گوشی جفت شد؛ مجوز پیامک را در گوشی تأیید کنید." });
+}
+async function verifyGateway(req: Request): Promise<string | null> {
+  const authorization = req.headers.get("authorization") ?? "";
+  const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
+  if (!match || !/^[a-f0-9]{64}$/i.test(match[1])) return null;
+  const tokenHash = await sha256(match[1]);
+  const rows = await select("customer_feedback_sms_gateways", new URLSearchParams({
+    select: "owner_uid", token_hash: "eq." + tokenHash, active: "eq.true", limit: "1",
+  })).catch(() => []);
+  const row = Array.isArray(rows) ? rows[0] : null;
+  return row ? String(row.owner_uid || "") : null;
+}
+async function gatewayHandler(ownerUid: string, body: any) {
+  const action = str(body.action, 40);
+  if (action === "gateway_heartbeat") {
+    await rest("customer_feedback_sms_gateways?owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
+      last_seen_at: now(), network_state: str(body.networkState || "online", 20),
+      sim_state: str(body.simState || "unknown", 30), sms_permission: body.smsPermission === true,
+      last_error: str(body.lastError, 120), updated_at: now(),
+    }, "return=minimal");
+    return json({ ok: true, serverTime: now() });
+  }
+  if (action === "gateway_claim") {
+    await rest("customer_feedback_sms_gateways?owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
+      last_seen_at: now(), network_state: str(body.networkState || "online", 20),
+      sim_state: str(body.simState || "unknown", 30), sms_permission: body.smsPermission === true,
+      last_error: str(body.lastError, 120), updated_at: now(),
+    }, "return=minimal");
+    if (body.smsPermission !== true || str(body.simState, 30) !== "ready" || str(body.networkState, 20) !== "online") {
+      return json({ ok: true, jobs: [], blocked: true, reason: "gateway_not_ready" });
+    }
+    const limit = Math.max(1, Math.min(5, Number(body.limit) || 3));
+    const jobs = await rest("rpc/customer_feedback_claim_sms_jobs", "POST", { p_owner_uid: ownerUid, p_limit: limit });
+    return json({ ok: true, jobs: (Array.isArray(jobs) ? jobs : []).map((job: any) => ({
+      id: job.id, claimToken: job.claim_token, phone: job.phone_e164, message: job.message_body,
+    })) });
+  }
+  if (action === "gateway_ack") {
+    const jobId = str(body.jobId, 64), claimToken = str(body.claimToken, 64);
+    const success = body.success === true;
+    if (!jobId || !claimToken) return json({ ok: false, error: "invalid_job_ack" }, 400);
+    const rows = await select("customer_feedback_sms_jobs", new URLSearchParams({
+      select: "id,invitation_id,campaign_id", id: "eq." + jobId, owner_uid: "eq." + ownerUid,
+      status: "eq.claimed", claim_token: "eq." + claimToken, limit: "1",
+    }));
+    const job = Array.isArray(rows) ? rows[0] : null;
+    if (!job) return json({ ok: false, error: "job_claim_not_found" }, 409);
+    const code = success ? "" : str(body.error || "android_sms_send_failed", 120);
+    const updated = await rest("customer_feedback_sms_jobs?id=eq." + jobId + "&owner_uid=eq." +
+      encodeURIComponent(ownerUid) + "&status=eq.claimed&claim_token=eq." + encodeURIComponent(claimToken), "PATCH", {
+      status: success ? "sent" : "failed", submitted_at: success ? now() : null,
+      claim_token: null, claim_expires_at: null, last_error: code, updated_at: now(),
+    }, "return=representation");
+    if (!Array.isArray(updated) || !updated.length) return json({ ok: false, error: "job_already_acknowledged" }, 409);
+    if (job.invitation_id) {
+      const invitationRows = await select("customer_feedback_invitations", new URLSearchParams({
+        select: "attempt_count", id: "eq." + job.invitation_id, owner_uid: "eq." + ownerUid, limit: "1",
+      }));
+      const attempt = Number(Array.isArray(invitationRows) && invitationRows[0]?.attempt_count || 0) + 1;
+      await rest("customer_feedback_invitations?id=eq." + job.invitation_id + "&owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
+        send_status: success ? "sent" : "failed", provider: "sim_gateway",
+        attempt_count: attempt, sent_at: success ? now() : null, last_error: code, updated_at: now(),
+      }, "return=minimal");
+    }
+    await audit(ownerUid, success ? "sms_gateway_sent" : "sms_gateway_failed", job.campaign_id, job.invitation_id,
+      { jobId, error: code });
+    return json({ ok: true, acknowledged: true, status: success ? "sent" : "failed" });
+  }
+  return json({ ok: false, error: "unknown_gateway_action" }, 400);
+}
 async function audit(ownerUid: string, event: string, campaignId?: string, invitationId?: string, details: Record<string, unknown> = {}) {
   await rest("customer_feedback_audit", "POST", {
     owner_uid: ownerUid, event_type: event, campaign_id: campaignId || null,
@@ -102,6 +238,9 @@ function smsProvider() {
     const apiKey = Deno.env.get("SMSIR_API_KEY") || "";
     const line = Deno.env.get("SMSIR_LINE_NUMBER") || "";
     return { provider, configured: Boolean(apiKey && line), senderConfigured: Boolean(line), apiKey, line };
+  }
+  if (provider === "sim_gateway") {
+    return { provider, configured: true, senderConfigured: true };
   }
   return { provider: "unconfigured", configured: false, senderConfigured: false };
 }
@@ -155,7 +294,7 @@ function fillTemplate(template: string, recipient: any, link: string, campaign: 
 }
 async function sendBatch(ownerUid: string, body: any) {
   const provider = smsProvider();
-  if (!provider.configured) return json({ ok: false, error: "sms_provider_not_configured", provider: provider.provider, requiredSecrets: provider.provider === "smsir" ? ["CUSTOMER_FEEDBACK_SMS_PROVIDER=smsir","SMSIR_API_KEY","SMSIR_LINE_NUMBER"] : ["CUSTOMER_FEEDBACK_SMS_PROVIDER=kavenegar","KAVENEGAR_API_KEY","KAVENEGAR_SENDER"] }, 409);
+  if (!provider.configured) return json({ ok: false, error: "sms_provider_not_configured", provider: provider.provider, requiredSecrets: provider.provider === "smsir" ? ["CUSTOMER_FEEDBACK_SMS_PROVIDER=smsir","SMSIR_API_KEY","SMSIR_LINE_NUMBER"] : provider.provider === "sim_gateway" ? ["CUSTOMER_FEEDBACK_SMS_PROVIDER=sim_gateway"] : ["CUSTOMER_FEEDBACK_SMS_PROVIDER=kavenegar","KAVENEGAR_API_KEY","KAVENEGAR_SENDER"] }, 409);
   const campaignId = str(body.campaignId, 64);
   const cq = new URLSearchParams({ select: "*", id: "eq." + campaignId, owner_uid: "eq." + ownerUid, limit: "1" });
   const campaigns = await select("customer_feedback_campaigns", cq);
@@ -169,7 +308,7 @@ async function sendBatch(ownerUid: string, body: any) {
   });
   if (body.retryOnly === true) iq.set("last_error", "eq.retry_ready");
   const invitations = await select("customer_feedback_invitations", iq);
-  let sent = 0, failed = 0, skipped = 0;
+  let sent = 0, queued = 0, failed = 0, skipped = 0;
   const preferenceRows = await select("customer_feedback_sms_preferences", new URLSearchParams({
     select: "customer_id,phone_e164,consent_status", owner_uid: "eq." + ownerUid, limit: "10000",
   }));
@@ -190,6 +329,15 @@ async function sendBatch(ownerUid: string, body: any) {
     const token = await insertToken(invitation.id);
     const message = fillTemplate(campaign.message_template, invitation, makeSurveyUrl(token.token), campaign);
     try {
+      if (provider.provider === "sim_gateway") {
+        await queueSmsJob(ownerUid, invitation, message, "initial:" + invitation.id);
+        await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+          provider: "sim_gateway", send_status: "queued", last_error: "awaiting_gateway", updated_at: now(),
+        }, "return=minimal");
+        await audit(ownerUid, "sms_queued_for_gateway", campaignId, invitation.id, { provider: "sim_gateway" });
+        queued++;
+        continue;
+      }
       const sentResult = await sendSms(recipient, message);
       await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
         send_status: "sent", provider: sentResult.provider, provider_message_id: sentResult.messageId || null,
@@ -214,7 +362,7 @@ async function sendBatch(ownerUid: string, body: any) {
   });
   if (body.retryOnly === true) remainingQuery.set("last_error", "eq.retry_ready");
   const remaining = await select("customer_feedback_invitations", remainingQuery);
-  return json({ ok: true, processed: sent + failed + skipped, sent, failed, skipped, remaining: Array.isArray(remaining) ? remaining.length : 0 });
+  return json({ ok: true, processed: sent + queued + failed + skipped, sent, queued, failed, skipped, remaining: Array.isArray(remaining) ? remaining.length : 0 });
 }
 async function sendTestSms(ownerUid: string, body: any) {
   const cfg = smsProvider();
@@ -239,6 +387,11 @@ async function sendTestSms(ownerUid: string, body: any) {
   const link = makeSurveyUrl(token.token);
   const message = fillTemplate(campaign.message_template, invitation, link, campaign);
   try {
+    if (cfg.provider === "sim_gateway") {
+      await queueSmsJob(ownerUid, invitation, message, "test:" + invitation.id);
+      await audit(ownerUid, "test_sms_queued_for_gateway", campaignId, invitation.id, { provider: "sim_gateway" });
+      return json({ ok: true, queued: true, url: link, provider: "sim_gateway", message: "test_sms_queued" });
+    }
     const sent = await sendSms(recipient, message);
     await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
       send_status: "sent", provider: sent.provider, provider_message_id: sent.messageId || null,
@@ -426,7 +579,18 @@ async function adminHandler(ownerUid: string, body: any) {
   const action = str(body.action, 60);
   if (action === "settings") {
     const cfg = smsProvider();
-    return json({ ok: true, provider: cfg.provider, configured: cfg.configured, senderConfigured: cfg.senderConfigured, publicBaseUrl: PUBLIC_BASE_URL });
+    const gateway = await gatewayStatus(ownerUid);
+    return json({ ok: true, provider: cfg.provider, configured: cfg.configured, senderConfigured: cfg.senderConfigured, publicBaseUrl: PUBLIC_BASE_URL, gateway });
+  }
+  if (action === "gateway_pair_code") return await createGatewayPairCode(ownerUid);
+  if (action === "gateway_pair") return await pairSmsGateway(ownerUid, body);
+  if (action === "gateway_status") return json({ ok: true, gateway: await gatewayStatus(ownerUid) });
+  if (action === "gateway_unpair") {
+    await rest("customer_feedback_sms_gateways?owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
+      active: false, token_hash: "revoked-" + crypto.randomUUID().toString(), updated_at: now(),
+    }, "return=minimal");
+    await audit(ownerUid, "sms_gateway_unpaired");
+    return json({ ok: true });
   }
   if (action === "dashboard") {
     const [campaigns, invitations, responses, cases, preferences] = await Promise.all([
@@ -654,6 +818,15 @@ Deno.serve(async (req: Request) => {
     catch (error) {
       console.error("customer_feedback_public_error", error instanceof Error ? error.message : "unknown");
       return json({ ok: false, error: "survey_temporarily_unavailable" }, 503);
+    }
+  }
+  if (["gateway_heartbeat","gateway_claim","gateway_ack"].includes(action)) {
+    const gatewayOwner = await verifyGateway(req).catch(() => null);
+    if (!gatewayOwner) return json({ ok: false, error: "sms_gateway_auth_required" }, 401);
+    try { return await gatewayHandler(gatewayOwner, body); }
+    catch (error) {
+      console.error("customer_feedback_gateway_error", action, error instanceof Error ? error.message : "unknown");
+      return json({ ok: false, error: "gateway_request_failed" }, 503);
     }
   }
   const ownerUid = await verifyOwner(req).catch(() => null);
