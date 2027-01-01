@@ -119,7 +119,8 @@ async function gatewayStatus(ownerUid: string) {
   const counts = { queued: 0, claimed: 0, failed: 0 };
   (Array.isArray(jobs) ? jobs : []).forEach((job: any) => { if (job.status in counts) counts[job.status as keyof typeof counts]++; });
   const seenAt = gateway?.last_seen_at ? new Date(gateway.last_seen_at).getTime() : 0;
-  return { paired: Boolean(gateway?.active), online: Boolean(gateway?.active && seenAt && Date.now() - seenAt < 75_000),
+  const ready = gateway?.network_state === "online" && gateway?.sim_state === "ready" && gateway?.sms_permission === true;
+  return { paired: Boolean(gateway?.active), online: Boolean(gateway?.active && ready && seenAt && Date.now() - seenAt < 75_000),
     deviceLabel: gateway?.device_label || "", lastSeenAt: gateway?.last_seen_at || null,
     networkState: gateway?.network_state || "unknown", simState: gateway?.sim_state || "unknown",
     smsPermission: gateway?.sms_permission === true, lastError: gateway?.last_error || "",
