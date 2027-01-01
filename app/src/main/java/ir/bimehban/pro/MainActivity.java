@@ -1,13 +1,16 @@
 package ir.bimehban.pro;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
@@ -32,6 +35,7 @@ public class MainActivity extends Activity {
     private static final String APP_URL = "https://striran.github.io/BimehBan-Android/";
     private static final String APP_HOST = "striran.github.io";
     private static final int FILE_CHOOSER_REQUEST = 7401;
+    private static final int SMS_GATEWAY_PERMISSION_REQUEST = 7402;
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
@@ -47,6 +51,10 @@ public class MainActivity extends Activity {
             webView.restoreState(savedInstanceState);
         } else {
             webView.loadUrl(APP_URL);
+        }
+        if (!SmsGatewaySecureStore.read(this).isEmpty()
+                && checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+            startSmsGatewayService();
         }
     }
 
@@ -119,6 +127,47 @@ public class MainActivity extends Activity {
         return view;
     }
 
+
+    private void requestSmsGatewayPermissions() {
+        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.SEND_SMS);
+        }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!missing.isEmpty()) {
+            requestPermissions(missing.toArray(new String[0]), SMS_GATEWAY_PERMISSION_REQUEST);
+        } else {
+            startSmsGatewayService();
+        }
+    }
+
+    private void startSmsGatewayService() {
+        if (SmsGatewaySecureStore.read(this).isEmpty()) return;
+        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return;
+        Intent service = new Intent(this, SmsGatewayService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+        else startService(service);
+    }
+
+    private void stopSmsGatewayService(boolean clearToken) {
+        if (clearToken) SmsGatewaySecureStore.clear(this);
+        stopService(new Intent(this, SmsGatewayService.class));
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == SMS_GATEWAY_PERMISSION_REQUEST) {
+            if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+                startSmsGatewayService();
+                Toast.makeText(this, "درگاه پیامک فعال شد؛ گوشی را روشن و متصل به اینترنت نگه دارید.", Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, "بدون مجوز ارسال پیامک، گوشی نمی‌تواند درگاه ارسال باشد.", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
     private boolean handleUrl(WebView view, Uri uri) {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme();
         String host = uri.getHost() == null ? "" : uri.getHost();
@@ -181,6 +230,20 @@ public class MainActivity extends Activity {
     private class NativeBridge {
         private final WebView source;
         NativeBridge(WebView source) { this.source = source; }
+        @JavascriptInterface public boolean configureSmsGateway(String token) {
+            try {
+                Uri current = Uri.parse(source.getUrl() == null ? "" : source.getUrl());
+                if (!APP_HOST.equals(current.getHost()) || token == null || !token.matches("[a-fA-F0-9]{64}")) return false;
+                SmsGatewaySecureStore.save(MainActivity.this, token);
+                runOnUiThread(() -> requestSmsGatewayPermissions());
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+        @JavascriptInterface public void stopSmsGateway() {
+            runOnUiThread(() -> stopSmsGatewayService(true));
+        }
         @JavascriptInterface public void print() {
             runOnUiThread(() -> {
                 try {
