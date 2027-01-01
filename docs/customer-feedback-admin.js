@@ -105,6 +105,7 @@
   function handleFeedbackRouteChange(){
     if(bridge.getPage&&bridge.getPage()==='customer-feedback'&&applyFeedbackRoute())bridge.refresh();
   }
+  function goBackFeedback(fallback){if(app.history&&app.history.length>1)app.history.back();else setFeedbackRoute(fallback||'campaigns',{replace:true});}
   function campaignRows(id,kind){var rows=kind==='invitations'?ui.invitations:kind==='responses'?ui.responses:ui.cases;return rows.filter(function(r){return String(r.campaign_id)===String(id);});}
   function campaignMetrics(c){return CORE.metrics(c,campaignRows(c.id,'invitations'),campaignRows(c.id,'responses'),campaignRows(c.id,'cases'));}
   function inviteForResponse(r){return ui.invitations.filter(function(i){return String(i.id)===String(r.invitation_id);})[0]||null;}
@@ -182,16 +183,16 @@
     var message=form.elements.messageTemplate.value.trim();if(!message.includes('{لینک}')){notify('متن پیامک باید جای‌نگهدار {لینک} داشته باشد.','warn');return;}
     var optional={consultation:form.elements.includeConsultation.checked,followup:form.elements.includeFollowup.checked,nps:form.elements.includeNps.checked,comment:form.elements.includeComment.checked};
     var questions=CORE.defaultQuestions().filter(function(q){return q.id==='overall'||optional[q.id]!==false;});
-    await runBusy(async function(){var r=await api('create_campaign',{name:form.elements.name.value.trim(),surveyTitle:form.elements.surveyTitle.value.trim(),surveyIntro:form.elements.surveyIntro.value.trim(),messageTemplate:message,reminderAfterHours:Number(form.elements.reminderAfterHours.value)||72,questions:questions,targetFilters:{typeId:type,sinceDays:days},recipients:recipients.map(function(c){return {customerId:c.customerId,customerName:c.customerName,phone:c.phone,policyId:c.policyId,policyNumber:c.policyNumber,policyTypeId:c.policyTypeId,policyTypeName:c.policyTypeName,insurer:c.insurer};})});ui.showCampaignForm=false;await loadDashboard();ui.tab='campaigns';notify('پیش‌نویس ساخته شد: '+fa(r.queued)+' مخاطب واجد رضایت در صف؛ '+fa(r.excludedNoConsent)+' بدون رضایت و '+fa(r.excludedNoMobile)+' فاقد موبایل مستثنا شدند.','success');});
+    await runBusy(async function(){var r=await api('create_campaign',{name:form.elements.name.value.trim(),surveyTitle:form.elements.surveyTitle.value.trim(),surveyIntro:form.elements.surveyIntro.value.trim(),messageTemplate:message,reminderAfterHours:Number(form.elements.reminderAfterHours.value)||72,questions:questions,targetFilters:{typeId:type,sinceDays:days},recipients:recipients.map(function(c){return {customerId:c.customerId,customerName:c.customerName,phone:c.phone,policyId:c.policyId,policyNumber:c.policyNumber,policyTypeId:c.policyTypeId,policyTypeName:c.policyTypeName,insurer:c.insurer};})});ui.showCampaignForm=false;await loadDashboard();if(app.history&&app.history.length>1)app.history.back();else setFeedbackRoute('campaigns',{replace:true});notify('پیش‌نویس ساخته شد: '+fa(r.queued)+' مخاطب واجد رضایت در صف؛ '+fa(r.excludedNoConsent)+' بدون رضایت و '+fa(r.excludedNoMobile)+' فاقد موبایل مستثنا شدند.','success');});
   }
   function refreshAudiencePreview(form){var box=app.document.getElementById('bb-cf-audience-preview');if(box&&form)box.innerHTML=audiencePreview(form.elements.typeId.value,form.elements.days.value);}
   async function actions(button){
     var action=button.getAttribute('data-cf-action'),id=button.getAttribute('data-id')||'';
     if(action==='tab'){ui.error='';ui.success='';setFeedbackRoute(button.getAttribute('data-tab'));return;}
     if(action==='new-campaign'){setFeedbackRoute('campaigns',{showForm:true});return;}
-    if(action==='cancel-campaign'){setFeedbackRoute('campaigns',{replace:true});return;}
+    if(action==='cancel-campaign'){goBackFeedback('campaigns');return;}
     if(action==='campaign-open'){setFeedbackRoute('campaigns',{selectedCampaign:id});return;}
-    if(action==='campaign-back'){setFeedbackRoute('campaigns',{replace:true});return;}
+    if(action==='campaign-back'){goBackFeedback('campaigns');return;}
     if(action==='save-consents'){await saveConsents();return;}
     if(action==='export-responses'){exportResponses(id);return;}
     if(action==='export-all'){exportAll();return;}
