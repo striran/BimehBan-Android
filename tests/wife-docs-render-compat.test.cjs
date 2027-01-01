@@ -47,5 +47,5 @@ test('docs-only compatibility mode disables transform and opacity entry effects 
   assert.ok(!css.includes('#app [data-st]'),'the fallback must not disable transitions across the whole app');
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
   assert.ok(html.includes("var BB_APP_VERSION='14.0.81';"));
-  assert.ok(html.includes("service-worker.js?v=sw-r305"));
+  assert.ok(html.includes("service-worker.js?v=sw-r306"));
 });
