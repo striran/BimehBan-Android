@@ -367,7 +367,7 @@ async function sendBatch(ownerUid: string, body: any) {
   if (!provider.configured) return json({ ok: false, error: "sms_provider_not_configured", provider: provider.provider, requiredSecrets: provider.provider === "smsir" ? ["CUSTOMER_FEEDBACK_SMS_PROVIDER=smsir","SMSIR_API_KEY","SMSIR_LINE_NUMBER"] : provider.provider === "sim_gateway" ? ["CUSTOMER_FEEDBACK_SMS_PROVIDER=sim_gateway"] : ["CUSTOMER_FEEDBACK_SMS_PROVIDER=kavenegar","KAVENEGAR_API_KEY","KAVENEGAR_SENDER"] }, 409);
   if (provider.provider === "sim_gateway") {
     const gateway = await gatewayStatus(ownerUid);
-    if (!gateway.online) return json({ ok: false, error: "gateway_not_ready", gateway }, 409);
+    if (!gateway.paired) return json({ ok: false, error: "gateway_not_paired", gateway }, 409);
     if (!gateway.testConfirmed) return json({ ok: false, error: "gateway_test_confirmation_required", gateway }, 409);
   }
   const campaignId = str(body.campaignId, 64);
@@ -489,7 +489,7 @@ async function sendReminderBatch(ownerUid: string, body: any) {
   if (!cfg.configured) return json({ ok: false, error: "sms_provider_not_configured", provider: cfg.provider }, 409);
   if (cfg.provider === "sim_gateway") {
     const gateway = await gatewayStatus(ownerUid);
-    if (!gateway.online) return json({ ok: false, error: "gateway_not_ready", gateway }, 409);
+    if (!gateway.paired) return json({ ok: false, error: "gateway_not_paired", gateway }, 409);
     if (!gateway.testConfirmed) return json({ ok: false, error: "gateway_test_confirmation_required", gateway }, 409);
   }
   const campaignId = str(body.campaignId, 64);
