@@ -183,10 +183,33 @@ async function gatewayHandler(ownerUid: string, body: any) {
       return json({ ok: true, jobs: [], blocked: true, reason: "gateway_not_ready" });
     }
     const limit = Math.max(1, Math.min(5, Number(body.limit) || 3));
-    const jobs = await rest("rpc/customer_feedback_claim_sms_jobs", "POST", { p_owner_uid: ownerUid, p_limit: limit });
-    return json({ ok: true, jobs: (Array.isArray(jobs) ? jobs : []).map((job: any) => ({
-      id: job.id, claimToken: job.claim_token, phone: job.phone_e164, message: job.message_body,
-    })) });
+    const claimed = await rest("rpc/customer_feedback_claim_sms_jobs", "POST", { p_owner_uid: ownerUid, p_limit: limit });
+    const jobs: any[] = [];
+    for (const job of (Array.isArray(claimed) ? claimed : [])) {
+      if (job.invitation_id) {
+        const invitationRows = await select("customer_feedback_invitations", new URLSearchParams({
+          select: "customer_id,phone_e164,is_test", id: "eq." + job.invitation_id, owner_uid: "eq." + ownerUid, limit: "1",
+        }));
+        const invitation = Array.isArray(invitationRows) ? invitationRows[0] : null;
+        if (!invitation) {
+          await rest("customer_feedback_sms_jobs?id=eq." + job.id, "PATCH", { status: "cancelled", last_error: "invitation_missing", claim_token: null, claim_expires_at: null, updated_at: now() }, "return=minimal");
+          continue;
+        }
+        if (!invitation.is_test) {
+          const prefs = await select("customer_feedback_sms_preferences", new URLSearchParams({
+            select: "phone_e164,consent_status", owner_uid: "eq." + ownerUid, customer_id: "eq." + String(invitation.customer_id), limit: "1",
+          }));
+          const pref = Array.isArray(prefs) ? prefs[0] : null;
+          if (!pref || pref.consent_status !== "opted_in" || phone(pref.phone_e164) !== phone(invitation.phone_e164) || phone(invitation.phone_e164) !== phone(job.phone_e164)) {
+            await rest("customer_feedback_sms_jobs?id=eq." + job.id, "PATCH", { status: "cancelled", last_error: "consent_missing_or_revoked", claim_token: null, claim_expires_at: null, updated_at: now() }, "return=minimal");
+            await rest("customer_feedback_invitations?id=eq." + job.invitation_id, "PATCH", { send_status: "skipped", last_error: "consent_missing_or_revoked", updated_at: now() }, "return=minimal");
+            continue;
+          }
+        }
+      }
+      jobs.push({ id: job.id, claimToken: job.claim_token, phone: job.phone_e164, message: job.message_body });
+    }
+    return json({ ok: true, jobs });
   }
   if (action === "gateway_ack") {
     const jobId = str(body.jobId, 64), claimToken = str(body.claimToken, 64);
@@ -228,7 +251,7 @@ async function audit(ownerUid: string, event: string, campaignId?: string, invit
   }, "return=minimal").catch(error => console.warn("feedback_audit_unavailable", String(error).slice(0, 100)));
 }
 function smsProvider() {
-  const provider = (Deno.env.get("CUSTOMER_FEEDBACK_SMS_PROVIDER") || "").toLowerCase();
+  const provider = (Deno.env.get("CUSTOMER_FEEDBACK_SMS_PROVIDER") || "sim_gateway").toLowerCase();
   if (provider === "kavenegar") {
     const apiKey = Deno.env.get("KAVENEGAR_API_KEY") || "";
     const sender = Deno.env.get("KAVENEGAR_SENDER") || "";
@@ -430,7 +453,7 @@ async function sendReminderBatch(ownerUid: string, body: any) {
     select: "customer_id,phone_e164,consent_status", owner_uid: "eq." + ownerUid, limit: "10000",
   }));
   const prefMap = new Map((Array.isArray(prefs) ? prefs : []).map((p: any) => [String(p.customer_id), p]));
-  let sent = 0, failed = 0, skipped = 0;
+  let sent = 0, queued = 0, failed = 0, skipped = 0;
   for (const invitation of Array.isArray(invitations) ? invitations : []) {
     const pref: any = prefMap.get(String(invitation.customer_id));
     const recipient = phone(invitation.phone_e164);
@@ -443,6 +466,15 @@ async function sendReminderBatch(ownerUid: string, body: any) {
     const link = makeSurveyUrl(token.token);
     const message = fillTemplate(campaign.message_template, invitation, link, campaign);
     try {
+      if (cfg.provider === "sim_gateway") {
+        await queueSmsJob(ownerUid, invitation, message, "reminder:" + invitation.id + ":" + Math.floor(Date.now() / 3600_000));
+        await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
+          last_reminder_at: now(), provider: "sim_gateway", last_error: "awaiting_gateway", updated_at: now(),
+        }, "return=minimal");
+        await audit(ownerUid, "reminder_sms_queued_for_gateway", campaignId, invitation.id, { provider: "sim_gateway" });
+        queued++;
+        continue;
+      }
       const result = await sendSms(recipient, message);
       await rest("customer_feedback_invitations?id=eq." + invitation.id, "PATCH", {
         last_reminder_at: now(), provider: result.provider, updated_at: now(),
@@ -456,7 +488,7 @@ async function sendReminderBatch(ownerUid: string, body: any) {
       failed++;
     }
   }
-  return json({ ok: true, processed: sent + failed + skipped, sent, failed, skipped });
+  return json({ ok: true, processed: sent + queued + failed + skipped, sent, queued, failed, skipped });
 }
 
 async function retryFailedBatch(ownerUid: string, body: any) {
@@ -508,6 +540,11 @@ async function retryFailedBatch(ownerUid: string, body: any) {
 async function syncDelivery(ownerUid: string, body: any) {
   const cfg = smsProvider();
   if (!cfg.configured) return json({ ok: false, error: "sms_provider_not_configured" }, 409);
+  if (cfg.provider === "sim_gateway") {
+    const gateway = await gatewayStatus(ownerUid);
+    return json({ ok: true, delivered: 0, failed: gateway.queue.failed, pending: gateway.queue.queued + gateway.queue.claimed,
+      deliveryReportsAvailable: false, message: "sim_gateway_reports_send_submission_not_carrier_delivery" });
+  }
   const campaignId = str(body.campaignId, 64);
   const q = new URLSearchParams({
     select: "id,provider,provider_message_id,provider_pack_id,phone_e164,send_status", owner_uid: "eq." + ownerUid,
