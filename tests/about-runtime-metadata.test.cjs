@@ -109,7 +109,7 @@ test('About panel chooses the highest cache revision when app cache names share 
   assert.ok(index.includes('return rx-ry'));
 });
 test('PWA explicitly checks for service worker updates on startup and when returning online or to foreground',()=>{
-  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r306',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(index.includes("navigator.serviceWorker.register('./service-worker.js?v=sw-r307',{scope:'./',updateViaCache:'none'})"));
   assert.ok(index.includes('registerCurrentServiceWorker()'));
   assert.ok(index.includes('registeringServiceWorker'));
   assert.ok(index.includes("window.addEventListener('online',registerCurrentServiceWorker)"));

@@ -161,6 +161,6 @@ test('only new manual reminder creation uses the shared full-screen mobile shell
     'data-a="mclose"','ثبت یادآوری'])
     assert.ok(form.includes(token),'existing reminder form control must remain: '+token);
   assert.ok(html.includes("var BB_APP_VERSION='14.0.81';"));
-  assert.ok(html.includes("service-worker.js?v=sw-r306"));
+  assert.ok(html.includes("service-worker.js?v=sw-r307"));
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
 });
