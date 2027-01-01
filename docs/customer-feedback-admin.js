@@ -114,19 +114,17 @@
     var nav=app.document.querySelector('#app .bb-cf-tabs'),active=nav&&nav.querySelector('button.active');
     if(!nav||!active)return;
     if(typeof active.scrollIntoView==='function')active.scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});
-    // Do not assume the browser's RTL scrollLeft sign: try both directions and keep the one that centers the tab.
     function offset(){var n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();return (a.left+a.width/2)-(n.left+n.width/2);}
-    for(var i=0;i<3;i++){
-      var delta=offset();
-      if(Math.abs(delta)<=2)break;
+    for(var i=0;i<4;i++){
+      var delta=offset(),currentError=Math.abs(delta);
+      if(currentError<=2)break;
       var before=nav.scrollLeft;
       nav.scrollLeft=before+delta;
-      var plusError=Math.abs(offset());
-      if(plusError>Math.abs(delta)+1){
-        nav.scrollLeft=before-delta;
-        var minusError=Math.abs(offset());
-        if(minusError>=Math.abs(delta)-1)break;
-      }
+      var plusValue=nav.scrollLeft,plusError=Math.abs(offset());
+      nav.scrollLeft=before-delta;
+      var minusValue=nav.scrollLeft,minusError=Math.abs(offset());
+      if(Math.min(plusError,minusError)>=currentError-1){nav.scrollLeft=before;break;}
+      nav.scrollLeft=plusError<=minusError?plusValue:minusValue;
     }
   }
   function scheduleActiveFeedbackTabReveal(){
