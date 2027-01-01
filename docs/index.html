@@ -17928,7 +17928,7 @@ window.BBAppBridge={
     function registerCurrentServiceWorker(){
       if(!navigator.onLine||registeringServiceWorker)return;
       registeringServiceWorker=true;
-      navigator.serviceWorker.register('./service-worker.js?v=sw-r304',{scope:'./',updateViaCache:'none'}).catch(function(e){
+      navigator.serviceWorker.register('./service-worker.js?v=sw-r305',{scope:'./',updateViaCache:'none'}).catch(function(e){
         console.warn('PWA service worker registration/update failed:',e);
       }).then(function(){
         registeringServiceWorker=false;
@@ -17974,7 +17974,7 @@ window.BBAppBridge={
 <script src="./sync-v3-app-adapter.js"></script>
 <script src="./sync-v3-storage.js"></script>
 <script src="./file-payload-store.js?v=file-store-1"></script>
-<script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r7-nav-conflict-safe"></script>
+<script src="./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r8-device-local-settings"></script>
 <script src="./sync-v3-event-log.js"></script>
 <script src="./performance-diagnostics.js?v=diag-13"></script>
 <script src="./ai-health-center.js?v=ui-5"></script>

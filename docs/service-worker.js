@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r1-sync-app-r7';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r1-sync-app-r7-device-local-nav-r18';
 const APP_SHELL = [
   './',
   './index.html',
@@ -23,7 +23,7 @@ const APP_SHELL = [
   './sync-v3-storage.js',
   './sync-v3-app-adapter.js',
   './file-payload-store.js?v=file-store-1',
-  './sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r7-nav-conflict-safe',
+  './sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r8-device-local-settings',
   './sync-v3-event-log.js',
   './performance-diagnostics.js?v=diag-13',
   './ai-health-center.js?v=ui-5',

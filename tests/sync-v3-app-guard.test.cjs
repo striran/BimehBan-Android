@@ -125,7 +125,7 @@ test('sync performance probes measure application-side phases without changing t
   assert.match(source,/function syncPerfEnd\(name,started\)/);
   assert.match(source,/remote\.applyState/);
   const track=source.slice(source.indexOf('function trackLocal('),source.indexOf('function showDiagnosticReport'));
-  for(const phase of ['trackLocal.prepare','trackLocal.trackData','trackLocal.verify','trackLocal.pendingOperations','trackLocal.outboxReconcile','trackLocal.deleteCleanup','trackLocal.total']) assert.ok(track.includes(phase),'missing phase '+phase);
+  for(const phase of ['trackLocal.prepare','trackLocal.trackData','trackLocal.reconcileEquivalentConflicts','trackLocal.verify','trackLocal.pendingOperations','trackLocal.outboxReconcile','trackLocal.deleteCleanup','trackLocal.total']) assert.ok(track.includes(phase),'missing phase '+phase);
   assert.ok(track.indexOf('trackLocal.trackData')<track.indexOf('trackLocal.verify'));
   assert.ok(track.indexOf('await persistMeta(result.meta)')<track.indexOf('V3.outbox.reconcile(pending)'));
 });

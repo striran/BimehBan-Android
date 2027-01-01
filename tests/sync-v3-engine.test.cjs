@@ -436,7 +436,7 @@ test('device presentation preferences are local-only while business settings rem
   const x=seeded(),clock=core.createClock('phone',100);
   const local={
     theme:'light',accent:'rose',font:'Vazirmatn',fsize:3,tint:2,currency:'rial',
-    viewMode:'mobile',dash:'modern',settingsCollapsed:['s0','s4'],
+    viewMode:'mobile',dash:'modern',settingsCollapsed:['s0','s4'],navOrder:['dashboard','customers','tools'],dashOrder:['overview','sales'],
     reminderGrouped:false,reminderOpen:true,installmentsOpenByDefault:true,appMark:'car',last:'2026-12-23',
     agent:'نماینده',agency:'نمایندگی نمونه',tpl:'متن تمدید',tpli:'متن قسط',remDays:12,
     goal:500000000,finance:{fixedMonthly:1200000,variablePct:7},
@@ -445,6 +445,10 @@ test('device presentation preferences are local-only while business settings rem
   };
   const result=engine.trackData(x.state.data,x.meta,clock,local);
   assert.equal(Object.keys(result.meta.settings).some(engine.isDevicePresentationSetting),false);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'navOrder'),false);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'dashOrder'),false);
+  assert.ok(engine.isDevicePresentationSetting('navOrder'));
+  assert.ok(engine.isDevicePresentationSetting('dashOrder'));
   const deviceKeys=engine.DEVICE_PRESENTATION_SETTINGS;
   assert.equal(result.operations.some(op=>op.path.startsWith('settings/')&&deviceKeys.includes(op.path.slice(9))),false);
   for(const key of ['agent','agency','tpl','tpli','remDays','goal','finance','xsig','xstamp','xshow','bbReportPresets']){
@@ -456,25 +460,36 @@ test('device presentation preferences are local-only while business settings rem
 test('legacy device-only setting records and conflicts are removed from sync metadata',()=>{
   const x=seeded();
   x.meta.settings.settingsCollapsed=core.stamp(['s0'],110,'pc');
-  x.meta.conflicts.push({
-    scope:'settings',id:'settingsCollapsed',key:'settings:settingsCollapsed:110:pc:111:phone',
-    local:core.stamp(['s0'],110,'pc'),remote:core.stamp(['s1'],111,'phone')
-  });
+  x.meta.settings.navOrder=core.stamp(['dashboard','installments','tools'],111,'pc');
+  x.meta.settings.dashOrder=core.stamp(['overview','sales'],112,'pc');
+  x.meta.conflicts.push(
+    {scope:'settings',id:'settingsCollapsed',key:'settings:settingsCollapsed:110:pc:111:phone',
+      local:core.stamp(['s0'],110,'pc'),remote:core.stamp(['s1'],111,'phone')},
+    {scope:'settings',id:'navOrder',key:'settings:navOrder:111:pc:113:phone',
+      local:core.stamp(['dashboard','installments','tools'],111,'pc'),remote:core.stamp(['dashboard','tools','installments'],113,'phone')},
+    {scope:'settings',id:'dashOrder',key:'settings:dashOrder:112:pc:114:phone',
+      local:core.stamp(['overview','sales'],112,'pc'),remote:core.stamp(['sales','overview'],114,'phone')}
+  );
   const result=engine.trackData(x.state.data,x.meta,core.createClock('pc',120),{agent:'نماینده'});
-  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'settingsCollapsed'),false);
-  assert.equal(result.meta.conflicts.some(item=>item.scope==='settings'&&item.id==='settingsCollapsed'),false);
-  assert.equal(result.operations.some(op=>op.path==='settings/settingsCollapsed'),false);
+  for(const key of ['settingsCollapsed','navOrder','dashOrder']){
+    assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,key),false,key+' must be removed from legacy shared metadata');
+    assert.equal(result.meta.conflicts.some(item=>item.scope==='settings'&&item.id===key),false,key+' conflict must be retired');
+    assert.equal(result.operations.some(op=>op.path==='settings/'+key),false,key+' must not be queued for upload');
+  }
 });
 
 test('remote device-only setting events from older app versions are ignored',()=>{
   const x=seeded();
-  const remote=core.stamp(['s0','s2'],130,'old-client');
-  const result=engine.applyRemoteKeyedEvent(x.meta,'settings',{
-    event:'put',data:{path:'/settingsCollapsed',data:remote}
-  },core,keyed,null);
-  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'settingsCollapsed'),false);
-  assert.equal(result.conflicts.length,0);
-  assert.equal(result.operations.length,0);
+  for(const key of ['settingsCollapsed','navOrder','dashOrder']){
+    const value=key==='navOrder'?['dashboard','tools','installments']:key==='dashOrder'?['overview','sales']:['s0','s2'];
+    const remote=core.stamp(value,130,'old-client');
+    const result=engine.applyRemoteKeyedEvent(x.meta,'settings',{
+      event:'put',data:{path:'/'+key,data:remote}
+    },core,keyed,null);
+    assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,key),false,key+' must be ignored');
+    assert.equal(result.conflicts.length,0);
+    assert.equal(result.operations.length,0);
+  }
 });
 
 test('remote settings snapshots discard device-only keys but retain shared business settings',()=>{
@@ -482,23 +497,55 @@ test('remote settings snapshots discard device-only keys but retain shared busin
   const result=engine.applyRemoteKeyedEvent(x.meta,'settings',{
     event:'put',data:{path:'/',data:{
       settingsCollapsed:core.stamp(['s0'],130,'old-client'),
+      navOrder:core.stamp(['dashboard','tools'],130,'old-client'),
+      dashOrder:core.stamp(['overview','sales'],130,'old-client'),
       theme:core.stamp('light',130,'old-client'),
       agency:core.stamp('نمایندگی مشترک',130,'peer')
     }}
   },core,keyed,null);
-  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'settingsCollapsed'),false);
-  assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,'theme'),false);
+  for(const key of ['settingsCollapsed','navOrder','dashOrder','theme'])
+    assert.equal(Object.prototype.hasOwnProperty.call(result.meta.settings,key),false,key+' must be filtered from the remote snapshot');
   assert.equal(result.meta.settings.agency.value,'نمایندگی مشترک');
 });
 
 test('remote shared settings merge with this device presentation preferences without overwriting shared values',()=>{
-  const local={theme:'light',accent:'rose',currency:'rial',settingsCollapsed:['s4'],agency:'old agency'};
-  const remote={theme:'dark',accent:'blue',currency:'toman',agency:'new agency',tpl:'shared template'};
+  const local={theme:'light',accent:'rose',currency:'rial',settingsCollapsed:['s4'],navOrder:['dashboard','installments','tools'],dashOrder:['overview','sales'],agency:'old agency'};
+  const remote={theme:'dark',accent:'blue',currency:'toman',settingsCollapsed:['s0'],navOrder:['dashboard','tools','installments'],dashOrder:['sales','overview'],agency:'new agency',tpl:'shared template'};
   const merged=engine.mergeDeviceSettings(remote,local);
   assert.equal(merged.theme,'light');
   assert.equal(merged.accent,'rose');
   assert.equal(merged.currency,'rial');
   assert.deepEqual(merged.settingsCollapsed,['s4']);
+  assert.deepEqual(merged.navOrder,['dashboard','installments','tools']);
+  assert.deepEqual(merged.dashOrder,['overview','sales']);
   assert.equal(merged.agency,'new agency');
   assert.equal(merged.tpl,'shared template');
+});
+
+test('equivalent referral-program rules differing only in object key order are reconciled, but real rule differences remain conflicts',()=>{
+  const x=seeded();
+  const localValue={enabled:true,codePrefix:'BB',rules:[
+    {id:'rp-default-1',name:'شروع باشگاه',threshold:1,rewardType:'percent',rewardValue:5,active:true}
+  ]};
+  const reorderedValue={rules:[
+    {active:true,rewardValue:5,rewardType:'percent',threshold:1,name:'شروع باشگاه',id:'rp-default-1'}
+  ],codePrefix:'BB',enabled:true};
+  const local=core.stamp(localValue,200,'wife');
+  const remote=core.stamp(reorderedValue,200,'phone');
+  x.meta.settings.referralProgram=local;
+  x.meta.conflicts.push({scope:'settings',id:'referralProgram',key:'settings:referralProgram:200:wife:200:phone',local,remote,baseVersion:null});
+  const same=engine.reconcileEquivalentConflicts(x.meta,'wife',core,null);
+  assert.equal(same.meta.conflicts.some(item=>item.id==='referralProgram'),false,
+    'canonical comparison must remove a stored conflict caused only by object property order');
+
+  const different=seeded();
+  const changed=core.stamp({enabled:true,codePrefix:'BB',rules:[
+    {id:'rp-default-1',name:'شروع باشگاه',threshold:2,rewardType:'percent',rewardValue:5,active:true}
+  ]},200,'phone');
+  const original=core.stamp(localValue,200,'wife');
+  different.meta.settings.referralProgram=original;
+  different.meta.conflicts.push({scope:'settings',id:'referralProgram',key:'settings:referralProgram:200:wife:200:phone',local:original,remote:changed,baseVersion:null});
+  const realDifference=engine.reconcileEquivalentConflicts(different.meta,'wife',core,null);
+  assert.equal(realDifference.meta.conflicts.some(item=>item.id==='referralProgram'),true,
+    'a different reward threshold must remain an explicit conflict');
 });

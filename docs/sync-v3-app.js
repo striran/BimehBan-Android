@@ -551,6 +551,13 @@
       var trackStarted=syncPerfStart(),result;
       try{result=BBSyncV3Engine.trackData(ST.data,meta,V3.clock,ST.settings,{authorizedDeletes:deleteIntents});}
       finally{syncPerfEnd('trackLocal.trackData',trackStarted);}
+      // Equivalent concurrent edits, including object-key-order-only differences,
+      // can be resolved safely; genuinely different referral rules remain conflicts.
+      var equivalentStarted=syncPerfStart();
+      try{
+        var equivalent=BBSyncV3Engine.reconcileEquivalentConflicts(result.meta,V3.bootstrap.getDeviceId(),BBSyncV3Core,V3.outbox);
+        result.meta=equivalent.meta;
+      }finally{syncPerfEnd('trackLocal.reconcileEquivalentConflicts',equivalentStarted);}
       // If a row vanished without a matching, persisted user-delete action,
       // restore its last synchronized copy locally instead of emitting a tombstone.
       var hasRestored=!!(result.restored&&result.restored.length),hasCascaded=!!(result.cascaded&&result.cascaded.length);
