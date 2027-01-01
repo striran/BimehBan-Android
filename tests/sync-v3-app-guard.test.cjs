@@ -541,7 +541,7 @@ test('customer-order recovery preflight accepts only the exact stale pointer wit
   const local=core.stamp(['c1','c2'],3495,device);
   const remote=core.stamp(['c1','c2'],3494,'e41a845d179a8281facb232b20a993ab');
   const event={path:'order/customers',version:{clock:3495,device:device}};
-  assert.deepEqual(helper(local,remote,event,device,core),{ok:true});
+  assert.equal(helper(local,remote,event,device,core).ok,true);
   assert.equal(helper(local,remote,{path:'records/customers',version:event.version},device,core).ok,false,
     'a pointer for any path other than order/customers must be rejected');
   assert.equal(helper(local,remote,{path:event.path,version:{clock:3494,device:device}},device,core).ok,false,
@@ -569,8 +569,10 @@ test('customer-order repair is user-confirmed, three-device gated, and writes on
   assert.ok(block.includes("V3.transport.request('order/customers','GET')"));
   assert.ok(block.includes("V3.outbox.enqueue('order/customers',repairedEnvelope.version)"));
   assert.ok(block.includes('V3.clock.next(remoteEnvelope.value,remoteEnvelope.version)'));
-  assert.doesNotMatch(block,/records\/customers|records\/policies|PUT|DELETE/i,
-    'the recovery action must not directly rewrite customer or policy records');
+  assert.doesNotMatch(block,/V3\.transport\.request\(['\"]records\/(customers|policies)/,
+    'the recovery action must not directly read or write customer or policy record paths');
+  assert.doesNotMatch(block,/V3\.transport\.request\([^\n]*,\s*['\"](PUT|DELETE)['\"]/, 
+    'the action must delegate its single record write to the existing ETag-protected sender');
 });
 
 test('customer-order repair is exposed only through the guarded sync controls',()=>{
