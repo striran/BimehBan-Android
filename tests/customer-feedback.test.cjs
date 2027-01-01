@@ -210,6 +210,6 @@ test('Customer Voice SIM gateway uses a paired native Android sender and never c
   assert.match(service, /sendMultipartTextMessage/);
   assert.match(service, /gateway_ack/);
   const app = fs.readFileSync(path.join(__dirname, '../docs/sync-v3-engine.js'), 'utf8');
-  assert.match(app, /sync-v3/);
+  assert.match(app, /BBSyncV3Engine/);
   assert.doesNotMatch(fn, /sync-v3-engine|customerOrder|navOrder/);
 });
