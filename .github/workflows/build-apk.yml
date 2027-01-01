@@ -1,7 +1,7 @@
 name: Build BimehBan APK
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, feature/customer-feedback-sim-gateway-20270101 ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -18,6 +18,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run Customer Voice regression tests
+        run: node --test tests/customer-feedback.test.cjs
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check Customer Voice JavaScript syntax
+        run: |
+          node --check docs/customer-feedback-admin.js
+          node --check docs/customer-feedback-core.js
       - name: Run Customer Voice regression tests
         run: node --test tests/customer-feedback.test.cjs
       - name: Set up JDK 17
