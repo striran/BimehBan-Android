@@ -193,6 +193,14 @@ test('Customer Voice SIM gateway uses a paired native Android sender and never c
   assert.match(fn, /consent_missing_or_revoked/);
   assert.match(fn, /sms_gateway_auth_required/);
   assert.match(fn, /send_gateway_test_sms/);
+  assert.match(fn, /gateway_test_confirmation_required/);
+  assert.match(fn, /gateway_confirm_test/);
+  assert.match(migration, /is_gateway_test/);
+  assert.match(admin, /gateway-confirm-test/);
+  assert.match(admin, /testConfirmationPending/);
+  const secureStore = fs.readFileSync(path.join(__dirname, '../app/src/main/java/ir/bimehban/pro/SmsGatewaySecureStore.java'), 'utf8');
+  assert.match(secureStore, /AndroidKeyStore/);
+  assert.match(secureStore, /AES\/GCM\/NoPadding/);
   assert.match(fn, /gateway_confirm_test/);
   assert.match(fn, /gateway_test_confirmation_required/);
   assert.match(fn, /test_confirmed_at/);
