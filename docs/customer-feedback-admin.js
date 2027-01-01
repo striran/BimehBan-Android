@@ -192,13 +192,14 @@
   function renderSettings(){
     var p=ui.provider||{},g=p.gateway||{},providerName=p.provider==='sim_gateway'?'سیم‌کارت گوشی همسر':p.provider==='smsir'?'SMS.ir':p.provider==='kavenegar'?'کاوه‌نگار':'تنظیم نشده';
     var online=g.online===true,paired=g.paired===true;
-    var providerNote=p.provider==='sim_gateway'?'درگاه پیامکی از طریق گوشی اندرویدی جفت‌شده ارسال می‌کند؛ نیازی به پنل پولی نیست.':p.configured?'ارائه‌دهندهٔ پیامک تنظیم شده است.':'برای ارسال، ابتدا یک درگاه پیامکی را پیکربندی کنید.';
+    var providerNote=p.provider==='sim_gateway'?(paired?'درگاه پیامکی از طریق گوشی اندرویدی جفت‌شده ارسال می‌کند؛ نیازی به پنل پولی نیست.':'ابتدا گوشی همسر را به‌عنوان درگاه جفت‌سازی کنید؛ ارسال تا آن زمان انجام نمی‌شود.'):p.configured?'ارائه‌دهندهٔ پیامک تنظیم شده است.':'برای ارسال، ابتدا یک درگاه پیامکی را پیکربندی کنید.';
+    var providerBadge=p.provider==='sim_gateway'?(online?'آماده':paired?'جفت‌شده':'نیازمند اتصال'):p.configured?'فعال':'تنظیم‌نشده';
     var gatewayStatus=paired?(online?'گوشی درگاه آنلاین است':'گوشی جفت شده؛ در انتظار اتصال'): 'هنوز گوشی درگاهی جفت نشده است';
     var simLabel=g.simState==='ready'?'سیم‌کارت آماده':g.simState==='absent'?'سیم‌کارت شناسایی نشد':g.simState||'نامشخص';
     var netLabel=g.networkState==='online'?'اینترنت متصل':g.networkState==='offline'?'بدون اینترنت':g.networkState||'نامشخص';
     var vars=p.provider==='smsir'?['CUSTOMER_FEEDBACK_SMS_PROVIDER=smsir','SMSIR_API_KEY','SMSIR_LINE_NUMBER']:p.provider==='kavenegar'?['CUSTOMER_FEEDBACK_SMS_PROVIDER=kavenegar','KAVENEGAR_API_KEY','KAVENEGAR_SENDER']:[];
     return '<div class="bb-cf-section-head"><div><h3>تنظیمات و اتصال‌ها</h3><p>مدیریت امن درگاه ارسال پیامک و دستگاه‌های متصل</p></div><button class="btn btn-s" data-cf-action="gateway-refresh">بررسی وضعیت</button></div>'+
-      '<article class="bb-cf-provider-card"><div class="bb-cf-provider-icon">SMS</div><div class="bb-cf-provider-text"><b>درگاه پیامک: '+esc(providerName)+'</b><small>'+esc(providerNote)+'</small></div><span class="bb-cf-pill '+(p.configured?'active':'draft')+'">'+(p.configured?'فعال':'تنظیم‌نشده')+'</span></article>'+
+      '<article class="bb-cf-provider-card"><div class="bb-cf-provider-icon">SMS</div><div class="bb-cf-provider-text"><b>درگاه پیامک: '+esc(providerName)+'</b><small>'+esc(providerNote)+'</small></div><span class="bb-cf-pill '+(p.configured?'active':'draft')+'">'+esc(providerBadge)+'</span></article>'+
       '<div class="bb-cf-card"><header><div><h3>درگاه سیم‌کارتی گوشی همسر</h3><p>درخواست از گوشی شما، کامپیوتر یا گوشی همسر؛ ارسال فقط از گوشی درگاه</p></div><span class="bb-cf-pill '+(online?'active':paired?'paused':'draft')+'">'+esc(gatewayStatus)+'</span></header>'+
       '<div class="bb-cf-delivery-grid"><span><small>وضعیت اینترنت</small><b>'+esc(netLabel)+'</b></span><span><small>وضعیت سیم‌کارت</small><b>'+esc(simLabel)+'</b></span><span><small>مجوز پیامک</small><b>'+(g.smsPermission?'مجاز':'نیازمند مجوز')+'</b></span><span><small>آخرین ارتباط</small><b>'+(g.lastSeenAt?dateLabel(g.lastSeenAt):'—')+'</b></span><span><small>در صف</small><b>'+fa(g.queue&&g.queue.queued||0)+'</b></span><span><small>ناموفق</small><b>'+fa(g.queue&&g.queue.failed||0)+'</b></span></div>'+
       (g.lastError?'<div class="bb-cf-alert bad">'+esc(g.lastError)+'</div>':'')+
