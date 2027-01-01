@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r2-sim-gateway-r1-sync-app-r7-device-local-nav-r19';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r2-sim-gateway-r2-sync-app-r7-device-local-nav-r19';
 const APP_SHELL = [
   './',
   './index.html',
@@ -31,7 +31,7 @@ const APP_SHELL = [
   './sensitive-controls-guard.js?v=2',
   './referral-program.js?v=referral-r3',
   './customer-feedback-core.js?v=feedback-core-r1',
-  './customer-feedback-admin.js?v=feedback-admin-r6',
+  './customer-feedback-admin.js?v=feedback-admin-r7',
   './feedback.html',
   './customer-feedback.js?v=feedback-r2'
 ];
