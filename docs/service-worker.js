@@ -33,7 +33,7 @@ const APP_SHELL = [
   './customer-feedback-core.js?v=feedback-core-r1',
   './customer-feedback-admin.js?v=feedback-admin-r3',
   './feedback.html',
-  './customer-feedback.js?v=feedback-r1'
+  './customer-feedback.js?v=feedback-r2'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
