@@ -180,7 +180,7 @@ async function pairSmsGateway(ownerUid: string, body: any) {
   await rest("customer_feedback_sms_gateways?on_conflict=owner_uid", "POST", {
     owner_uid: ownerUid, token_hash: await sha256(token), active: true, device_label: "android",
     network_state: "unknown", sim_state: "unknown", sms_permission: false, last_error: "",
-    paired_at: now(), updated_at: now(),
+    last_test_sent_at: null, test_confirmed_at: null, paired_at: now(), updated_at: now(),
   }, "resolution=merge-duplicates,return=minimal");
   await audit(ownerUid, "sms_gateway_paired");
   return json({ ok: true, token, message: "درگاه گوشی جفت شد؛ مجوز پیامک را در گوشی تأیید کنید." });
