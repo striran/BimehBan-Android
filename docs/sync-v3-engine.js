@@ -7,7 +7,7 @@
   var COLLECTIONS=['customers','policies','types','rem','views','campaigns','claims','files'];
   var MAPS=['logos','tint'];
   // Device presentation settings never belong in the shared business-data stream.
-  var DEVICE_PRESENTATION_SETTINGS=['theme','accent','font','fsize','tint','currency','viewMode','dash','settingsCollapsed','reminderGrouped','reminderOpen','installmentsOpenByDefault','appMark','last'];
+  var DEVICE_PRESENTATION_SETTINGS=['theme','accent','font','fsize','tint','currency','viewMode','dash','settingsCollapsed','reminderGrouped','reminderOpen','installmentsOpenByDefault','appMark','last','navOrder','dashOrder'];
   function isDevicePresentationSetting(key){return DEVICE_PRESENTATION_SETTINGS.indexOf(String(key))>=0;}
   function sharedSettings(settings){
     var out={};
