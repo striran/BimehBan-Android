@@ -103,7 +103,11 @@
     else bridge.refresh();
   }
   function handleFeedbackRouteChange(){
-    if(bridge.getPage&&bridge.getPage()==='customer-feedback'&&applyFeedbackRoute())bridge.refresh();
+    if(bridge.getPage&&bridge.getPage()==='customer-feedback'&&applyFeedbackRoute()){
+      bridge.refresh();
+      // Route changes rebuild the tab rail; recenter the active tab after that render.
+      scheduleActiveFeedbackTabReveal();
+    }
   }
   function goBackFeedback(fallback){if(app.history&&app.history.length>1)app.history.back();else setFeedbackRoute(fallback||'campaigns',{replace:true});}
   function revealActiveFeedbackTab(){
