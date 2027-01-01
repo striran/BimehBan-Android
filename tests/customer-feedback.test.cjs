@@ -144,7 +144,7 @@ test('admin module registers a lazy-loaded, Firebase-protected voice-of-customer
   assert.match(mainHtml, /function bbDefaultNavOrder\(\)\{return \[[^\]]*'customer-feedback'/);
   assert.match(mainHtml, /function hashP\(\)[\s\S]*?a-zA-Z0-9_-/, 'main route parser must accept hyphenated page IDs');
   assert.match(mainHtml, /box\('صدای مشتری و تجربه مشتری'/);
-  assert.match(mainHtml, /customer-feedback-admin\.js\?v=feedback-admin-r4/);
+  assert.match(mainHtml, /customer-feedback-admin\.js\?v=feedback-admin-r5/);
 });
 
 test('server requires Firebase identity for management and re-checks consent at send time', () => {
@@ -168,6 +168,6 @@ test('PWA precaches only the feedback module assets and public survey route', ()
   }
   assert.ok(html.includes('customer-feedback-core.js'));
   assert.ok(html.includes('customer-feedback-admin.js'));
-  assert.ok(sw.includes('customer-feedback-admin.js?v=feedback-admin-r4'));
+  assert.ok(sw.includes('customer-feedback-admin.js?v=feedback-admin-r5'));
   assert.ok(sw.includes('customer-feedback.js?v=feedback-r2'));
 });
