@@ -92,7 +92,7 @@ test('mobile shell fills the viewport, keeps six tabs, and uses one native scrol
 
 test('customer app shell is versioned independently from the unchanged synchronization scripts',()=>{
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304'));
-  for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
+  for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r7-nav-conflict-safe'"])
     assert.ok(sw.includes(token),'sync asset reference must remain '+token);
 });
 
@@ -120,7 +120,7 @@ test('resource monitoring center transfers the three existing resource tools and
     "6 * 60 * 60 * 1000","bbResourceMonitorLoad(false)","data-a=\"bb-resource-range\"","bbRmDailyChart","desiredDays"])
     assert.ok(html.includes(token),'resource center is missing '+token);
   assert.ok(sw.includes('bimehban-pro-enterprise-v140-customer-360-dossier-r303'));
-  for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r6'"])
+  for(const token of ["'./sync-v3-core.js'","'./sync-v3-engine.js?v=sync-v3-r61'","'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r7-nav-conflict-safe'"])
     assert.ok(sw.includes(token),'sync asset reference must remain '+token);
 });
 
