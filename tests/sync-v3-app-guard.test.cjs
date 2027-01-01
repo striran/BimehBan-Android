@@ -565,7 +565,7 @@ test('customer-order repair is user-confirmed, three-device gated, and writes on
   assert.match(block,/readiness\.expected!==3[\s\S]*?readiness\.readyCount!==3[\s\S]*?readiness\.pausedCount!==3[\s\S]*?readiness\.stateHashCount!==1/,
     'all three devices must be ready, paused and share one state fingerprint');
   assert.match(block,/localHash!==readiness\.commonStateHash/,'the current device state must still match the shared fingerprint');
-  assert.match(block,/V3\.transport\.request\('changesV2\/'\+deviceId\+''?\/''?\+eventKey,''?GET''?\)/);
+  assert.ok(block.includes("V3.transport.request('changesV2/'+deviceId+'/'+eventKey,'GET')"));
   assert.ok(block.includes("V3.transport.request('order/customers','GET')"));
   assert.ok(block.includes("V3.outbox.enqueue('order/customers',repairedEnvelope.version)"));
   assert.ok(block.includes('V3.clock.next(remoteEnvelope.value,remoteEnvelope.version)'));
