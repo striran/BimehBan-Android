@@ -244,7 +244,10 @@ async function gatewayHandler(ownerUid: string, body: any) {
       return json({ ok: true, jobs: [], blocked: true, reason: "gateway_not_ready" });
     }
     const limit = 1;
-    const claimed = await rest("rpc/customer_feedback_claim_sms_jobs", "POST", { p_owner_uid: ownerUid, p_limit: limit });
+    const gateway = await gatewayStatus(ownerUid);
+    const claimed = await rest("rpc/customer_feedback_claim_sms_jobs", "POST", {
+      p_owner_uid: ownerUid, p_limit: limit, p_gateway_test_only: !gateway.testConfirmed,
+    });
     const jobs: any[] = [];
     for (const job of (Array.isArray(claimed) ? claimed : [])) {
       if (job.invitation_id) {
