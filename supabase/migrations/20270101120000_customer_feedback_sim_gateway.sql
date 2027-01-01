@@ -74,7 +74,8 @@ grant all on table public.customer_feedback_sms_jobs to service_role;
 
 create or replace function public.customer_feedback_claim_sms_jobs(
   p_owner_uid text,
-  p_limit integer default 5
+  p_limit integer default 5,
+  p_gateway_test_only boolean default false
 )
 returns setof public.customer_feedback_sms_jobs
 language plpgsql
@@ -109,6 +110,7 @@ begin
       from public.customer_feedback_sms_jobs j
      where j.owner_uid = p_owner_uid
        and j.status = 'queued'
+       and (not p_gateway_test_only or j.is_gateway_test)
      order by j.created_at
      for update skip locked
      limit greatest(1, least(coalesce(p_limit, 5), 10))
@@ -125,5 +127,5 @@ begin
 end;
 $$;
 
-revoke all on function public.customer_feedback_claim_sms_jobs(text, integer) from public, anon, authenticated;
-grant execute on function public.customer_feedback_claim_sms_jobs(text, integer) to service_role;
+revoke all on function public.customer_feedback_claim_sms_jobs(text, integer, boolean) from public, anon, authenticated;
+grant execute on function public.customer_feedback_claim_sms_jobs(text, integer, boolean) to service_role;
