@@ -136,6 +136,9 @@ async function createGatewayPairCode(ownerUid: string) {
   const raw = crypto.getRandomValues(new Uint32Array(1))[0] % 100000000;
   const code = String(raw).padStart(8, "0");
   const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
+  await rest("customer_feedback_sms_pair_codes?owner_uid=eq." + encodeURIComponent(ownerUid) + "&used_at=is.null", "PATCH", {
+    used_at: now(),
+  }, "return=minimal");
   await rest("customer_feedback_sms_pair_codes", "POST", {
     owner_uid: ownerUid, code_hash: await sha256(code), expires_at: expiresAt,
   }, "return=minimal");
@@ -150,6 +153,9 @@ async function pairSmsGateway(ownerUid: string, body: any) {
     "&code_hash=eq." + encodeURIComponent(codeHash) + "&used_at=is.null&expires_at=gt." + encodeURIComponent(now()) +
     "&attempts=lt.5", "PATCH", { used_at: now(), attempts: 5 }, "return=representation");
   if (!Array.isArray(rows) || !rows.length) return json({ ok: false, error: "pair_code_expired_or_invalid" }, 409);
+  await rest("customer_feedback_sms_pair_codes?owner_uid=eq." + encodeURIComponent(ownerUid) + "&used_at=is.null", "PATCH", {
+    used_at: now(),
+  }, "return=minimal");
   const token = randomToken();
   await rest("customer_feedback_sms_gateways?on_conflict=owner_uid", "POST", {
     owner_uid: ownerUid, token_hash: await sha256(token), active: true, device_label: "android",
@@ -182,7 +188,7 @@ async function sendGatewayTestSms(ownerUid: string, body: any) {
     message_body: "پیام آزمایشی بیمه‌بان پرو: این پیام برای بررسی ارسال از سیم‌کارت گوشی درگاه است. اگر دریافتش کردید، در برنامه تأیید کنید.",
     status: "queued",
   }, "return=minimal");
-  await audit(ownerUid, "sms_gateway_test_queued", undefined, undefined, { recipient });
+  await audit(ownerUid, "sms_gateway_test_queued", undefined, undefined, { recipientLast4: recipient.slice(-4) });
   return json({ ok: true, queued: true, provider: "sim_gateway", message: "gateway_test_queued" });
 }
 async function verifyGateway(req: Request): Promise<string | null> {
@@ -200,7 +206,8 @@ async function gatewayHandler(ownerUid: string, body: any) {
   const action = str(body.action, 40);
   if (action === "gateway_heartbeat") {
     await rest("customer_feedback_sms_gateways?owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
-      last_seen_at: now(), network_state: str(body.networkState || "online", 20),
+      last_seen_at: now(), device_label: str(body.deviceLabel || "android", 80),
+      network_state: str(body.networkState || "online", 20),
       sim_state: str(body.simState || "unknown", 30), sms_permission: body.smsPermission === true,
       last_error: str(body.lastError, 120), updated_at: now(),
     }, "return=minimal");
@@ -208,7 +215,8 @@ async function gatewayHandler(ownerUid: string, body: any) {
   }
   if (action === "gateway_claim") {
     await rest("customer_feedback_sms_gateways?owner_uid=eq." + encodeURIComponent(ownerUid), "PATCH", {
-      last_seen_at: now(), network_state: str(body.networkState || "online", 20),
+      last_seen_at: now(), device_label: str(body.deviceLabel || "android", 80),
+      network_state: str(body.networkState || "online", 20),
       sim_state: str(body.simState || "unknown", 30), sms_permission: body.smsPermission === true,
       last_error: str(body.lastError, 120), updated_at: now(),
     }, "return=minimal");
