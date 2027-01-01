@@ -129,6 +129,8 @@ jobs:
         run: node tests/performance-diagnostics-browser.cjs
       - name: Test public customer feedback survey on mobile
         run: node tests/customer-feedback-browser.cjs
+      - name: Test Customer Voice navigation and Android Back history
+        run: node tests/customer-feedback-navigation-browser.cjs
 
   customer-dossier:
     runs-on: ubuntu-latest

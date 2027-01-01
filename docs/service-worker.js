@@ -31,9 +31,9 @@ const APP_SHELL = [
   './sensitive-controls-guard.js?v=2',
   './referral-program.js?v=referral-r3',
   './customer-feedback-core.js?v=feedback-core-r1',
-  './customer-feedback-admin.js?v=feedback-admin-r2',
+  './customer-feedback-admin.js?v=feedback-admin-r5',
   './feedback.html',
-  './customer-feedback.js?v=feedback-r1'
+  './customer-feedback.js?v=feedback-r2'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));

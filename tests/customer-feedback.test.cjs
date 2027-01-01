@@ -117,12 +117,18 @@ test('public survey page does not expose customer records and loads the token-on
   assert.match(client, /public_optout/);
   assert.match(client, /getElementById\('survey-title'\)/);
   assert.match(client, /alreadyAnswered/);
+  assert.match(client, /function setFormVisible/);
+  assert.match(client, /bb-survey-hidden/);
   assert.doesNotMatch(html, /customerId|phone_e164|owner_uid|service_role/i);
 });
 
 test('admin module registers a lazy-loaded, Firebase-protected voice-of-customer panel', () => {
   const admin = fs.readFileSync(path.join(__dirname, '../docs/customer-feedback-admin.js'), 'utf8');
   assert.match(admin, /registerPage\('customer-feedback'/);
+  assert.match(admin, /function feedbackRouteHash/);
+  assert.match(admin, /function setFeedbackRoute/);
+  assert.match(admin, /addEventListener\('hashchange',handleFeedbackRouteChange\)/);
+  assert.match(admin, /aria-current=/);
   assert.doesNotMatch(admin, /bindCampaignForm/, 'campaign form setup must not call an undefined binder');
   assert.match(admin, /registerPage\('customer-feedback'[\s\S]*?bridge\.refresh\(\);/, 'navigation must refresh after this late-loaded page registers');
   assert.match(admin, /fbGetToken\(false\)/);
@@ -136,8 +142,9 @@ test('admin module registers a lazy-loaded, Firebase-protected voice-of-customer
   const mainHtml = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8');
   assert.match(mainHtml, /data-p="customer-feedback"/);
   assert.match(mainHtml, /function bbDefaultNavOrder\(\)\{return \[[^\]]*'customer-feedback'/);
+  assert.match(mainHtml, /function hashP\(\)[\s\S]*?a-zA-Z0-9_-/, 'main route parser must accept hyphenated page IDs');
   assert.match(mainHtml, /box\('صدای مشتری و تجربه مشتری'/);
-  assert.match(mainHtml, /customer-feedback-admin\.js\?v=feedback-admin-r2/);
+  assert.match(mainHtml, /customer-feedback-admin\.js\?v=feedback-admin-r5/);
 });
 
 test('server requires Firebase identity for management and re-checks consent at send time', () => {
@@ -161,5 +168,6 @@ test('PWA precaches only the feedback module assets and public survey route', ()
   }
   assert.ok(html.includes('customer-feedback-core.js'));
   assert.ok(html.includes('customer-feedback-admin.js'));
-  assert.ok(sw.includes('customer-feedback-admin.js?v=feedback-admin-r2'));
+  assert.ok(sw.includes('customer-feedback-admin.js?v=feedback-admin-r5'));
+  assert.ok(sw.includes('customer-feedback.js?v=feedback-r2'));
 });

@@ -54,7 +54,7 @@ const { chromium } = require('playwright');
     await page.locator('#nps-scale [data-nps="10"]').click();
     await page.locator('#comment').fill('پاسخ آزمایشی از مرورگر موبایل');
     await page.locator('#submit').click();
-    await page.getByText('سپاس از همراهی شما').waitFor({ timeout: 10000 });
+    await page.getByText('سپاس از همراهی شما', { exact: true }).waitFor({ timeout: 10000 });
     const submit = received.find(item => item.action === 'public_submit');
     assert.ok(submit, 'a public_submit request must be sent');
     assert.equal(submit.overallRating, 5);
