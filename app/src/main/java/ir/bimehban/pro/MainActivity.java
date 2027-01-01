@@ -230,16 +230,22 @@ public class MainActivity extends Activity {
     private class NativeBridge {
         private final WebView source;
         NativeBridge(WebView source) { this.source = source; }
-        @JavascriptInterface public boolean configureSmsGateway(String token) {
+        @JavascriptInterface public String configureSmsGatewayStatus(String token) {
             try {
                 Uri current = Uri.parse(source.getUrl() == null ? "" : source.getUrl());
-                if (!APP_HOST.equals(current.getHost()) || token == null || !token.matches("[a-fA-F0-9]{64}")) return false;
+                if (!APP_HOST.equals(current.getHost())) return "blocked_origin";
+                if (token == null || !token.matches("[a-fA-F0-9]{64}")) return "invalid_token_format";
                 SmsGatewaySecureStore.save(MainActivity.this, token);
+                if (!token.equals(SmsGatewaySecureStore.read(MainActivity.this))) return "secure_store_readback_failed";
                 runOnUiThread(() -> requestSmsGatewayPermissions());
-                return true;
+                return "ok";
             } catch (Exception e) {
-                return false;
+                return "secure_store_error_" + e.getClass().getSimpleName();
             }
+        }
+
+        @JavascriptInterface public boolean configureSmsGateway(String token) {
+            return "ok".equals(configureSmsGatewayStatus(token));
         }
         @JavascriptInterface public void stopSmsGateway() {
             runOnUiThread(() -> stopSmsGatewayService(true));
