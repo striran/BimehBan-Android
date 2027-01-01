@@ -17,6 +17,10 @@ create table if not exists public.customer_feedback_sms_gateways (
   updated_at timestamptz not null default now()
 );
 
+alter table public.customer_feedback_sms_gateways
+  add column if not exists last_test_sent_at timestamptz,
+  add column if not exists test_confirmed_at timestamptz;
+
 create table if not exists public.customer_feedback_sms_pair_codes (
   id uuid primary key default gen_random_uuid(),
   owner_uid text not null,
