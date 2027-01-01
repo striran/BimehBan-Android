@@ -68,9 +68,20 @@ const { chromium } = require('playwright');
         const active = document.querySelector('#app .bb-cf-tabs [data-cf-action="tab"][aria-current="page"]');
         return !!active && active.getAttribute('data-tab') === tabName && active.getAttribute('aria-pressed') === 'true';
       }, tab);
+      await page.waitForFunction(tabName => {
+        const nav=document.querySelector('#app .bb-cf-tabs'),active=nav&&nav.querySelector('button.active');
+        if(!nav||!active)return false;
+        const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
+        return Math.abs((a.left+a.width/2)-(n.left+n.width/2))<5;
+      }, tab, {timeout:5000});
     }
 
     await openTab('campaigns');
+    await page.locator('#app [data-cf-action="new-campaign"]').click();
+    await page.waitForFunction(() => location.hash === '#/customer-feedback/campaigns/new');
+    await page.locator('#app #bb-cf-campaign-form').waitFor({state:'visible',timeout:5000});
+    await page.goBack();
+    await page.waitForFunction(() => location.hash === '#/customer-feedback/campaigns');
     await openTab('contacts');
     await openTab('analytics');
 
