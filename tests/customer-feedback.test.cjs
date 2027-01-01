@@ -205,8 +205,8 @@ test('Customer Voice SIM gateway uses a paired native Android sender and never c
   assert.match(fn, /gateway_test_confirmation_required/);
   assert.match(fn, /test_confirmed_at/);
   assert.match(fn, /is_gateway_test/);
-  assert.match(fn, /p_gateway_test_only:\\s*!gateway\\.testConfirmed/);
-  assert.match(migration, /not p_gateway_test_only or j\\.is_gateway_test/);
+  assert.ok(fn.includes("p_gateway_test_only: !gateway.testConfirmed"));
+  assert.ok(migration.includes("not p_gateway_test_only or j.is_gateway_test"));
   assert.match(fn, /sms_queued_for_gateway/);
   assert.match(fn, /const limit = 1/);
   assert.match(admin, /gateway-confirm-test/);
