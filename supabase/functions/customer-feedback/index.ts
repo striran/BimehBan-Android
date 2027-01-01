@@ -100,12 +100,17 @@ async function queueSmsJob(ownerUid: string, invitation: any, message: string, i
     }
     return { queued: existing.status === "queued" || existing.status === "claimed", reused: true };
   }
-  await rest("customer_feedback_sms_jobs", "POST", {
+  const inserted = await rest("customer_feedback_sms_jobs?on_conflict=idempotency_key", "POST", {
     owner_uid: ownerUid, campaign_id: invitation.campaign_id || null, invitation_id: invitation.id || null,
     idempotency_key: idempotencyKey, phone_e164: phone(invitation.phone_e164),
     message_body: str(message, 1200), status: "queued",
-  }, "return=minimal");
-  return { queued: true, reused: false };
+  }, "resolution=ignore-duplicates,return=representation");
+  if (Array.isArray(inserted) && inserted.length) return { queued: true, reused: false };
+  const afterRows = await select("customer_feedback_sms_jobs", new URLSearchParams({
+    select: "status", owner_uid: "eq." + ownerUid, idempotency_key: "eq." + idempotencyKey, limit: "1",
+  }));
+  const after = Array.isArray(afterRows) ? afterRows[0] : null;
+  return { queued: Boolean(after && ["queued","claimed"].includes(after.status)), reused: true };
 }
 async function gatewayStatus(ownerUid: string) {
   const rows = await select("customer_feedback_sms_gateways", new URLSearchParams({
