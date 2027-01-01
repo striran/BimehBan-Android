@@ -522,59 +522,10 @@ test('only explicit UI delete actions can authorize V3 tombstones; missing rows 
   assert.match(html,/sync-v3-app\.js\?v=sync-v3-r61-ui2/);
 });
 
-test('stale navigation-order conflicts are closed only when the current local order matches exactly one stored side',()=>{
+test('navigation order and dashboard order are treated as per-device preferences by the app sync layer',()=>{
   const engine=require('../docs/sync-v3-engine.js');
-  const core=require('../docs/sync-v3-core.js');
-  const start=source.indexOf('function reconcileConfirmedNavigationSettingConflicts(');
-  const end=source.indexOf('  async function ensureRuntime()',start);
-  assert.ok(start>=0&&end>start,'navigation preference reconciliation helper must exist');
-  const helperSource=source.slice(start,end);
-  const reconcile=vm.runInNewContext('(function(){'+helperSource+';return reconcileConfirmedNavigationSettingConflicts;})()');
-  const base={clock:90,device:'desktop'};
-  const local=core.stamp(['home','customers','tools'],100,'wife',base);
-  const remote=core.stamp(['home','tools','customers'],101,'phone',base);
-  const referralLocal=core.stamp({enabled:true,rules:[{id:'r1',threshold:1}]},102,'wife');
-  const referralRemote=core.stamp({enabled:true,rules:[{id:'r1',threshold:2}]},103,'phone');
-  const navKey='settings:navOrder:100:wife:101:phone';
-  const meta={
-    records:{},settings:{navOrder:local},maps:{logos:{},tint:{}},order:{},
-    conflicts:[
-      {scope:'settings',id:'navOrder',key:navKey,local,remote},
-      {scope:'settings',id:'referralProgram',key:'settings:referralProgram:102:wife:103:phone',local:referralLocal,remote:referralRemote}
-    ]
-  };
-  const resolved=reconcile(meta,'wife',{navOrder:remote.value},engine,core,null);
-  assert.equal(resolved.meta.conflicts.some(item=>item.id==='navOrder'),false,
-    'the obsolete order conflict should be removed after matching the current choice');
-  assert.equal(resolved.meta.conflicts.some(item=>item.id==='referralProgram'),true,
-    'business reward rules must remain for explicit review');
-  assert.deepEqual(JSON.parse(JSON.stringify(resolved.meta.settings.navOrder.value)),remote.value,
-    'the exact current order must be preserved');
-  assert.equal(resolved.resolved.length,1);
-  assert.equal(resolved.resolved[0].choice,'remote');
-
-  const unmatchedMeta={
-    records:{},settings:{navOrder:local},maps:{logos:{},tint:{}},order:{},
-    conflicts:[{scope:'settings',id:'navOrder',key:navKey,local,remote}]
-  };
-  const unmatched=reconcile(unmatchedMeta,'wife',{navOrder:['home','reports','new-order']},engine,core,null);
-  assert.equal(unmatched.meta.conflicts.length,1,
-    'a current order that matches neither side must never be auto-resolved');
-  assert.equal(unmatched.resolved.length,0);
-});
-
-test('ambiguous duplicate navigation conflicts are left untouched',()=>{
-  const engine=require('../docs/sync-v3-engine.js');
-  const core=require('../docs/sync-v3-core.js');
-  const start=source.indexOf('function reconcileConfirmedNavigationSettingConflicts(');
-  const end=source.indexOf('  async function ensureRuntime()',start);
-  const reconcile=vm.runInNewContext('(function(){'+source.slice(start,end)+';return reconcileConfirmedNavigationSettingConflicts;})()');
-  const a=core.stamp(['a','b'],100,'wife'),b=core.stamp(['b','a'],101,'phone');
-  const meta={records:{},settings:{navOrder:a},maps:{logos:{},tint:{}},order:{},conflicts:[
-    {scope:'settings',id:'navOrder',key:'one',local:a,remote:b},
-    {scope:'settings',id:'navOrder',key:'two',local:a,remote:b}
-  ]};
-  const result=reconcile(meta,'wife',{navOrder:a.value},engine,core,null);
-  assert.equal(result.meta.conflicts.length,2);
-  assert.equal(result.resolved.length,0);
+  assert.equal(engine.isDevicePresentationSetting('navOrder'),true);
+  assert.equal(engine.isDevicePresentationSetting('dashOrder'),true);
+  assert.doesNotMatch(source,/reconcileConfirmedNavigationSettingConflicts/,
+    'the app must not try to resolve device-local menu preferences as shared business conflicts');
 });

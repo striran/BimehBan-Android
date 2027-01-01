@@ -280,40 +280,6 @@
     }
     return V3.metaStorePromise;
   }
-  // Close an old navigation-order conflict only when the live local choice exactly
-  // matches one of the two reviewed envelopes. Business settings are never auto-picked.
-  function reconcileConfirmedNavigationSettingConflicts(metadata,deviceId,currentSettings,engine,core,outbox){
-    var meta=metadata||{},conflicts=Array.isArray(meta.conflicts)?meta.conflicts:[];
-    if(!deviceId||!engine||typeof engine.resolveConflict!=='function'||!core||typeof core.sameContent!=='function')
-      return {meta:meta,resolved:[]};
-    var ids=['navOrder','dashOrder'],counts=Object.create(null),resolved=[];
-    conflicts.forEach(function(item){
-      if(item&&item.scope==='settings'&&ids.indexOf(String(item.id))>=0){
-        var id=String(item.id);counts[id]=(counts[id]||0)+1;
-      }
-    });
-    conflicts.slice().forEach(function(item){
-      var id=String(item&&item.id||'');
-      if(!item||item.scope!=='settings'||ids.indexOf(id)<0||counts[id]!==1||!item.key)return;
-      var current=currentSettings&&currentSettings[id];
-      if(!Array.isArray(current))return;
-      var seen=Object.create(null),valid=true;
-      current.forEach(function(value){
-        if(typeof value!=='string'||!value||seen[value])valid=false;
-        seen[value]=1;
-      });
-      if(!valid)return;
-      var candidate={deleted:false,value:current.slice()};
-      var localMatches=core.sameContent(item.local,candidate);
-      var remoteMatches=core.sameContent(item.remote,candidate);
-      if(!localMatches&&!remoteMatches)return;
-      var choice=localMatches?'local':'remote';
-      var result=engine.resolveConflict(meta,item.key,choice,deviceId,core,outbox||null);
-      meta=result.meta;
-      resolved.push({id:id,choice:choice});
-    });
-    return {meta:meta,resolved:resolved};
-  }
   async function ensureRuntime(){
     if(V3.bootstrap)return V3.bootstrap;
     if(V3.runtimePromise)return V3.runtimePromise;
@@ -385,21 +351,15 @@
         setMeta:function(meta){return persistMeta(meta);},
         prepareMeta:async function(meta,deviceId){
           var reconciled=BBSyncV3Engine.reconcileEquivalentConflicts(meta,deviceId,BBSyncV3Core,V3.outbox);
-          var navigationReconciled=reconcileConfirmedNavigationSettingConflicts(
-            reconciled.meta,deviceId,ST.settings||{},BBSyncV3Engine,BBSyncV3Core,V3.outbox
-          );
-          var preparedMeta=navigationReconciled.meta;
           if(reconciled.remoteApplied){
-            var state=BBSyncV3Engine.materializeData(preparedMeta,BBSyncV3Core);
+            var state=BBSyncV3Engine.materializeData(reconciled.meta,BBSyncV3Core);
             V3.applying=true;FB.applying=true;
             try{V3.appAdapter.applyRemoteState(state);}
             finally{FB.applying=false;V3.applying=false;}
           }
           if(reconciled.resolved.length&&typeof toast==='function')
-            toast(reconciled.resolved.length+' تعارض ناشی از فیلدهای خالیِ پیش‌فرض به‌صورت امن یکسان‌سازی شد؛ محتوای واقعی متفاوت خودکار انتخاب نمی‌شود.',{type:'success'});
-          if(navigationReconciled.resolved.length&&typeof toast==='function')
-            toast(navigationReconciled.resolved.length+' تعارض قدیمیِ ترتیب منو فقط پس از تطبیق دقیق با ترتیب فعلی همین گوشی جمع‌بندی شد؛ تنظیمات باشگاه مشتریان دست‌نخورده ماند.',{type:'success'});
-          return preparedMeta;
+            toast(reconciled.resolved.length+' تعارض با محتوای کاملاً یکسان به‌صورت امن یکسان‌سازی شد؛ مقادیر متفاوت نیازمند بررسی شما هستند.',{type:'success'});
+          return reconciled.meta;
         },
         applyRemoteState:async function(state){
           V3.applying=true;FB.applying=true;
