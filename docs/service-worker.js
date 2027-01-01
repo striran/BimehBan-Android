@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r2-sim-gateway-r3-sync-app-r7-device-local-nav-r19';
+const CACHE_NAME = 'bimehban-pro-enterprise-v140-customer-360-dossier-r303-resource-monitor-center-r304-referral-program-r307-customer-feedback-r2-sim-gateway-r3-sync-app-r7-device-local-nav-r19-install-toolbar-r1';
 const APP_SHELL = [
   './',
   './index.html',
