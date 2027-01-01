@@ -184,7 +184,7 @@ test('PWA shell cache advances for render diagnostics without changing sync-engi
   for(const asset of [
     "'./sync-v3-core.js'","'./sync-v3-transport.js'","'./sync-v3-engine.js?v=sync-v3-r61'",
     "'./sync-v3-session.js'","'./sync-v3-bootstrap.js?v=sync-v3-r61'",
-    "'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r7-nav-conflict-safe'"
+    "'./sync-v3-app.js?v=sync-v3-r61-ui2-customer-workspace-r8-device-local-settings'"
   ])assert.ok(sw.includes(asset),'the existing sync engine asset must be preserved: '+asset);
   assert.ok(!sw.includes('sync-v3-engine.js?v=r17')&&!sw.includes('sync-v3-session.js?v=r17'),
     'the performance release must not replace or version-bump sync engine modules');
