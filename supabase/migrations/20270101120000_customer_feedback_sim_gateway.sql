@@ -12,6 +12,8 @@ create table if not exists public.customer_feedback_sms_gateways (
   sms_permission boolean not null default false,
   last_error text not null default '',
   paired_at timestamptz not null default now(),
+  last_test_sent_at timestamptz,
+  test_confirmed_at timestamptz,
   updated_at timestamptz not null default now()
 );
 
@@ -36,6 +38,7 @@ create table if not exists public.customer_feedback_sms_jobs (
   idempotency_key text not null unique,
   phone_e164 text not null,
   message_body text not null check (char_length(message_body) between 1 and 1200),
+  is_gateway_test boolean not null default false,
   status text not null default 'queued'
     check (status in ('queued','claimed','sent','failed','cancelled')),
   attempts integer not null default 0 check (attempts >= 0),
