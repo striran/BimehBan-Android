@@ -77,15 +77,24 @@ as $$
 begin
   -- Expired claims are failed, never silently re-queued: this avoids duplicate SMS
   -- when a handset sent a message but lost its acknowledgement.
-  update public.customer_feedback_sms_jobs
-     set status = 'failed',
+  with expired as (
+    update public.customer_feedback_sms_jobs
+       set status = 'failed',
+           last_error = 'gateway_ack_missing_manual_review',
+           claim_token = null,
+           claim_expires_at = null,
+           updated_at = now()
+     where owner_uid = p_owner_uid
+       and status = 'claimed'
+       and claim_expires_at < now()
+    returning invitation_id
+  )
+  update public.customer_feedback_invitations i
+     set send_status = 'failed',
          last_error = 'gateway_ack_missing_manual_review',
-         claim_token = null,
-         claim_expires_at = null,
          updated_at = now()
-   where owner_uid = p_owner_uid
-     and status = 'claimed'
-     and claim_expires_at < now();
+    from expired e
+   where i.id = e.invitation_id;
 
   return query
   with picked as (
