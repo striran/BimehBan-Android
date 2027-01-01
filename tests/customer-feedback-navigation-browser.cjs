@@ -68,12 +68,20 @@ const { chromium } = require('playwright');
         const active = document.querySelector('#app .bb-cf-tabs [data-cf-action="tab"][aria-current="page"]');
         return !!active && active.getAttribute('data-tab') === tabName && active.getAttribute('aria-pressed') === 'true';
       }, tab);
-      await page.waitForFunction(tabName => {
-        const nav=document.querySelector('#app .bb-cf-tabs'),active=nav&&nav.querySelector('button.active');
-        if(!nav||!active)return false;
-        const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
-        return Math.abs((a.left+a.width/2)-(n.left+n.width/2))<5;
-      }, tab, {timeout:5000});
+      try {
+        await page.waitForFunction(tabName => {
+          const nav=document.querySelector('#app .bb-cf-tabs'),active=nav&&nav.querySelector('button.active');
+          if(!nav||!active)return false;
+          const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
+          return Math.abs((a.left+a.width/2)-(n.left+n.width/2))<5;
+        }, tab, {timeout:5000});
+      } catch (error) {
+        console.log('CUSTOMER_VOICE_TAB_CENTER_DEBUG', await page.locator('#app .bb-cf-tabs').evaluate(nav => {
+          const active=nav.querySelector('button.active'),n=nav.getBoundingClientRect(),a=active&&active.getBoundingClientRect();
+          return {direction:getComputedStyle(nav).direction,scrollLeft:nav.scrollLeft,scrollWidth:nav.scrollWidth,clientWidth:nav.clientWidth,nav:{left:n.left,right:n.right,center:n.left+n.width/2},active:a&&{left:a.left,right:a.right,center:a.left+a.width/2},hash:location.hash};
+        }));
+        throw error;
+      }
     }
 
     await openTab('campaigns');
