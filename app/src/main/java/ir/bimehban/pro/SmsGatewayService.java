@@ -221,7 +221,7 @@ public class SmsGatewayService extends Service {
         });
     }
 
-    private JSONObject post(String token, JSONObject body) throws Exception {
+    private static JSONObject post(String token, JSONObject body) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(API).openConnection();
         connection.setRequestMethod("POST");
         connection.setConnectTimeout(10000);
