@@ -45,5 +45,5 @@ test('sensitive controls support password, pattern and combined modes plus a pas
 test('sensitive controls guard is included in the offline app shell with a fresh cache version', () => {
   assert.ok(sw.includes('./sensitive-controls-guard.js?v=2'));
   assert.ok(sw.includes('dossier-r303'));
-  assert.ok(html.includes('service-worker.js?v=sw-r306'));
+  assert.ok(html.includes('service-worker.js?v=sw-r307'));
 });
