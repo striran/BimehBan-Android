@@ -112,11 +112,16 @@
   function goBackFeedback(fallback){if(app.history&&app.history.length>1)app.history.back();else setFeedbackRoute(fallback||'campaigns',{replace:true});}
   function revealActiveFeedbackTab(){
     var nav=app.document.querySelector('#app .bb-cf-tabs'),active=nav&&nav.querySelector('button.active');
-    if(active&&typeof active.scrollIntoView==='function')active.scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});
+    if(!nav||!active)return;
+    if(typeof active.scrollIntoView==='function')active.scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});
+    // Chromium's RTL scroll coordinates differ from LTR; correct the final offset explicitly.
+    var navRect=nav.getBoundingClientRect(),activeRect=active.getBoundingClientRect();
+    var delta=(activeRect.left+activeRect.width/2)-(navRect.left+navRect.width/2);
+    if(Math.abs(delta)>2){var rtl=app.getComputedStyle&&app.getComputedStyle(nav).direction==='rtl';nav.scrollLeft+=(rtl?-1:1)*delta;}
   }
   function scheduleActiveFeedbackTabReveal(){
-    if(app.requestAnimationFrame)app.requestAnimationFrame(revealActiveFeedbackTab);
-    else app.setTimeout(revealActiveFeedbackTab,0);
+    if(app.requestAnimationFrame)app.requestAnimationFrame(function(){app.requestAnimationFrame(revealActiveFeedbackTab);});
+    else app.setTimeout(revealActiveFeedbackTab,40);
   }
   function campaignRows(id,kind){var rows=kind==='invitations'?ui.invitations:kind==='responses'?ui.responses:ui.cases;return rows.filter(function(r){return String(r.campaign_id)===String(id);});}
   function campaignMetrics(c){return CORE.metrics(c,campaignRows(c.id,'invitations'),campaignRows(c.id,'responses'),campaignRows(c.id,'cases'));}
