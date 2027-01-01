@@ -249,7 +249,7 @@ async function gatewayHandler(ownerUid: string, body: any) {
     for (const job of (Array.isArray(claimed) ? claimed : [])) {
       if (job.invitation_id) {
         const invitationRows = await select("customer_feedback_invitations", new URLSearchParams({
-          select: "customer_id,phone_e164,is_test", id: "eq." + job.invitation_id, owner_uid: "eq." + ownerUid, limit: "1",
+          select: "customer_id,phone_e164,is_test,response_status", id: "eq." + job.invitation_id, owner_uid: "eq." + ownerUid, limit: "1",
         }));
         const invitation = Array.isArray(invitationRows) ? invitationRows[0] : null;
         if (!invitation) {
@@ -257,6 +257,19 @@ async function gatewayHandler(ownerUid: string, body: any) {
           continue;
         }
         if (!invitation.is_test) {
+          if (invitation.response_status !== "pending") {
+            await rest("customer_feedback_sms_jobs?id=eq." + job.id, "PATCH", { status: "cancelled", last_error: "customer_already_responded", claim_token: null, claim_expires_at: null, updated_at: now() }, "return=minimal");
+            continue;
+          }
+          const campaignRows = await select("customer_feedback_campaigns", new URLSearchParams({
+            select: "status", id: "eq." + job.campaign_id, owner_uid: "eq." + ownerUid, limit: "1",
+          }));
+          const campaign = Array.isArray(campaignRows) ? campaignRows[0] : null;
+          if (!campaign || campaign.status !== "active") {
+            await rest("customer_feedback_sms_jobs?id=eq." + job.id, "PATCH", { status: "cancelled", last_error: "campaign_not_active", claim_token: null, claim_expires_at: null, updated_at: now() }, "return=minimal");
+            await rest("customer_feedback_invitations?id=eq." + job.invitation_id, "PATCH", { send_status: "skipped", last_error: "campaign_not_active", updated_at: now() }, "return=minimal");
+            continue;
+          }
           const prefs = await select("customer_feedback_sms_preferences", new URLSearchParams({
             select: "phone_e164,consent_status", owner_uid: "eq." + ownerUid, customer_id: "eq." + String(invitation.customer_id), limit: "1",
           }));
